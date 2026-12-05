@@ -1251,7 +1251,7 @@
 
     const PROGRESS_STORAGE_KEY = 'sigmascript_progress_v1';
     function loadProgressState() {
-      const fallback = { maxUnlockedIdx: 0, highestFloor: 1, hasMasterKey: false };
+      const fallback = { maxUnlockedIdx: 0, highestFloor: 1, hasMasterKey: false, ultimateExitCompleted: false };
       try {
         const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
         if (!raw) return fallback;
@@ -1259,7 +1259,8 @@
         return {
           maxUnlockedIdx: Math.max(0, Number(p.maxUnlockedIdx) || 0),
           highestFloor: Math.max(1, Number(p.highestFloor) || 1),
-          hasMasterKey: !!p.hasMasterKey
+          hasMasterKey: !!p.hasMasterKey,
+          ultimateExitCompleted: !!p.ultimateExitCompleted
         };
       } catch (e) {
         return fallback;
@@ -1275,9 +1276,13 @@
       if (!lvl || lvl.isCommunity) return null;
       return Math.min(7, Math.floor((lvl.id - 1) / 10) + 1);
     }
+    function isUltimateExitRetired(lvl) {
+      return !!(lvl && lvl.isTheEnd && progressState.ultimateExitCompleted);
+    }
     function isLevelUnlocked(idx) {
       const coreCount = (typeof CORE_LEVEL_COUNT === 'number') ? CORE_LEVEL_COUNT : 67;
       if (idx >= coreCount) return true; // Community / Player Levels always playable
+      if (typeof LEVELS !== 'undefined' && isUltimateExitRetired(LEVELS[idx])) return false;
       return idx <= progressState.maxUnlockedIdx;
     }
 
@@ -1869,7 +1874,7 @@
       {"id":65,"name":"Level 65: Sigma Citadel Floor 15","subtitle":"6 Keys, 12 Guards, Checkpoint C. Camera follows your moves automatically (or use POV arrows to scout)! Watch out for 9 Goblins (grab Strong Potion + slayGoblin)!","grid":["######################","##G..SH.HSH.#..SH#G..#","####H###.###.###H###.#","#..#..SG..SHS..H....##","#HH#G###G###G###H###.#","#H.#S###.###.###.###.#","#.P........G...H....K#","#H##.###.###S#######E#","#H..S..S..#S...S.....#","#.##G###.###.###.###.#","#S.G.###.###G###G###S#","#.SS.H.....C.#S.#G##.#","######################"],"guards":[{"x":11,"y":6,"dir":"right","holdsKey":true},{"x":12,"y":10,"dir":"down","holdsKey":true},{"x":4,"y":9,"dir":"down","holdsKey":true},{"x":4,"y":4,"dir":"up","holdsKey":true},{"x":2,"y":1,"dir":"right","holdsKey":true},{"x":8,"y":4,"dir":"up"},{"x":3,"y":10,"dir":"left"},{"x":12,"y":4,"dir":"up"},{"x":18,"y":1,"dir":"left"},{"x":17,"y":11,"dir":"right"},{"x":7,"y":3,"dir":"up"},{"x":16,"y":10,"dir":"left"}],"starterCode":"","solution":"npcJumpRight()\njumpGuard()\nnpcJumpUp()\nyoinkKey()\nnpcJumpDown()\nauraWalkDown()\njumpGuard()\nnpcJumpDown()\nyoinkKey()\nnpcJumpDown()\nnpcJumpRight()\nauraWalkRight()\nnpcJumpRight(2)\nauraWalkLeft()\nnpcJumpLeft()\nauraWalkUp()\nnpcJumpUp(2)\nauraWalkRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nauraWalkRight()\nnpcJumpDown()\njumpGuard()\nnpcJumpDown()\nyoinkKey()\nnpcJumpUp()\nnpcJumpRight(4)\nnpcJumpUp()\nyoinkKey()\nnpcJumpLeft(8)\nnpcJumpUp()\nauraWalkUp()\nnpcJumpUp()\njumpGuard()\nnpcJumpLeft()\nyoinkKey()\nnpcJumpRight()\nnpcJumpDown()\nauraWalkDown()\nnpcJumpDown()\nnpcJumpRight(8)\nauraWalkDown()","strongPotion":{"x":1,"y":3},"goblins":[{"x":20,"y":11},{"x":20,"y":9},{"x":20,"y":5},{"x":13,"y":1},{"x":2,"y":5},{"x":8,"y":2},{"x":13,"y":3},{"x":7,"y":1},{"x":3,"y":8}]},
       {"id":66,"name":"Level 66: Sigma Citadel Sanctum","subtitle":"6 Keys, 12 Guards, Checkpoint C. Camera follows your moves automatically (or use POV arrows to scout)! Watch out for 9 Goblins (grab Strong Potion + slayGoblin)!","grid":["######################","#...SHS..#.H.G...S.HH#","########S###.###.###.#","#.#.GH#G..G#....GH#.S#","#.P..###.###.###S###.#","#..SH###.###.#######H#","###..S...C...SHSG...S#","#.##.#..H###G###...E.#","#SGHK....S##.SG.H.#..#","#S##.###H###########S#","#.##...#####.###H###.#","#G.SGH...H...S.....G.#","######################"],"guards":[{"x":4,"y":11,"dir":"up","holdsKey":true},{"x":13,"y":1,"dir":"left","holdsKey":true},{"x":12,"y":7,"dir":"up","holdsKey":true},{"x":16,"y":3,"dir":"down","holdsKey":true},{"x":14,"y":8,"dir":"left","holdsKey":true},{"x":19,"y":11,"dir":"right"},{"x":16,"y":6,"dir":"left"},{"x":7,"y":3,"dir":"right"},{"x":4,"y":3,"dir":"right"},{"x":2,"y":8,"dir":"down"},{"x":10,"y":3,"dir":"up"},{"x":1,"y":11,"dir":"up"}],"starterCode":"","solution":"npcJumpRight()\nnpcJumpDown(2)\nyoinkKey()\nauraWalkDown()\njumpGuard()\nnpcJumpDown()\nyoinkKey()\nauraWalkUp()\nnpcJumpUp()\nauraWalkRight()\nnpcJumpRight()\nnpcJumpUp()\nnpcJumpRight()\nauraWalkLeft()\nnpcJumpLeft(2)\nauraWalkDown()\nnpcJumpDown(2)\nnpcJumpRight(5)\nauraWalkRight()\nnpcJumpRight()\njumpGuard()\nauraWalkRight()\nnpcJumpRight()\nauraWalkUp()\nnpcJumpUp()\nauraWalkLeft()\nnpcJumpUp()\nnpcJumpLeft()\nnpcJumpDown()\nnpcJumpLeft()\njumpGuard()\nauraWalkLeft()\nyoinkKey()\nnpcJumpLeft()\njumpGuard()\nauraWalkUp()\nyoinkKey()\nnpcJumpUp(2)\nnpcJumpRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpUp()\nauraWalkLeft()\njumpGuard()\nnpcJumpLeft()\nyoinkKey()\nauraWalkLeft()\nauraWalkDown()\nnpcJumpDown(3)\nnpcJumpRight()\nauraWalkRight()\nnpcJumpRight()\nauraWalkUp()\nnpcJumpRight()","strongPotion":{"x":1,"y":1},"goblins":[{"x":20,"y":7},{"x":20,"y":4},{"x":20,"y":2},{"x":8,"y":4},{"x":8,"y":3},{"x":12,"y":10},{"x":1,"y":10},{"x":9,"y":3},{"x":6,"y":10}]},
       {"id": 67, "name": "Level 67: The 67 Master", "subtitle": "FINAL BOSS! Survive the gauntlet to reach The 67 Master's Throne Room, dodge massive 3\u20134 row brainrot spell barrages, grab Counter-Spells with grabSpell(), and hit him 10 TIMES with throwSpell() to conquer The Sigma Citadel!", "grid": ["############################", "#..S.H.S.H.S.H.#...G..HHH..#", "#.##.#.#.#.#.#.#..S.....S..#", "#P.S.H..G..H.S.#..........G#", "#####S##.#####G#..S....S...#", "#..H.H..G..H.C...G........E#", "#####.##.#####H#....S.....H#", "#..S.H.G.HHSGH.#.......G.GS#", "#.##.#S#.#.#.#.#..HS....H..#", "#..H.S.H.S.HH..#..SGS...HG.#", "############################"], "guards": [{"x": 8, "y": 3, "dir": "left"}, {"x": 8, "y": 5, "dir": "up"}, {"x": 7, "y": 7, "dir": "right"}, {"x": 17, "y": 5, "dir": "left"}, {"x": 12, "y": 7, "dir": "left"}, {"x": 19, "y": 1, "dir": "down"}, {"x": 19, "y": 9, "dir": "up"}, {"x": 25, "y": 7, "dir": "down"}, {"x": 23, "y": 7, "dir": "left"}, {"x": 26, "y": 3, "dir": "down"}, {"x": 25, "y": 9, "dir": "left"}, {"x": 14, "y": 4, "dir": "up"}], "strongPotion": {"x": 2, "y": 3}, "goblins": [{"x": 6, "y": 3}, {"x": 14, "y": 3}, {"x": 14, "y": 5}, {"x": 14, "y": 7}, {"x": 20, "y": 3}, {"x": 20, "y": 7}, {"x": 6, "y": 1}, {"x": 20, "y": 4}, {"x": 23, "y": 2}, {"x": 12, "y": 1}, {"x": 7, "y": 5}], "boss": {"name": "The 67 Master", "kind": "spells", "aggroX": 15, "x": 24, "y": 5, "maxHp": 10, "spellRows": [5, 2, 8, 4, 6], "spellNames": ["SKIBIDI", "OHIO", "FANUM", "RIZZ", "GYATT", "SIGMA", "MOGGED", "ALPHA"], "dropSpots": [{"x": 18, "y": 3}, {"x": 21, "y": 7}, {"x": 19, "y": 3}, {"x": 22, "y": 4}, {"x": 18, "y": 6}, {"x": 21, "y": 3}, {"x": 19, "y": 7}, {"x": 22, "y": 6}, {"x": 18, "y": 4}, {"x": 20, "y": 5}], "multiSpellWaves": [[2, 5, 8], [1, 4, 6, 9], [3, 5, 7], [2, 4, 7, 9], [1, 3, 6, 8]]}, "starterCode": "", "solution": "auraWalkRight()\ndrinkStrongPotion()\nnpcJumpRight()\nslayGoblin()\nnpcJumpRight()\njumpGuard()\nauraWalkRight(2)\njumpGuard()\nauraWalkDown(2)\nauraWalkRight(2)\nnpcJumpRight()\nauraWalkRight()\nslayGoblin()\nauraWalkRight(2)\njumpGuard()\nauraWalkRight()\nauraWalkUp(2)\nauraWalkRight(2)\ngrabSpell()\nthrowSpell()\nslayGoblin()\nauraWalkRight(3)\nauraWalkDown()\nnpcJumpDown()\nauraWalkDown()\ngrabSpell()\nthrowSpell()\nauraWalkUp(2)\nnpcJumpUp()\nauraWalkLeft(2)\ngrabSpell()\nthrowSpell()\nauraWalkDown(2)\nauraWalkRight(7)"},
-      {"id": 68, "name": "THE ULTIMATE EXIT", "subtitle": "THE TREASURE VAULT! Use the Master Key you won from defeating The 67 Master on Level 67 — walk straight to the Golden Treasure Chest to unlock it and claim +100,000 AURA!", "isTheEnd": true, "chestRewardAura": 100000, "grid": ["#############", "#...........#", "#..#.....#..#", "#P........E.#", "#..#.....#..#", "#...........#", "#############"], "guards": [], "goblins": [], "starterCode": "", "solution": "auraWalkRight(9)"}
+      {"id": 68, "name": "THE ULTIMATE EXIT", "subtitle": "THE TREASURE VAULT! Use your Master Key to open the Golden Treasure Chest (+100,000 AURA), then walk through the GIANT EXIT DOOR to beat The Sigma Citadel!", "isTheEnd": true, "chestRewardAura": 100000, "grid": ["#################", "#..............##", "#..#...#......EE#", "#P....T.......EE#", "#..#...#......EE#", "#..............##", "#################"], "guards": [], "goblins": [], "starterCode": "", "solution": "auraWalkRight(13)"}
     ];
 
     // =========================================================================
@@ -2083,7 +2088,8 @@
       strongPotionPos: null,
       hasStrongPotion: false,
       bossTrail: [],
-      revealedFakes: new Set()
+      revealedFakes: new Set(),
+      ultimateChestOpened: false
     };
 
     const editorEl = document.getElementById('sigma-editor');
@@ -2285,8 +2291,11 @@
       const keyEl = document.getElementById('hud-key');
       const countStr = `${state.collectedKeys.size}/${state.totalKeys}`;
       if (lvl.isTheEnd) {
-        if (progressState.hasMasterKey) {
-          keyEl.textContent = 'Master Key: HELD';
+        if (state.ultimateChestOpened) {
+          keyEl.textContent = 'Chest: OPENED → Go to EXIT!';
+          keyEl.className = 'px-2.5 py-1 rounded bg-emerald-950 border border-emerald-400 text-emerald-300 font-bold';
+        } else if (progressState.hasMasterKey) {
+          keyEl.textContent = 'Master Key: HELD (Open Chest)';
           keyEl.className = 'px-2.5 py-1 rounded bg-yellow-950/90 border border-yellow-400 text-yellow-200 font-bold';
         } else {
           keyEl.textContent = 'Master Key: Defeat L67';
@@ -2383,11 +2392,13 @@
       const prevBtn = document.getElementById('btn-prev-level');
       const nextBtn = document.getElementById('btn-next-level');
       const coreCount = (typeof CORE_LEVEL_COUNT === 'number') ? CORE_LEVEL_COUNT : LEVELS.filter(l => !l.isCommunity).length;
+      const visibleCoreCount = progressState.ultimateExitCompleted ? Math.max(1, coreCount - 1) : coreCount;
       const curLvl = getCurrentLevel();
       if (sel) {
         sel.innerHTML = '';
         LEVELS.forEach((lvl, idx) => {
           if (lvl.isCommunity) return; // Player levels are browsed only in The Editor -> Player Levels
+          if (isUltimateExitRetired(lvl)) return; // THE ULTIMATE EXIT disappears once beaten
           const opt = document.createElement('option');
           opt.value = String(idx);
           const unlocked = isLevelUnlocked(idx);
@@ -2398,10 +2409,10 @@
           opt.disabled = !unlocked;
           sel.appendChild(opt);
         });
-        if (!curLvl.isCommunity) sel.value = String(state.levelIdx);
+        if (!curLvl.isCommunity && !isUltimateExitRetired(curLvl)) sel.value = String(state.levelIdx);
       }
       const curFl = getFloorNumber(curLvl);
-      if (counter) counter.textContent = curLvl.isCommunity ? 'Player Level' : (curFl ? `Floor ${curFl} · ${state.levelIdx + 1} / ${coreCount}` : `${state.levelIdx + 1} / ${coreCount}`);
+      if (counter) counter.textContent = curLvl.isCommunity ? 'Player Level' : (curFl ? `Floor ${curFl} · ${Math.min(state.levelIdx + 1, visibleCoreCount)} / ${visibleCoreCount}` : `${Math.min(state.levelIdx + 1, visibleCoreCount)} / ${visibleCoreCount}`);
       if (prevBtn) prevBtn.disabled = curLvl.isCommunity || state.levelIdx === 0;
       if (nextBtn) {
         const canGoNext = !curLvl.isCommunity && state.levelIdx < coreCount - 1 && isLevelUnlocked(state.levelIdx + 1);
@@ -2414,7 +2425,7 @@
       document.getElementById('game-overlay').classList.add('hidden');
     }
 
-    function showOverlay({ title, msg, primaryText, onPrimary, secondaryText, onSecondary }) {
+    function showOverlay({ title, msg, primaryText, onPrimary, secondaryText, onSecondary, isGrandVictory = false }) {
       const ov = document.getElementById('game-overlay');
       const titleEl = document.getElementById('overlay-title');
       const msgEl = document.getElementById('overlay-msg');
@@ -2422,6 +2433,13 @@
       const sBtn = document.getElementById('overlay-secondary-btn');
 
       titleEl.textContent = title || '';
+      if (isGrandVictory) {
+        titleEl.className = 'font-mono-code text-3xl sm:text-4xl font-extrabold text-[#facc15] tracking-wider mb-3';
+        titleEl.style.textShadow = '0 0 18px rgba(250, 204, 21, 0.55), 3px 3px 0 #0b0e14';
+      } else {
+        titleEl.className = 'font-mono-code text-2xl font-bold text-[#1ee3cf] mb-2';
+        titleEl.style.textShadow = '';
+      }
       msgEl.textContent = msg || '';
       msgEl.classList.toggle('hidden', !msg);
 
@@ -2477,6 +2495,7 @@
       state.hasStrongPotion = false;
       state.bossTrail = [];
       state.revealedFakes = new Set();
+      state.ultimateChestOpened = false;
       if (lvl.boss && lvl.boss.kind === 'chase') {
         let tx = lvl.boss.x, ty = lvl.boss.y;
         while (tx !== startX || ty !== startY) {
@@ -2526,7 +2545,10 @@
 
     function loadLevel(idx, replaceCode = true) {
       let targetIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
-      if (!isLevelUnlocked(targetIdx)) {
+      if (isUltimateExitRetired(LEVELS[targetIdx])) {
+        targetIdx = 0;
+        appendLog('> THE ULTIMATE EXIT has disappeared — you already beat The Sigma Citadal!', 'info');
+      } else if (!isLevelUnlocked(targetIdx)) {
         targetIdx = Math.min(progressState.maxUnlockedIdx, LEVELS.length - 1);
         appendLog(`> Level locked! Beat Level ${progressState.maxUnlockedIdx + 1} to unlock the next level.`, 'warn');
       }
@@ -3264,6 +3286,32 @@
           }
         }
 
+        // Golden Treasure Chest ('T') on THE ULTIMATE EXIT
+        if (destTile === 'T' && lvl.isTheEnd) {
+          if (!progressState.hasMasterKey) {
+            state.status = 'failed';
+            appendLog(`[JS] Treasure Chest locked! Defeat The 67 Master on Level 67 to claim the Master Key.`, 'warn');
+            showOverlay({
+              title: 'Chest Locked: Master Key Needed',
+              msg: 'You need the Master Key from The 67 Master! Defeat him on Level 67 first, then bring the key here to unlock the +100,000 Aura Treasure Chest.',
+              primaryText: 'Go to Level 67',
+              onPrimary: () => loadLevel(66, true),
+              secondaryText: 'Try Again',
+              onSecondary: () => resetLevelState()
+            });
+            return;
+          }
+          if (!state.ultimateChestOpened) {
+            state.ultimateChestOpened = true;
+            const reward = lvl.chestRewardAura || 100000;
+            addAura(reward);
+            spawnParticles(toX, toY, '#fde047', 35);
+            spawnParticles(toX, toY, '#1ee3cf', 25);
+            updateHUD();
+            appendLog(`[CHEST] Unlocked the Golden Treasure Chest with your Master Key! +${reward.toLocaleString()} AURA claimed! Now walk through the GIANT EXIT DOOR!`, 'success');
+          }
+        }
+
         // Exit
         if (destTile === 'E') {
           if (state.boss && state.boss.hp > 0) {
@@ -3282,14 +3330,25 @@
           }
           if (lvl.isTheEnd && !progressState.hasMasterKey) {
             state.status = 'failed';
-            appendLog(`[JS] Treasure Chest locked! Defeat The 67 Master on Level 67 to claim the Master Key.`, 'warn');
+            appendLog(`[JS] Giant EXIT Door locked! Defeat The 67 Master on Level 67 to claim the Master Key first.`, 'warn');
             showOverlay({
-              title: 'Chest Locked: Master Key Needed',
-              msg: 'You need the Master Key from The 67 Master! Defeat him on Level 67 first, then bring the key here to unlock the +100,000 Aura Treasure Chest.',
+              title: 'Door Locked: Master Key Needed',
+              msg: 'You need the Master Key from The 67 Master! Defeat him on Level 67 first, unlock the Golden Treasure Chest, then head to the Giant EXIT Door.',
               primaryText: 'Go to Level 67',
               onPrimary: () => loadLevel(66, true),
               secondaryText: 'Try Again',
               onSecondary: () => resetLevelState()
+            });
+            return;
+          }
+          if (lvl.isTheEnd && !state.ultimateChestOpened) {
+            state.status = 'failed';
+            appendLog(`[JS] Giant EXIT Door locked! Open the Golden Treasure Chest first to claim your +100,000 AURA!`, 'warn');
+            showOverlay({
+              title: 'Giant EXIT Door Locked!',
+              msg: 'Grab your Golden Treasure Chest (+100,000 AURA) first to unlock the Giant EXIT Door!',
+              primaryText: 'Try Again',
+              onPrimary: () => resetLevelState()
             });
             return;
           }
@@ -3322,13 +3381,21 @@
             progressState.hasMasterKey = true;
             saveProgressState();
           }
-          addAura(lvl.chestRewardAura ? lvl.chestRewardAura : 500);
+          if (lvl.isTheEnd) {
+            progressState.ultimateExitCompleted = true;
+            saveProgressState();
+            if (typeof flushAllSaves === 'function') flushAllSaves();
+            if (typeof saveProgressToCloud === 'function') saveProgressToCloud();
+          }
+          if (!lvl.isTheEnd) {
+            addAura(lvl.chestRewardAura ? lvl.chestRewardAura : 500);
+          }
 
           // Unlock next campaign level & check Floor advancement (+2,500 FREE Aura when moving to next Floor!)
           let advancedFloor = null;
           const coreCount = (typeof CORE_LEVEL_COUNT === 'number') ? CORE_LEVEL_COUNT : 67;
           if (!lvl.isCommunity) {
-            if (state.levelIdx + 1 < coreCount && state.levelIdx + 1 > progressState.maxUnlockedIdx) {
+            if (state.levelIdx + 1 < coreCount && state.levelIdx + 1 > progressState.maxUnlockedIdx && !isUltimateExitRetired(LEVELS[state.levelIdx + 1])) {
               progressState.maxUnlockedIdx = state.levelIdx + 1;
             }
             const curFl = getFloorNumber(lvl);
@@ -3345,18 +3412,23 @@
           }
 
           recordLevelVictoryForAchievements(lvl);
-          spawnParticles(toX, toY, '#1ee3cf', 30);
-          if (advancedFloor) spawnParticles(toX, toY, '#facc15', 30);
+          spawnParticles(toX, toY, '#1ee3cf', 35);
+          if (lvl.isTheEnd) {
+            spawnParticles(toX, toY, '#facc15', 45);
+            spawnParticles(toX, toY, '#c084fc', 30);
+          } else if (advancedFloor) {
+            spawnParticles(toX, toY, '#facc15', 30);
+          }
           updateHUD();
-          appendLog(`[JS] LEVEL CLEARED in ${state.steps} steps! Final Aura: ${state.aura}`, 'success');
-          const hasNext = !lvl.isCommunity && state.levelIdx < coreCount - 1;
+          appendLog(lvl.isTheEnd ? `[VICTORY] YOU BEAT THE SIGMA CITADAL! Total Aura: ${shopState.totalAura.toLocaleString()}` : `[JS] LEVEL CLEARED in ${state.steps} steps! Final Aura: ${state.aura}`, 'success');
+          const hasNext = !lvl.isCommunity && state.levelIdx < coreCount - 1 && isLevelUnlocked(state.levelIdx + 1);
           const victoryTitle = lvl.isTheEnd
-            ? 'THE ULTIMATE EXIT — +100,000 AURA!'
+            ? 'YOU BEAT THE SIGMA CITADAL'
             : (advancedFloor
                 ? `Floor ${advancedFloor} Unlocked!`
                 : (hasNext ? 'Level Cleared!' : 'Sigma Citadel Conquered!'));
           const victoryMsg = lvl.isTheEnd
-            ? `You unlocked the Golden Treasure Chest and claimed +100,000 AURA! Total Aura: ${shopState.totalAura.toLocaleString()}!`
+            ? 'You escaped the Sigma Citadal and proved you are sigma worthy!'
             : (advancedFloor
                 ? `${state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — ` : ''}You beat the Floor ${advancedFloor - 1} Boss and unlocked Floor ${advancedFloor}! +2,500 FREE Aura added to your Total Aura!`
                 : (hasNext
@@ -3365,10 +3437,11 @@
           showOverlay({
             title: victoryTitle,
             msg: victoryMsg,
+            isGrandVictory: !!lvl.isTheEnd,
             primaryText: advancedFloor ? `Enter Floor ${advancedFloor} →` : (hasNext ? 'Next Level →' : 'Play Level 1 Again'),
             onPrimary: () => loadLevel(hasNext ? state.levelIdx + 1 : 0, true),
-            secondaryText: 'Replay Level',
-            onSecondary: () => resetLevelState()
+            secondaryText: lvl.isTheEnd ? '' : 'Replay Level',
+            onSecondary: lvl.isTheEnd ? null : () => resetLevelState()
           });
           if (lvl.isCommunity && typeof showOverlayRatingWidget === 'function') {
             showOverlayRatingWidget(lvl.uid);
@@ -3384,6 +3457,10 @@
     }
 
     function runAllCode() {
+      if (isUltimateExitRetired(getCurrentLevel())) {
+        loadLevel(0, true);
+        return;
+      }
       resetLevelState();
       const { actions, errors } = compileSigmaScript(editorEl.value);
       if (errors.length > 0) {
@@ -3685,27 +3762,54 @@
               ctx.restore();
             }
 
-            // Arched Dungeon Exit Gate ('E') — or Golden Treasure Chest on THE ULTIMATE EXIT!
-            if (ch === 'E' && lvl.isTheEnd) {
+            // Golden Treasure Chest ('T') on THE ULTIMATE EXIT
+            if (ch === 'T' && lvl.isTheEnd) {
               const chestUnlocked = !!progressState.hasMasterKey;
+              const isOpened = !!state.ultimateChestOpened;
               ctx.save();
-              ctx.fillStyle = chestUnlocked ? '#f59e0b' : '#92400e';
-              ctx.fillRect(px + ts * 0.14, py + ts * 0.28, ts * 0.72, ts * 0.54);
-              ctx.fillStyle = chestUnlocked ? '#fde047' : '#d97706';
-              ctx.fillRect(px + ts * 0.12, py + ts * 0.2, ts * 0.76, ts * 0.18);
-              ctx.strokeStyle = '#0b0e14';
-              ctx.lineWidth = 2;
-              ctx.strokeRect(px + ts * 0.14, py + ts * 0.28, ts * 0.72, ts * 0.54);
-              ctx.strokeRect(px + ts * 0.12, py + ts * 0.2, ts * 0.76, ts * 0.18);
-              ctx.fillStyle = chestUnlocked ? '#1ee3cf' : '#facc15';
-              ctx.fillRect(px + ts * 0.42, py + ts * 0.36, ts * 0.16, ts * 0.2);
-              ctx.fillStyle = '#0b0e14';
-              ctx.font = `700 ${Math.max(8, Math.round(ts * 0.18))}px "JetBrains Mono", monospace`;
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillText('CHEST', px + ts * 0.5, py + ts * 0.68);
+              if (isOpened) {
+                // Opened Golden Chest with glowing treasure aura
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+                ctx.beginPath();
+                ctx.arc(px + ts * 0.5, py + ts * 0.45, ts * 0.44, 0, Math.PI * 2);
+                ctx.fill();
+                // Open tilted lid behind
+                ctx.fillStyle = '#fde047';
+                ctx.fillRect(px + ts * 0.14, py + ts * 0.12, ts * 0.72, ts * 0.16);
+                ctx.strokeStyle = '#0b0e14';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(px + ts * 0.14, py + ts * 0.12, ts * 0.72, ts * 0.16);
+                // Chest base
+                ctx.fillStyle = '#d97706';
+                ctx.fillRect(px + ts * 0.14, py + ts * 0.32, ts * 0.72, ts * 0.52);
+                ctx.strokeRect(px + ts * 0.14, py + ts * 0.32, ts * 0.72, ts * 0.52);
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(px + ts * 0.2, py + ts * 0.34, ts * 0.6, ts * 0.12);
+                ctx.fillStyle = '#0b0e14';
+                ctx.font = `700 ${Math.max(8, Math.round(ts * 0.17))}px "JetBrains Mono", monospace`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('OPEN!', px + ts * 0.5, py + ts * 0.66);
+              } else {
+                // Closed Golden Treasure Chest
+                ctx.fillStyle = chestUnlocked ? '#f59e0b' : '#92400e';
+                ctx.fillRect(px + ts * 0.14, py + ts * 0.28, ts * 0.72, ts * 0.54);
+                ctx.fillStyle = chestUnlocked ? '#fde047' : '#d97706';
+                ctx.fillRect(px + ts * 0.12, py + ts * 0.2, ts * 0.76, ts * 0.18);
+                ctx.strokeStyle = '#0b0e14';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(px + ts * 0.14, py + ts * 0.28, ts * 0.72, ts * 0.54);
+                ctx.strokeRect(px + ts * 0.12, py + ts * 0.2, ts * 0.76, ts * 0.18);
+                ctx.fillStyle = chestUnlocked ? '#1ee3cf' : '#facc15';
+                ctx.fillRect(px + ts * 0.42, py + ts * 0.36, ts * 0.16, ts * 0.2);
+                ctx.fillStyle = '#0b0e14';
+                ctx.font = `700 ${Math.max(8, Math.round(ts * 0.18))}px "JetBrains Mono", monospace`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('CHEST', px + ts * 0.5, py + ts * 0.68);
+              }
               ctx.restore();
-            } else if (ch === 'E') {
+            } else if (ch === 'E' && !lvl.isTheEnd) {
               const unlocked = (!state.hasCheckpointTile || state.checkpointActive) && allKeysCollected() && (!state.boss || state.boss.hp <= 0);
               ctx.save();
               ctx.fillStyle = unlocked ? '#0f3d3e' : '#261419';
@@ -3733,6 +3837,99 @@
               ctx.restore();
             }
           }
+        }
+      }
+
+      // 1.7 Giant Monumental EXIT Door on THE ULTIMATE EXIT (spans all 'E' tiles as one HUGE door!)
+      if (lvl.isTheEnd) {
+        let minEX = Infinity, maxEX = -1, minEY = Infinity, maxEY = -1;
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            if (lvl.grid[y][x] === 'E') {
+              if (x < minEX) minEX = x;
+              if (x > maxEX) maxEX = x;
+              if (y < minEY) minEY = y;
+              if (y > maxEY) maxEY = y;
+            }
+          }
+        }
+        if (maxEX >= minEX && maxEY >= minEY) {
+          const doorUnlocked = !!progressState.hasMasterKey && !!state.ultimateChestOpened;
+          const dx = minEX * ts + 3;
+          const dy = minEY * ts + 3;
+          const dw = (maxEX - minEX + 1) * ts - 6;
+          const dh = (maxEY - minEY + 1) * ts - 6;
+          ctx.save();
+          // Outer golden/teal glow when unlocked
+          if (doorUnlocked) {
+            ctx.shadowColor = '#1ee3cf';
+            ctx.shadowBlur = 18;
+          }
+          // Massive arched grand double door body
+          ctx.fillStyle = doorUnlocked ? '#0c3b3d' : '#261419';
+          ctx.strokeStyle = doorUnlocked ? '#facc15' : '#ef4444';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.roundRect(dx, dy, dw, dh, [dw * 0.36, dw * 0.36, 5, 5]);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // Inner recessed arch frame
+          ctx.strokeStyle = doorUnlocked ? '#1ee3cf' : '#991b1b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(dx + 6, dy + 6, dw - 12, dh - 12, [dw * 0.3, dw * 0.3, 3, 3]);
+          ctx.stroke();
+
+          // Double-door vertical center seam
+          const midX = dx + dw / 2;
+          ctx.strokeStyle = '#0b0e14';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(midX, dy + 10);
+          ctx.lineTo(midX, dy + dh - 6);
+          ctx.stroke();
+
+          // Twin golden door handles
+          ctx.fillStyle = doorUnlocked ? '#fde047' : '#94a3b8';
+          ctx.beginPath();
+          ctx.arc(midX - dw * 0.11, dy + dh * 0.56, Math.max(4, ts * 0.1), 0, Math.PI * 2);
+          ctx.arc(midX + dw * 0.11, dy + dh * 0.56, Math.max(4, ts * 0.1), 0, Math.PI * 2);
+          ctx.fill();
+
+          // Iron bars across the giant door while still locked
+          if (!doorUnlocked) {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)';
+            ctx.lineWidth = 3;
+            for (let b = 0.22; b <= 0.78; b += 0.18) {
+              ctx.beginPath();
+              ctx.moveTo(dx + dw * b, dy + 14);
+              ctx.lineTo(dx + dw * b, dy + dh - 8);
+              ctx.stroke();
+            }
+          }
+
+          // Bold EXIT sign banner across the Giant Door
+          const bannerH = Math.max(22, dh * 0.28);
+          const bannerY = dy + dh * 0.34;
+          ctx.fillStyle = 'rgba(11, 14, 20, 0.88)';
+          ctx.fillRect(dx + 5, bannerY, dw - 10, bannerH);
+          ctx.strokeStyle = doorUnlocked ? '#1ee3cf' : '#ef4444';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(dx + 5, bannerY, dw - 10, bannerH);
+
+          ctx.fillStyle = doorUnlocked ? '#fde047' : '#fca5a5';
+          ctx.font = `900 ${Math.max(16, Math.round(dw * 0.33))}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('EXIT', dx + dw / 2, bannerY + bannerH * 0.52);
+
+          // Small status tag below EXIT
+          ctx.fillStyle = doorUnlocked ? '#5eead4' : '#f87171';
+          ctx.font = `700 ${Math.max(9, Math.round(ts * 0.22))}px "JetBrains Mono", monospace`;
+          ctx.fillText(doorUnlocked ? 'OPEN!' : 'GET CHEST', dx + dw / 2, dy + dh * 0.82);
+          ctx.restore();
         }
       }
 
@@ -4297,14 +4494,15 @@
     const VALID_VIEWS = ['home', 'coder', 'editor', 'howto', 'backstory'];
 
     function saveSessionState() {
+      const safeLevelIdx = isUltimateExitRetired(LEVELS[state.levelIdx]) ? 0 : state.levelIdx;
       try {
         sessionStorage.setItem('sigmascript_view', state.view);
-        sessionStorage.setItem('sigmascript_level', String(state.levelIdx));
+        sessionStorage.setItem('sigmascript_level', String(safeLevelIdx));
         sessionStorage.setItem('sigmascript_code', editorEl ? editorEl.value : '');
       } catch (e) {}
       try {
         localStorage.setItem('sigmascript_view', state.view);
-        localStorage.setItem('sigmascript_level', String(state.levelIdx));
+        localStorage.setItem('sigmascript_level', String(safeLevelIdx));
         localStorage.setItem('sigmascript_code', editorEl ? editorEl.value : '');
       } catch (e) {}
     }
@@ -4484,13 +4682,15 @@
         shopState.totalAura += 300000;
         saveShopState();
         const coreCount = (typeof CORE_LEVEL_COUNT === 'number') ? CORE_LEVEL_COUNT : 67;
-        progressState.maxUnlockedIdx = coreCount - 1;
+        progressState.maxUnlockedIdx = progressState.ultimateExitCompleted ? Math.max(0, coreCount - 2) : (coreCount - 1);
         progressState.highestFloor = 7;
         progressState.hasMasterKey = true;
         saveProgressState();
         renderLevelPills();
         inp.value = '';
-        statusEl.textContent = '+300,000 Aura & ALL Levels (including THE ULTIMATE EXIT) unlocked!';
+        statusEl.textContent = progressState.ultimateExitCompleted
+          ? '+300,000 Aura & ALL Levels unlocked! (THE ULTIMATE EXIT already beaten!)'
+          : '+300,000 Aura & ALL Levels (including THE ULTIMATE EXIT) unlocked!';
         statusEl.className = 'font-mono-code text-xs font-bold text-emerald-400';
         updateHUD();
         renderShop();
@@ -6353,7 +6553,7 @@
         shop: shopCopy,
         account: { ...accountState },
         achievements: { ...achState },
-        levelIdx: state.levelIdx,
+        levelIdx: isUltimateExitRetired(LEVELS[state.levelIdx]) ? 0 : state.levelIdx,
         code: editorEl ? editorEl.value : ''
       };
     }
@@ -6368,6 +6568,10 @@
         if (forceOverwrite || hf > progressState.highestFloor) { progressState.highestFloor = hf; changed = true; }
         if (forceOverwrite ? !!sd.progress.hasMasterKey : (sd.progress.hasMasterKey && !progressState.hasMasterKey)) {
           progressState.hasMasterKey = !!sd.progress.hasMasterKey;
+          changed = true;
+        }
+        if (forceOverwrite ? !!sd.progress.ultimateExitCompleted : (sd.progress.ultimateExitCompleted && !progressState.ultimateExitCompleted)) {
+          progressState.ultimateExitCompleted = !!sd.progress.ultimateExitCompleted;
           changed = true;
         }
       }
