@@ -285,20 +285,20 @@
     </div>
 
     <!-- Centered Bottom Save & Account Buttons -->
-    <div class="relative z-30 pb-8 sm:pb-10 flex flex-col items-center justify-center gap-2 px-4">
-      <div class="flex flex-wrap items-center justify-center gap-2.5">
-        <button id="btn-home-save" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-xs sm:text-sm tracking-wide">
+    <div class="relative z-30 pt-6 pb-2 sm:pb-3 flex flex-col items-center justify-center gap-1.5 px-4">
+      <span id="home-save-status" class="font-mono-code text-[11px] font-bold text-[#1ee3cf] min-h-[14px]" style="text-shadow: 1px 1px 0 #0b0e14;"></span>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button id="btn-home-save" type="button" class="indie-btn px-3 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-[11px] sm:text-xs tracking-wide">
           Save Progress
         </button>
-        <button id="btn-home-account" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-xs sm:text-sm tracking-wide">
+        <button id="btn-home-account" type="button" class="indie-btn px-3 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-[11px] sm:text-xs tracking-wide">
           Account
         </button>
       </div>
-      <span id="home-save-status" class="font-mono-code text-xs font-bold text-[#1ee3cf] min-h-[16px]" style="text-shadow: 1px 1px 0 #0b0e14;"></span>
-      <button id="btn-credits" type="button" class="indie-btn mt-1 px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-xs tracking-wide">
+      <button id="btn-credits" type="button" class="indie-btn px-2.5 py-0.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-[10px] sm:text-[11px] tracking-wide">
         Credits
       </button>
-      <div class="font-mono-code text-lg sm:text-xl font-extrabold text-[#24e5f0] tracking-wider select-none mt-1" style="text-shadow: 2px 2px 0 #0b0e14;">
+      <div class="font-mono-code text-lg sm:text-xl font-extrabold text-[#24e5f0] tracking-wider select-none mt-0.5" style="text-shadow: 2px 2px 0 #0b0e14;">
         Version 2.0
       </div>
     </div>
@@ -945,7 +945,7 @@
       <div class="px-5 py-3.5 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-3">
         <div>
           <h2 class="font-mono-code text-lg sm:text-xl font-bold text-[#facc15] tracking-wide">ACCOUNT</h2>
-          <p class="text-xs text-[#9aa4b2]">Click your name below to create or change it anytime.</p>
+          <p id="acc-welcome-msg" class="text-xs text-[#9aa4b2]">Click your name below to create or change it anytime.</p>
         </div>
         <button id="btn-close-account" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">
           Close
@@ -967,6 +967,19 @@
             </button>
           </div>
           <div id="acc-name-error" class="hidden mt-1.5 font-mono-code text-xs font-bold text-rose-400"></div>
+          <div class="mt-3 pt-3 border-t border-[#2b3240] space-y-2">
+            <div class="font-mono-code text-[11px] uppercase tracking-wider text-[#1ee3cf] font-bold">Cloud Save &amp; Sign In (Works Across Tabs &amp; Chromebooks)</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="acc-pin-input" type="password" maxlength="24" placeholder="Secret PIN / Password..." class="flex-1 min-w-[140px] px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
+              <button id="acc-cloud-save-btn" type="button" class="indie-btn px-3 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-xs">
+                Save to Cloud
+              </button>
+              <button id="acc-cloud-load-btn" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#facc15] font-mono-code font-bold text-xs">
+                Sign In / Load
+              </button>
+            </div>
+            <div id="acc-cloud-status" class="font-mono-code text-[11px] text-[#9aa4b2]">Set your Name + PIN and click Save to Cloud so you can reload everything anytime, even after closing the tab!</div>
+          </div>
         </div>
 
         <!-- Stats Row: Level, Aura, Levels Made -->
@@ -1279,7 +1292,7 @@
       { id: 'boss_30', levelId: 30, title: 'Saved Corrupted Mateo', desc: 'Purify the Level 30 Boss.' },
       { id: 'boss_40', levelId: 40, title: 'Outran Tung Tung Sahur', desc: 'Trap the Level 40 Boss in the Hole.' },
       { id: 'boss_50', levelId: 50, title: 'Survived Creepy Verity', desc: 'Escape Verity through the Corridor of Lies.' },
-      { id: 'boss_60', levelId: 60, title: 'Beat The Huss Guy', desc: 'Survive HUSS! HUSS! HUSS! and defeat the Level 60 Boss.' },
+      { id: 'boss_60', levelId: 60, title: 'Beat THE HUSS MASTER', desc: 'Survive HUSS! HUSS! HUSS! and defeat the Level 60 Boss.' },
       { id: 'boss_67', levelId: 67, title: 'Beat The 67 Master', desc: 'Defeat the Level 67 Final Boss.' }
     ];
 
@@ -1289,6 +1302,7 @@
         beatenBosses: [],      // [10, 20, ...]
         beatenByDiff: { Easy: 0, Medium: 0, Hard: 0, Extreme: 0, 'Sigma Impossible': 0 },
         levelsMadeTotal: 0,
+        levelsRatedTotal: 0,
         citadelCompleted: false
       };
       try {
@@ -1300,6 +1314,7 @@
           beatenBosses: Array.isArray(p.beatenBosses) ? p.beatenBosses : [],
           beatenByDiff: { ...fallback.beatenByDiff, ...(p.beatenByDiff || {}) },
           levelsMadeTotal: Number(p.levelsMadeTotal) || 0,
+          levelsRatedTotal: Number(p.levelsRatedTotal) || 0,
           citadelCompleted: !!p.citadelCompleted
         };
       } catch (e) {
@@ -1346,19 +1361,29 @@
     }
 
     function checkAllAchievements() {
-      // 1. Shop achievements: buy something & buy the whole shop
+      // 1. Shop achievements: buy something, buy EACH item, & buy the whole shop
       const paidCatalog = SHOP_CATALOG.filter(item => item.price > 0);
       const ownedPaidCount = paidCatalog.filter(item => shopState.owned.includes(item.id)).length;
       if (ownedPaidCount >= 1) {
         unlockAchievement('shop_first', 'First Purchase', 'Buy any item from The Shop.');
       }
+      paidCatalog.forEach(item => {
+        if (shopState.owned.includes(item.id)) {
+          unlockAchievement(`shop_item_${item.id}`, `Bought ${item.name}`, `Buy ${item.name} from The Shop.`);
+        }
+      });
       if (paidCatalog.length > 0 && ownedPaidCount >= paidCatalog.length) {
         unlockAchievement('shop_all', 'Bought the Whole Shop', 'Own every single item in The Shop!');
       }
 
+      // 1b. Level rating achievement
+      if ((achState.levelsRatedTotal || 0) >= 1) {
+        unlockAchievement('rate_1', 'Level Critic', 'Rate a Player Level in ONLINE LEVELS.');
+      }
+
       // 2. Level creation achievements: 1 level, 10, 20, 30, ... every 10 levels made!
-      const postedNow = (typeof communityLevels !== 'undefined')
-        ? communityLevels.filter(cl => cl.uid !== 'ed_temp_test' && !cl.imported).length
+      const postedNow = (typeof communityLevels !== 'undefined' && typeof isCurrentPlayerLevelOwner === 'function')
+        ? communityLevels.filter(cl => cl.uid !== 'ed_temp_test' && !cl.imported && isCurrentPlayerLevelOwner(cl)).length
         : 0;
       const madeCount = Math.max(achState.levelsMadeTotal, postedNow);
       if (madeCount > achState.levelsMadeTotal) {
@@ -1420,7 +1445,13 @@
       const paidCatalog = SHOP_CATALOG.filter(item => item.price > 0);
       const ownedPaidCount = paidCatalog.filter(item => shopState.owned.includes(item.id)).length;
       list.push({ id: 'shop_first', title: 'First Purchase', desc: 'Buy any item from The Shop.', progress: `${Math.min(1, ownedPaidCount)}/1` });
+      paidCatalog.forEach(item => {
+        const hasIt = shopState.owned.includes(item.id);
+        list.push({ id: `shop_item_${item.id}`, title: `Bought ${item.name}`, desc: `Buy ${item.name} from The Shop.`, progress: hasIt ? 'Owned' : `${item.price.toLocaleString()} Aura` });
+      });
       list.push({ id: 'shop_all', title: 'Bought the Whole Shop', desc: 'Own every item in The Shop.', progress: `${ownedPaidCount}/${paidCatalog.length}` });
+      const rated = achState.levelsRatedTotal || 0;
+      list.push({ id: 'rate_1', title: 'Level Critic', desc: 'Rate a Player Level in ONLINE LEVELS.', progress: `${Math.min(1, rated)}/1` });
       list.push({ id: 'citadel_complete', title: 'Sigma Citadel Conqueror', desc: 'Complete all 67 levels of The Sigma Citadel.', progress: achState.citadelCompleted ? 'Done' : `Lvl ${Math.min(67, progressState.maxUnlockedIdx + 1)}/67` });
 
       // Every boss
@@ -1428,21 +1459,21 @@
         list.push({ id: b.id, title: b.title, desc: b.desc, progress: achState.beatenBosses.includes(b.levelId) ? 'Beaten' : `Level ${b.levelId}` });
       });
 
-      // Level making milestones (1, plus every 10 unlocked + next 10 goal)
+      // Level making milestones: 1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 (and beyond!)
       const made = achState.levelsMadeTotal || 0;
       list.push({ id: 'make_1', title: 'Level Creator', desc: 'Post your first level in The Editor.', progress: `${Math.min(1, made)}/1` });
-      const nextMakeTen = Math.max(10, (Math.floor(made / 10) + 1) * 10);
-      for (let m = 10; m <= nextMakeTen; m += 10) {
+      const maxMakeTen = Math.max(100, (Math.floor(made / 10) + 1) * 10);
+      for (let m = 10; m <= maxMakeTen; m += 10) {
         list.push({ id: `make_${m}`, title: `${m} Levels Made`, desc: `Post ${m} levels in The Editor.`, progress: `${Math.min(m, made)}/${m}` });
       }
 
-      // Each difficulty: 1st beat + every 10 unlocked + next 10 goal
+      // Each difficulty: 1st beat + 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 (and beyond!)
       ALL_DIFFICULTIES.forEach(diff => {
         const cnt = achState.beatenByDiff[diff] || 0;
         const slug = diff.toLowerCase().replace(/\s+/g, '_');
         list.push({ id: `diff_${slug}_1`, title: `${diff} Clear`, desc: `Beat a ${diff} level.`, progress: `${Math.min(1, cnt)}/1` });
-        const nextTen = Math.max(10, (Math.floor(cnt / 10) + 1) * 10);
-        for (let m = 10; m <= nextTen; m += 10) {
+        const maxDiffTen = Math.max(100, (Math.floor(cnt / 10) + 1) * 10);
+        for (let m = 10; m <= maxDiffTen; m += 10) {
           list.push({ id: `diff_${slug}_${m}`, title: `${m} ${diff} Levels`, desc: `Beat ${m} ${diff} levels.`, progress: `${Math.min(m, cnt)}/${m}` });
         }
       });
@@ -1485,7 +1516,7 @@
         { id: 'boss_tung', label: 'Tung Tung Sahur', img: BOSS_TUNG_IMG },
         { id: 'boss_verity_happy', label: 'Verity (Happy)', img: BOSS_VERITY_HAPPY_IMG },
         { id: 'boss_verity_creepy', label: 'Creepy Verity', img: BOSS_VERITY_CREEPY_IMG },
-        { id: 'boss_huss', label: 'The Huss Guy', img: BOSS_HUSS_IMG }
+        { id: 'boss_huss', label: 'THE HUSS MASTER', img: BOSS_HUSS_IMG }
       ];
     }
 
@@ -1830,7 +1861,7 @@
       {"id":57,"name":"Level 57: Sigma Citadel Floor 7","subtitle":"5 Keys, 12 Guards, Checkpoint C. Camera follows your moves automatically (or use POV arrows to scout)! Watch out for 11 Goblins (grab Strong Potion + slayGoblin)!","grid":["####################","#..S...G##...#S..HG#","#P###S###H##.H####S#","#..#H.....C..G..H..#","#.###G###.########.#","#.SSS#.G.#GS..S...##","#.##SG.##H######HE.#","#S.S..HGG#.HHG....S#","#.####.##.###.####.#","#.###.###H###H####G#","#..S..H......GS.SH.#","####################"],"guards":[{"x":13,"y":3,"dir":"up","holdsKey":true},{"x":7,"y":1,"dir":"left","holdsKey":true},{"x":13,"y":10,"dir":"up","holdsKey":true},{"x":18,"y":1,"dir":"down","holdsKey":true},{"x":13,"y":7,"dir":"left","holdsKey":true},{"x":10,"y":5,"dir":"right"},{"x":18,"y":9,"dir":"up"},{"x":8,"y":7,"dir":"left"},{"x":5,"y":6,"dir":"right"},{"x":5,"y":4,"dir":"down"},{"x":7,"y":5,"dir":"right"},{"x":7,"y":7,"dir":"right"}],"starterCode":"","solution":"auraWalkUp()\nauraWalkRight()\nnpcJumpRight()\nauraWalkRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpLeft()\nnpcJumpDown()\nauraWalkRight()\nnpcJumpRight(2)\nauraWalkRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpLeft(4)\nnpcJumpUp()\nauraWalkLeft()\nnpcJumpLeft()\nauraWalkLeft()\nauraWalkDown()\nnpcJumpDown(4)\nauraWalkRight()\nnpcJumpRight()\nauraWalkRight()\nnpcJumpRight(3)\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpUp()\njumpGuard()\nauraWalkUp()\nyoinkKey()\nauraWalkDown()\nnpcJumpDown()\nnpcJumpLeft(4)\nauraWalkLeft()\nnpcJumpLeft()\nauraWalkLeft()\nnpcJumpUp(2)\nauraWalkUp()\nnpcJumpUp(2)\nauraWalkRight()\nnpcJumpRight()\nauraWalkRight()\nnpcJumpDown()\nnpcJumpRight(6)\nauraWalkRight()\njumpGuard()\nnpcJumpUp()\nyoinkKey()\nnpcJumpDown()\nauraWalkLeft()\nnpcJumpLeft(6)\nnpcJumpUp()\nauraWalkLeft()\nnpcJumpLeft()\nauraWalkLeft()\nauraWalkDown()\nnpcJumpDown(4)\nauraWalkRight()\nnpcJumpRight()\nauraWalkRight()\nnpcJumpRight(4)\nnpcJumpUp()\nauraWalkUp()\nnpcJumpRight(2)\nauraWalkUp()","strongPotion":{"x":2,"y":3},"goblins":[{"x":18,"y":10},{"x":18,"y":8},{"x":18,"y":6},{"x":16,"y":5},{"x":6,"y":8},{"x":5,"y":9},{"x":10,"y":1},{"x":17,"y":5},{"x":9,"y":4},{"x":6,"y":5},{"x":18,"y":4}]},
       {"id":58,"name":"Level 58: Sigma Citadel Floor 8","subtitle":"5 Keys, 12 Guards, Checkpoint C. Camera follows your moves automatically (or use POV arrows to scout)! Watch out for 10 Goblins (grab Strong Potion + slayGoblin)!","grid":["####################","#...HH.SHH#.#..S.GH#","#H###S########S.##H#","#...S..GG#...SH..HG#","#####.###G########.#","#GP#S.S#.H#G.H.#S.G#","#H.##.###.#SS#####.#","#.....#G....G...G.E#","#S#.SG###.###H####.#","#S###.###.###.####.#","#.S.H...C.....S....#","####################"],"guards":[{"x":5,"y":8,"dir":"down","holdsKey":true},{"x":16,"y":7,"dir":"right","holdsKey":true},{"x":7,"y":3,"dir":"left","holdsKey":true},{"x":18,"y":5,"dir":"up","holdsKey":true},{"x":9,"y":4,"dir":"down","holdsKey":true},{"x":12,"y":7,"dir":"left"},{"x":1,"y":5,"dir":"up"},{"x":18,"y":3,"dir":"down"},{"x":7,"y":7,"dir":"right"},{"x":11,"y":5,"dir":"down"},{"x":8,"y":3,"dir":"right"},{"x":17,"y":1,"dir":"right"}],"starterCode":"","solution":"npcJumpDown()\nauraWalkRight()\nnpcJumpRight()\njumpGuard()\nauraWalkDown()\nyoinkKey()\nnpcJumpDown()\nauraWalkRight()\nnpcJumpRight()\nauraWalkRight()\nnpcJumpUp(2)\njumpGuard()\nnpcJumpUp()\nyoinkKey()\nnpcJumpDown(3)\nnpcJumpLeft(2)\nauraWalkUp()\nnpcJumpUp(3)\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpLeft()\nauraWalkDown()\nnpcJumpDown(3)\nnpcJumpRight(4)\nauraWalkUp()\nnpcJumpUp()\nauraWalkRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nauraWalkLeft()\nnpcJumpLeft()\nnpcJumpDown()\nauraWalkDown()\nnpcJumpRight()\nauraWalkRight()\nnpcJumpRight()\nnpcJumpUp(2)\njumpGuard()\nauraWalkUp()\nyoinkKey()\nnpcJumpDown()","strongPotion":{"x":1,"y":1},"goblins":[{"x":17,"y":7},{"x":18,"y":4},{"x":17,"y":5},{"x":12,"y":5},{"x":8,"y":7},{"x":15,"y":2},{"x":11,"y":3},{"x":11,"y":1},{"x":13,"y":1},{"x":2,"y":3}]},
       {"id":59,"name":"Level 59: Sigma Citadel Floor 9","subtitle":"6 Keys, 12 Guards, Checkpoint C. Camera follows your moves automatically (or use POV arrows to scout)! Watch out for 10 Goblins (grab Strong Potion + slayGoblin)!","grid":["######################","#..G..SHHGS..S..S.G.H#","#.##.###.###.#...###.#","##.#H.S.#.HK.H.#G...##","#S##.###.###.###H###G#","#.######H###.###G###.#","##P.....SH#.....G....#","####H###.###.##..###E#","#.H...G......S....C.##","#.##.###.#######.###.#","####S###H###G###.GS.H#","##SS#G...SHS...S.SGH.#","######################"],"guards":[{"x":16,"y":6,"dir":"up","holdsKey":true},{"x":5,"y":11,"dir":"right","holdsKey":true},{"x":18,"y":1,"dir":"right","holdsKey":true},{"x":6,"y":8,"dir":"left","holdsKey":true},{"x":20,"y":4,"dir":"down","holdsKey":true},{"x":16,"y":3,"dir":"up"},{"x":9,"y":1,"dir":"right"},{"x":12,"y":10,"dir":"down"},{"x":16,"y":5,"dir":"up"},{"x":17,"y":10,"dir":"left"},{"x":18,"y":11,"dir":"left"},{"x":3,"y":1,"dir":"left"}],"starterCode":"","solution":"npcJumpRight()\nnpcJumpDown()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpRight()\nauraWalkDown()\nnpcJumpDown()\nauraWalkLeft()\njumpGuard()\nnpcJumpLeft()\nyoinkKey()\nauraWalkRight()\nnpcJumpRight()\nnpcJumpUp()\nauraWalkUp()\nnpcJumpRight(2)\nauraWalkUp()\nnpcJumpUp(2)\nauraWalkLeft()\nyoinkKey()\nauraWalkRight()\nauraWalkDown()\nnpcJumpDown()\nnpcJumpRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpDown()\nnpcJumpRight()\nnpcJumpLeft()\nnpcJumpUp()\nnpcJumpRight(2)\njumpGuard()\nnpcJumpUp()\nyoinkKey()\nnpcJumpDown()\nnpcJumpLeft(4)\nauraWalkUp()\nnpcJumpUp()\nnpcJumpRight()\nnpcJumpUp()\nauraWalkRight()\nnpcJumpRight()\njumpGuard()\nauraWalkRight()\nyoinkKey()\nauraWalkLeft()\nnpcJumpLeft()\nauraWalkLeft()\nnpcJumpLeft()\nauraWalkDown()\nnpcJumpDown(2)\nnpcJumpRight(4)\nauraWalkDown()","strongPotion":{"x":1,"y":1},"goblins":[{"x":20,"y":11},{"x":20,"y":9},{"x":19,"y":10},{"x":9,"y":3},{"x":14,"y":11},{"x":16,"y":10},{"x":7,"y":6},{"x":16,"y":9},{"x":5,"y":3},{"x":13,"y":11}]},
-      {"id": 60, "name": "Level 60: BOSS - The Huss Guy", "subtitle": "EXTREME BOSS! The Huss Guy blasts triple \"HUSS! HUSS! HUSS!\" sonic shockwaves down 3 rows at once! Navigate 14 spikes, 12 holes, 6 Guards & 6 Goblins, grab 5 Counter-Spells with grabSpell(), and hit him 5 times with throwSpell()!", "grid": ["######################", "#...S..H.S..H.S......#", "#.....G......G.......#", "#...H.S..H..S.H.S....#", "#.......G......G.....#", "#P..S..H..S..H.S....E#", "#....................#", "#...H.S..H..S.H.S....#", "#.....G......G.......#", "#...S..H...S..H......#", "######################"], "guards": [{"x": 6, "y": 2, "dir": "right"}, {"x": 13, "y": 2, "dir": "left"}, {"x": 8, "y": 4, "dir": "down"}, {"x": 15, "y": 4, "dir": "up"}, {"x": 6, "y": 8, "dir": "right"}, {"x": 13, "y": 8, "dir": "left"}], "strongPotion": {"x": 2, "y": 5}, "goblins": [{"x": 5, "y": 2}, {"x": 11, "y": 2}, {"x": 16, "y": 2}, {"x": 5, "y": 8}, {"x": 11, "y": 8}, {"x": 16, "y": 8}], "boss": {"name": "The Huss Guy", "kind": "spells", "useHussImage": true, "tripleHuss": true, "x": 18, "y": 5, "maxHp": 5, "hussWaves": [[2, 5, 8], [1, 4, 7], [3, 6, 9]], "dropSpots": [{"x": 5, "y": 5}, {"x": 8, "y": 5}, {"x": 11, "y": 5}, {"x": 11, "y": 6}, {"x": 14, "y": 6}]}, "starterCode": "", "solution": ""},
+      {"id": 60, "name": "Level 60: BOSS - THE HUSS MASTER", "subtitle": "EXTREME BOSS! THE HUSS MASTER blasts triple \"HUSS! HUSS! HUSS!\" sonic shockwaves down 3 rows at once! Navigate 14 spikes, 12 holes, 6 Guards & 6 Goblins, grab 5 Counter-Spells with grabSpell(), and hit him 5 times with throwSpell()!", "grid": ["######################", "#...S..H.S..H.S......#", "#.....G......G.......#", "#...H.S..H..S.H.S....#", "#.......G......G.....#", "#P..S..H..S..H.S....E#", "#....................#", "#...H.S..H..S.H.S....#", "#.....G......G.......#", "#...S..H...S..H......#", "######################"], "guards": [{"x": 6, "y": 2, "dir": "right"}, {"x": 13, "y": 2, "dir": "left"}, {"x": 8, "y": 4, "dir": "down"}, {"x": 15, "y": 4, "dir": "up"}, {"x": 6, "y": 8, "dir": "right"}, {"x": 13, "y": 8, "dir": "left"}], "strongPotion": {"x": 2, "y": 5}, "goblins": [{"x": 5, "y": 2}, {"x": 11, "y": 2}, {"x": 16, "y": 2}, {"x": 5, "y": 8}, {"x": 11, "y": 8}, {"x": 16, "y": 8}], "boss": {"name": "THE HUSS MASTER", "kind": "spells", "useHussImage": true, "tripleHuss": true, "x": 18, "y": 5, "maxHp": 5, "hussWaves": [[2, 5, 8], [1, 4, 7], [3, 6, 9]], "dropSpots": [{"x": 5, "y": 5}, {"x": 8, "y": 5}, {"x": 11, "y": 5}, {"x": 11, "y": 6}, {"x": 14, "y": 6}]}, "starterCode": "", "solution": ""},
       {"id":61,"name":"Level 61: Sigma Citadel Floor 11","subtitle":"6 Keys, 12 Guards, Checkpoint C. Camera follows your moves automatically (or use POV arrows to scout)! Watch out for 9 Goblins (grab Strong Potion + slayGoblin)!","grid":["######################","#.P.H....#.G...H..G#.#","####.#.S.###.##..###S#","#.SSG.H.....S..G#..H.#","####H###.###.###S###S#","#.G.####.###S###G###S#","#.#..C.S...S..SGH...H#","#.##S###H###H####..#E#","#G...G.H..H.G#..HK...#","#S##.###.###H###.###.#","#G##.###.###.#########","#.#S.H..##.S...SGH.#.#","######################"],"guards":[{"x":15,"y":3,"dir":"up","holdsKey":true},{"x":5,"y":8,"dir":"left","holdsKey":true},{"x":18,"y":1,"dir":"left","holdsKey":true},{"x":2,"y":5,"dir":"right","holdsKey":true},{"x":15,"y":6,"dir":"left","holdsKey":true},{"x":1,"y":8,"dir":"down"},{"x":11,"y":1,"dir":"down"},{"x":12,"y":8,"dir":"right"},{"x":16,"y":5,"dir":"right"},{"x":4,"y":3,"dir":"down"},{"x":16,"y":11,"dir":"right"},{"x":1,"y":10,"dir":"down"}],"starterCode":"","solution":"auraWalkRight()\nnpcJumpRight()\nauraWalkRight()\nnpcJumpRight()\nauraWalkDown()\nnpcJumpDown(2)\nnpcJumpLeft()\nauraWalkLeft()\nauraWalkRight()\nnpcJumpRight()\nnpcJumpDown()\nnpcJumpLeft()\njumpGuard()\nauraWalkLeft()\nyoinkKey()\nauraWalkRight()\nnpcJumpRight()\nnpcJumpUp()\nnpcJumpRight(2)\nauraWalkRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpLeft()\nauraWalkLeft()\nnpcJumpLeft(2)\nauraWalkUp()\nnpcJumpUp()\nauraWalkRight()\nnpcJumpRight(2)\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nauraWalkUp()\nauraWalkRight()\nauraWalkUp()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpLeft(3)\nauraWalkDown()\nnpcJumpDown(2)\nauraWalkRight()\nnpcJumpRight(2)\nnpcJumpDown()\nyoinkKey()\nnpcJumpUp()\nnpcJumpLeft(2)\nauraWalkLeft()\nnpcJumpLeft(4)\nnpcJumpDown()\nauraWalkLeft()\njumpGuard()\nnpcJumpLeft()\nauraWalkUp()\nnpcJumpUp()\njumpGuard()\nauraWalkRight()\nyoinkKey()\nauraWalkRight()\nauraWalkDown()\nauraWalkRight()\nnpcJumpRight(4)\nauraWalkRight()\nnpcJumpRight(2)\nauraWalkRight()\nnpcJumpDown()\nnpcJumpRight()\nauraWalkUp()","strongPotion":{"x":1,"y":1},"goblins":[{"x":20,"y":11},{"x":20,"y":9},{"x":18,"y":11},{"x":8,"y":10},{"x":1,"y":3},{"x":6,"y":11},{"x":14,"y":8},{"x":15,"y":8},{"x":14,"y":11}]},
       {"id":62,"name":"Level 62: Sigma Citadel Floor 12","subtitle":"6 Keys, 12 Guards, Checkpoint C. Camera follows your moves automatically (or use POV arrows to scout)! Watch out for 9 Goblins (grab Strong Potion + slayGoblin)!","grid":["######################","#.P.....#.G......SH.##","#.####.#S###.###.###H#","#.SH....SSSG.G...#...#","#.##S###S###.#########","#.##.#######.###.###.#","#.##SSHSG#...SS.H..#.#","#.##C###S##S..##HSG#H#","#.GHHSG.H.#......G#..#","#G##.###H###.###G###E#","#.######.###H###H###.#","#..H.........G..K.GH.#","######################"],"guards":[{"x":1,"y":9,"dir":"down","holdsKey":true},{"x":18,"y":11,"dir":"left","holdsKey":true},{"x":13,"y":11,"dir":"left","holdsKey":true},{"x":13,"y":3,"dir":"left","holdsKey":true},{"x":16,"y":9,"dir":"up","holdsKey":true},{"x":10,"y":1,"dir":"left"},{"x":11,"y":3,"dir":"up"},{"x":17,"y":8,"dir":"down"},{"x":2,"y":8,"dir":"right"},{"x":18,"y":7,"dir":"down"},{"x":8,"y":6,"dir":"right"},{"x":6,"y":8,"dir":"up"}],"starterCode":"","solution":"npcJumpRight(2)\nnpcJumpDown()\nnpcJumpLeft()\nnpcJumpDown(2)\nnpcJumpUp(2)\nnpcJumpRight()\nnpcJumpUp()\nauraWalkLeft()\nnpcJumpLeft(2)\nnpcJumpDown(3)\njumpGuard()\nnpcJumpDown()\nyoinkKey()\nnpcJumpDown()\nauraWalkRight()\nnpcJumpRight()\nauraWalkRight()\nnpcJumpRight(3)\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nauraWalkRight()\nnpcJumpRight()\nyoinkKey()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpLeft()\njumpGuard()\nnpcJumpUp()\nyoinkKey()\nauraWalkUp()\nnpcJumpLeft(2)\nnpcJumpUp(3)\nauraWalkUp()\nnpcJumpRight(2)\nnpcJumpDown()\nauraWalkLeft()\njumpGuard()\nnpcJumpLeft()\nyoinkKey()\nauraWalkLeft()\nnpcJumpDown(4)\nnpcJumpRight(4)\nnpcJumpUp()","strongPotion":{"x":7,"y":1},"goblins":[{"x":20,"y":8},{"x":20,"y":6},{"x":20,"y":3},{"x":16,"y":5},{"x":18,"y":3},{"x":11,"y":6},{"x":18,"y":6},{"x":7,"y":8},{"x":9,"y":8}]},
       {"id":63,"name":"Level 63: Sigma Citadel Floor 13","subtitle":"6 Keys, 12 Guards, Checkpoint C. Camera follows your moves automatically (or use POV arrows to scout)! Watch out for 9 Goblins (grab Strong Potion + slayGoblin)!","grid":["######################","#.#G.....SG#..S.H..S.#","#.##G###S###...S.###.#","##.##....H....HHSSSGK#","#P##.H.#.###.###H.H..#","#.##S###G###S###S.H#H#","#.S#.H#G..#G#HSH#.HE.#","#.##.#######H###H###G#","#..H.#S#....S........#","#.##S###.###S###.###.#","#.######.###G###.###C#","#......G..#...G...#G.#","######################"],"guards":[{"x":14,"y":11,"dir":"left","holdsKey":true},{"x":12,"y":10,"dir":"up","holdsKey":true},{"x":10,"y":1,"dir":"left","holdsKey":true},{"x":3,"y":1,"dir":"right","holdsKey":true},{"x":7,"y":11,"dir":"left","holdsKey":true},{"x":20,"y":7,"dir":"up"},{"x":11,"y":6,"dir":"right"},{"x":8,"y":5,"dir":"down"},{"x":7,"y":6,"dir":"up"},{"x":4,"y":2,"dir":"right"},{"x":19,"y":3,"dir":"left"},{"x":19,"y":11,"dir":"down"}],"starterCode":"","solution":"npcJumpDown(2)\nauraWalkRight()\nnpcJumpRight()\nnpcJumpUp(2)\nnpcJumpRight()\nauraWalkUp()\nnpcJumpRight()\nnpcJumpUp()\nauraWalkLeft()\nnpcJumpLeft()\njumpGuard()\nnpcJumpLeft()\nyoinkKey()\nauraWalkRight()\nnpcJumpRight(2)\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpLeft()\nnpcJumpDown()\nnpcJumpRight()\nauraWalkRight()\nnpcJumpRight()\nnpcJumpUp()\nnpcJumpRight(2)\nauraWalkRight()\nnpcJumpRight()\nnpcJumpDown()\nyoinkKey()\nnpcJumpUp()\nnpcJumpLeft()\nauraWalkLeft()\nnpcJumpLeft(2)\nauraWalkLeft()\nnpcJumpDown()\nnpcJumpLeft(3)\nauraWalkDown()\nnpcJumpLeft()\nnpcJumpDown(2)\nnpcJumpLeft()\nauraWalkLeft()\nauraWalkDown()\nnpcJumpDown()\nnpcJumpRight(2)\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nauraWalkRight()\nauraWalkUp()\nnpcJumpUp()\nauraWalkRight()\nnpcJumpRight(2)\nauraWalkRight()\nnpcJumpRight()\nauraWalkDown()\nnpcJumpDown()\njumpGuard()\nnpcJumpLeft()\nyoinkKey()\nnpcJumpLeft()\njumpGuard()\nauraWalkUp()\nyoinkKey()\nauraWalkDown()\nnpcJumpRight(2)\nauraWalkUp()\nnpcJumpUp()\nnpcJumpRight(2)\nnpcJumpDown()\nnpcJumpUp()\nauraWalkLeft()\nnpcJumpLeft(4)\nauraWalkLeft()\nnpcJumpLeft()\nauraWalkDown()\nnpcJumpDown()\nauraWalkLeft()\nnpcJumpLeft(3)\nauraWalkUp()\nnpcJumpUp()\nauraWalkRight()\nnpcJumpRight()\nnpcJumpUp(2)\nnpcJumpRight()\nauraWalkUp()\nnpcJumpRight(2)\nauraWalkRight()\nnpcJumpRight()\nnpcJumpUp()\nnpcJumpRight(2)\nauraWalkRight()\nnpcJumpRight()\nauraWalkDown()\nnpcJumpDown()\nauraWalkLeft()\nnpcJumpLeft()\nnpcJumpDown()\nnpcJumpRight()","strongPotion":{"x":1,"y":1},"goblins":[{"x":20,"y":11},{"x":20,"y":6},{"x":17,"y":11},{"x":1,"y":2},{"x":16,"y":2},{"x":5,"y":3},{"x":12,"y":4},{"x":8,"y":6},{"x":9,"y":6}]},
@@ -3617,7 +3648,7 @@
               ctx.beginPath();
               ctx.ellipse(kx, ky + ts * 0.14, ts * 0.28, ts * 0.1, 0, 0, Math.PI * 2);
               ctx.fill();
-              ctx.strokeStyle = (state.boss.useVerityImages && state.boss.creepy) ? '#ef4444' : '#facc15';
+              ctx.strokeStyle = '#facc15';
               ctx.lineWidth = Math.max(2.5, ts * 0.08);
               ctx.beginPath();
               ctx.arc(kx - ts * 0.14, ky, ts * 0.12, 0, Math.PI * 2);
@@ -4031,7 +4062,7 @@
           if (isImgReady(bossImg)) {
             const imgSize = ts * 0.96;
             ctx.drawImage(bossImg, bx - imgSize / 2, by - imgSize / 2 - ts * 0.04, imgSize, imgSize);
-            ctx.strokeStyle = '#facc15';
+            ctx.strokeStyle = (state.boss && state.boss.useVerityImages && state.boss.creepy) ? '#ef4444' : '#facc15';
             ctx.lineWidth = 2;
             ctx.strokeRect(bx - imgSize / 2, by - imgSize / 2 - ts * 0.04, imgSize, imgSize);
             const maxH = state.boss.maxHp || 3;
@@ -4629,12 +4660,15 @@
     // =========================================================================
     const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbyynsRSrP8PfftP7ITCkiYytuBaQrj5uNMYtoUYApN8Z99KgcAoYfxR4rEWnLHn0QZL/exec';
     let cloudSyncInFlight = false;
+    let cloudSyncPromise = null;
 
     let communityLevels = loadCommunityLevels();
 
     async function fetchCloudLevels(showStatus = false) {
-      if (!CLOUD_API_URL || cloudSyncInFlight) return;
+      if (!CLOUD_API_URL) return;
+      if (cloudSyncPromise) return cloudSyncPromise;
       cloudSyncInFlight = true;
+      cloudSyncPromise = (async () => {
       const st = document.getElementById('pl-status');
       if (showStatus && st) st.textContent = 'Syncing global ONLINE LEVELS...';
       try {
@@ -4672,7 +4706,10 @@
         if (showStatus && st) st.textContent = 'Offline mode (showing locally saved levels).';
       } finally {
         cloudSyncInFlight = false;
+        cloudSyncPromise = null;
       }
+      })();
+      return cloudSyncPromise;
     }
 
     async function postLevelToCloud(levelObj) {
@@ -5341,6 +5378,11 @@
       cl.ratingSum = (Number(cl.ratingSum) || 0) - (prev ? Number(prev) : 0) + stars;
       cl.ratingCount = (Number(cl.ratingCount) || 0) + (prev ? 0 : 1);
       cl.ratingsByUser[voterKey] = stars;
+      if (!prev) {
+        achState.levelsRatedTotal = (achState.levelsRatedTotal || 0) + 1;
+        saveAchState();
+        checkAllAchievements();
+      }
       saveCommunityLevels();
     }
 
@@ -5858,14 +5900,24 @@
     });
 
     const ACCOUNT_STORAGE_KEY = 'sigmascript_account_v1';
+    function generateOwnerToken() {
+      return 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+    }
     function loadAccountState() {
       try {
         const raw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
-        if (!raw) return { username: '' };
+        if (!raw) {
+          const fresh = { username: '', ownerToken: generateOwnerToken(), pin: '' };
+          localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(fresh));
+          return fresh;
+        }
         const p = JSON.parse(raw);
-        return { username: typeof p.username === 'string' ? p.username : '' };
+        const tok = (typeof p.ownerToken === 'string' && p.ownerToken) ? p.ownerToken : generateOwnerToken();
+        const out = { username: typeof p.username === 'string' ? p.username : '', ownerToken: tok, pin: typeof p.pin === 'string' ? p.pin : '' };
+        if (!p.ownerToken) localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(out));
+        return out;
       } catch (e) {
-        return { username: '' };
+        return { username: '', ownerToken: generateOwnerToken() };
       }
     }
     const accountState = loadAccountState();
@@ -5878,6 +5930,18 @@
     function renderAccountModal() {
       const nameText = document.getElementById('acc-name-text');
       if (nameText) nameText.textContent = accountState.username || 'Click to set your name...';
+      const welcomeEl = document.getElementById('acc-welcome-msg');
+      if (welcomeEl) {
+        if (accountState.username) {
+          welcomeEl.textContent = `Welcome back, ${accountState.username}!`;
+          welcomeEl.className = 'font-mono-code text-xs sm:text-sm font-bold text-[#1ee3cf] mt-0.5';
+        } else {
+          welcomeEl.textContent = 'Click your name below to create or sign into your account.';
+          welcomeEl.className = 'text-xs text-[#9aa4b2]';
+        }
+      }
+      const pinInp = document.getElementById('acc-pin-input');
+      if (pinInp && accountState.pin && !pinInp.value) pinInp.value = accountState.pin;
 
       const lvlNum = Math.min(CORE_LEVEL_COUNT, progressState.maxUnlockedIdx + 1);
       const curFloor = Math.min(7, Math.floor((lvlNum - 1) / 10) + 1);
@@ -5891,7 +5955,7 @@
 
       const posted = communityLevels
         .map((cl, origIdx) => ({ cl, origIdx }))
-        .filter(({ cl }) => cl.uid !== 'ed_temp_test');
+        .filter(({ cl }) => cl.uid !== 'ed_temp_test' && !cl.imported && isCurrentPlayerLevelOwner(cl));
       if (statMade) statMade.textContent = String(posted.length);
 
       const listEl = document.getElementById('acc-levels-list');
@@ -5932,8 +5996,8 @@
       const achCountEl = document.getElementById('acc-ach-count');
       if (achGrid) {
         const allItems = buildAccountAchievementsDisplayList();
-        const unlockedCount = Object.keys(achState.unlocked).length;
-        if (achCountEl) achCountEl.textContent = `${unlockedCount} Unlocked`;
+        const unlockedCount = allItems.filter(it => !!achState.unlocked[it.id]).length;
+        if (achCountEl) achCountEl.textContent = `${unlockedCount} / ${allItems.length} Unlocked`;
         // Sort unlocked achievements first!
         allItems.sort((a, b) => (achState.unlocked[b.id] ? 1 : 0) - (achState.unlocked[a.id] ? 1 : 0));
         achGrid.innerHTML = '';
@@ -5990,7 +6054,7 @@
     });
     const TAKEN_NAMES_KEY = 'sigmascript_taken_names_v1';
     function normalizeNameKey(name) {
-      return (name || '').trim().toLowerCase();
+      return (name || '').trim().replace(/\s+/g, ' ').toLowerCase();
     }
     function getTakenNamesSet() {
       const s = new Set();
@@ -6013,12 +6077,43 @@
       } catch (e) {}
     }
 
-    function commitAccountName() {
+    async function claimUsernameInCloud(displayName, oldName) {
+      if (!CLOUD_API_URL) return { ok: true, localOnly: true };
+      try {
+        const res = await fetch(CLOUD_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'claimUsername',
+            nameKey: normalizeNameKey(displayName),
+            displayName,
+            oldNameKey: normalizeNameKey(oldName),
+            ownerToken: accountState.ownerToken
+          })
+        });
+        if (!res.ok) return { ok: true, offline: true };
+        const data = await res.json();
+        return data || { ok: true };
+      } catch (e) {
+        return { ok: true, offline: true };
+      }
+    }
+
+    function isUsernameUsedByExistingLevel(nameKey, ownOldKey) {
+      if (!nameKey || nameKey === ownOldKey) return false;
+      return communityLevels.some(cl => {
+        if (!cl || cl.uid === 'ed_temp_test' || !cl.author) return false;
+        return normalizeNameKey(cl.author) === nameKey;
+      });
+    }
+
+    async function commitAccountName() {
       const nameInp = document.getElementById('acc-name-input');
+      const saveBtn = document.getElementById('acc-name-save');
       const editRow = document.getElementById('acc-name-edit-row');
       const errEl = document.getElementById('acc-name-error');
       if (!nameInp) return;
-      const cleaned = nameInp.value.trim();
+      const cleaned = nameInp.value.trim().replace(/\s+/g, ' ');
       if (!cleaned) return;
 
       const oldName = accountState.username || '';
@@ -6026,23 +6121,76 @@
       const newKey = normalizeNameKey(cleaned);
       const taken = getTakenNamesSet();
 
-      if (newKey !== oldKey && taken.has(newKey)) {
+      if (newKey === oldKey) {
         if (errEl) {
-          errEl.textContent = `"${cleaned}" (or a capitalization variation of it) is already taken! Pick a different name.`;
+          errEl.textContent = `"${cleaned}" is already in use (you already own this username).`;
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (taken.has(newKey) || isUsernameUsedByExistingLevel(newKey, oldKey)) {
+        taken.add(newKey);
+        saveTakenNamesSet(taken);
+        if (errEl) {
+          errEl.textContent = `"${cleaned}" (or a capitalization variation of it) is already taken! Pick a different username.`;
           errEl.classList.remove('hidden');
         }
         return;
       }
 
       if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
-      if (oldKey) taken.delete(oldKey);
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Checking...'; }
+
+      // Refresh live cloud levels directly from Google Sheets so existing creators' names are ALWAYS blocked
+      if (CLOUD_API_URL) {
+        await fetchCloudLevels(false);
+        let cloudAuthorMatch = isUsernameUsedByExistingLevel(newKey, oldKey);
+        if (!cloudAuthorMatch) {
+          try {
+            const freshRes = await fetch(`${CLOUD_API_URL}?action=list&_=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+            if (freshRes.ok) {
+              const freshData = await freshRes.json();
+              if (freshData && Array.isArray(freshData.levels)) {
+                cloudAuthorMatch = freshData.levels.some(lv => lv && lv.author && normalizeNameKey(lv.author) === newKey && newKey !== oldKey);
+              }
+            }
+          } catch (_) {}
+        }
+        if (cloudAuthorMatch) {
+          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
+          taken.add(newKey);
+          saveTakenNamesSet(taken);
+          if (errEl) {
+            errEl.textContent = `"${cleaned}" (or a capitalization variation of it) is already taken by another player! Pick a different username.`;
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+      }
+
+      const cloudRes = await claimUsernameInCloud(cleaned, oldName);
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
+
+      if (cloudRes && cloudRes.ok === false && cloudRes.error === 'taken') {
+        taken.add(newKey);
+        saveTakenNamesSet(taken);
+        if (errEl) {
+          errEl.textContent = `"${cleaned}" (or a capitalization variation of it) is already taken by another player! Pick a different username.`;
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      // Keep old username permanently reserved too so nobody else can impersonate it
+      if (oldKey) taken.add(oldKey);
       taken.add(newKey);
       saveTakenNamesSet(taken);
 
       accountState.username = cleaned;
       saveAccountState();
       communityLevels.forEach(cl => {
-        if (!cl.imported && (!oldName || cl.author === oldName)) {
+        if (!cl.imported && oldName && normalizeNameKey(cl.author) === oldKey) {
           cl.author = cleaned;
         }
       });
@@ -6189,6 +6337,105 @@
       document.getElementById(id)?.addEventListener('input', saveEditorDraft);
       document.getElementById(id)?.addEventListener('change', saveEditorDraft);
     });
+    const FULL_BACKUP_KEY = 'sigmascript_full_backup_v1';
+
+    function buildSaveSnapshot(includeLargeImages = false) {
+      const shopCopy = { ...shopState };
+      if (!includeLargeImages && shopCopy.customUploadDataUrl && shopCopy.customUploadDataUrl.length > 35000) {
+        shopCopy.customUploadDataUrl = '';
+      }
+      return {
+        savedAt: Date.now(),
+        progress: { ...progressState },
+        shop: shopCopy,
+        account: { ...accountState },
+        achievements: { ...achState },
+        levelIdx: state.levelIdx,
+        code: editorEl ? editorEl.value : ''
+      };
+    }
+
+    function applySaveSnapshot(sd, forceOverwrite = false) {
+      if (!sd || typeof sd !== 'object') return false;
+      let changed = false;
+      if (sd.progress) {
+        const mu = Number(sd.progress.maxUnlockedIdx) || 0;
+        const hf = Number(sd.progress.highestFloor) || 1;
+        if (forceOverwrite || mu > progressState.maxUnlockedIdx) { progressState.maxUnlockedIdx = mu; changed = true; }
+        if (forceOverwrite || hf > progressState.highestFloor) { progressState.highestFloor = hf; changed = true; }
+        if (forceOverwrite ? !!sd.progress.hasMasterKey : (sd.progress.hasMasterKey && !progressState.hasMasterKey)) {
+          progressState.hasMasterKey = !!sd.progress.hasMasterKey;
+          changed = true;
+        }
+      }
+      if (sd.shop) {
+        const ta = Number(sd.shop.totalAura) || 0;
+        if (forceOverwrite || ta > shopState.totalAura) { shopState.totalAura = ta; changed = true; }
+        if (Array.isArray(sd.shop.owned)) {
+          sd.shop.owned.forEach(id => {
+            if (!shopState.owned.includes(id)) { shopState.owned.push(id); changed = true; }
+          });
+        }
+        if (forceOverwrite && sd.shop.equipped) { shopState.equipped = sd.shop.equipped; changed = true; }
+        if (sd.shop.solidColor) shopState.solidColor = sd.shop.solidColor;
+        if (typeof sd.shop.solidHue === 'number') shopState.solidHue = sd.shop.solidHue;
+        if (sd.shop.selectedBossSkin) shopState.selectedBossSkin = sd.shop.selectedBossSkin;
+        if (sd.shop.selectedMemeId) shopState.selectedMemeId = sd.shop.selectedMemeId;
+        if (sd.shop.customUploadDataUrl && !shopState.customUploadDataUrl) {
+          shopState.customUploadDataUrl = sd.shop.customUploadDataUrl;
+          if (typeof SHOP_CUSTOM_IMG !== 'undefined') SHOP_CUSTOM_IMG.src = sd.shop.customUploadDataUrl;
+        }
+      }
+      if (sd.achievements) {
+        if (sd.achievements.unlocked && typeof sd.achievements.unlocked === 'object') {
+          Object.assign(achState.unlocked, sd.achievements.unlocked);
+          changed = true;
+        }
+        if (Array.isArray(sd.achievements.beatenBosses)) {
+          sd.achievements.beatenBosses.forEach(id => {
+            if (!achState.beatenBosses.includes(id)) achState.beatenBosses.push(id);
+          });
+        }
+        if (sd.achievements.citadelCompleted) achState.citadelCompleted = true;
+        if ((Number(sd.achievements.levelsMadeTotal) || 0) > (achState.levelsMadeTotal || 0)) {
+          achState.levelsMadeTotal = Number(sd.achievements.levelsMadeTotal);
+        }
+        if ((Number(sd.achievements.levelsRatedTotal) || 0) > (achState.levelsRatedTotal || 0)) {
+          achState.levelsRatedTotal = Number(sd.achievements.levelsRatedTotal);
+        }
+      }
+      if (sd.account) {
+        if (sd.account.username && (forceOverwrite || !accountState.username)) {
+          accountState.username = sd.account.username;
+          changed = true;
+        }
+        if (sd.account.pin && (forceOverwrite || !accountState.pin)) {
+          accountState.pin = sd.account.pin;
+        }
+      }
+      if (changed) {
+        renderLevelPills();
+        updateHUD();
+        renderAccountModal();
+      }
+      return changed;
+    }
+
+    function restoreBackupFromWindowOrSession() {
+      try {
+        let raw = null;
+        try { raw = localStorage.getItem(FULL_BACKUP_KEY); } catch (_) {}
+        if (!raw) { try { raw = sessionStorage.getItem(FULL_BACKUP_KEY); } catch (_) {} }
+        if (!raw && typeof window.name === 'string' && window.name.startsWith('SIGMA_BACKUP:')) {
+          raw = window.name.slice('SIGMA_BACKUP:'.length);
+        }
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          applySaveSnapshot(parsed, false);
+        }
+      } catch (e) {}
+    }
+
     const flushAllSaves = () => {
       saveSessionState();
       saveProgressState();
@@ -6196,25 +6443,176 @@
       saveAccountState();
       saveAchState();
       saveEditorDraft();
+      let savedLocally = false;
+      try {
+        const snap = JSON.stringify(buildSaveSnapshot(true));
+        try { localStorage.setItem(FULL_BACKUP_KEY, snap); savedLocally = true; } catch (_) {}
+        try { sessionStorage.setItem(FULL_BACKUP_KEY, snap); savedLocally = true; } catch (_) {}
+        try { window.name = 'SIGMA_BACKUP:' + JSON.stringify(buildSaveSnapshot(false)); savedLocally = true; } catch (_) {}
+      } catch (e) {
+        try {
+          const compact = JSON.stringify(buildSaveSnapshot(false));
+          try { localStorage.setItem(FULL_BACKUP_KEY, compact); savedLocally = true; } catch (_) {}
+          try { sessionStorage.setItem(FULL_BACKUP_KEY, compact); savedLocally = true; } catch (_) {}
+          try { window.name = 'SIGMA_BACKUP:' + compact; savedLocally = true; } catch (_) {}
+        } catch (e2) {}
+      }
+      return savedLocally;
     };
-    window.addEventListener('pagehide', flushAllSaves);
-    window.addEventListener('beforeunload', flushAllSaves);
 
-    let homeSaveTimer = null;
-    document.getElementById('btn-home-save')?.addEventListener('click', () => {
+    async function saveProgressToCloud() {
+      if (!CLOUD_API_URL || !accountState || !accountState.ownerToken) return false;
+      try {
+        const res = await fetch(CLOUD_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'saveProgress',
+            ownerToken: accountState.ownerToken,
+            username: accountState.username || '',
+            nameKey: normalizeNameKey(accountState.username || ''),
+            pin: accountState.pin || '',
+            saveData: buildSaveSnapshot(false)
+          })
+        });
+        if (!res.ok) return false;
+        const data = await res.json();
+        return !!(data && data.ok);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function signInAndLoadFromCloud(username, pin) {
+      if (!CLOUD_API_URL) return { ok: false, error: 'no_cloud' };
+      try {
+        const url = `${CLOUD_API_URL}?action=loadProgress&nameKey=${encodeURIComponent(normalizeNameKey(username))}&pin=${encodeURIComponent(pin || '')}&ownerToken=${encodeURIComponent(accountState.ownerToken || '')}&_=${Date.now()}`;
+        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) return { ok: false, error: 'network' };
+        const data = await res.json();
+        if (data && data.ok && data.saveData) {
+          accountState.username = (data.username && String(data.username).trim()) ? String(data.username).trim() : username;
+          accountState.pin = pin || '';
+          if (data.ownerToken) accountState.ownerToken = data.ownerToken;
+          applySaveSnapshot(data.saveData, true);
+          flushAllSaves();
+          return { ok: true };
+        }
+        return data || { ok: false, error: 'not_found' };
+      } catch (e) {
+        return { ok: false, error: 'network' };
+      }
+    }
+
+    async function restoreProgressFromCloud() {
+      if (!CLOUD_API_URL || !accountState || !accountState.ownerToken) return;
+      try {
+        const q = accountState.username
+          ? `action=loadProgress&nameKey=${encodeURIComponent(normalizeNameKey(accountState.username))}&pin=${encodeURIComponent(accountState.pin || '')}&ownerToken=${encodeURIComponent(accountState.ownerToken)}`
+          : `action=loadProgress&ownerToken=${encodeURIComponent(accountState.ownerToken)}`;
+        const res = await fetch(`${CLOUD_API_URL}?${q}&_=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok && data.saveData) {
+          if (applySaveSnapshot(data.saveData, false)) flushAllSaves();
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('acc-cloud-save-btn')?.addEventListener('click', async () => {
+      const st = document.getElementById('acc-cloud-status');
+      const pinInp = document.getElementById('acc-pin-input');
+      const nameInp = document.getElementById('acc-name-input');
+      const pinVal = (pinInp ? pinInp.value : '').trim();
+      if (!accountState.username && nameInp && nameInp.value.trim()) {
+        await commitAccountName();
+      }
+      if (!accountState.username) {
+        if (st) { st.textContent = 'Enter and save your Player Name above first!'; st.className = 'font-mono-code text-[11px] font-bold text-rose-400'; }
+        return;
+      }
+      accountState.pin = pinVal;
       flushAllSaves();
-      const st = document.getElementById('home-save-status');
+      if (st) { st.textContent = 'Saving your account & progress to Cloud...'; st.className = 'font-mono-code text-[11px] text-[#1ee3cf]'; }
+      const ok = await saveProgressToCloud();
       if (st) {
-        st.textContent = `Progress Saved! (Unlocked: Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura)`;
-        clearTimeout(homeSaveTimer);
-        homeSaveTimer = setTimeout(() => { st.textContent = ''; }, 3500);
+        st.textContent = ok
+          ? `Saved "${accountState.username}" to Cloud! (Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura)`
+          : 'Saved locally! (Update Code.gs with saveProgress to enable Cloud restore.)';
+        st.className = ok ? 'font-mono-code text-[11px] font-bold text-emerald-400' : 'font-mono-code text-[11px] text-amber-300';
       }
     });
 
+    document.getElementById('acc-cloud-load-btn')?.addEventListener('click', async () => {
+      const st = document.getElementById('acc-cloud-status');
+      const nameInp = document.getElementById('acc-name-input');
+      const pinInp = document.getElementById('acc-pin-input');
+      const uname = ((nameInp && nameInp.value.trim()) || accountState.username || '').trim();
+      const pinVal = (pinInp ? pinInp.value : '').trim();
+      if (!uname) {
+        document.getElementById('acc-name-edit-row')?.classList.remove('hidden');
+        nameInp?.focus();
+        if (st) { st.textContent = 'Type your Player Name above + your PIN, then click Sign In / Load!'; st.className = 'font-mono-code text-[11px] font-bold text-[#facc15]'; }
+        return;
+      }
+      if (st) { st.textContent = `Loading Cloud Save for "${uname}"...`; st.className = 'font-mono-code text-[11px] text-[#1ee3cf]'; }
+      const r = await signInAndLoadFromCloud(uname, pinVal);
+      if (st) {
+        if (r.ok) {
+          st.textContent = '';
+          st.className = 'font-mono-code text-[11px] font-bold text-emerald-400';
+        } else if (r.error === 'wrong_pin') {
+          st.textContent = 'Wrong PIN for that username! Try again.';
+          st.className = 'font-mono-code text-[11px] font-bold text-rose-400';
+        } else {
+          st.textContent = `No Cloud Save found for "${uname}" yet (make sure you clicked Save to Cloud first).`;
+          st.className = 'font-mono-code text-[11px] text-amber-300';
+        }
+      }
+    });
+
+    // Automatic saves: on tab switch / Chromebook sleep, page close, and every 30 seconds
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        flushAllSaves();
+        saveProgressToCloud();
+      }
+    });
+    window.addEventListener('pagehide', flushAllSaves);
+    window.addEventListener('beforeunload', flushAllSaves);
+    setInterval(() => {
+      flushAllSaves();
+    }, 30000);
+
+    let homeSaveTimer = null;
+    document.getElementById('btn-home-save')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-home-save');
+      const st = document.getElementById('home-save-status');
+      const localOk = flushAllSaves();
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      if (st) st.textContent = 'Saving all progress...';
+      const cloudOk = await saveProgressToCloud();
+      if (btn) { btn.disabled = false; btn.textContent = 'Save Progress'; }
+      if (st) {
+        const summary = `Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura`;
+        if (cloudOk) {
+          st.textContent = `Progress Saved! (${summary} · Local + Cloud)`;
+        } else if (localOk) {
+          st.textContent = `Progress Saved Locally! (${summary})`;
+        } else {
+          st.textContent = `Saved in session (${summary}) — enable cookies/storage to persist across closes.`;
+        }
+        clearTimeout(homeSaveTimer);
+        homeSaveTimer = setTimeout(() => { st.textContent = ''; }, 4500);
+      }
+    });
+
+    restoreBackupFromWindowOrSession();
     syncCommunityLevelsIntoGame();
     if (!restoreEditorDraft()) initEditorWorld();
     renderCommunityLevels();
     fetchCloudLevels(false);
+    restoreProgressFromCloud();
 
   </script>
 </body>
