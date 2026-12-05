@@ -6538,7 +6538,7 @@
       if (st) {
         st.textContent = ok
           ? `Saved "${accountState.username}" to Cloud! (Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura)`
-          : 'Saved locally! (Update Code.gs with saveProgress to enable Cloud restore.)';
+          : 'Saved locally! (Cloud sync unavailable right now — check your connection and try again.)';
         st.className = ok ? 'font-mono-code text-[11px] font-bold text-emerald-400' : 'font-mono-code text-[11px] text-amber-300';
       }
     });
