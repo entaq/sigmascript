@@ -322,9 +322,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-player-levels" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#c084fc] font-mono-code font-bold text-xs sm:text-sm">
-            Player Levels
-          </button>
           <button id="btn-shop" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#facc15] font-mono-code font-bold text-xs sm:text-sm flex items-center gap-2">
             <span>The Shop</span>
             <span id="shop-btn-aura" class="px-1.5 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] text-[#1ee3cf] text-[11px]">0 Aura</span>
@@ -2354,29 +2351,29 @@
       const counter = document.getElementById('level-counter');
       const prevBtn = document.getElementById('btn-prev-level');
       const nextBtn = document.getElementById('btn-next-level');
+      const coreCount = (typeof CORE_LEVEL_COUNT === 'number') ? CORE_LEVEL_COUNT : LEVELS.filter(l => !l.isCommunity).length;
+      const curLvl = getCurrentLevel();
       if (sel) {
         sel.innerHTML = '';
         LEVELS.forEach((lvl, idx) => {
+          if (lvl.isCommunity) return; // Player levels are browsed only in The Editor -> Player Levels
           const opt = document.createElement('option');
           opt.value = String(idx);
           const unlocked = isLevelUnlocked(idx);
           const fl = getFloorNumber(lvl);
           const floorPrefix = fl ? `[F${fl}] ` : '';
-          const lvlDiff = lvl.isCommunity
-            ? ''
-            : ` (${typeof getOfficialDifficulty === 'function' ? getOfficialDifficulty(lvl.id) : 'Easy'})`;
+          const lvlDiff = ` (${typeof getOfficialDifficulty === 'function' ? getOfficialDifficulty(lvl.id) : 'Easy'})`;
           opt.textContent = unlocked ? `${floorPrefix}${lvl.name}${lvlDiff}` : `[LOCKED] ${floorPrefix}${lvl.name}${lvlDiff}`;
           opt.disabled = !unlocked;
           sel.appendChild(opt);
         });
-        sel.value = String(state.levelIdx);
+        if (!curLvl.isCommunity) sel.value = String(state.levelIdx);
       }
-      const curLvl = getCurrentLevel();
       const curFl = getFloorNumber(curLvl);
-      if (counter) counter.textContent = curFl ? `Floor ${curFl} · ${state.levelIdx + 1} / ${LEVELS.length}` : `${state.levelIdx + 1} / ${LEVELS.length}`;
-      if (prevBtn) prevBtn.disabled = state.levelIdx === 0;
+      if (counter) counter.textContent = curLvl.isCommunity ? 'Player Level' : (curFl ? `Floor ${curFl} · ${state.levelIdx + 1} / ${coreCount}` : `${state.levelIdx + 1} / ${coreCount}`);
+      if (prevBtn) prevBtn.disabled = curLvl.isCommunity || state.levelIdx === 0;
       if (nextBtn) {
-        const canGoNext = state.levelIdx < LEVELS.length - 1 && isLevelUnlocked(state.levelIdx + 1);
+        const canGoNext = !curLvl.isCommunity && state.levelIdx < coreCount - 1 && isLevelUnlocked(state.levelIdx + 1);
         nextBtn.disabled = !canGoNext;
         nextBtn.style.opacity = canGoNext ? '1' : '0.45';
       }
@@ -3321,7 +3318,7 @@
           if (advancedFloor) spawnParticles(toX, toY, '#facc15', 30);
           updateHUD();
           appendLog(`[JS] LEVEL CLEARED in ${state.steps} steps! Final Aura: ${state.aura}`, 'success');
-          const hasNext = state.levelIdx < LEVELS.length - 1;
+          const hasNext = !lvl.isCommunity && state.levelIdx < coreCount - 1;
           const victoryTitle = lvl.isTheEnd
             ? 'THE ULTIMATE EXIT — +100,000 AURA!'
             : (advancedFloor
@@ -4300,7 +4297,8 @@
         const sl = sessionStorage.getItem('sigmascript_level') ?? localStorage.getItem('sigmascript_level');
         if (sl !== null) {
           const n = parseInt(sl, 10);
-          if (!Number.isNaN(n) && n >= 0 && n < LEVELS.length && isLevelUnlocked(n)) return n;
+          const coreCount = (typeof CORE_LEVEL_COUNT === 'number') ? CORE_LEVEL_COUNT : LEVELS.filter(l => !l.isCommunity).length;
+          if (!Number.isNaN(n) && n >= 0 && n < coreCount && isLevelUnlocked(n)) return n;
         }
       } catch (e) {}
       return 0;
@@ -4556,7 +4554,8 @@
       const nextBtn = document.getElementById('btn-next-level');
       if (nextBtn) {
         nextBtn.addEventListener('click', () => {
-          if (state.levelIdx < LEVELS.length - 1 && isLevelUnlocked(state.levelIdx + 1)) {
+          const coreCount = (typeof CORE_LEVEL_COUNT === 'number') ? CORE_LEVEL_COUNT : LEVELS.filter(l => !l.isCommunity).length;
+          if (state.levelIdx < coreCount - 1 && isLevelUnlocked(state.levelIdx + 1)) {
             loadLevel(state.levelIdx + 1, true);
           } else {
             appendLog(`> Beat Level ${state.levelIdx + 1} first to move on to the next level!`, 'warn');
@@ -4714,13 +4713,20 @@
       } catch (err) {}
     }
 
-    async function deleteLevelInCloud(uid) {
+    function isCurrentPlayerLevelOwner(cl) {
+      if (!cl || !cl.author) return false;
+      const myName = (typeof accountState !== 'undefined' && accountState && accountState.username) ? accountState.username.trim().toLowerCase() : '';
+      if (!myName) return false;
+      return cl.author.trim().toLowerCase() === myName;
+    }
+
+    async function deleteLevelInCloud(uid, author) {
       if (!CLOUD_API_URL || !uid) return;
       try {
         await fetch(CLOUD_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'delete', uid })
+          body: JSON.stringify({ action: 'delete', uid, author: author || '' })
         });
       } catch (err) {}
     }
@@ -5489,7 +5495,7 @@
             ${item.isPlayer ? `
               <div class="flex items-center gap-1">
                 <button type="button" data-share-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#1ee3cf] font-mono-code font-bold text-[10px]">Share</button>
-                <button type="button" data-del-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-rose-950 text-rose-400 font-mono-code font-bold text-[10px]">Del</button>
+                ${isCurrentPlayerLevelOwner(item) ? `<button type="button" data-del-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-rose-950 text-rose-400 font-mono-code font-bold text-[10px]">Del</button>` : ''}
               </div>
             ` : ''}
           </div>
@@ -5548,9 +5554,11 @@
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const i = Number(btn.getAttribute('data-del-cl'));
+          const target = communityLevels[i];
+          if (!isCurrentPlayerLevelOwner(target)) return;
           const removed = communityLevels.splice(i, 1)[0];
           saveCommunityLevels();
-          if (removed && removed.uid) deleteLevelInCloud(removed.uid);
+          if (removed && removed.uid) deleteLevelInCloud(removed.uid, accountState.username);
         });
       });
     }
@@ -5754,7 +5762,6 @@
       setTimeout(() => document.getElementById('pl-search-input')?.focus(), 40);
       fetchCloudLevels(true);
     }
-    document.getElementById('btn-player-levels')?.addEventListener('click', openPlayerLevelsModal);
     document.getElementById('ed-btn-player-levels')?.addEventListener('click', openPlayerLevelsModal);
     document.getElementById('btn-close-player-levels')?.addEventListener('click', () => plModalEl?.classList.add('hidden'));
     plModalEl?.addEventListener('click', (e) => { if (e.target === plModalEl) plModalEl.classList.add('hidden'); });
