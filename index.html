@@ -4661,6 +4661,7 @@
     const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbyynsRSrP8PfftP7ITCkiYytuBaQrj5uNMYtoUYApN8Z99KgcAoYfxR4rEWnLHn0QZL/exec';
     let cloudSyncInFlight = false;
     let cloudSyncPromise = null;
+    let lastCloudListSyncOk = false;
 
     let communityLevels = loadCommunityLevels();
 
@@ -4700,9 +4701,11 @@
             saveCommunityLevels();
           }
           const totalGlobal = Array.from(cloudMap.values()).length;
+          lastCloudListSyncOk = true;
           if (showStatus && st) st.textContent = `Synced ${totalGlobal} global player level${totalGlobal === 1 ? '' : 's'}!`;
         }
       } catch (err) {
+        lastCloudListSyncOk = false;
         if (showStatus && st) st.textContent = 'Offline mode (showing locally saved levels).';
       } finally {
         cloudSyncInFlight = false;
@@ -6146,7 +6149,7 @@
       if (CLOUD_API_URL) {
         await fetchCloudLevels(false);
         let cloudAuthorMatch = isUsernameUsedByExistingLevel(newKey, oldKey);
-        if (!cloudAuthorMatch) {
+        if (!cloudAuthorMatch && !lastCloudListSyncOk) {
           try {
             const freshRes = await fetch(`${CLOUD_API_URL}?action=list&_=${Date.now()}`, { method: 'GET', cache: 'no-store' });
             if (freshRes.ok) {
@@ -6460,12 +6463,13 @@
       return savedLocally;
     };
 
-    async function saveProgressToCloud() {
-      if (!CLOUD_API_URL || !accountState || !accountState.ownerToken) return false;
+    async function saveProgressToCloudDetailed(opts = {}) {
+      if (!CLOUD_API_URL || !accountState || !accountState.ownerToken) return { ok: false, error: 'no_cloud' };
       try {
         const res = await fetch(CLOUD_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          keepalive: !!opts.keepalive,
           body: JSON.stringify({
             action: 'saveProgress',
             ownerToken: accountState.ownerToken,
@@ -6475,12 +6479,18 @@
             saveData: buildSaveSnapshot(false)
           })
         });
-        if (!res.ok) return false;
+        if (!res.ok) return { ok: false, error: 'http_' + res.status };
         const data = await res.json();
-        return !!(data && data.ok);
+        if (data && data.ok) return { ok: true };
+        return { ok: false, error: (data && data.error) || 'unknown_error' };
       } catch (e) {
-        return false;
+        return { ok: false, error: 'network' };
       }
+    }
+
+    async function saveProgressToCloud(opts = {}) {
+      const r = await saveProgressToCloudDetailed(opts);
+      return !!r.ok;
     }
 
     async function signInAndLoadFromCloud(username, pin) {
@@ -6498,7 +6508,10 @@
           flushAllSaves();
           return { ok: true };
         }
-        return data || { ok: false, error: 'not_found' };
+        if (data && data.ok && !data.saveData) {
+          return { ok: false, error: Array.isArray(data.levels) ? 'backend_outdated' : 'not_found' };
+        }
+        return (data && typeof data === 'object') ? { ok: false, error: data.error || 'not_found' } : { ok: false, error: 'not_found' };
       } catch (e) {
         return { ok: false, error: 'network' };
       }
@@ -6514,12 +6527,14 @@
         if (!res.ok) return;
         const data = await res.json();
         if (data && data.ok && data.saveData) {
+          if (data.username && !accountState.username) accountState.username = String(data.username).trim();
           if (applySaveSnapshot(data.saveData, false)) flushAllSaves();
         }
       } catch (e) {}
     }
 
     document.getElementById('acc-cloud-save-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('acc-cloud-save-btn');
       const st = document.getElementById('acc-cloud-status');
       const pinInp = document.getElementById('acc-pin-input');
       const nameInp = document.getElementById('acc-name-input');
@@ -6533,17 +6548,32 @@
       }
       accountState.pin = pinVal;
       flushAllSaves();
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
       if (st) { st.textContent = 'Saving your account & progress to Cloud...'; st.className = 'font-mono-code text-[11px] text-[#1ee3cf]'; }
-      const ok = await saveProgressToCloud();
+      const r = await saveProgressToCloudDetailed();
+      if (btn) { btn.disabled = false; btn.textContent = 'Save to Cloud'; }
       if (st) {
-        st.textContent = ok
-          ? `Saved "${accountState.username}" to Cloud! (Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura)`
-          : 'Saved locally! (Cloud sync unavailable right now — check your connection and try again.)';
-        st.className = ok ? 'font-mono-code text-[11px] font-bold text-emerald-400' : 'font-mono-code text-[11px] text-amber-300';
+        if (r.ok) {
+          st.textContent = `Saved "${accountState.username}" to Cloud! (Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura)`;
+          st.className = 'font-mono-code text-[11px] font-bold text-emerald-400';
+        } else if (r.error === 'wrong_pin') {
+          st.textContent = `Wrong PIN for "${accountState.username}" — enter the matching PIN to update this cloud save.`;
+          st.className = 'font-mono-code text-[11px] font-bold text-rose-400';
+        } else if (r.error === 'unknown_action') {
+          st.textContent = 'Saved locally! (Apps Script Web App deployment needs a new version with saveProgress.)';
+          st.className = 'font-mono-code text-[11px] text-amber-300';
+        } else if (r.error === 'payload_too_large') {
+          st.textContent = 'Saved locally! (Save snapshot was too large for Cloud Sync.)';
+          st.className = 'font-mono-code text-[11px] text-amber-300';
+        } else {
+          st.textContent = 'Saved locally! (Cloud sync unavailable right now — check your connection and try again.)';
+          st.className = 'font-mono-code text-[11px] text-amber-300';
+        }
       }
     });
 
     document.getElementById('acc-cloud-load-btn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('acc-cloud-load-btn');
       const st = document.getElementById('acc-cloud-status');
       const nameInp = document.getElementById('acc-name-input');
       const pinInp = document.getElementById('acc-pin-input');
@@ -6555,15 +6585,26 @@
         if (st) { st.textContent = 'Type your Player Name above + your PIN, then click Sign In / Load!'; st.className = 'font-mono-code text-[11px] font-bold text-[#facc15]'; }
         return;
       }
+      if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
       if (st) { st.textContent = `Loading Cloud Save for "${uname}"...`; st.className = 'font-mono-code text-[11px] text-[#1ee3cf]'; }
       const r = await signInAndLoadFromCloud(uname, pinVal);
+      if (btn) { btn.disabled = false; btn.textContent = 'Sign In / Load'; }
       if (st) {
         if (r.ok) {
-          st.textContent = '';
+          document.getElementById('acc-name-edit-row')?.classList.add('hidden');
+          const errEl = document.getElementById('acc-name-error');
+          if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+          st.textContent = `Signed in & loaded "${accountState.username}" from Cloud! (Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura)`;
           st.className = 'font-mono-code text-[11px] font-bold text-emerald-400';
         } else if (r.error === 'wrong_pin') {
           st.textContent = 'Wrong PIN for that username! Try again.';
           st.className = 'font-mono-code text-[11px] font-bold text-rose-400';
+        } else if (r.error === 'backend_outdated') {
+          st.textContent = 'Cloud backend needs redeployment: publish a new version of Code.gs to enable Sign In / Load.';
+          st.className = 'font-mono-code text-[11px] font-bold text-amber-300';
+        } else if (r.error === 'network') {
+          st.textContent = 'Could not reach Cloud Sync right now — check your connection and try again.';
+          st.className = 'font-mono-code text-[11px] text-amber-300';
         } else {
           st.textContent = `No Cloud Save found for "${uname}" yet (make sure you clicked Save to Cloud first).`;
           st.className = 'font-mono-code text-[11px] text-amber-300';
@@ -6575,7 +6616,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
         flushAllSaves();
-        saveProgressToCloud();
+        saveProgressToCloud({ keepalive: true });
       }
     });
     window.addEventListener('pagehide', flushAllSaves);
