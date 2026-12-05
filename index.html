@@ -1127,6 +1127,47 @@
     </div>
   </div>
 
+  <!-- PERIODIC TABLE OF MEMES PICKER MODAL -->
+  <div id="meme-picker-modal" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-4xl max-h-[92vh] bg-[#141821] border-2 border-[#facc15] rounded-md flex flex-col overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-4 sm:px-5 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <canvas id="meme-modal-preview" width="56" height="56" class="w-14 h-14 rounded-full border-2 border-[#1ee3cf] shrink-0 bg-black"></canvas>
+          <div class="min-w-0">
+            <h2 class="font-mono-code text-base sm:text-lg font-bold text-[#facc15] tracking-wide">PERIODIC TABLE OF MEMES</h2>
+            <div class="font-mono-code text-xs text-[#9aa4b2]">
+              Selected Box: <span id="meme-modal-label" class="text-[#1ee3cf] font-bold">Rickroll</span>
+              <span id="meme-modal-status" class="ml-2 text-emerald-400 font-bold"></span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-meme-random" type="button" class="indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-bold text-xs">
+            Random Box
+          </button>
+          <button id="btn-close-meme-picker" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-xs">
+            Done
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-y-auto p-4 space-y-4 custom-scroll">
+        <div class="p-2.5 rounded-md bg-[#0d1016] border border-[#2b3240]">
+          <div class="font-mono-code text-[11px] text-[#9aa4b2] mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span>Click ANY box directly on the Periodic Table below to equip it as your character:</span>
+            <span id="meme-modal-hover-hint" class="text-[#facc15] font-bold">Hover a box to preview</span>
+          </div>
+          <canvas id="meme-table-picker-canvas" width="535" height="325" class="w-full h-auto rounded border border-[#2b3240] bg-white cursor-pointer block"></canvas>
+        </div>
+
+        <div class="p-2.5 rounded-md bg-[#0d1016] border border-[#2b3240]">
+          <div class="font-mono-code text-[11px] text-[#9aa4b2] mb-2">Or pick from all 120 zoomed boxes:</div>
+          <div id="meme-modal-grid" class="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-12 gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ACHIEVEMENT UNLOCKED TOAST -->
   <div id="ach-toast" class="hidden fixed top-16 right-4 z-[60] max-w-xs px-4 py-3 rounded-md bg-[#141821] border-2 border-[#facc15] font-mono-code" style="box-shadow: 4px 4px 0 #0b0e14;">
     <div class="text-[10px] uppercase tracking-widest text-[#facc15] font-extrabold">Achievement Unlocked!</div>
@@ -1581,15 +1622,6 @@
           previewHtml = `<img src="${activeBoss.img.src}" alt="${activeBoss.label}" class="w-14 h-14 rounded-full object-cover border-2 border-[#facc15] shrink-0 bg-black" />`;
         } else if (item.id === 'meme_table') {
           previewHtml = `<canvas id="shop-meme-preview" width="56" height="56" class="w-14 h-14 rounded-full border-2 border-[#facc15] shrink-0 bg-black"></canvas>`;
-        } else if (item.id === 'meme_table') {
-          extraHtml = `
-            <div class="mt-2 p-2.5 rounded bg-[#0d1016] border border-[#2b3240]">
-              <div class="flex items-center justify-between text-[11px] font-mono-code text-[#9aa4b2] mb-2">
-                <span>Pick any of the 120 separate memes:</span>
-                <span id="shop-meme-selected-label" class="text-[#1ee3cf] font-bold">${(MEME_TABLE_CELLS.find(c => c.id === shopState.selectedMemeId) || MEME_TABLE_CELLS[0]).label}</span>
-              </div>
-              <div id="shop-meme-grid" class="grid grid-cols-6 sm:grid-cols-10 gap-1.5 max-h-48 overflow-y-auto pr-1 ${owned ? '' : 'opacity-65'}"></div>
-            </div>`;
         } else if (item.id === 'custom_upload') {
           previewHtml = shopState.customUploadDataUrl
             ? `<img id="shop-custom-preview" src="${shopState.customUploadDataUrl}" alt="Custom Character" class="w-14 h-14 rounded-full object-cover border-2 border-[#facc15] shrink-0 bg-black" />`
@@ -1620,6 +1652,18 @@
             <div class="mt-2">
               <label class="block text-[11px] font-mono-code text-[#9aa4b2] mb-1">Choose Boss Skin:</label>
               <select id="shop-boss-select" class="w-full px-2.5 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] text-[#e6edf3] font-mono-code text-xs" ${owned ? '' : 'disabled'}>${opts}</select>
+            </div>`;
+        } else if (item.id === 'meme_table') {
+          const curMeme = MEME_TABLE_CELLS.find(c => c.id === shopState.selectedMemeId) || MEME_TABLE_CELLS[0];
+          extraHtml = `
+            <div class="mt-2 p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code text-[#9aa4b2]">
+                <span>Selected Meme: <span id="shop-meme-selected-label" class="text-[#1ee3cf] font-bold">${curMeme.label}</span></span>
+                <button id="shop-meme-open-picker" type="button" class="indie-btn px-3 py-1 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-bold text-xs">
+                  ${owned ? 'Pick a Meme Box (120 Options)' : 'Preview All 120 Meme Boxes'}
+                </button>
+              </div>
+              <div id="shop-meme-grid" class="grid grid-cols-6 sm:grid-cols-10 gap-1.5 max-h-44 overflow-y-auto pr-1 custom-scroll ${owned ? '' : 'opacity-65'}"></div>
             </div>`;
         } else if (item.id === 'custom_upload') {
           extraHtml = `
@@ -1727,18 +1771,25 @@
 
       const memeGrid = document.getElementById('shop-meme-grid');
       const memePrev = document.getElementById('shop-meme-preview');
+      const memeOpenBtn = document.getElementById('shop-meme-open-picker');
       const memeOwned = shopState.owned.includes('meme_table');
-      const drawMemePreview = () => {
-        if (!memePrev || !SHOP_MEME_TABLE_IMG.complete) return;
-        const pctx = memePrev.getContext('2d');
-        const cell = MEME_TABLE_CELLS.find(c => c.id === shopState.selectedMemeId) || MEME_TABLE_CELLS[0];
-        pctx.clearRect(0, 0, 56, 56);
-        pctx.drawImage(SHOP_MEME_TABLE_IMG, cell.x, cell.y, cell.w, cell.h, 0, 0, 56, 56);
+      const drawMemePreview = (targetCanvas, cellOverride) => {
+        const cv = targetCanvas || memePrev;
+        if (!cv || !SHOP_MEME_TABLE_IMG.complete || SHOP_MEME_TABLE_IMG.naturalWidth <= 0) return;
+        const pctx = cv.getContext('2d');
+        const cell = cellOverride || MEME_TABLE_CELLS.find(c => c.id === shopState.selectedMemeId) || MEME_TABLE_CELLS[0];
+        pctx.clearRect(0, 0, cv.width, cv.height);
+        pctx.drawImage(SHOP_MEME_TABLE_IMG, cell.x, cell.y, cell.w, cell.h, 0, 0, cv.width, cv.height);
       };
+      if (memeOpenBtn) {
+        memeOpenBtn.addEventListener('click', () => {
+          if (typeof openMemePickerModal === 'function') openMemePickerModal();
+        });
+      }
       if (memeGrid) {
         const populateMemeTiles = () => {
           memeGrid.innerHTML = '';
-          drawMemePreview();
+          drawMemePreview(memePrev);
           MEME_TABLE_CELLS.forEach(cell => {
             const tileBtn = document.createElement('button');
             tileBtn.type = 'button';
@@ -1753,7 +1804,10 @@
             cctx.drawImage(SHOP_MEME_TABLE_IMG, cell.x, cell.y, cell.w, cell.h, 0, 0, 36, 36);
             tileBtn.appendChild(c);
             tileBtn.addEventListener('click', () => {
-              if (!shopState.owned.includes('meme_table')) return;
+              if (!shopState.owned.includes('meme_table')) {
+                if (typeof openMemePickerModal === 'function') openMemePickerModal();
+                return;
+              }
               shopState.selectedMemeId = cell.id;
               shopState.equipped = 'meme_table';
               saveShopState();
@@ -1766,7 +1820,7 @@
         if (SHOP_MEME_TABLE_IMG.complete && SHOP_MEME_TABLE_IMG.naturalWidth > 0) {
           populateMemeTiles();
         } else {
-          SHOP_MEME_TABLE_IMG.onload = populateMemeTiles;
+          SHOP_MEME_TABLE_IMG.addEventListener('load', populateMemeTiles, { once: true });
         }
       }
 
@@ -1802,6 +1856,189 @@
             stEl.textContent = msg;
             stEl.className = 'text-[10px] font-mono-code text-[#facc15]';
           }
+        });
+      }
+    }
+
+    // =========================================================================
+    // PERIODIC TABLE OF MEMES INTERACTIVE BOX PICKER MODAL
+    // =========================================================================
+    let memePickerHoveredId = null;
+    let memePickerBound = false;
+
+    function findMemeCellAtCanvasPoint(canvasEl, clientX, clientY) {
+      const rect = canvasEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const sx = (clientX - rect.left) * (canvasEl.width / rect.width);
+      const sy = (clientY - rect.top) * (canvasEl.height / rect.height);
+      for (let i = 0; i < MEME_TABLE_CELLS.length; i++) {
+        const c = MEME_TABLE_CELLS[i];
+        if (sx >= c.x - 2 && sx <= c.x + c.w + 2 && sy >= c.y - 2 && sy <= c.y + c.h + 2) {
+          return c;
+        }
+      }
+      return null;
+    }
+
+    function drawMemePickerCanvas() {
+      const cv = document.getElementById('meme-table-picker-canvas');
+      if (!cv || !SHOP_MEME_TABLE_IMG.complete || SHOP_MEME_TABLE_IMG.naturalWidth <= 0) return;
+      const pctx = cv.getContext('2d');
+      pctx.clearRect(0, 0, cv.width, cv.height);
+      pctx.drawImage(SHOP_MEME_TABLE_IMG, 0, 0, cv.width, cv.height);
+
+      const selCell = MEME_TABLE_CELLS.find(c => c.id === shopState.selectedMemeId) || MEME_TABLE_CELLS[0];
+      if (selCell) {
+        pctx.save();
+        pctx.fillStyle = 'rgba(30, 227, 207, 0.25)';
+        pctx.fillRect(selCell.x, selCell.y, selCell.w, selCell.h);
+        pctx.strokeStyle = '#1ee3cf';
+        pctx.lineWidth = 3;
+        pctx.strokeRect(selCell.x - 1, selCell.y - 1, selCell.w + 2, selCell.h + 2);
+        pctx.restore();
+      }
+
+      if (memePickerHoveredId && memePickerHoveredId !== (selCell && selCell.id)) {
+        const hov = MEME_TABLE_CELLS.find(c => c.id === memePickerHoveredId);
+        if (hov) {
+          pctx.save();
+          pctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+          pctx.fillRect(hov.x, hov.y, hov.w, hov.h);
+          pctx.strokeStyle = '#facc15';
+          pctx.lineWidth = 2.5;
+          pctx.strokeRect(hov.x - 1, hov.y - 1, hov.w + 2, hov.h + 2);
+          pctx.restore();
+        }
+      }
+    }
+
+    function updateMemeModalPreview(cell) {
+      const prev = document.getElementById('meme-modal-preview');
+      const lbl = document.getElementById('meme-modal-label');
+      const target = cell || MEME_TABLE_CELLS.find(c => c.id === shopState.selectedMemeId) || MEME_TABLE_CELLS[0];
+      if (lbl && target) lbl.textContent = target.label;
+      if (prev && target && SHOP_MEME_TABLE_IMG.complete && SHOP_MEME_TABLE_IMG.naturalWidth > 0) {
+        const pctx = prev.getContext('2d');
+        pctx.clearRect(0, 0, prev.width, prev.height);
+        pctx.drawImage(SHOP_MEME_TABLE_IMG, target.x, target.y, target.w, target.h, 0, 0, prev.width, prev.height);
+      }
+    }
+
+    function selectMemeFromPicker(cell) {
+      if (!cell) return;
+      const st = document.getElementById('meme-modal-status');
+      const owned = shopState.owned.includes('meme_table');
+      if (!owned) {
+        updateMemeModalPreview(cell);
+        if (st) {
+          st.textContent = `Previewing "${cell.label}" — buy in Shop (50,000 Aura) to equip!`;
+          st.className = 'ml-2 text-amber-300 font-bold';
+        }
+        return;
+      }
+      shopState.selectedMemeId = cell.id;
+      shopState.equipped = 'meme_table';
+      saveShopState();
+      const hint = document.getElementById('meme-modal-hover-hint');
+      if (hint) hint.textContent = cell.label;
+      updateMemeModalPreview(cell);
+      drawMemePickerCanvas();
+      renderMemeModalGrid();
+      renderShop();
+      if (typeof drawDungeon === 'function') drawDungeon();
+      if (st) {
+        st.textContent = `Equipped "${cell.label}"!`;
+        st.className = 'ml-2 text-emerald-400 font-bold';
+      }
+    }
+
+    function renderMemeModalGrid() {
+      const grid = document.getElementById('meme-modal-grid');
+      if (!grid || !SHOP_MEME_TABLE_IMG.complete || SHOP_MEME_TABLE_IMG.naturalWidth <= 0) return;
+      const owned = shopState.owned.includes('meme_table');
+      grid.innerHTML = '';
+      MEME_TABLE_CELLS.forEach(cell => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = cell.label;
+        const isSel = shopState.selectedMemeId === cell.id;
+        btn.className = `p-1 rounded border-2 ${isSel ? 'border-[#1ee3cf] bg-[#1a2230]' : 'border-[#2b3240] bg-[#141821] hover:border-[#facc15]'} cursor-pointer flex flex-col items-center justify-center gap-0.5`;
+        const c = document.createElement('canvas');
+        c.width = 40;
+        c.height = 40;
+        c.className = 'w-10 h-10 rounded-sm block';
+        const cctx = c.getContext('2d');
+        cctx.drawImage(SHOP_MEME_TABLE_IMG, cell.x, cell.y, cell.w, cell.h, 0, 0, 40, 40);
+        btn.appendChild(c);
+        btn.addEventListener('mouseenter', () => {
+          memePickerHoveredId = cell.id;
+          const hint = document.getElementById('meme-modal-hover-hint');
+          if (hint) hint.textContent = cell.label;
+          updateMemeModalPreview(cell);
+          drawMemePickerCanvas();
+        });
+        btn.addEventListener('click', () => selectMemeFromPicker(cell));
+        grid.appendChild(btn);
+      });
+    }
+
+    function openMemePickerModal() {
+      const modal = document.getElementById('meme-picker-modal');
+      if (!modal) return;
+      const st = document.getElementById('meme-modal-status');
+      if (st) {
+        st.textContent = shopState.owned.includes('meme_table') ? '' : '(Preview mode — buy in Shop to equip)';
+        st.className = 'ml-2 text-amber-300 font-bold';
+      }
+      modal.classList.remove('hidden');
+
+      const initVisuals = () => {
+        updateMemeModalPreview();
+        drawMemePickerCanvas();
+        renderMemeModalGrid();
+      };
+      if (SHOP_MEME_TABLE_IMG.complete && SHOP_MEME_TABLE_IMG.naturalWidth > 0) {
+        initVisuals();
+      } else {
+        SHOP_MEME_TABLE_IMG.addEventListener('load', initVisuals, { once: true });
+      }
+
+      if (!memePickerBound) {
+        memePickerBound = true;
+        const cv = document.getElementById('meme-table-picker-canvas');
+        const closeBtn = document.getElementById('btn-close-meme-picker');
+        const randBtn = document.getElementById('btn-meme-random');
+        if (cv) {
+          cv.addEventListener('mousemove', (e) => {
+            const hit = findMemeCellAtCanvasPoint(cv, e.clientX, e.clientY);
+            const nextId = hit ? hit.id : null;
+            if (nextId !== memePickerHoveredId) {
+              memePickerHoveredId = nextId;
+              const hint = document.getElementById('meme-modal-hover-hint');
+              if (hint) hint.textContent = hit ? hit.label : 'Hover a box to preview';
+              updateMemeModalPreview(hit || null);
+              drawMemePickerCanvas();
+            }
+          });
+          cv.addEventListener('mouseleave', () => {
+            memePickerHoveredId = null;
+            const hint = document.getElementById('meme-modal-hover-hint');
+            if (hint) hint.textContent = 'Hover a box to preview';
+            updateMemeModalPreview(null);
+            drawMemePickerCanvas();
+          });
+          cv.addEventListener('click', (e) => {
+            const hit = findMemeCellAtCanvasPoint(cv, e.clientX, e.clientY);
+            if (hit) selectMemeFromPicker(hit);
+          });
+        }
+        closeBtn?.addEventListener('click', () => modal.classList.add('hidden'));
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.classList.add('hidden');
+        });
+        randBtn?.addEventListener('click', () => {
+          const pick = MEME_TABLE_CELLS[Math.floor(Math.random() * MEME_TABLE_CELLS.length)];
+          if (pick) selectMemeFromPicker(pick);
         });
       }
     }
