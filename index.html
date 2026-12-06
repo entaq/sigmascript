@@ -276,6 +276,24 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- ADMIN IMPERSONATION BANNER (Shown when Admin is logged in as another user) -->
+  <div id="admin-impersonate-bar" class="hidden sticky top-0 z-50 bg-[#2b1e08] border-b-2 border-[#facc15] px-4 py-2 font-mono-code text-xs text-[#fde68a]">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase tracking-wider">Admin Impersonation</span>
+        <span>Logged in as <strong id="admin-impersonate-target" class="text-white">Player</strong> (without password)</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-impersonate-open-admin" type="button" class="px-2.5 py-1 rounded bg-[#1a1f29] hover:bg-[#2b3240] border border-[#facc15]/60 text-[#facc15] font-bold text-[11px]">
+          Admin Panel
+        </button>
+        <button id="btn-impersonate-return" type="button" class="px-3 py-1 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[11px]">
+          Return to TheRealDevan
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Sticky Global Header (hidden on Home screen to match wireframe) -->
   <header id="site-header" class="hidden sticky top-0 z-40 bg-[#12151c] border-b-2 border-[#0b0e14]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
@@ -292,6 +310,8 @@
         <button data-view="editor" type="button" class="nav-tab nav-link-glow px-2.5 py-1.5 rounded">The Editor</button>
         <span class="text-[#3a4454] select-none">|</span>
         <button data-view="howto" type="button" class="nav-tab nav-link-glow px-2.5 py-1.5 rounded">How to code</button>
+        <span id="header-nav-admin-sep" class="hidden text-[#3a4454] select-none">|</span>
+        <button id="header-nav-admin" data-view="admin" type="button" class="hidden nav-tab nav-link-glow px-2.5 py-1.5 rounded text-[#facc15]">Admin</button>
       </nav>
     </div>
   </header>
@@ -304,14 +324,14 @@
     <div class="code-wall-overlay" aria-hidden="true"></div>
 
 <!-- Top Centered Navigation Links directly over code wall -->
-    <nav class="relative z-30 pt-8 sm:pt-12 pb-4 flex items-center justify-center gap-3 sm:gap-5 font-mono-code text-lg sm:text-2xl md:text-3xl font-bold tracking-wide">
-      <button data-goto="backstory" type="button" class="home-top-link cursor-pointer px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">Backstory</button>
+    <nav class="relative z-30 pt-8 sm:pt-12 pb-4 px-3 flex flex-wrap items-center justify-center gap-3 sm:gap-5 font-mono-code text-lg sm:text-2xl md:text-3xl font-bold tracking-wide">
+      <button data-goto="backstory" type="button" class="home-top-link cursor-pointer whitespace-nowrap px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">Backstory</button>
       <span class="text-[#24e5f0]/75 select-none">|</span>
-      <button data-goto="coder" type="button" class="home-top-link cursor-pointer px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">Coder</button>
+      <button data-goto="coder" type="button" class="home-top-link cursor-pointer whitespace-nowrap px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">Coder</button>
       <span class="text-[#24e5f0]/75 select-none">|</span>
-      <button data-goto="editor" type="button" class="home-top-link cursor-pointer px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">The Editor</button>
+      <button data-goto="editor" type="button" class="home-top-link cursor-pointer whitespace-nowrap px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">The Editor</button>
       <span class="text-[#24e5f0]/75 select-none">|</span>
-      <button data-goto="howto" type="button" class="home-top-link cursor-pointer px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">How to code</button>
+      <button data-goto="howto" type="button" class="home-top-link cursor-pointer whitespace-nowrap px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">How to code</button>
     </nav>
 
     <!-- Giant Centered Non-Clickable SigmaScript Title -->
@@ -330,6 +350,9 @@
         </button>
         <button id="btn-home-account" type="button" class="indie-btn px-3 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-[11px] sm:text-xs tracking-wide">
           Account
+        </button>
+        <button id="btn-home-admin" type="button" class="hidden indie-btn px-3 py-1 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-bold text-[11px] sm:text-xs tracking-wide">
+          Admin
         </button>
       </div>
       <button id="btn-credits" type="button" class="indie-btn px-2.5 py-0.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-[10px] sm:text-[11px] tracking-wide">
@@ -972,6 +995,104 @@
     </div>
   </section>
 
+  <!-- ===================================================================== -->
+  <!-- VIEW 6: ADMIN DASHBOARD (Restricted to TheRealDevan)                  -->
+  <!-- ===================================================================== -->
+  <section id="view-admin" class="view-section flex-1 sigma-gradient py-6 sm:py-8 px-3 sm:px-6 hidden">
+    <div class="max-w-7xl mx-auto space-y-5">
+      <!-- Top Header Card -->
+      <div class="p-4 sm:p-5 rounded-md bg-[#141821] border-2 border-[#facc15] flex flex-wrap items-center justify-between gap-4" style="box-shadow: 5px 5px 0 rgba(9,14,22,0.65);">
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-mono-code font-extrabold text-[11px] uppercase tracking-wider">Admin</span>
+            <h2 class="font-mono-code text-xl sm:text-2xl font-extrabold text-[#24e5f0] tracking-wide">SIGMASCRIPT ADMIN PANEL</h2>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-admin-refresh" type="button" class="indie-btn px-3.5 py-2 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs uppercase">
+            Refresh Data
+          </button>
+          <button id="btn-admin-home" type="button" class="indie-btn px-3 py-2 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">
+            Home
+          </button>
+        </div>
+      </div>
+
+      <!-- Status / Auth Setup Banner -->
+      <div id="admin-status-box" class="hidden p-4 rounded-md bg-[#1a1f29] border-2 border-[#2b3240] font-mono-code text-xs space-y-2.5">
+        <div id="admin-status-msg" class="font-bold text-[#1ee3cf]">Loading Admin data...</div>
+        <div id="admin-setup-actions" class="hidden flex flex-wrap items-center gap-2">
+          <button id="btn-admin-open-account" type="button" class="indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-bold text-xs">
+            Open Account to Set PIN &amp; Save to Cloud
+          </button>
+        </div>
+        <div id="admin-reauth-row" class="hidden flex flex-wrap items-center gap-2">
+          <input id="admin-reauth-pin" type="password" maxlength="24" placeholder="Enter TheRealDevan PIN..." class="px-3 py-1.5 rounded bg-[#0d1016] border border-[#facc15] text-[#e6edf3] font-mono-code text-xs focus:outline-none min-w-[200px]" />
+          <button id="btn-admin-reauth" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-bold text-xs">
+            Unlock Admin Panel
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Counters -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono-code">
+        <div class="p-3.5 rounded-md bg-[#141821] border-2 border-[#2b3240]">
+          <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Total Users</div>
+          <div id="admin-count-users" class="text-2xl font-extrabold text-[#1ee3cf] mt-1">0</div>
+        </div>
+        <div class="p-3.5 rounded-md bg-[#141821] border-2 border-[#2b3240]">
+          <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Banned Accounts</div>
+          <div id="admin-count-banned" class="text-2xl font-extrabold text-rose-400 mt-1">0</div>
+        </div>
+        <div class="p-3.5 rounded-md bg-[#141821] border-2 border-[#2b3240]">
+          <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Online Levels</div>
+          <div id="admin-count-levels" class="text-2xl font-extrabold text-[#c084fc] mt-1">0</div>
+        </div>
+        <div class="p-3.5 rounded-md bg-[#141821] border-2 border-[#2b3240]">
+          <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Combined Aura</div>
+          <div id="admin-count-aura" class="text-2xl font-extrabold text-[#facc15] mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Controls Bar: Sub-tabs + Search + Filter -->
+      <div class="p-3 sm:p-4 rounded-md bg-[#141821] border-2 border-[#2b3240] flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 font-mono-code text-xs">
+          <button id="admin-tab-users" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1ee3cf] text-[#0b0e14] font-extrabold">
+            All Users
+          </button>
+          <button id="admin-tab-levels" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold">
+            All Online Levels
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
+          <input id="admin-search" type="text" placeholder="Search username, password, or level..." autocomplete="off" class="flex-1 sm:w-64 px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-xs focus:outline-none" />
+          <select id="admin-user-filter" class="px-2.5 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] text-[#e6edf3] font-mono-code text-xs font-bold">
+            <option value="all">All Users</option>
+            <option value="admins">Admins Only</option>
+            <option value="banned">Banned Only</option>
+            <option value="deleted">Deleted Accounts</option>
+            <option value="makers">Level Creators</option>
+            <option value="saved">With Cloud Save</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- USERS LIST PANEL -->
+      <div id="admin-users-panel" class="space-y-3">
+        <div id="admin-users-list" class="space-y-3">
+          <!-- Populated dynamically by renderAdminUsers() -->
+        </div>
+      </div>
+
+      <!-- ALL ONLINE LEVELS PANEL -->
+      <div id="admin-levels-panel" class="hidden space-y-3">
+        <div id="admin-levels-list" class="space-y-2.5">
+          <!-- Populated dynamically by renderAdminLevels() -->
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- CREDITS MODAL -->
   <div id="credits-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-[#141821] border-2 border-[#2b3240] rounded-md overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.65);">
@@ -1223,6 +1344,140 @@
         <div class="p-2.5 rounded-md bg-[#0d1016] border border-[#2b3240]">
           <div class="font-mono-code text-[11px] text-[#9aa4b2] mb-2">Or pick from all 120 zoomed boxes:</div>
           <div id="meme-modal-grid" class="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-12 gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN EDIT ICON MODAL -->
+  <div id="admin-icon-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-lg max-h-[90vh] bg-[#141821] border-2 border-[#facc15] rounded-md flex flex-col overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-5 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-3">
+        <div>
+          <h3 class="font-mono-code text-base font-extrabold text-[#facc15]">EDIT PLAYER ICON</h3>
+          <p class="font-mono-code text-xs text-[#9aa4b2]">Editing icon for <span id="admin-icon-target-name" class="text-[#1ee3cf] font-bold">Player</span></p>
+        </div>
+        <button id="btn-close-admin-icon" type="button" class="indie-btn px-3 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">Close</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 font-mono-code text-xs">
+        <div class="flex items-center gap-4 p-3 rounded bg-[#0d1016] border border-[#2b3240]">
+          <div id="admin-icon-preview-slot" class="w-16 h-16 shrink-0 flex items-center justify-center"></div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-[#9aa4b2] uppercase tracking-wider">Live Icon Preview</div>
+            <div id="admin-icon-preview-label" class="text-sm font-bold text-[#e6edf3] mt-0.5">Classic 67 Runner</div>
+          </div>
+        </div>
+
+        <div>
+          <label for="admin-icon-skin" class="block text-[11px] uppercase tracking-wider text-[#9aa4b2] font-bold mb-1">Character Skin</label>
+          <select id="admin-icon-skin" class="w-full px-3 py-2 rounded bg-[#0d1016] border border-[#2b3240] text-[#e6edf3] font-mono-code text-xs font-bold"></select>
+        </div>
+
+        <div id="admin-icon-solid-row" class="hidden p-3 rounded bg-[#0d1016] border border-[#2b3240] flex items-center justify-between gap-3">
+          <span class="text-[#9aa4b2]">Solid Color:</span>
+          <div class="flex items-center gap-2">
+            <input id="admin-icon-color" type="color" value="#1ee3cf" class="w-10 h-7 bg-transparent border-0 cursor-pointer" />
+            <span id="admin-icon-color-hex" class="font-bold text-[#e6edf3]">#1EE3CF</span>
+          </div>
+        </div>
+
+        <div id="admin-icon-boss-row" class="hidden p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-1.5">
+          <label for="admin-icon-boss" class="block text-[#9aa4b2]">Choose Boss Skin:</label>
+          <select id="admin-icon-boss" class="w-full px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-xs"></select>
+        </div>
+
+        <div id="admin-icon-meme-row" class="hidden p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="admin-icon-meme" class="text-[#9aa4b2]">Periodic Table Meme Box (120):</label>
+            <button id="btn-admin-icon-meme-random" type="button" class="px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[10px]">Random</button>
+          </div>
+          <select id="admin-icon-meme" class="w-full px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-xs"></select>
+        </div>
+
+        <div id="admin-icon-upload-row" class="hidden p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
+          <label for="admin-icon-file" class="block text-[#9aa4b2]">Upload Custom Icon Image:</label>
+          <input id="admin-icon-file" type="file" accept="image/*" class="w-full text-[11px] text-[#e6edf3]" />
+          <button id="btn-admin-icon-clear-upload" type="button" class="px-2.5 py-1 rounded bg-[#1f242e] hover:bg-rose-950 text-rose-300 border border-[#2b3240] text-[11px] font-bold">Clear Custom Image</button>
+        </div>
+
+        <div id="admin-icon-status" class="text-[11px] font-bold text-[#9aa4b2] min-h-[16px]"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#2b3240]">
+          <button id="btn-cancel-admin-icon" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Cancel</button>
+          <button id="btn-save-admin-icon" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs">Save Icon</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN CHANGE PASSWORD MODAL -->
+  <div id="admin-pin-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-md bg-[#141821] border-2 border-[#1ee3cf] rounded-md overflow-hidden font-mono-code" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-5 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-[#1ee3cf]">CHANGE PASSWORD / PIN</h3>
+        <button id="btn-close-admin-pin" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Close</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-[#9aa4b2]">Set a new password / PIN for <strong id="admin-pin-target-name" class="text-[#facc15]">Player</strong>:</p>
+        <input id="admin-pin-input" type="text" maxlength="24" placeholder="Enter new password / PIN..." class="w-full px-3 py-2 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] font-mono-code text-sm focus:outline-none" />
+        <div id="admin-pin-status" class="text-[11px] font-bold text-[#9aa4b2] min-h-[16px]"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancel-admin-pin" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Cancel</button>
+          <button id="btn-save-admin-pin" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs">Save Password</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN BAN MODAL -->
+  <div id="admin-ban-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-md bg-[#141821] border-2 border-rose-500 rounded-md overflow-hidden font-mono-code" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-5 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-rose-400">BAN ACCOUNT</h3>
+        <button id="btn-close-admin-ban" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Close</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-[#9aa4b2]">Ban <strong id="admin-ban-target-name" class="text-rose-300">Player</strong> from signing in, saving progress, posting levels, and rating levels?</p>
+        <input id="admin-ban-reason" type="text" maxlength="120" placeholder="Ban reason (optional)..." value="Banned by Admin" class="w-full px-3 py-2 rounded bg-[#0d1016] border border-[#2b3240] focus:border-rose-400 text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
+        <div id="admin-ban-status" class="text-[11px] font-bold text-[#9aa4b2] min-h-[16px]"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancel-admin-ban" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Cancel</button>
+          <button id="btn-confirm-admin-ban" type="button" class="indie-btn px-4 py-1.5 bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs">Ban User</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN DELETE ACCOUNT MODAL -->
+  <div id="admin-delete-account-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-md bg-[#141821] border-2 border-rose-500 rounded-md overflow-hidden font-mono-code" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-5 py-3 bg-rose-950/70 border-b border-rose-500/60 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-rose-300 uppercase">Delete Account</h3>
+        <button id="btn-close-admin-del-acc" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Close</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-[#e6edf3]">Permanently delete <strong id="admin-del-acc-target-name" class="text-rose-300">Player</strong>?</p>
+        <p class="text-[#9aa4b2]">This will wipe all of their account data (save, password, Aura, icon), delete all of their published levels, and mark them as <strong class="text-rose-300">Deleted Account</strong> in the Admin tab.</p>
+        <div id="admin-del-acc-status" class="text-[11px] font-bold text-[#9aa4b2] min-h-[16px]"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancel-admin-del-acc" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Cancel</button>
+          <button id="btn-confirm-admin-del-acc" type="button" class="indie-btn px-4 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">Delete Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BANNED ACCOUNT NOTICE MODAL -->
+  <div id="banned-modal" class="hidden fixed inset-0 z-[70] bg-black/85 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#141821] border-2 border-rose-500 rounded-md overflow-hidden font-mono-code" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.8);">
+      <div class="px-5 py-3 bg-rose-950/70 border-b border-rose-500/60 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-rose-300 uppercase tracking-wider">Account Banned</h3>
+        <button id="btn-close-banned-modal" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Close</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs text-[#e6edf3]">
+        <p>This SigmaScript account has been banned by an Admin and cannot sign in, save to the cloud, post levels, or rate levels.</p>
+        <div class="p-3 rounded bg-[#0d1016] border border-rose-500/40 text-rose-300">
+          Reason: <span id="banned-modal-reason" class="font-bold">Banned by Admin</span>
         </div>
       </div>
     </div>
@@ -4847,7 +5102,7 @@
     // =========================================================================
     // 6. VIEW ROUTING, SESSION PERSISTENCE & IDLE-SAFE RENDER LOOP
     // =========================================================================
-    const VALID_VIEWS = ['home', 'coder', 'editor', 'howto', 'backstory'];
+    const VALID_VIEWS = ['home', 'coder', 'editor', 'howto', 'backstory', 'admin'];
 
     function saveSessionState() {
       const safeLevelIdx = isUltimateExitRetired(LEVELS[state.levelIdx]) ? 0 : state.levelIdx;
@@ -4913,6 +5168,11 @@
 
     function switchView(viewName, preserveScroll = false) {
       if (!VALID_VIEWS.includes(viewName)) viewName = 'home';
+      if (viewName === 'admin') {
+        let allowed = false;
+        try { allowed = (typeof isAdminActive === 'function' && isAdminActive()); } catch (_) { allowed = false; }
+        if (!allowed) viewName = 'home';
+      }
       state.view = viewName;
       const siteHeader = document.getElementById('site-header');
       if (siteHeader) siteHeader.classList.toggle('hidden', viewName === 'home');
@@ -4949,6 +5209,8 @@
         if (viewName === 'editor' && typeof drawEditorCanvas === 'function') {
           drawEditorCanvas();
           renderCommunityLevels();
+        } else if (viewName === 'admin' && typeof loadAdminDashboard === 'function') {
+          loadAdminDashboard();
         }
       }
     }
@@ -5441,15 +5703,25 @@
         if (serializedLen > 49000) {
           return { ok: false, error: 'payload_too_large', size: serializedLen };
         }
+        const adminCreds = (typeof getAdminCredentials === 'function') ? getAdminCredentials() : null;
+        const postPayload = {
+          action: 'post',
+          level: compactLevel,
+          ownerToken: (typeof accountState !== 'undefined' && accountState && accountState.ownerToken) ? accountState.ownerToken : ''
+        };
+        if (adminCreds && adminCreds.adminPin) {
+          postPayload.adminUser = adminCreds.adminUser;
+          postPayload.adminPin = adminCreds.adminPin;
+        }
         const res = await fetch(CLOUD_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'post', level: compactLevel })
+          body: JSON.stringify(postPayload)
         });
         if (!res.ok) return { ok: false, error: 'http_' + res.status };
         const data = await res.json();
         if (data && data.ok) return { ok: true, level: compactLevel };
-        return { ok: false, error: (data && data.error) || 'unknown_error', size: serializedLen };
+        return { ok: false, error: (data && data.error) || 'unknown_error', reason: (data && data.reason) || '', size: serializedLen };
       } catch (err) {
         return { ok: false, error: 'network' };
       }
@@ -5473,10 +5745,21 @@
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           keepalive: true,
-          body: JSON.stringify({ action: 'rate', uid, voterKey: cleanVoter, stars: cleanStars })
+          body: JSON.stringify({
+            action: 'rate',
+            uid,
+            voterKey: cleanVoter,
+            stars: cleanStars,
+            ownerToken: (typeof accountState !== 'undefined' && accountState && accountState.ownerToken) ? accountState.ownerToken : ''
+          })
         });
         if (res.ok) {
           const data = await res.json();
+          if (data && data.error === 'banned') {
+            if (typeof showBannedModal === 'function') showBannedModal(data.reason);
+            if (st) st.textContent = 'Account banned — ratings are disabled.';
+            return false;
+          }
           if (data && data.ok && typeof data.ratingSum === 'number') {
             const curPend = pendingCloudRatings.get(uid);
             if (curPend && curPend.voterKey === cleanVoter && curPend.stars === cleanStars) {
@@ -5513,15 +5796,31 @@
       return cl.author.trim().toLowerCase() === myName;
     }
 
+    function canCurrentPlayerDeleteLevel(cl) {
+      if (!cl) return false;
+      return isCurrentPlayerLevelOwner(cl) || (typeof isAdminActive === 'function' && isAdminActive());
+    }
+
     async function deleteLevelInCloud(uid, author) {
-      if (!CLOUD_API_URL || !uid) return;
+      if (!CLOUD_API_URL || !uid) return { ok: false, error: 'no_cloud' };
       try {
-        await fetch(CLOUD_API_URL, {
+        const payload = { action: 'delete', uid, author: author || '' };
+        const adminCreds = (typeof getAdminCredentials === 'function') ? getAdminCredentials() : null;
+        if (adminCreds && adminCreds.adminPin) {
+          payload.adminUser = adminCreds.adminUser;
+          payload.adminPin = adminCreds.adminPin;
+        }
+        const res = await fetch(CLOUD_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'delete', uid, author: author || '' })
+          body: JSON.stringify(payload)
         });
-      } catch (err) {}
+        if (!res.ok) return { ok: false, error: 'http_' + res.status };
+        const data = await res.json();
+        return data || { ok: false, error: 'unknown_error' };
+      } catch (err) {
+        return { ok: false, error: 'network' };
+      }
     }
 
     function syncCommunityLevelsIntoGame() {
@@ -6423,7 +6722,7 @@
             ${item.isPlayer ? `
               <div class="flex items-center gap-1">
                 <button type="button" data-share-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#1ee3cf] font-mono-code font-bold text-[10px]">Share</button>
-                ${isCurrentPlayerLevelOwner(item) ? `<button type="button" data-del-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-rose-950 text-rose-400 font-mono-code font-bold text-[10px]">Del</button>` : ''}
+                ${canCurrentPlayerDeleteLevel(item) ? `<button type="button" data-del-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-rose-950 text-rose-400 font-mono-code font-bold text-[10px]">Del</button>` : ''}
               </div>
             ` : ''}
           </div>
@@ -6482,7 +6781,7 @@
           e.stopPropagation();
           const i = Number(btn.getAttribute('data-del-cl'));
           const target = communityLevels[i];
-          if (!isCurrentPlayerLevelOwner(target)) return;
+          if (!canCurrentPlayerDeleteLevel(target)) return;
           const removed = communityLevels.splice(i, 1)[0];
           saveCommunityLevels();
           if (removed && removed.uid) deleteLevelInCloud(removed.uid, accountState.username);
@@ -6825,17 +7124,23 @@
       try {
         const raw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
         if (!raw) {
-          const fresh = { username: '', ownerToken: generateOwnerToken(), pin: '' };
+          const fresh = { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false };
           localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(fresh));
           return fresh;
         }
         const p = JSON.parse(raw);
         const tok = (typeof p.ownerToken === 'string' && p.ownerToken) ? p.ownerToken : generateOwnerToken();
-        const out = { username: typeof p.username === 'string' ? p.username : '', ownerToken: tok, pin: typeof p.pin === 'string' ? p.pin : '' };
+        const uname = typeof p.username === 'string' ? p.username : '';
+        const out = {
+          username: uname,
+          ownerToken: tok,
+          pin: typeof p.pin === 'string' ? p.pin : '',
+          isAdmin: !!p.isAdmin || String(uname).trim().toLowerCase() === 'therealdevan'
+        };
         if (!p.ownerToken) localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(out));
         return out;
       } catch (e) {
-        return { username: '', ownerToken: generateOwnerToken() };
+        return { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false };
       }
     }
     const accountState = loadAccountState();
@@ -6859,7 +7164,8 @@
         }
       }
       const pinInp = document.getElementById('acc-pin-input');
-      if (pinInp && accountState.pin && !pinInp.value) pinInp.value = accountState.pin;
+      if (pinInp) pinInp.value = accountState.pin || '';
+      if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
 
       const lvlNum = Math.min(CORE_LEVEL_COUNT, progressState.maxUnlockedIdx + 1);
       const curFloor = Math.min(7, Math.floor((lvlNum - 1) / 10) + 1);
@@ -6946,6 +7252,11 @@
       renderAccountModal();
       const editRow = document.getElementById('acc-name-edit-row');
       const nameInp = document.getElementById('acc-name-input');
+      const cloudSt = document.getElementById('acc-cloud-status');
+      if (cloudSt) {
+        cloudSt.textContent = 'Set your Name + PIN and click Save to Cloud so you can reload everything anytime, even after closing the tab!';
+        cloudSt.className = 'font-mono-code text-[11px] text-[#9aa4b2]';
+      }
       if (editRow) editRow.classList.toggle('hidden', !autoEditName);
       accountModalEl?.classList.remove('hidden');
       window.trackEvent('account_open', { has_username: !!accountState.username });
@@ -7099,6 +7410,15 @@
         return;
       }
 
+      if (cloudRes && cloudRes.ok === false && cloudRes.error === 'banned') {
+        if (typeof showBannedModal === 'function') showBannedModal(cloudRes.reason);
+        if (errEl) {
+          errEl.textContent = `Account banned: ${cloudRes.reason || 'Banned by Admin'}`;
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
       if (cloudRes && cloudRes.ok === false && cloudRes.error === 'taken') {
         taken.add(newKey);
         saveTakenNamesSet(taken);
@@ -7172,6 +7492,13 @@
           if (r.ok && r.level) {
             const idx = communityLevels.findIndex(c => c.uid === built.level.uid);
             if (idx >= 0) { communityLevels[idx] = { ...r.level, isCloud: true }; saveCommunityLevels(); }
+          }
+          if (r.error === 'banned') {
+            communityLevels = communityLevels.filter(c => c.uid !== built.level.uid);
+            saveCommunityLevels();
+            if (typeof showBannedModal === 'function') showBannedModal(r.reason);
+            setEditorStatus(`Account banned — cannot post levels (${r.reason || 'Banned by Admin'}).`, 'error');
+            return;
           }
           const msg = r.ok
             ? `Posted "${title}" (${diff}) by ${author} globally! Everyone can now play it in ONLINE LEVELS.`
@@ -7315,69 +7642,123 @@
     function applySaveSnapshot(sd, forceOverwrite = false) {
       if (!sd || typeof sd !== 'object') return false;
       let changed = false;
-      if (sd.progress) {
-        const mu = Number(sd.progress.maxUnlockedIdx) || 0;
-        const hf = Number(sd.progress.highestFloor) || 1;
-        if (forceOverwrite || mu > progressState.maxUnlockedIdx) { progressState.maxUnlockedIdx = mu; changed = true; }
-        if (forceOverwrite || hf > progressState.highestFloor) { progressState.highestFloor = hf; changed = true; }
-        if (forceOverwrite ? !!sd.progress.hasMasterKey : (sd.progress.hasMasterKey && !progressState.hasMasterKey)) {
-          progressState.hasMasterKey = !!sd.progress.hasMasterKey;
-          changed = true;
+      if (forceOverwrite) {
+        const p = sd.progress || {};
+        progressState.maxUnlockedIdx = Math.max(0, Number(p.maxUnlockedIdx) || 0);
+        progressState.highestFloor = Math.max(1, Number(p.highestFloor) || 1);
+        progressState.hasMasterKey = !!p.hasMasterKey;
+        progressState.ultimateExitCompleted = !!p.ultimateExitCompleted;
+
+        const sh = sd.shop || {};
+        shopState.totalAura = Math.max(0, Number(sh.totalAura) || 0);
+        shopState.owned = Array.isArray(sh.owned) && sh.owned.length > 0 ? [...new Set(sh.owned)] : ['default'];
+        if (!shopState.owned.includes('default')) shopState.owned.unshift('default');
+        shopState.equipped = sh.equipped || 'default';
+        shopState.solidColor = sh.solidColor || '#1ee3cf';
+        shopState.solidHue = typeof sh.solidHue === 'number' ? sh.solidHue : 174;
+        shopState.selectedBossSkin = sh.selectedBossSkin || 'boss_kid';
+        shopState.selectedMemeId = sh.selectedMemeId || 'm1';
+        shopState.customUploadDataUrl = sh.customUploadDataUrl || '';
+        if (typeof SHOP_CUSTOM_IMG !== 'undefined') SHOP_CUSTOM_IMG.src = shopState.customUploadDataUrl || '';
+
+        const a = sd.achievements || {};
+        achState.unlocked = (a.unlocked && typeof a.unlocked === 'object') ? { ...a.unlocked } : {};
+        achState.beatenBosses = Array.isArray(a.beatenBosses) ? [...a.beatenBosses] : [];
+        achState.beatenByDiff = {
+          Easy: 0, Medium: 0, Hard: 0, Extreme: 0, 'Sigma Impossible': 0,
+          ...(a.beatenByDiff && typeof a.beatenByDiff === 'object' ? a.beatenByDiff : {})
+        };
+        achState.citadelCompleted = !!a.citadelCompleted;
+        achState.levelsMadeTotal = Number(a.levelsMadeTotal) || 0;
+        achState.levelsRatedTotal = Number(a.levelsRatedTotal) || 0;
+
+        if (sd.account) {
+          if (typeof sd.account.username === 'string' && sd.account.username.trim()) {
+            accountState.username = sd.account.username.trim();
+          }
+          if (typeof sd.account.pin === 'string') {
+            accountState.pin = sd.account.pin;
+          }
+          if (typeof sd.account.ownerToken === 'string' && sd.account.ownerToken.trim()) {
+            accountState.ownerToken = sd.account.ownerToken.trim();
+          }
         }
-        if (forceOverwrite ? !!sd.progress.ultimateExitCompleted : (sd.progress.ultimateExitCompleted && !progressState.ultimateExitCompleted)) {
-          progressState.ultimateExitCompleted = !!sd.progress.ultimateExitCompleted;
-          changed = true;
+        changed = true;
+      } else {
+        if (sd.progress) {
+          const mu = Number(sd.progress.maxUnlockedIdx) || 0;
+          const hf = Number(sd.progress.highestFloor) || 1;
+          if (mu > progressState.maxUnlockedIdx) { progressState.maxUnlockedIdx = mu; changed = true; }
+          if (hf > progressState.highestFloor) { progressState.highestFloor = hf; changed = true; }
+          if (sd.progress.hasMasterKey && !progressState.hasMasterKey) {
+            progressState.hasMasterKey = true;
+            changed = true;
+          }
+          if (sd.progress.ultimateExitCompleted && !progressState.ultimateExitCompleted) {
+            progressState.ultimateExitCompleted = true;
+            changed = true;
+          }
         }
-      }
-      if (sd.shop) {
-        const ta = Number(sd.shop.totalAura) || 0;
-        if (forceOverwrite || ta > shopState.totalAura) { shopState.totalAura = ta; changed = true; }
-        if (Array.isArray(sd.shop.owned)) {
-          sd.shop.owned.forEach(id => {
-            if (!shopState.owned.includes(id)) { shopState.owned.push(id); changed = true; }
-          });
+        if (sd.shop) {
+          const ta = Number(sd.shop.totalAura) || 0;
+          if (ta > shopState.totalAura) { shopState.totalAura = ta; changed = true; }
+          if (Array.isArray(sd.shop.owned)) {
+            sd.shop.owned.forEach(id => {
+              if (!shopState.owned.includes(id)) { shopState.owned.push(id); changed = true; }
+            });
+          }
+          if (sd.shop.solidColor) shopState.solidColor = sd.shop.solidColor;
+          if (typeof sd.shop.solidHue === 'number') shopState.solidHue = sd.shop.solidHue;
+          if (sd.shop.selectedBossSkin) shopState.selectedBossSkin = sd.shop.selectedBossSkin;
+          if (sd.shop.selectedMemeId) shopState.selectedMemeId = sd.shop.selectedMemeId;
+          if (sd.shop.customUploadDataUrl && !shopState.customUploadDataUrl) {
+            shopState.customUploadDataUrl = sd.shop.customUploadDataUrl;
+            if (typeof SHOP_CUSTOM_IMG !== 'undefined') SHOP_CUSTOM_IMG.src = sd.shop.customUploadDataUrl;
+          }
         }
-        if (forceOverwrite && sd.shop.equipped) { shopState.equipped = sd.shop.equipped; changed = true; }
-        if (sd.shop.solidColor) shopState.solidColor = sd.shop.solidColor;
-        if (typeof sd.shop.solidHue === 'number') shopState.solidHue = sd.shop.solidHue;
-        if (sd.shop.selectedBossSkin) shopState.selectedBossSkin = sd.shop.selectedBossSkin;
-        if (sd.shop.selectedMemeId) shopState.selectedMemeId = sd.shop.selectedMemeId;
-        if (sd.shop.customUploadDataUrl && !shopState.customUploadDataUrl) {
-          shopState.customUploadDataUrl = sd.shop.customUploadDataUrl;
-          if (typeof SHOP_CUSTOM_IMG !== 'undefined') SHOP_CUSTOM_IMG.src = sd.shop.customUploadDataUrl;
+        if (sd.achievements) {
+          if (sd.achievements.unlocked && typeof sd.achievements.unlocked === 'object') {
+            Object.assign(achState.unlocked, sd.achievements.unlocked);
+            changed = true;
+          }
+          if (Array.isArray(sd.achievements.beatenBosses)) {
+            sd.achievements.beatenBosses.forEach(id => {
+              if (!achState.beatenBosses.includes(id)) achState.beatenBosses.push(id);
+            });
+          }
+          if (sd.achievements.beatenByDiff && typeof sd.achievements.beatenByDiff === 'object') {
+            Object.keys(sd.achievements.beatenByDiff).forEach(k => {
+              const v = Number(sd.achievements.beatenByDiff[k]) || 0;
+              if (v > (achState.beatenByDiff[k] || 0)) {
+                achState.beatenByDiff[k] = v;
+                changed = true;
+              }
+            });
+          }
+          if (sd.achievements.citadelCompleted) achState.citadelCompleted = true;
+          if ((Number(sd.achievements.levelsMadeTotal) || 0) > (achState.levelsMadeTotal || 0)) {
+            achState.levelsMadeTotal = Number(sd.achievements.levelsMadeTotal);
+          }
+          if ((Number(sd.achievements.levelsRatedTotal) || 0) > (achState.levelsRatedTotal || 0)) {
+            achState.levelsRatedTotal = Number(sd.achievements.levelsRatedTotal);
+          }
         }
-      }
-      if (sd.achievements) {
-        if (sd.achievements.unlocked && typeof sd.achievements.unlocked === 'object') {
-          Object.assign(achState.unlocked, sd.achievements.unlocked);
-          changed = true;
-        }
-        if (Array.isArray(sd.achievements.beatenBosses)) {
-          sd.achievements.beatenBosses.forEach(id => {
-            if (!achState.beatenBosses.includes(id)) achState.beatenBosses.push(id);
-          });
-        }
-        if (sd.achievements.citadelCompleted) achState.citadelCompleted = true;
-        if ((Number(sd.achievements.levelsMadeTotal) || 0) > (achState.levelsMadeTotal || 0)) {
-          achState.levelsMadeTotal = Number(sd.achievements.levelsMadeTotal);
-        }
-        if ((Number(sd.achievements.levelsRatedTotal) || 0) > (achState.levelsRatedTotal || 0)) {
-          achState.levelsRatedTotal = Number(sd.achievements.levelsRatedTotal);
-        }
-      }
-      if (sd.account) {
-        if (sd.account.username && (forceOverwrite || !accountState.username)) {
-          accountState.username = sd.account.username;
-          changed = true;
-        }
-        if (sd.account.pin && (forceOverwrite || !accountState.pin)) {
-          accountState.pin = sd.account.pin;
+        if (sd.account) {
+          if (sd.account.username && !accountState.username) {
+            accountState.username = sd.account.username;
+            changed = true;
+          }
+          if (sd.account.pin && !accountState.pin) {
+            accountState.pin = sd.account.pin;
+          }
         }
       }
       if (changed) {
         renderLevelPills();
         updateHUD();
         renderAccountModal();
+        if (typeof renderShop === 'function') renderShop();
+        if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
       }
       return changed;
     }
@@ -7424,23 +7805,29 @@
     async function saveProgressToCloudDetailed(opts = {}) {
       if (!CLOUD_API_URL || !accountState || !accountState.ownerToken) return { ok: false, error: 'no_cloud' };
       try {
+        const payload = {
+          action: 'saveProgress',
+          ownerToken: accountState.ownerToken,
+          username: accountState.username || '',
+          nameKey: normalizeNameKey(accountState.username || ''),
+          pin: accountState.pin || '',
+          saveData: buildSaveSnapshot(false)
+        };
+        const adminCreds = (typeof getAdminCredentials === 'function') ? getAdminCredentials() : null;
+        if (adminCreds && adminCreds.adminPin) {
+          payload.adminUser = adminCreds.adminUser;
+          payload.adminPin = adminCreds.adminPin;
+        }
         const res = await fetch(CLOUD_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           keepalive: !!opts.keepalive,
-          body: JSON.stringify({
-            action: 'saveProgress',
-            ownerToken: accountState.ownerToken,
-            username: accountState.username || '',
-            nameKey: normalizeNameKey(accountState.username || ''),
-            pin: accountState.pin || '',
-            saveData: buildSaveSnapshot(false)
-          })
+          body: JSON.stringify(payload)
         });
         if (!res.ok) return { ok: false, error: 'http_' + res.status };
         const data = await res.json();
         if (data && data.ok) return { ok: true };
-        return { ok: false, error: (data && data.error) || 'unknown_error' };
+        return { ok: false, error: (data && data.error) || 'unknown_error', reason: (data && data.reason) || '' };
       } catch (e) {
         return { ok: false, error: 'network' };
       }
@@ -7459,17 +7846,20 @@
         if (!res.ok) return { ok: false, error: 'network' };
         const data = await res.json();
         if (data && data.ok && data.saveData) {
+          if (typeof clearAdminSession === 'function') clearAdminSession();
           accountState.username = (data.username && String(data.username).trim()) ? String(data.username).trim() : username;
           accountState.pin = pin || '';
+          accountState.isAdmin = !!data.isAdmin || normalizeNameKey(accountState.username) === 'therealdevan';
           if (data.ownerToken) accountState.ownerToken = data.ownerToken;
           applySaveSnapshot(data.saveData, true);
           flushAllSaves();
+          if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
           return { ok: true };
         }
         if (data && data.ok && !data.saveData) {
           return { ok: false, error: Array.isArray(data.levels) ? 'backend_outdated' : 'not_found' };
         }
-        return (data && typeof data === 'object') ? { ok: false, error: data.error || 'not_found' } : { ok: false, error: 'not_found' };
+        return (data && typeof data === 'object') ? { ok: false, error: data.error || 'not_found', reason: data.reason || '' } : { ok: false, error: 'not_found' };
       } catch (e) {
         return { ok: false, error: 'network' };
       }
@@ -7484,11 +7874,38 @@
         const res = await fetch(`${CLOUD_API_URL}?${q}&_=${Date.now()}`, { method: 'GET', cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
+        if (data && data.error === 'banned' && (typeof isAdminActive !== 'function' || !isAdminActive())) {
+          if (typeof showBannedModal === 'function') showBannedModal(data.reason);
+          return;
+        }
         if (data && data.ok && data.saveData) {
           if (data.username && !accountState.username) accountState.username = String(data.username).trim();
-          if (applySaveSnapshot(data.saveData, false)) flushAllSaves();
+          const newIsAdmin = !!data.isAdmin || normalizeNameKey(accountState.username) === 'therealdevan';
+          const adminChanged = !!accountState.isAdmin !== newIsAdmin;
+          accountState.isAdmin = newIsAdmin;
+          if (applySaveSnapshot(data.saveData, false) || adminChanged) flushAllSaves();
+          if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
+        } else if (accountState.username) {
+          await refreshAdminStatusFromCloud();
         }
       } catch (e) {}
+    }
+
+    async function refreshAdminStatusFromCloud() {
+      if (!CLOUD_API_URL || !accountState || !accountState.username) return;
+      try {
+        const res = await fetch(`${CLOUD_API_URL}?action=checkAdmin&nameKey=${encodeURIComponent(normalizeNameKey(accountState.username))}&_=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok && typeof data.isAdmin === 'boolean') {
+          const next = !!data.isAdmin || normalizeNameKey(accountState.username) === 'therealdevan';
+          if (!!accountState.isAdmin !== next) {
+            accountState.isAdmin = next;
+            saveAccountState();
+            if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
+          }
+        }
+      } catch (_) {}
     }
 
     document.getElementById('acc-cloud-save-btn')?.addEventListener('click', async () => {
@@ -7515,6 +7932,14 @@
         if (r.ok) {
           st.textContent = `Saved "${accountState.username}" to Cloud! (Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura)`;
           st.className = 'font-mono-code text-[11px] font-bold text-emerald-400';
+          if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
+        } else if (r.error === 'deleted_account') {
+          st.textContent = 'Deleted Account — this account was permanently deleted by an Admin.';
+          st.className = 'font-mono-code text-[11px] font-bold text-rose-400';
+        } else if (r.error === 'banned') {
+          if (typeof showBannedModal === 'function') showBannedModal(r.reason);
+          st.textContent = `Account banned: ${r.reason || 'Banned by Admin'}`;
+          st.className = 'font-mono-code text-[11px] font-bold text-rose-400';
         } else if (r.error === 'wrong_pin') {
           st.textContent = `Wrong PIN for "${accountState.username}" — enter the matching PIN to update this cloud save.`;
           st.className = 'font-mono-code text-[11px] font-bold text-rose-400';
@@ -7556,6 +7981,13 @@
           if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
           st.textContent = `Signed in & loaded "${accountState.username}" from Cloud! (Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura)`;
           st.className = 'font-mono-code text-[11px] font-bold text-emerald-400';
+        } else if (r.error === 'deleted_account') {
+          st.textContent = 'Deleted Account — this account was permanently deleted by an Admin.';
+          st.className = 'font-mono-code text-[11px] font-bold text-rose-400';
+        } else if (r.error === 'banned') {
+          if (typeof showBannedModal === 'function') showBannedModal(r.reason);
+          st.textContent = `This account is banned: ${r.reason || 'Banned by Admin'}`;
+          st.className = 'font-mono-code text-[11px] font-bold text-rose-400';
         } else if (r.error === 'wrong_pin') {
           st.textContent = 'Wrong PIN for that username! Try again.';
           st.className = 'font-mono-code text-[11px] font-bold text-rose-400';
@@ -7592,12 +8024,16 @@
       const localOk = flushAllSaves();
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
       if (st) st.textContent = 'Saving all progress...';
-      const cloudOk = await saveProgressToCloud();
-      window.trackEvent('cloud_save', { source: 'home', success: !!cloudOk });
+      const cloudRes = await saveProgressToCloudDetailed();
+      const cloudOk = !!cloudRes.ok;
+      window.trackEvent('cloud_save', { source: 'home', success: cloudOk });
       if (btn) { btn.disabled = false; btn.textContent = 'Save Progress'; }
       if (st) {
         const summary = `Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura`;
-        if (cloudOk) {
+        if (cloudRes.error === 'banned') {
+          if (typeof showBannedModal === 'function') showBannedModal(cloudRes.reason);
+          st.textContent = `Account banned: ${cloudRes.reason || 'Banned by Admin'}`;
+        } else if (cloudOk) {
           st.textContent = `Progress Saved! (${summary} · Local + Cloud)`;
         } else if (localOk) {
           st.textContent = `Progress Saved Locally! (${summary})`;
@@ -7609,9 +8045,1040 @@
       }
     });
 
+    // =========================================================================
+    // 10. ADMIN PANEL (Restricted to TheRealDevan)
+    // =========================================================================
+    var ADMIN_USERNAME_KEY = 'therealdevan';
+    var ADMIN_SESSION_KEY = 'sigmascript_admin_session_v1';
+
+    var adminState = {
+      users: [],
+      levels: [],
+      activeTab: 'users',
+      loading: false,
+      editIconTarget: null,
+      editIconDraft: null,
+      editPinTarget: null,
+      banTarget: null,
+      deleteTarget: null
+    };
+
+    function getAdminSession() {
+      try {
+        const raw = sessionStorage.getItem(ADMIN_SESSION_KEY || 'sigmascript_admin_session_v1');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && String(parsed.adminUser || '').trim()) return parsed;
+      } catch (_) {}
+      return null;
+    }
+
+    function saveAdminSession(obj) {
+      try { sessionStorage.setItem(ADMIN_SESSION_KEY || 'sigmascript_admin_session_v1', JSON.stringify(obj)); } catch (_) {}
+    }
+
+    function clearAdminSession() {
+      try { sessionStorage.removeItem(ADMIN_SESSION_KEY || 'sigmascript_admin_session_v1'); } catch (_) {}
+    }
+
+    function isAdminActive() {
+      try {
+        if (accountState && (normalizeNameKey(accountState.username) === 'therealdevan' || !!accountState.isAdmin)) return true;
+      } catch (_) {
+        try {
+          const raw = localStorage.getItem('sigmascript_account_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && (String(parsed.username || '').trim().toLowerCase() === 'therealdevan' || !!parsed.isAdmin)) return true;
+          }
+        } catch (__) {}
+      }
+      return !!getAdminSession();
+    }
+
+    function getAdminCredentials() {
+      const sess = getAdminSession();
+      if (sess && sess.adminUser && sess.adminPin) {
+        return { adminUser: sess.adminUser, adminPin: sess.adminPin };
+      }
+      if (accountState && (normalizeNameKey(accountState.username) === ADMIN_USERNAME_KEY || !!accountState.isAdmin)) {
+        return { adminUser: accountState.username || 'TheRealDevan', adminPin: accountState.pin || '' };
+      }
+      return null;
+    }
+
+    function showBannedModal(reason) {
+      const modal = document.getElementById('banned-modal');
+      const rEl = document.getElementById('banned-modal-reason');
+      if (rEl) rEl.textContent = reason || 'Banned by Admin';
+      if (modal) modal.classList.remove('hidden');
+    }
+    document.getElementById('btn-close-banned-modal')?.addEventListener('click', () => {
+      document.getElementById('banned-modal')?.classList.add('hidden');
+    });
+
+    function updateAdminVisibility() {
+      const active = isAdminActive();
+      const sess = getAdminSession();
+      const showIds = ['header-nav-admin-sep', 'header-nav-admin', 'btn-home-admin'];
+      showIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !active);
+      });
+      const impBar = document.getElementById('admin-impersonate-bar');
+      const impTarget = document.getElementById('admin-impersonate-target');
+      const impReturnBtn = document.getElementById('btn-impersonate-return');
+      const activeAdminName = (sess && sess.adminUser) || accountState.username || 'TheRealDevan';
+      const reauthInp = document.getElementById('admin-reauth-pin');
+      if (reauthInp) reauthInp.placeholder = `Enter ${activeAdminName} PIN...`;
+
+      if (impBar) {
+        const isImpersonating = !!(sess && normalizeNameKey(accountState.username) !== normalizeNameKey(sess.adminUser));
+        impBar.classList.toggle('hidden', !isImpersonating);
+        if (isImpersonating) {
+          if (impTarget) impTarget.textContent = accountState.username || sess.targetUsername || 'Player';
+          if (impReturnBtn) impReturnBtn.textContent = `Return to ${sess.adminUser}`;
+        }
+      }
+      if (!active && state.view === 'admin') {
+        switchView('home');
+      }
+      if (typeof renderCommunityLevels === 'function') renderCommunityLevels();
+    }
+
+    function setAdminStatus(msg, tone = 'info', opts = {}) {
+      const box = document.getElementById('admin-status-box');
+      const msgEl = document.getElementById('admin-status-msg');
+      const setupEl = document.getElementById('admin-setup-actions');
+      const reauthEl = document.getElementById('admin-reauth-row');
+      if (!box || !msgEl) return;
+      if (!msg) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      msgEl.textContent = msg;
+      const colorMap = {
+        info: 'font-bold text-[#1ee3cf]',
+        success: 'font-bold text-emerald-400',
+        warn: 'font-bold text-[#facc15]',
+        error: 'font-bold text-rose-400'
+      };
+      msgEl.className = colorMap[tone] || colorMap.info;
+      if (setupEl) setupEl.classList.toggle('hidden', !opts.showSetup);
+      if (reauthEl) reauthEl.classList.toggle('hidden', !opts.showReauth);
+    }
+
+    async function adminApiCall(action, extra = {}) {
+      if (!CLOUD_API_URL) return { ok: false, error: 'no_cloud' };
+      const creds = getAdminCredentials();
+      if (!creds) return { ok: false, error: 'unauthorized' };
+      try {
+        const res = await fetch(CLOUD_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action,
+            adminUser: creds.adminUser,
+            adminPin: creds.adminPin,
+            ...extra
+          })
+        });
+        if (!res.ok) return { ok: false, error: 'http_' + res.status };
+        const data = await res.json();
+        return data || { ok: false, error: 'unknown_error' };
+      } catch (_) {
+        return { ok: false, error: 'network' };
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getSkinDisplayName(shopObj) {
+      const sh = shopObj || {};
+      const eq = sh.equipped || 'default';
+      if (eq === 'default') return 'Classic 67 Runner';
+      if (eq === 'solid') return `Solid (${(sh.solidColor || '#1ee3cf').toUpperCase()})`;
+      if (eq === 'boss_pack') {
+        const b = getBossSkinOptions().find(x => x.id === sh.selectedBossSkin) || getBossSkinOptions()[0];
+        return `Boss: ${b ? b.label : '67 Kid'}`;
+      }
+      if (eq === 'meme_table') {
+        const m = MEME_TABLE_CELLS.find(c => c.id === sh.selectedMemeId) || MEME_TABLE_CELLS[0];
+        return `Meme: ${m ? m.label : 'Rickroll'}`;
+      }
+      if (eq === 'custom_upload') return sh.customUploadDataUrl ? 'Custom Upload' : 'Custom Upload (Empty)';
+      const item = SHOP_CATALOG.find(x => x.id === eq);
+      return item ? item.name : eq;
+    }
+
+    function createIconPreviewElement(shopObj, sizePx = 56) {
+      const sh = shopObj || {};
+      const eq = sh.equipped || 'default';
+      const clsSize = sizePx === 64 ? 'w-16 h-16' : 'w-14 h-14';
+
+      if (eq === 'solid') {
+        const div = document.createElement('div');
+        div.className = `${clsSize} rounded-full border-2 border-[#e6edf3] shrink-0`;
+        div.style.background = sh.solidColor || '#1ee3cf';
+        return div;
+      }
+      if (eq === 'meme_table') {
+        const cv = document.createElement('canvas');
+        cv.width = sizePx;
+        cv.height = sizePx;
+        cv.className = `${clsSize} rounded-full border-2 border-[#facc15] shrink-0 bg-black`;
+        const cell = MEME_TABLE_CELLS.find(c => c.id === sh.selectedMemeId) || MEME_TABLE_CELLS[0];
+        const draw = () => {
+          if (isImgReady(SHOP_MEME_TABLE_IMG) && cell) {
+            const cctx = cv.getContext('2d');
+            cctx.clearRect(0, 0, cv.width, cv.height);
+            cctx.drawImage(SHOP_MEME_TABLE_IMG, cell.x, cell.y, cell.w, cell.h, 0, 0, cv.width, cv.height);
+          }
+        };
+        if (isImgReady(SHOP_MEME_TABLE_IMG)) draw();
+        else SHOP_MEME_TABLE_IMG.addEventListener('load', draw, { once: true });
+        return cv;
+      }
+      if (eq === 'custom_upload' && sh.customUploadDataUrl) {
+        const img = document.createElement('img');
+        img.src = sh.customUploadDataUrl;
+        img.alt = 'Custom Icon';
+        img.className = `${clsSize} rounded-full object-cover border-2 border-[#facc15] shrink-0 bg-black`;
+        return img;
+      }
+      if (eq === 'boss_pack') {
+        const boss = getBossSkinOptions().find(b => b.id === sh.selectedBossSkin) || getBossSkinOptions()[0];
+        const img = document.createElement('img');
+        img.src = boss.img.src;
+        img.alt = boss.label;
+        img.className = `${clsSize} rounded-full object-cover border-2 border-[#facc15] shrink-0 bg-black`;
+        return img;
+      }
+      const catalogItem = SHOP_CATALOG.find(it => it.id === eq && it.img);
+      if (catalogItem && catalogItem.img) {
+        const img = document.createElement('img');
+        img.src = catalogItem.img.src;
+        img.alt = catalogItem.name;
+        img.className = `${clsSize} rounded-full object-cover border-2 border-[#2b3240] shrink-0 bg-black`;
+        return img;
+      }
+      const badge = document.createElement('div');
+      badge.className = `${clsSize} rounded-full bg-[#0c192c] border-2 border-[#1ee3cf] flex items-center justify-center font-mono-code font-bold text-[#fde047] text-lg shrink-0`;
+      badge.textContent = '67';
+      return badge;
+    }
+
+    async function loadAdminDashboard() {
+      try { if (typeof CLOUD_API_URL === 'undefined' || !CLOUD_API_URL) return; } catch (_) { return; }
+      if (!isAdminActive()) return;
+      const btn = document.getElementById('btn-admin-refresh');
+      if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
+      setAdminStatus('Loading all users, passwords, icons, stats, and online levels from Cloud...', 'info');
+      const res = await adminApiCall('adminList');
+      if (btn) { btn.disabled = false; btn.textContent = 'Refresh Data'; }
+
+      if (!res || !res.ok) {
+        const err = (res && res.error) || 'unknown_error';
+        const creds = getAdminCredentials();
+        const curAdmin = (creds && creds.adminUser) || accountState.username || 'Admin';
+        if (err === 'admin_pin_not_set') {
+          setAdminStatus(`Admin Security Setup Needed: Open Account, set a Secret PIN for ${curAdmin}, and click "Save to Cloud" first so the server can verify you!`, 'warn', { showSetup: true });
+        } else if (err === 'unauthorized') {
+          setAdminStatus(`Admin PIN required (or does not match the Cloud PIN for ${curAdmin}). Enter your PIN below to unlock:`, 'warn', { showReauth: true });
+        } else if (err === 'unknown_action') {
+          setAdminStatus('Cloud backend needs redeployment: publish the latest Apps Script version to activate the Admin Panel.', 'error');
+        } else {
+          setAdminStatus(`Could not load Admin data (${err}). Check your connection and click Refresh Data.`, 'error');
+        }
+        return;
+      }
+
+      adminState.users = Array.isArray(res.users)
+        ? res.users.filter(u => u && u.nameKey && !String(u.nameKey).startsWith('token:'))
+        : [];
+      adminState.levels = Array.isArray(res.levels) ? res.levels : [];
+      setAdminStatus(`Loaded ${adminState.users.length} user${adminState.users.length === 1 ? '' : 's'} and ${adminState.levels.length} online level${adminState.levels.length === 1 ? '' : 's'}.`, 'success');
+      renderAdminDashboard();
+    }
+
+    function renderAdminDashboard() {
+      const users = adminState.users || [];
+      const activeUsers = users.filter(u => !u.deleted);
+      const levels = adminState.levels || [];
+      const bannedCount = activeUsers.filter(u => u.banned).length;
+      const totalAura = activeUsers.reduce((sum, u) => sum + (Number(u.aura) || 0), 0);
+
+      const elU = document.getElementById('admin-count-users');
+      const elB = document.getElementById('admin-count-banned');
+      const elL = document.getElementById('admin-count-levels');
+      const elA = document.getElementById('admin-count-aura');
+      if (elU) elU.textContent = String(activeUsers.length);
+      if (elB) elB.textContent = String(bannedCount);
+      if (elL) elL.textContent = String(levels.length);
+      if (elA) elA.textContent = totalAura.toLocaleString();
+
+      renderAdminUsers();
+      renderAdminLevels();
+    }
+
+    function playLevelByUidFromAdmin(uid) {
+      syncCommunityLevelsIntoGame();
+      const idx = communityLevels.findIndex(c => String(c.uid) === String(uid));
+      if (idx >= 0) {
+        switchView('coder');
+        loadLevel(CORE_LEVEL_COUNT + idx, true);
+      } else {
+        setAdminStatus('Syncing latest online levels to open this level...', 'info');
+        fetchCloudLevels(false).then(() => {
+          syncCommunityLevelsIntoGame();
+          const idx2 = communityLevels.findIndex(c => String(c.uid) === String(uid));
+          if (idx2 >= 0) {
+            switchView('coder');
+            loadLevel(CORE_LEVEL_COUNT + idx2, true);
+          } else {
+            setAdminStatus('Level could not be loaded (it may have been deleted).', 'warn');
+          }
+        });
+      }
+    }
+
+    async function adminDeleteLevel(uid, title) {
+      setAdminStatus(`Deleting level "${title}"...`, 'info');
+      const creds = getAdminCredentials();
+      const res = await deleteLevelInCloud(uid, (creds && creds.adminUser) || accountState.username || 'TheRealDevan');
+      if (res && res.ok) {
+        communityLevels = communityLevels.filter(c => String(c.uid) !== String(uid));
+        saveCommunityLevels();
+        adminState.levels = adminState.levels.filter(l => String(l.uid) !== String(uid));
+        adminState.users.forEach(u => {
+          if (Array.isArray(u.levelsMade)) {
+            u.levelsMade = u.levelsMade.filter(l => String(l.uid) !== String(uid));
+            u.levelsMadeCount = u.levelsMade.length;
+          }
+        });
+        renderAdminDashboard();
+        setAdminStatus(`Deleted level "${title}" from SigmaScript.`, 'success');
+      } else {
+        setAdminStatus(`Failed to delete level "${title}" (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    async function adminLoginAsUser(user) {
+      if (!user) return;
+      setAdminStatus(`Logging into "${user.username}" without password...`, 'info');
+      const res = await adminApiCall('adminLoginAs', {
+        targetNameKey: user.nameKey,
+        targetUsername: user.username,
+        targetOwnerToken: user.ownerToken
+      });
+      if (!res || !res.ok || !res.saveData) {
+        setAdminStatus(`Could not log into "${user.username}" (${(res && res.error) || 'error'}).`, 'error');
+        return;
+      }
+
+      // Preserve the current Admin's session snapshot before switching so Admin can return in 1 click
+      const existingSess = getAdminSession();
+      const currentAdminUser = (existingSess && existingSess.adminUser) || accountState.username || 'TheRealDevan';
+      if (!existingSess && isAdminActive()) {
+        saveAdminSession({
+          adminUser: currentAdminUser,
+          adminPin: accountState.pin || '',
+          adminOwnerToken: accountState.ownerToken || '',
+          adminSnapshot: buildSaveSnapshot(true),
+          targetUsername: res.username || user.username
+        });
+      } else if (existingSess) {
+        existingSess.targetUsername = res.username || user.username;
+        saveAdminSession(existingSess);
+      }
+
+      accountState.username = res.username || user.username;
+      accountState.pin = res.pin || '';
+      accountState.isAdmin = !!user.isAdmin || normalizeNameKey(accountState.username) === ADMIN_USERNAME_KEY;
+      if (res.ownerToken) accountState.ownerToken = res.ownerToken;
+      applySaveSnapshot(res.saveData, true);
+      flushAllSaves();
+      updateAdminVisibility();
+
+      if (normalizeNameKey(accountState.username) === normalizeNameKey(currentAdminUser)) {
+        clearAdminSession();
+        updateAdminVisibility();
+      }
+      switchView('home');
+      const homeSt = document.getElementById('home-save-status');
+      if (homeSt) homeSt.textContent = `Admin Impersonation active: logged in as "${accountState.username}"`;
+    }
+
+    async function returnToAdminAccount() {
+      const sess = getAdminSession();
+      if (!sess) return;
+      const origAdminUser = sess.adminUser || 'TheRealDevan';
+      clearAdminSession();
+      if (sess.adminSnapshot) {
+        applySaveSnapshot(sess.adminSnapshot, true);
+      }
+      accountState.username = origAdminUser;
+      accountState.pin = sess.adminPin || accountState.pin || '';
+      accountState.isAdmin = true;
+      if (sess.adminOwnerToken) accountState.ownerToken = sess.adminOwnerToken;
+      flushAllSaves();
+      updateAdminVisibility();
+      const homeSt = document.getElementById('home-save-status');
+      if (homeSt) homeSt.textContent = '';
+      // Refresh latest cloud state for Admin
+      await restoreProgressFromCloud();
+      updateAdminVisibility();
+      switchView('admin');
+      setAdminStatus(`Returned to ${origAdminUser} (Admin).`, 'success');
+    }
+
+    async function adminToggleAdminRole(user, grantAdmin) {
+      if (!user) return;
+      setAdminStatus(`${grantAdmin ? 'Promoting' : 'Removing Admin from'} "${user.username}"...`, 'info');
+      const res = await adminApiCall('adminSetAdmin', {
+        targetNameKey: user.nameKey,
+        targetUsername: user.username,
+        isAdmin: !!grantAdmin
+      });
+      if (res && res.ok) {
+        user.isAdmin = !!res.isAdmin;
+        if (normalizeNameKey(accountState.username) === normalizeNameKey(user.nameKey)) {
+          accountState.isAdmin = !!res.isAdmin;
+          saveAccountState();
+          updateAdminVisibility();
+        }
+        renderAdminDashboard();
+        if (grantAdmin) {
+          const pinNote = user.pin
+            ? 'They will see the Admin tab on sign-in or reload!'
+            : 'Tip: Use "Change Password" to set a PIN for them (or have them save a PIN in Account) so they can unlock the Admin Panel.';
+          setAdminStatus(`Made "${user.username}" an Admin! ${pinNote}`, 'success');
+        } else {
+          setAdminStatus(`Removed Admin powers from "${user.username}".`, 'success');
+        }
+      } else {
+        setAdminStatus(`Could not update Admin role for "${user.username}" (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    function renderAdminUsers() {
+      const listEl = document.getElementById('admin-users-list');
+      if (!listEl) return;
+      const q = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
+      const filter = document.getElementById('admin-user-filter')?.value || 'all';
+
+      const filtered = (adminState.users || []).filter(u => {
+        if (filter === 'deleted' && !u.deleted) return false;
+        if (filter !== 'all' && filter !== 'deleted' && u.deleted) return false;
+        if (filter === 'admins' && !u.isAdmin && normalizeNameKey(u.nameKey || u.username) !== ADMIN_USERNAME_KEY) return false;
+        if (filter === 'banned' && !u.banned) return false;
+        if (filter === 'makers' && !(u.levelsMadeCount > 0)) return false;
+        if (filter === 'saved' && !u.hasCloudSave) return false;
+        if (!q) return true;
+        const hay = [
+          u.username, u.originalUsername || '', u.nameKey, u.pin, u.banReason, getSkinDisplayName(u.shop),
+          ...(u.levelsMade || []).map(l => l.title)
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      listEl.innerHTML = '';
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center rounded-md bg-[#141821] border-2 border-[#2b3240] font-mono-code text-xs text-[#9aa4b2]">No matching users found.</div>`;
+        return;
+      }
+
+      filtered.forEach(u => {
+        if (u.deleted) {
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-md bg-[#12151c] border-2 border-dashed border-rose-500/45 flex flex-wrap items-center justify-between gap-3 font-mono-code opacity-85';
+          card.innerHTML = `
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-14 h-14 rounded-full bg-[#1a1419] border-2 border-rose-500/60 flex items-center justify-center font-extrabold text-rose-400 text-xs shrink-0">DEL</div>
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-base font-extrabold text-rose-300">Deleted Account</span>
+                  <span class="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-500/60 text-rose-300 font-extrabold text-[10px] uppercase">Deleted</span>
+                </div>
+                <div class="text-xs text-[#9aa4b2]">
+                  Former username: <span class="text-[#e6edf3] font-bold">${escapeHtml(u.originalUsername || u.nameKey)}</span>
+                </div>
+                <div class="text-[11px] text-[#7d8898]">All account data and levels were wiped.</div>
+              </div>
+            </div>
+          `;
+          listEl.appendChild(card);
+          return;
+        }
+
+        const isOwnerAdmin = !!u.isOwnerAdmin || normalizeNameKey(u.nameKey || u.username) === ADMIN_USERNAME_KEY;
+        const isPromotedAdmin = !isOwnerAdmin && !!u.isAdmin;
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-md bg-[#141821] border-2 ${u.banned ? 'border-rose-500/80' : (isOwnerAdmin ? 'border-[#facc15]' : (isPromotedAdmin ? 'border-[#c084fc]' : 'border-[#2b3240]'))} space-y-3`;
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex flex-wrap items-start justify-between gap-3';
+
+        // Left: Icon + Identity + Password
+        const leftBox = document.createElement('div');
+        leftBox.className = 'flex items-center gap-3.5 min-w-0';
+
+        const iconWrap = document.createElement('div');
+        iconWrap.className = 'flex flex-col items-center gap-1 shrink-0';
+        iconWrap.appendChild(createIconPreviewElement(u.shop, 56));
+        const skinCap = document.createElement('span');
+        skinCap.className = 'font-mono-code text-[10px] text-[#9aa4b2] max-w-[92px] text-center truncate';
+        skinCap.title = getSkinDisplayName(u.shop);
+        skinCap.textContent = getSkinDisplayName(u.shop);
+        iconWrap.appendChild(skinCap);
+        leftBox.appendChild(iconWrap);
+
+        const idBox = document.createElement('div');
+        idBox.className = 'min-w-0 space-y-1 font-mono-code';
+        const badges = [];
+        if (isOwnerAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase">Owner Admin</span>');
+        else if (isPromotedAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-extrabold text-[10px] uppercase">Admin</span>');
+        if (u.banned) badges.push(`<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-extrabold text-[10px] uppercase" title="${escapeHtml(u.banReason || 'Banned')}">Banned</span>`);
+        if (!u.hasCloudSave) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#1f242e] border border-[#2b3240] text-[#9aa4b2] text-[10px]">No Cloud Save Yet</span>');
+
+        idBox.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-base font-extrabold text-[#e6edf3] break-all">${escapeHtml(u.username)}</span>
+            ${badges.join('')}
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-[#9aa4b2]">Password:</span>
+            <span class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] font-bold ${u.pin ? 'text-[#facc15]' : 'text-[#64748b]'}">${u.pin ? escapeHtml(u.pin) : '(none)'}</span>
+          </div>
+          ${u.banned && u.banReason ? `<div class="text-[11px] text-rose-400">Ban reason: ${escapeHtml(u.banReason)}</div>` : ''}
+        `;
+        leftBox.appendChild(idBox);
+        topRow.appendChild(leftBox);
+
+        // Right: Admin Action Buttons
+        const actions = document.createElement('div');
+        actions.className = 'flex flex-wrap items-center gap-1.5 font-mono-code text-[11px]';
+
+        const btnLogin = document.createElement('button');
+        btnLogin.type = 'button';
+        btnLogin.className = 'indie-btn px-2.5 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold';
+        btnLogin.textContent = 'Log In As';
+        btnLogin.addEventListener('click', () => adminLoginAsUser(u));
+        actions.appendChild(btnLogin);
+
+        const btnIcon = document.createElement('button');
+        btnIcon.type = 'button';
+        btnIcon.className = 'indie-btn px-2.5 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold';
+        btnIcon.textContent = 'Edit Icon';
+        btnIcon.addEventListener('click', () => openAdminIconModal(u));
+        actions.appendChild(btnIcon);
+
+        const btnPin = document.createElement('button');
+        btnPin.type = 'button';
+        btnPin.className = 'indie-btn px-2.5 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-bold';
+        btnPin.textContent = 'Change Password';
+        btnPin.addEventListener('click', () => openAdminPinModal(u));
+        actions.appendChild(btnPin);
+
+        if (!isOwnerAdmin) {
+          const btnAdminRole = document.createElement('button');
+          btnAdminRole.type = 'button';
+          btnAdminRole.className = isPromotedAdmin
+            ? 'indie-btn px-2.5 py-1.5 bg-[#2a1f3d] hover:bg-[#3b2957] text-[#e9d5ff] font-extrabold'
+            : 'indie-btn px-2.5 py-1.5 bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14] font-extrabold';
+          btnAdminRole.textContent = isPromotedAdmin ? 'Remove Admin' : 'Make Admin';
+          btnAdminRole.addEventListener('click', () => adminToggleAdminRole(u, !isPromotedAdmin));
+          actions.appendChild(btnAdminRole);
+
+          const btnBan = document.createElement('button');
+          btnBan.type = 'button';
+          btnBan.className = u.banned
+            ? 'indie-btn px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#0b0e14] font-extrabold'
+            : 'indie-btn px-2.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold';
+          btnBan.textContent = u.banned ? 'Unban' : 'Ban';
+          btnBan.addEventListener('click', () => {
+            if (u.banned) adminToggleBan(u, false, '');
+            else openAdminBanModal(u);
+          });
+          actions.appendChild(btnBan);
+
+          const btnDelAcc = document.createElement('button');
+          btnDelAcc.type = 'button';
+          btnDelAcc.className = 'indie-btn px-2.5 py-1.5 bg-[#3a121b] hover:bg-rose-900 border border-rose-500/70 text-rose-200 font-extrabold';
+          btnDelAcc.textContent = 'Delete Account';
+          btnDelAcc.addEventListener('click', () => openAdminDeleteAccountModal(u));
+          actions.appendChild(btnDelAcc);
+        }
+        topRow.appendChild(actions);
+        card.appendChild(topRow);
+
+        // Stats Strip
+        const statsRow = document.createElement('div');
+        statsRow.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono-code text-xs';
+        statsRow.innerHTML = `
+          <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240]">
+            <div class="text-[10px] uppercase text-[#9aa4b2]">Aura</div>
+            <div class="font-extrabold text-[#facc15] mt-0.5">${(Number(u.aura) || 0).toLocaleString()}</div>
+          </div>
+          <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240]">
+            <div class="text-[10px] uppercase text-[#9aa4b2]">Current Level</div>
+            <div class="font-extrabold text-[#1ee3cf] mt-0.5">Level ${u.currentLevel || 1} <span class="text-[#9aa4b2] font-normal">· Floor ${u.currentFloor || 1}</span></div>
+          </div>
+          <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240]">
+            <div class="text-[10px] uppercase text-[#9aa4b2]">Levels Beaten</div>
+            <div class="font-extrabold text-emerald-400 mt-0.5">${u.totalLevelsBeaten || 0} <span class="text-[10px] text-[#9aa4b2] font-normal">(${u.citadelBeaten || 0} Citadel · ${u.playerLevelsBeaten || 0} Online)</span></div>
+          </div>
+          <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240]">
+            <div class="text-[10px] uppercase text-[#9aa4b2]">Levels Made</div>
+            <div class="font-extrabold text-[#c084fc] mt-0.5">${u.levelsMadeCount || 0}</div>
+          </div>
+        `;
+        card.appendChild(statsRow);
+
+        // Levels Made by this User
+        if (Array.isArray(u.levelsMade) && u.levelsMade.length > 0) {
+          const lvBox = document.createElement('div');
+          lvBox.className = 'p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-1.5 font-mono-code text-xs';
+          const hdr = document.createElement('div');
+          hdr.className = 'text-[10px] uppercase tracking-wider text-[#c084fc] font-bold';
+          hdr.textContent = `Levels Made by ${u.username} (${u.levelsMade.length})`;
+          lvBox.appendChild(hdr);
+
+          u.levelsMade.forEach(lv => {
+            const row = document.createElement('div');
+            row.className = 'flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240]';
+            const avg = lv.ratingCount > 0 ? `${(lv.ratingSum / lv.ratingCount).toFixed(1)}★ (${lv.ratingCount})` : 'No ratings';
+            row.innerHTML = `
+              <div class="min-w-0 flex flex-wrap items-center gap-2">
+                <span class="font-bold text-[#e6edf3]">${escapeHtml(lv.title)}</span>
+                <span class="px-1.5 py-0.5 rounded border text-[10px] ${getDiffBadgeClass(lv.difficulty)}">${escapeHtml(lv.difficulty)}</span>
+                <span class="text-[10px] text-[#facc15]">${avg}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-adm-play="${escapeHtml(lv.uid)}" class="px-2.5 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-bold text-[10px]">Play</button>
+                <button type="button" data-adm-del="${escapeHtml(lv.uid)}" data-adm-title="${escapeHtml(lv.title)}" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold text-[10px]">Delete</button>
+              </div>
+            `;
+            row.querySelector('[data-adm-play]')?.addEventListener('click', () => playLevelByUidFromAdmin(lv.uid));
+            row.querySelector('[data-adm-del]')?.addEventListener('click', () => adminDeleteLevel(lv.uid, lv.title));
+            lvBox.appendChild(row);
+          });
+          card.appendChild(lvBox);
+        }
+
+        listEl.appendChild(card);
+      });
+    }
+
+    function renderAdminLevels() {
+      const listEl = document.getElementById('admin-levels-list');
+      if (!listEl) return;
+      const q = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
+      const filtered = (adminState.levels || []).filter(lv => {
+        if (!q) return true;
+        return [lv.title, lv.author, lv.difficulty].join(' ').toLowerCase().includes(q);
+      });
+
+      listEl.innerHTML = '';
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center rounded-md bg-[#141821] border-2 border-[#2b3240] font-mono-code text-xs text-[#9aa4b2]">No online levels match your search.</div>`;
+        return;
+      }
+
+      filtered.forEach(lv => {
+        const row = document.createElement('div');
+        row.className = 'p-3.5 rounded-md bg-[#141821] border-2 border-[#2b3240] flex flex-wrap items-center justify-between gap-3 font-mono-code text-xs';
+        const avg = lv.ratingCount > 0 ? `${(lv.ratingSum / lv.ratingCount).toFixed(1)}★ (${lv.ratingCount})` : 'No ratings';
+        row.innerHTML = `
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-extrabold text-[#e6edf3]">${escapeHtml(lv.title)}</span>
+              <span class="px-1.5 py-0.5 rounded border text-[10px] ${getDiffBadgeClass(lv.difficulty)}">${escapeHtml(lv.difficulty)}</span>
+              <span class="text-[11px] text-[#facc15]">${avg}</span>
+            </div>
+            <div class="text-[11px] text-[#9aa4b2]">By <span class="text-[#1ee3cf] font-bold">${escapeHtml(lv.author)}</span></div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" class="adm-lv-play indie-btn px-3 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs">Play</button>
+            <button type="button" class="adm-lv-del indie-btn px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">Delete Level</button>
+          </div>
+        `;
+        row.querySelector('.adm-lv-play')?.addEventListener('click', () => playLevelByUidFromAdmin(lv.uid));
+        row.querySelector('.adm-lv-del')?.addEventListener('click', () => adminDeleteLevel(lv.uid, lv.title));
+        listEl.appendChild(row);
+      });
+    }
+
+    // --- Admin Edit Icon Modal ---
+    function refreshAdminIconModalPreview() {
+      const draft = adminState.editIconDraft;
+      if (!draft) return;
+      const slot = document.getElementById('admin-icon-preview-slot');
+      const lbl = document.getElementById('admin-icon-preview-label');
+      if (slot) {
+        slot.innerHTML = '';
+        slot.appendChild(createIconPreviewElement(draft, 64));
+      }
+      if (lbl) lbl.textContent = getSkinDisplayName(draft);
+
+      document.getElementById('admin-icon-solid-row')?.classList.toggle('hidden', draft.equipped !== 'solid');
+      document.getElementById('admin-icon-boss-row')?.classList.toggle('hidden', draft.equipped !== 'boss_pack');
+      document.getElementById('admin-icon-meme-row')?.classList.toggle('hidden', draft.equipped !== 'meme_table');
+      document.getElementById('admin-icon-upload-row')?.classList.toggle('hidden', draft.equipped !== 'custom_upload');
+    }
+
+    function openAdminIconModal(user) {
+      adminState.editIconTarget = user;
+      adminState.editIconDraft = {
+        equipped: (user.shop && user.shop.equipped) || 'default',
+        solidColor: (user.shop && user.shop.solidColor) || '#1ee3cf',
+        solidHue: (user.shop && typeof user.shop.solidHue === 'number') ? user.shop.solidHue : 174,
+        selectedBossSkin: (user.shop && user.shop.selectedBossSkin) || 'boss_kid',
+        selectedMemeId: (user.shop && user.shop.selectedMemeId) || 'm1',
+        customUploadDataUrl: (user.shop && user.shop.customUploadDataUrl) || ''
+      };
+
+      const nameEl = document.getElementById('admin-icon-target-name');
+      if (nameEl) nameEl.textContent = user.username;
+      const stEl = document.getElementById('admin-icon-status');
+      if (stEl) { stEl.textContent = ''; stEl.className = 'text-[11px] font-bold text-[#9aa4b2] min-h-[16px]'; }
+
+      const skinSel = document.getElementById('admin-icon-skin');
+      if (skinSel) {
+        skinSel.innerHTML = SHOP_CATALOG.map(it =>
+          `<option value="${it.id}" ${adminState.editIconDraft.equipped === it.id ? 'selected' : ''}>${escapeHtml(it.name)}</option>`
+        ).join('');
+      }
+      const bossSel = document.getElementById('admin-icon-boss');
+      if (bossSel) {
+        bossSel.innerHTML = getBossSkinOptions().map(b =>
+          `<option value="${b.id}" ${adminState.editIconDraft.selectedBossSkin === b.id ? 'selected' : ''}>${escapeHtml(b.label)}</option>`
+        ).join('');
+      }
+      const memeSel = document.getElementById('admin-icon-meme');
+      if (memeSel) {
+        memeSel.innerHTML = MEME_TABLE_CELLS.map((m, idx) =>
+          `<option value="${m.id}" ${adminState.editIconDraft.selectedMemeId === m.id ? 'selected' : ''}>#${idx + 1} ${escapeHtml(m.label)}</option>`
+        ).join('');
+      }
+      const colInp = document.getElementById('admin-icon-color');
+      const colHex = document.getElementById('admin-icon-color-hex');
+      if (colInp) colInp.value = adminState.editIconDraft.solidColor;
+      if (colHex) colHex.textContent = adminState.editIconDraft.solidColor.toUpperCase();
+      const fileInp = document.getElementById('admin-icon-file');
+      if (fileInp) fileInp.value = '';
+
+      refreshAdminIconModalPreview();
+      document.getElementById('admin-icon-modal')?.classList.remove('hidden');
+    }
+
+    document.getElementById('admin-icon-skin')?.addEventListener('change', (e) => {
+      if (!adminState.editIconDraft) return;
+      adminState.editIconDraft.equipped = e.target.value;
+      refreshAdminIconModalPreview();
+    });
+    document.getElementById('admin-icon-color')?.addEventListener('input', (e) => {
+      if (!adminState.editIconDraft) return;
+      adminState.editIconDraft.solidColor = e.target.value;
+      const hex = document.getElementById('admin-icon-color-hex');
+      if (hex) hex.textContent = e.target.value.toUpperCase();
+      refreshAdminIconModalPreview();
+    });
+    document.getElementById('admin-icon-boss')?.addEventListener('change', (e) => {
+      if (!adminState.editIconDraft) return;
+      adminState.editIconDraft.selectedBossSkin = e.target.value;
+      refreshAdminIconModalPreview();
+    });
+    document.getElementById('admin-icon-meme')?.addEventListener('change', (e) => {
+      if (!adminState.editIconDraft) return;
+      adminState.editIconDraft.selectedMemeId = e.target.value;
+      refreshAdminIconModalPreview();
+    });
+    document.getElementById('btn-admin-icon-meme-random')?.addEventListener('click', () => {
+      if (!adminState.editIconDraft) return;
+      const pick = MEME_TABLE_CELLS[Math.floor(Math.random() * MEME_TABLE_CELLS.length)];
+      adminState.editIconDraft.selectedMemeId = pick.id;
+      const memeSel = document.getElementById('admin-icon-meme');
+      if (memeSel) memeSel.value = pick.id;
+      refreshAdminIconModalPreview();
+    });
+    document.getElementById('admin-icon-file')?.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f || !adminState.editIconDraft) return;
+      readUploadedImageAsDataUrl(f, 96, (dataUrl) => {
+        adminState.editIconDraft.customUploadDataUrl = dataUrl;
+        adminState.editIconDraft.equipped = 'custom_upload';
+        refreshAdminIconModalPreview();
+      }, { squareCrop: true });
+    });
+    document.getElementById('btn-admin-icon-clear-upload')?.addEventListener('click', () => {
+      if (!adminState.editIconDraft) return;
+      adminState.editIconDraft.customUploadDataUrl = '';
+      refreshAdminIconModalPreview();
+    });
+    ['btn-close-admin-icon', 'btn-cancel-admin-icon'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        document.getElementById('admin-icon-modal')?.classList.add('hidden');
+      });
+    });
+    document.getElementById('btn-save-admin-icon')?.addEventListener('click', async () => {
+      const target = adminState.editIconTarget;
+      const draft = adminState.editIconDraft;
+      if (!target || !draft) return;
+      const btn = document.getElementById('btn-save-admin-icon');
+      const st = document.getElementById('admin-icon-status');
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      if (st) { st.textContent = 'Saving icon to Cloud...'; st.className = 'text-[11px] font-bold text-[#1ee3cf]'; }
+
+      const res = await adminApiCall('adminSetIcon', {
+        targetNameKey: target.nameKey,
+        targetUsername: target.username,
+        targetOwnerToken: target.ownerToken,
+        shopPatch: draft
+      });
+      if (btn) { btn.disabled = false; btn.textContent = 'Save Icon'; }
+      if (res && res.ok) {
+        target.shop = { ...draft };
+        target.hasCloudSave = true;
+        if (normalizeNameKey(accountState.username) === normalizeNameKey(target.nameKey)) {
+          shopState.equipped = draft.equipped;
+          if (!shopState.owned.includes(draft.equipped)) shopState.owned.push(draft.equipped);
+          shopState.solidColor = draft.solidColor;
+          shopState.solidHue = draft.solidHue;
+          shopState.selectedBossSkin = draft.selectedBossSkin;
+          shopState.selectedMemeId = draft.selectedMemeId;
+          shopState.customUploadDataUrl = draft.customUploadDataUrl;
+          if (typeof SHOP_CUSTOM_IMG !== 'undefined') SHOP_CUSTOM_IMG.src = draft.customUploadDataUrl || '';
+          saveShopState();
+          renderShop();
+        }
+        renderAdminUsers();
+        document.getElementById('admin-icon-modal')?.classList.add('hidden');
+        setAdminStatus(`Updated icon for "${target.username}" to ${getSkinDisplayName(draft)}.`, 'success');
+      } else {
+        if (st) { st.textContent = `Error saving icon (${(res && res.error) || 'error'}).`; st.className = 'text-[11px] font-bold text-rose-400'; }
+      }
+    });
+
+    // --- Admin Change Password Modal ---
+    function openAdminPinModal(user) {
+      adminState.editPinTarget = user;
+      const nameEl = document.getElementById('admin-pin-target-name');
+      const inp = document.getElementById('admin-pin-input');
+      const st = document.getElementById('admin-pin-status');
+      if (nameEl) nameEl.textContent = user.username;
+      if (inp) inp.value = user.pin || '';
+      if (st) { st.textContent = ''; st.className = 'text-[11px] font-bold text-[#9aa4b2] min-h-[16px]'; }
+      document.getElementById('admin-pin-modal')?.classList.remove('hidden');
+      setTimeout(() => inp?.focus(), 30);
+    }
+    ['btn-close-admin-pin', 'btn-cancel-admin-pin'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        document.getElementById('admin-pin-modal')?.classList.add('hidden');
+      });
+    });
+    document.getElementById('btn-save-admin-pin')?.addEventListener('click', async () => {
+      const target = adminState.editPinTarget;
+      const inp = document.getElementById('admin-pin-input');
+      const st = document.getElementById('admin-pin-status');
+      const btn = document.getElementById('btn-save-admin-pin');
+      if (!target || !inp) return;
+      const newPin = inp.value.trim();
+      if ((target.isAdmin || normalizeNameKey(target.nameKey) === ADMIN_USERNAME_KEY) && !newPin) {
+        if (st) { st.textContent = 'Admin accounts must always have a non-empty PIN.'; st.className = 'text-[11px] font-bold text-rose-400'; }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      if (st) { st.textContent = 'Updating password in Cloud...'; st.className = 'text-[11px] font-bold text-[#1ee3cf]'; }
+
+      const res = await adminApiCall('adminSetPin', {
+        targetNameKey: target.nameKey,
+        targetUsername: target.username,
+        targetOwnerToken: target.ownerToken,
+        newPin
+      });
+      if (btn) { btn.disabled = false; btn.textContent = 'Save Password'; }
+      if (res && res.ok) {
+        target.pin = newPin;
+        target.hasCloudSave = true;
+        const sess = getAdminSession();
+        if (sess && normalizeNameKey(sess.adminUser) === normalizeNameKey(target.nameKey)) {
+          sess.adminPin = newPin;
+          saveAdminSession(sess);
+        }
+        if (normalizeNameKey(accountState.username) === normalizeNameKey(target.nameKey)) {
+          accountState.pin = newPin;
+          saveAccountState();
+        }
+        renderAdminUsers();
+        document.getElementById('admin-pin-modal')?.classList.add('hidden');
+        setAdminStatus(`Updated password for "${target.username}".`, 'success');
+      } else {
+        if (st) { st.textContent = `Could not update password (${(res && res.error) || 'error'}).`; st.className = 'text-[11px] font-bold text-rose-400'; }
+      }
+    });
+
+    // --- Admin Ban / Unban ---
+    function openAdminBanModal(user) {
+      adminState.banTarget = user;
+      const nameEl = document.getElementById('admin-ban-target-name');
+      const rInp = document.getElementById('admin-ban-reason');
+      const st = document.getElementById('admin-ban-status');
+      if (nameEl) nameEl.textContent = user.username;
+      if (rInp) rInp.value = 'Banned by Admin';
+      if (st) { st.textContent = ''; st.className = 'text-[11px] font-bold text-[#9aa4b2] min-h-[16px]'; }
+      document.getElementById('admin-ban-modal')?.classList.remove('hidden');
+      setTimeout(() => rInp?.focus(), 30);
+    }
+    ['btn-close-admin-ban', 'btn-cancel-admin-ban'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        document.getElementById('admin-ban-modal')?.classList.add('hidden');
+      });
+    });
+
+    async function adminToggleBan(user, shouldBan, reason) {
+      setAdminStatus(`${shouldBan ? 'Banning' : 'Unbanning'} "${user.username}"...`, 'info');
+      const res = await adminApiCall('adminBan', {
+        targetNameKey: user.nameKey,
+        targetUsername: user.username,
+        targetOwnerToken: user.ownerToken,
+        ban: !!shouldBan,
+        reason: reason || 'Banned by Admin'
+      });
+      if (res && res.ok) {
+        user.banned = !!shouldBan;
+        user.banReason = shouldBan ? (reason || 'Banned by Admin') : '';
+        if (shouldBan && !user.isOwnerAdmin) user.isAdmin = false;
+        document.getElementById('admin-ban-modal')?.classList.add('hidden');
+        renderAdminDashboard();
+        setAdminStatus(`${shouldBan ? 'Banned' : 'Unbanned'} "${user.username}".`, 'success');
+      } else {
+        const st = document.getElementById('admin-ban-status');
+        if (st) { st.textContent = `Action failed (${(res && res.error) || 'error'}).`; st.className = 'text-[11px] font-bold text-rose-400'; }
+        setAdminStatus(`Could not ${shouldBan ? 'ban' : 'unban'} "${user.username}" (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    document.getElementById('btn-confirm-admin-ban')?.addEventListener('click', async () => {
+      const target = adminState.banTarget;
+      if (!target) return;
+      const reason = (document.getElementById('admin-ban-reason')?.value || '').trim() || 'Banned by Admin';
+      const btn = document.getElementById('btn-confirm-admin-ban');
+      if (btn) { btn.disabled = true; btn.textContent = 'Banning...'; }
+      await adminToggleBan(target, true, reason);
+      if (btn) { btn.disabled = false; btn.textContent = 'Ban User'; }
+    });
+
+    // --- Admin Delete Account ---
+    function openAdminDeleteAccountModal(user) {
+      adminState.deleteTarget = user;
+      const nameEl = document.getElementById('admin-del-acc-target-name');
+      const st = document.getElementById('admin-del-acc-status');
+      if (nameEl) nameEl.textContent = user.username;
+      if (st) { st.textContent = ''; st.className = 'text-[11px] font-bold text-[#9aa4b2] min-h-[16px]'; }
+      document.getElementById('admin-delete-account-modal')?.classList.remove('hidden');
+    }
+    ['btn-close-admin-del-acc', 'btn-cancel-admin-del-acc'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        document.getElementById('admin-delete-account-modal')?.classList.add('hidden');
+      });
+    });
+    document.getElementById('btn-confirm-admin-del-acc')?.addEventListener('click', async () => {
+      const target = adminState.deleteTarget;
+      if (!target) return;
+      const btn = document.getElementById('btn-confirm-admin-del-acc');
+      const st = document.getElementById('admin-del-acc-status');
+      if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
+      if (st) { st.textContent = `Deleting "${target.username}" and all their levels...`; st.className = 'text-[11px] font-bold text-[#1ee3cf]'; }
+
+      const res = await adminApiCall('adminDeleteAccount', {
+        targetNameKey: target.nameKey,
+        targetUsername: target.username,
+        targetOwnerToken: target.ownerToken
+      });
+      if (btn) { btn.disabled = false; btn.textContent = 'Delete Account'; }
+      if (res && res.ok) {
+        const origName = target.username;
+        const targetKey = normalizeNameKey(target.nameKey || origName);
+        target.deleted = true;
+        target.originalUsername = origName;
+        target.username = 'Deleted Account';
+        target.pin = '';
+        target.aura = 0;
+        target.banned = false;
+        target.banReason = '';
+        target.isAdmin = false;
+        target.hasCloudSave = false;
+        target.levelsMade = [];
+        target.levelsMadeCount = 0;
+
+        adminState.levels = (adminState.levels || []).filter(lv => normalizeNameKey(lv.author) !== targetKey);
+        communityLevels = communityLevels.filter(cl => normalizeNameKey(cl.author) !== targetKey);
+        saveCommunityLevels();
+
+        document.getElementById('admin-delete-account-modal')?.classList.add('hidden');
+        renderAdminDashboard();
+        const delCnt = Number(res.deletedLevelsCount) || 0;
+        setAdminStatus(`Deleted account "${origName}" (${delCnt} level${delCnt === 1 ? '' : 's'} removed) — now shown as Deleted Account.`, 'success');
+      } else {
+        if (st) { st.textContent = `Could not delete account (${(res && res.error) || 'error'}).`; st.className = 'text-[11px] font-bold text-rose-400'; }
+      }
+    });
+
+    // --- Admin Panel Controls Wiring ---
+    document.getElementById('btn-home-admin')?.addEventListener('click', () => switchView('admin'));
+    document.getElementById('btn-admin-home')?.addEventListener('click', () => switchView('home'));
+    document.getElementById('btn-admin-refresh')?.addEventListener('click', () => loadAdminDashboard());
+    document.getElementById('btn-admin-open-account')?.addEventListener('click', () => openAccountModal(false));
+    document.getElementById('btn-impersonate-open-admin')?.addEventListener('click', () => switchView('admin'));
+    document.getElementById('btn-impersonate-return')?.addEventListener('click', () => returnToAdminAccount());
+
+    document.getElementById('btn-admin-reauth')?.addEventListener('click', () => {
+      const pin = (document.getElementById('admin-reauth-pin')?.value || '').trim();
+      if (!pin) return;
+      const sess = getAdminSession();
+      if (sess) {
+        sess.adminPin = pin;
+        saveAdminSession(sess);
+      } else if (isAdminActive()) {
+        accountState.pin = pin;
+        saveAccountState();
+      }
+      loadAdminDashboard();
+    });
+
+    document.getElementById('admin-tab-users')?.addEventListener('click', () => {
+      adminState.activeTab = 'users';
+      document.getElementById('admin-users-panel')?.classList.remove('hidden');
+      document.getElementById('admin-levels-panel')?.classList.add('hidden');
+      document.getElementById('admin-user-filter')?.classList.remove('hidden');
+      document.getElementById('admin-tab-users').className = 'indie-btn px-3.5 py-1.5 bg-[#1ee3cf] text-[#0b0e14] font-extrabold';
+      document.getElementById('admin-tab-levels').className = 'indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold';
+    });
+    document.getElementById('admin-tab-levels')?.addEventListener('click', () => {
+      adminState.activeTab = 'levels';
+      document.getElementById('admin-users-panel')?.classList.add('hidden');
+      document.getElementById('admin-levels-panel')?.classList.remove('hidden');
+      document.getElementById('admin-user-filter')?.classList.add('hidden');
+      document.getElementById('admin-tab-levels').className = 'indie-btn px-3.5 py-1.5 bg-[#1ee3cf] text-[#0b0e14] font-extrabold';
+      document.getElementById('admin-tab-users').className = 'indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold';
+    });
+    document.getElementById('admin-search')?.addEventListener('input', () => {
+      renderAdminUsers();
+      renderAdminLevels();
+    });
+    document.getElementById('admin-user-filter')?.addEventListener('change', () => renderAdminUsers());
+
     restoreBackupFromWindowOrSession();
     syncCommunityLevelsIntoGame();
     if (!restoreEditorDraft()) initEditorWorld();
+    updateAdminVisibility();
+    if (state.view === 'admin' && isAdminActive()) {
+      loadAdminDashboard();
+    }
     renderCommunityLevels();
     fetchCloudLevels(false);
     restoreProgressFromCloud();

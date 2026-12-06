@@ -4,10 +4,14 @@
  * Sheet schemas:
  *   Levels: ['uid', 'title', 'author', 'difficulty', 'postedAt', 'ratingSum', 'ratingCount', 'ratingsByUser', 'levelJson']
  *   Users:  ['nameKey', 'displayName', 'ownerToken', 'claimedAt']
- *   Saves:  ['nameKey', 'username', 'pin', 'ownerToken', 'updatedAt', 'saveJson']
+ *   Saves:           ['nameKey', 'username', 'pin', 'ownerToken', 'updatedAt', 'saveJson']
+ *   Banned:          ['nameKey', 'ownerToken', 'bannedAt', 'reason']
+ *   Admins:          ['nameKey', 'grantedBy', 'grantedAt']
+ *   DeletedAccounts: ['nameKey', 'originalUsername', 'deletedBy', 'deletedAt']
  */
 
 const MAX_CELL_CHARS_ = 49000;
+const ADMIN_NAME_KEY_ = 'therealdevan';
 
 function getLevelsSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -39,12 +43,266 @@ function getSavesSheet_() {
   return sh;
 }
 
+function getBannedSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Banned');
+  if (!sh) {
+    sh = ss.insertSheet('Banned');
+    sh.appendRow(['nameKey', 'ownerToken', 'bannedAt', 'reason']);
+  }
+  return sh;
+}
+
+function getAdminsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Admins');
+  if (!sh) {
+    sh = ss.insertSheet('Admins');
+    sh.appendRow(['nameKey', 'grantedBy', 'grantedAt']);
+  }
+  return sh;
+}
+
+function getDeletedAccountsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('DeletedAccounts');
+  if (!sh) {
+    sh = ss.insertSheet('DeletedAccounts');
+    sh.appendRow(['nameKey', 'originalUsername', 'deletedBy', 'deletedAt']);
+  }
+  return sh;
+}
+
+function getDeletedAccountsMap_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('DeletedAccounts');
+  const map = {};
+  if (!sh) return map;
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const nKey = normalizeName_(rows[i][0]);
+    if (!nKey) continue;
+    map[nKey] = {
+      nameKey: nKey,
+      originalUsername: String(rows[i][1] || nKey).trim(),
+      deletedBy: String(rows[i][2] || '').trim(),
+      deletedAt: Number(rows[i][3]) || 0
+    };
+  }
+  return map;
+}
+
+function removeDeletedAccountRecord_(nameKey) {
+  const nKey = normalizeName_(nameKey);
+  if (!nKey) return;
+  const sh = getDeletedAccountsSheet_();
+  const rows = sh.getDataRange().getValues();
+  for (let i = rows.length - 1; i >= 1; i--) {
+    if (normalizeName_(rows[i][0]) === nKey) {
+      sh.deleteRow(i + 1);
+    }
+  }
+}
+
+function getAdminsMap_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('Admins');
+  const map = {};
+  map[ADMIN_NAME_KEY_] = { nameKey: ADMIN_NAME_KEY_, grantedBy: 'system', grantedAt: 0, isOwner: true };
+  if (!sh) return map;
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const nKey = normalizeName_(rows[i][0]);
+    if (!nKey) continue;
+    map[nKey] = {
+      nameKey: nKey,
+      grantedBy: String(rows[i][1] || '').trim(),
+      grantedAt: Number(rows[i][2]) || 0,
+      isOwner: nKey === ADMIN_NAME_KEY_
+    };
+  }
+  return map;
+}
+
+function isAdminUserKey_(nameKey, adminsMapOpt) {
+  const nKey = normalizeName_(nameKey);
+  if (!nKey) return false;
+  if (nKey === ADMIN_NAME_KEY_) return true;
+  const map = adminsMapOpt || getAdminsMap_();
+  return !!map[nKey];
+}
+
 function normalizeName_(s) {
   return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 function jsonOut_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function getBannedMap_() {
+  const sh = getBannedSheet_();
+  const rows = sh.getDataRange().getValues();
+  const byName = {};
+  const byToken = {};
+  for (let i = 1; i < rows.length; i++) {
+    const nKey = normalizeName_(rows[i][0]);
+    const tok = String(rows[i][1] || '').trim();
+    const bannedAt = Number(rows[i][2]) || 0;
+    const reason = String(rows[i][3] || 'Banned by Admin').trim() || 'Banned by Admin';
+    if (nKey && nKey !== ADMIN_NAME_KEY_) {
+      byName[nKey] = { nameKey: nKey, ownerToken: tok, bannedAt: bannedAt, reason: reason };
+    }
+    if (tok) {
+      byToken[tok] = { nameKey: nKey, ownerToken: tok, bannedAt: bannedAt, reason: reason };
+    }
+  }
+  return { byName: byName, byToken: byToken };
+}
+
+function isBanned_(nameKey, ownerToken, bannedMapOpt) {
+  const nKey = normalizeName_(nameKey);
+  if (nKey === ADMIN_NAME_KEY_) return { banned: false, reason: '' };
+  const tok = String(ownerToken || '').trim();
+  const map = bannedMapOpt || getBannedMap_();
+  if (nKey && map.byName[nKey]) {
+    return { banned: true, reason: map.byName[nKey].reason, bannedAt: map.byName[nKey].bannedAt };
+  }
+  if (!nKey && tok && map.byToken[tok]) {
+    return { banned: true, reason: map.byToken[tok].reason, bannedAt: map.byToken[tok].bannedAt };
+  }
+  return { banned: false, reason: '' };
+}
+
+function verifyAdmin_(adminUser, adminPin) {
+  const uKey = normalizeName_(adminUser);
+  if (!isAdminUserKey_(uKey)) {
+    return { ok: false, error: 'unauthorized' };
+  }
+  if (uKey !== ADMIN_NAME_KEY_) {
+    const ban = isBanned_(uKey, '');
+    if (ban.banned) return { ok: false, error: 'banned', reason: ban.reason };
+  }
+  const sh = getSavesSheet_();
+  const rows = sh.getDataRange().getValues();
+  let storedPin = '';
+  let found = false;
+  for (let i = 1; i < rows.length; i++) {
+    if (normalizeName_(rows[i][0]) === uKey) {
+      found = true;
+      storedPin = String(rows[i][2] || '').trim();
+      break;
+    }
+  }
+  if (!found || !storedPin) {
+    return { ok: false, error: 'admin_pin_not_set' };
+  }
+  const providedPin = String(adminPin || '').trim();
+  if (!providedPin || providedPin !== storedPin) {
+    return { ok: false, error: 'unauthorized' };
+  }
+  return { ok: true, adminKey: uKey };
+}
+
+function buildStarterSaveData_(username, ownerToken, pin) {
+  return {
+    savedAt: Date.now(),
+    progress: { maxUnlockedIdx: 0, highestFloor: 1, hasMasterKey: false, ultimateExitCompleted: false },
+    shop: {
+      totalAura: 0,
+      owned: ['default'],
+      equipped: 'default',
+      solidColor: '#1ee3cf',
+      solidHue: 174,
+      selectedBossSkin: 'boss_kid',
+      selectedMemeId: 'm1',
+      customUploadDataUrl: ''
+    },
+    account: {
+      username: String(username || '').trim(),
+      ownerToken: String(ownerToken || '').trim() || ('adm_' + Date.now()),
+      pin: String(pin || '').trim()
+    },
+    achievements: {
+      unlocked: {},
+      beatenBosses: [],
+      beatenByDiff: { Easy: 0, Medium: 0, Hard: 0, Extreme: 0, 'Sigma Impossible': 0 },
+      levelsMadeTotal: 0,
+      levelsRatedTotal: 0,
+      citadelCompleted: false
+    },
+    levelIdx: 0,
+    code: ''
+  };
+}
+
+function collectDeduplicatedLevels_() {
+  const sh = getLevelsSheet_();
+  const rows = sh.getDataRange().getValues();
+  const byUid = {};
+  const order = [];
+  for (let i = 1; i < rows.length; i++) {
+    const [uid, title, author, difficulty, postedAt, ratingSum, ratingCount, ratingsByUser, levelJson] = rows[i];
+    if (!uid || !levelJson) continue;
+    try {
+      const obj = JSON.parse(levelJson);
+      const uidStr = String(uid);
+      obj.uid = uidStr;
+      obj.title = String(title || obj.title || 'Untitled');
+      obj.author = String(author || obj.author || 'Player');
+      obj.difficulty = String(difficulty || obj.difficulty || 'Medium');
+      obj.postedAt = Number(postedAt) || obj.postedAt || Date.now();
+      let rowMap = {};
+      try { rowMap = JSON.parse(ratingsByUser || '{}') || {}; } catch (_) { rowMap = {}; }
+
+      if (!byUid[uidStr]) {
+        obj.ratingsByUser = {};
+        Object.keys(rowMap).forEach(function (k) {
+          const v = Number(rowMap[k]);
+          if (v >= 1 && v <= 5) obj.ratingsByUser[normalizeName_(k)] = v;
+        });
+        const vals = Object.values(obj.ratingsByUser);
+        if (vals.length > 0) {
+          obj.ratingSum = vals.reduce(function (a, b) { return a + b; }, 0);
+          obj.ratingCount = vals.length;
+        } else {
+          obj.ratingSum = Number(ratingSum) || 0;
+          obj.ratingCount = Number(ratingCount) || 0;
+        }
+        byUid[uidStr] = obj;
+        order.push(uidStr);
+      } else {
+        const existing = byUid[uidStr];
+        Object.keys(rowMap).forEach(function (k) {
+          const v = Number(rowMap[k]);
+          if (v >= 1 && v <= 5) existing.ratingsByUser[normalizeName_(k)] = v;
+        });
+        const vals = Object.values(existing.ratingsByUser);
+        if (vals.length > 0) {
+          existing.ratingSum = vals.reduce(function (a, b) { return a + b; }, 0);
+          existing.ratingCount = vals.length;
+        } else {
+          existing.ratingSum = Math.max(Number(existing.ratingSum) || 0, Number(ratingSum) || 0);
+          existing.ratingCount = Math.max(Number(existing.ratingCount) || 0, Number(ratingCount) || 0);
+        }
+      }
+    } catch (_) {}
+  }
+  return order.map(function (u) { return byUid[u]; });
+}
+
+function findSaveRowIndex_(rows, targetNameKey, targetOwnerToken) {
+  const nKey = normalizeName_(targetNameKey);
+  const tok = String(targetOwnerToken || '').trim();
+  let byName = -1;
+  let byToken = -1;
+  for (let i = 1; i < rows.length; i++) {
+    const rKey = normalizeName_(rows[i][0]);
+    const rTok = String(rows[i][3] || '').trim();
+    if (nKey && rKey === nKey) byName = i;
+    if (tok && rTok === tok) byToken = i;
+  }
+  return byName >= 1 ? byName : byToken;
 }
 
 function doGet(e) {
@@ -54,8 +312,22 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.2',
-        actions: ['list', 'loadProgress', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress']
+        version: '2.5',
+        actions: [
+          'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress',
+          'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminBan', 'adminSetAdmin', 'adminDeleteAccount'
+        ]
+      });
+    }
+
+    if (p.action === 'checkAdmin') {
+      const nKey = normalizeName_(p.nameKey);
+      const bannedMap = getBannedMap_();
+      const ban = isBanned_(nKey, '', bannedMap);
+      return jsonOut_({
+        ok: true,
+        isAdmin: !ban.banned && isAdminUserKey_(nKey),
+        isOwnerAdmin: nKey === ADMIN_NAME_KEY_
       });
     }
 
@@ -65,6 +337,14 @@ function doGet(e) {
       const nKey = normalizeName_(p.nameKey);
       const pin = String(p.pin || '').trim();
       const tok = String(p.ownerToken || '').trim();
+      const bannedMap = getBannedMap_();
+      const adminsMap = getAdminsMap_();
+
+      const preBan = isBanned_(nKey, tok, bannedMap);
+      if (preBan.banned) {
+        return jsonOut_({ ok: false, error: 'banned', reason: preBan.reason });
+      }
+
       for (let i = 1; i < rows.length; i++) {
         const rKey = normalizeName_(rows[i][0]);
         const rUser = String(rows[i][1] || '').trim();
@@ -73,6 +353,10 @@ function doGet(e) {
         const rJson = rows[i][5];
         if (!rJson) continue;
         if (nKey && rKey === nKey) {
+          const rowBan = isBanned_(rKey, rTok, bannedMap);
+          if (rowBan.banned) {
+            return jsonOut_({ ok: false, error: 'banned', reason: rowBan.reason });
+          }
           if (rPin) {
             const pinOk = pin && rPin === pin;
             const autoRestoreOk = !pin && tok && rTok === tok;
@@ -81,74 +365,46 @@ function doGet(e) {
             }
           }
           try {
-            return jsonOut_({ ok: true, username: rUser, ownerToken: rTok, saveData: JSON.parse(rJson) });
+            return jsonOut_({
+              ok: true,
+              username: rUser,
+              ownerToken: rTok,
+              isAdmin: isAdminUserKey_(rKey, adminsMap),
+              isOwnerAdmin: rKey === ADMIN_NAME_KEY_,
+              saveData: JSON.parse(rJson)
+            });
           } catch (_) {
             return jsonOut_({ ok: false, error: 'corrupt_save' });
           }
         } else if (!nKey && tok && rTok === tok) {
+          const rowBan = isBanned_(rKey, rTok, bannedMap);
+          if (rowBan.banned) {
+            return jsonOut_({ ok: false, error: 'banned', reason: rowBan.reason });
+          }
           try {
-            return jsonOut_({ ok: true, username: rUser, ownerToken: rTok, saveData: JSON.parse(rJson) });
+            return jsonOut_({
+              ok: true,
+              username: rUser,
+              ownerToken: rTok,
+              isAdmin: isAdminUserKey_(rKey, adminsMap),
+              isOwnerAdmin: rKey === ADMIN_NAME_KEY_,
+              saveData: JSON.parse(rJson)
+            });
           } catch (_) {
             return jsonOut_({ ok: false, error: 'corrupt_save' });
           }
         }
       }
+      if (nKey) {
+        const delMap = getDeletedAccountsMap_();
+        if (delMap[nKey]) {
+          return jsonOut_({ ok: false, error: 'deleted_account' });
+        }
+      }
       return jsonOut_({ ok: false, error: 'not_found' });
     }
 
-    const sh = getLevelsSheet_();
-    const rows = sh.getDataRange().getValues();
-    const byUid = {};
-    const order = [];
-    for (let i = 1; i < rows.length; i++) {
-      const [uid, title, author, difficulty, postedAt, ratingSum, ratingCount, ratingsByUser, levelJson] = rows[i];
-      if (!uid || !levelJson) continue;
-      try {
-        const obj = JSON.parse(levelJson);
-        const uidStr = String(uid);
-        obj.uid = uidStr;
-        obj.title = String(title || obj.title || 'Untitled');
-        obj.author = String(author || obj.author || 'Player');
-        obj.difficulty = String(difficulty || obj.difficulty || 'Medium');
-        obj.postedAt = Number(postedAt) || obj.postedAt || Date.now();
-        let rowMap = {};
-        try { rowMap = JSON.parse(ratingsByUser || '{}') || {}; } catch (_) { rowMap = {}; }
-
-        if (!byUid[uidStr]) {
-          obj.ratingsByUser = {};
-          Object.keys(rowMap).forEach(function (k) {
-            const v = Number(rowMap[k]);
-            if (v >= 1 && v <= 5) obj.ratingsByUser[normalizeName_(k)] = v;
-          });
-          const vals = Object.values(obj.ratingsByUser);
-          if (vals.length > 0) {
-            obj.ratingSum = vals.reduce(function (a, b) { return a + b; }, 0);
-            obj.ratingCount = vals.length;
-          } else {
-            obj.ratingSum = Number(ratingSum) || 0;
-            obj.ratingCount = Number(ratingCount) || 0;
-          }
-          byUid[uidStr] = obj;
-          order.push(uidStr);
-        } else {
-          // Merge ratings from any duplicate rows so votes are never lost or overwritten by 0-vote duplicates
-          const existing = byUid[uidStr];
-          Object.keys(rowMap).forEach(function (k) {
-            const v = Number(rowMap[k]);
-            if (v >= 1 && v <= 5) existing.ratingsByUser[normalizeName_(k)] = v;
-          });
-          const vals = Object.values(existing.ratingsByUser);
-          if (vals.length > 0) {
-            existing.ratingSum = vals.reduce(function (a, b) { return a + b; }, 0);
-            existing.ratingCount = vals.length;
-          } else {
-            existing.ratingSum = Math.max(Number(existing.ratingSum) || 0, Number(ratingSum) || 0);
-            existing.ratingCount = Math.max(Number(existing.ratingCount) || 0, Number(ratingCount) || 0);
-          }
-        }
-      } catch (_) {}
-    }
-    const levels = order.map(function (u) { return byUid[u]; });
+    const levels = collectDeduplicatedLevels_();
     return jsonOut_({ ok: true, levels: levels });
   } catch (err) {
     return jsonOut_({ ok: false, error: 'server_error', message: String(err && err.message || err) });
@@ -171,6 +427,516 @@ function doPost(e) {
       return jsonOut_({ ok: false, error: 'invalid_json' });
     }
 
+    const bannedMap = getBannedMap_();
+
+    // =========================================================================
+    // ADMIN ENDPOINTS (Server-verified against TheRealDevan's stored PIN)
+    // =========================================================================
+    if (body.action === 'adminList') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const savesSh = getSavesSheet_();
+      const usersSh = getUsersSheet_();
+      const saveRows = savesSh.getDataRange().getValues();
+      const userRows = usersSh.getDataRange().getValues();
+      const allLevels = collectDeduplicatedLevels_();
+      const adminsMap = getAdminsMap_();
+
+      const byKey = {};
+      const tokenToKey = {};
+
+      function ensureUser_(nKey, displayName, ownerToken) {
+        if (!nKey) return null;
+        if (!byKey[nKey]) {
+          byKey[nKey] = {
+            nameKey: nKey,
+            username: String(displayName || nKey).trim(),
+            pin: '',
+            ownerToken: String(ownerToken || '').trim(),
+            hasCloudSave: false,
+            updatedAt: 0,
+            claimedAt: 0,
+            banned: false,
+            banReason: '',
+            aura: 0,
+            currentLevel: 1,
+            currentFloor: 1,
+            citadelBeaten: 0,
+            playerLevelsBeaten: 0,
+            totalLevelsBeaten: 0,
+            levelsMadeCount: 0,
+            levelsMade: [],
+            shop: {
+              equipped: 'default',
+              solidColor: '#1ee3cf',
+              solidHue: 174,
+              selectedBossSkin: 'boss_kid',
+              selectedMemeId: 'm1',
+              customUploadDataUrl: ''
+            }
+          };
+        }
+        const rec = byKey[nKey];
+        if (displayName && (!rec.username || rec.username === rec.nameKey)) {
+          rec.username = String(displayName).trim();
+        }
+        if (ownerToken && !rec.ownerToken) {
+          rec.ownerToken = String(ownerToken).trim();
+        }
+        if (rec.ownerToken) tokenToKey[rec.ownerToken] = nKey;
+        return rec;
+      }
+
+      // 1. Saves rows (richest source of truth)
+      for (let i = 1; i < saveRows.length; i++) {
+        const rKey = normalizeName_(saveRows[i][0] || saveRows[i][1]);
+        const rUser = String(saveRows[i][1] || '').trim();
+        const rPin = String(saveRows[i][2] || '').trim();
+        const rTok = String(saveRows[i][3] || '').trim();
+        const rUpd = Number(saveRows[i][4]) || 0;
+        const rJson = saveRows[i][5];
+        if (!rKey) continue;
+        const key = rKey;
+
+        const rec = ensureUser_(key, rUser || key, rTok);
+        rec.hasCloudSave = true;
+        if (rUser) rec.username = rUser;
+        if (rPin) rec.pin = rPin;
+        if (rTok) { rec.ownerToken = rTok; tokenToKey[rTok] = key; }
+        if (rUpd > rec.updatedAt) rec.updatedAt = rUpd;
+
+        if (rJson) {
+          try {
+            const sd = JSON.parse(rJson);
+            if (sd && typeof sd === 'object') {
+              const prog = sd.progress || {};
+              const shop = sd.shop || {};
+              const ach = sd.achievements || {};
+              const mu = Math.max(0, Number(prog.maxUnlockedIdx) || 0);
+              const lvlNum = Math.min(68, mu + 1);
+              const flr = Math.min(7, Math.max(1, Number(prog.highestFloor) || (Math.floor((lvlNum - 1) / 10) + 1)));
+              const citadelBeaten = prog.ultimateExitCompleted
+                ? 68
+                : (ach.citadelCompleted ? Math.max(67, mu) : mu);
+
+              let playerBeaten = 0;
+              if (ach.beatenByDiff && typeof ach.beatenByDiff === 'object') {
+                Object.keys(ach.beatenByDiff).forEach(function (k) {
+                  playerBeaten += Math.max(0, Number(ach.beatenByDiff[k]) || 0);
+                });
+              }
+
+              rec.aura = Math.max(0, Number(shop.totalAura) || 0);
+              rec.currentLevel = lvlNum;
+              rec.currentFloor = flr;
+              rec.citadelBeaten = citadelBeaten;
+              rec.playerLevelsBeaten = playerBeaten;
+              rec.totalLevelsBeaten = citadelBeaten + playerBeaten;
+              rec.shop = {
+                equipped: String(shop.equipped || 'default'),
+                solidColor: String(shop.solidColor || '#1ee3cf'),
+                solidHue: typeof shop.solidHue === 'number' ? shop.solidHue : 174,
+                selectedBossSkin: String(shop.selectedBossSkin || 'boss_kid'),
+                selectedMemeId: String(shop.selectedMemeId || 'm1'),
+                customUploadDataUrl: String(shop.customUploadDataUrl || '')
+              };
+              if (!rec.pin && sd.account && sd.account.pin) {
+                rec.pin = String(sd.account.pin).trim();
+              }
+            }
+          } catch (_) {}
+        }
+      }
+
+      // 2. Users rows (claimed usernames that may not have saved yet)
+      for (let i = 1; i < userRows.length; i++) {
+        const uKey = normalizeName_(userRows[i][0] || userRows[i][1]);
+        const uDisp = String(userRows[i][1] || '').trim();
+        const uTok = String(userRows[i][2] || '').trim();
+        const uAt = Number(userRows[i][3]) || 0;
+        if (!uKey) continue;
+        const rec = ensureUser_(uKey, uDisp || uKey, uTok);
+        if (uDisp) rec.username = uDisp;
+        if (uAt > rec.claimedAt) rec.claimedAt = uAt;
+        if (!rec.updatedAt && uAt) rec.updatedAt = uAt;
+      }
+
+      // 3. Levels (attach levels made to their authors & capture authors without Saves/Users rows)
+      const levelSummaries = [];
+      for (let i = 0; i < allLevels.length; i++) {
+        const lv = allLevels[i];
+        const summary = {
+          uid: String(lv.uid),
+          title: String(lv.title || 'Untitled'),
+          author: String(lv.author || 'Player'),
+          difficulty: String(lv.difficulty || 'Medium'),
+          postedAt: Number(lv.postedAt) || 0,
+          ratingSum: Number(lv.ratingSum) || 0,
+          ratingCount: Number(lv.ratingCount) || 0
+        };
+        levelSummaries.push(summary);
+        const aKey = normalizeName_(lv.author);
+        if (aKey) {
+          const rec = ensureUser_(aKey, lv.author, '');
+          rec.levelsMade.push(summary);
+          rec.levelsMadeCount = rec.levelsMade.length;
+          if ((Number(lv.postedAt) || 0) > rec.updatedAt) {
+            rec.updatedAt = Number(lv.postedAt) || rec.updatedAt;
+          }
+        }
+      }
+
+      // 4. Attach ban statuses (also surface any banned keys not yet in other tabs)
+      Object.keys(bannedMap.byName).forEach(function (bKey) {
+        if (!byKey[bKey]) {
+          ensureUser_(bKey, bKey, bannedMap.byName[bKey].ownerToken);
+        }
+      });
+
+      const usersList = Object.keys(byKey).map(function (k) {
+        const rec = byKey[k];
+        const ban = isBanned_(rec.nameKey, rec.ownerToken, bannedMap);
+        rec.banned = !!ban.banned;
+        rec.banReason = ban.reason || '';
+        rec.isOwnerAdmin = rec.nameKey === ADMIN_NAME_KEY_;
+        rec.isAdmin = !rec.banned && isAdminUserKey_(rec.nameKey, adminsMap);
+        rec.deleted = false;
+        rec.levelsMade.sort(function (a, b) { return (b.postedAt || 0) - (a.postedAt || 0); });
+        return rec;
+      });
+
+      // 5. Append Deleted Accounts that no longer have active data
+      const deletedMap = getDeletedAccountsMap_();
+      Object.keys(deletedMap).forEach(function (dKey) {
+        if (!byKey[dKey]) {
+          const d = deletedMap[dKey];
+          usersList.push({
+            nameKey: dKey,
+            username: 'Deleted Account',
+            originalUsername: d.originalUsername || dKey,
+            deleted: true,
+            deletedAt: d.deletedAt || 0,
+            deletedBy: d.deletedBy || '',
+            pin: '',
+            ownerToken: '',
+            hasCloudSave: false,
+            updatedAt: d.deletedAt || 0,
+            banned: false,
+            banReason: '',
+            isOwnerAdmin: false,
+            isAdmin: false,
+            aura: 0,
+            currentLevel: 1,
+            currentFloor: 1,
+            citadelBeaten: 0,
+            playerLevelsBeaten: 0,
+            totalLevelsBeaten: 0,
+            levelsMadeCount: 0,
+            levelsMade: [],
+            shop: { equipped: 'default', solidColor: '#1ee3cf', solidHue: 174, selectedBossSkin: 'boss_kid', selectedMemeId: 'm1', customUploadDataUrl: '' }
+          });
+        }
+      });
+
+      usersList.sort(function (a, b) {
+        if (a.deleted !== b.deleted) return a.deleted ? 1 : -1;
+        if (a.isOwnerAdmin) return -1;
+        if (b.isOwnerAdmin) return 1;
+        if (a.isAdmin !== b.isAdmin) return a.isAdmin ? -1 : 1;
+        if (a.banned !== b.banned) return a.banned ? -1 : 1;
+        if ((b.updatedAt || 0) !== (a.updatedAt || 0)) return (b.updatedAt || 0) - (a.updatedAt || 0);
+        return a.username.localeCompare(b.username);
+      });
+
+      levelSummaries.sort(function (a, b) { return (b.postedAt || 0) - (a.postedAt || 0); });
+
+      return jsonOut_({ ok: true, users: usersList, levels: levelSummaries });
+    }
+
+    if (body.action === 'adminLoginAs') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetKey = normalizeName_(body.targetNameKey);
+      const targetTok = String(body.targetOwnerToken || '').trim();
+      const targetUsername = String(body.targetUsername || '').trim();
+
+      const savesSh = getSavesSheet_();
+      const saveRows = savesSh.getDataRange().getValues();
+      const idx = findSaveRowIndex_(saveRows, targetKey, targetTok);
+      if (idx >= 1) {
+        const rUser = String(saveRows[idx][1] || targetUsername || targetKey).trim();
+        const rPin = String(saveRows[idx][2] || '').trim();
+        const rTok = String(saveRows[idx][3] || targetTok || ('adm_' + Date.now())).trim();
+        const rJson = saveRows[idx][5];
+        let sd = null;
+        try { sd = rJson ? JSON.parse(rJson) : null; } catch (_) { sd = null; }
+        if (!sd || typeof sd !== 'object') sd = buildStarterSaveData_(rUser, rTok, rPin);
+        return jsonOut_({
+          ok: true,
+          username: rUser,
+          nameKey: normalizeName_(rUser),
+          pin: rPin,
+          ownerToken: rTok,
+          hasCloudSave: true,
+          saveData: sd
+        });
+      }
+
+      // Check Users sheet for displayName/ownerToken
+      let uName = targetUsername || targetKey;
+      let uTok = targetTok;
+      const usersSh = getUsersSheet_();
+      const userRows = usersSh.getDataRange().getValues();
+      for (let i = 1; i < userRows.length; i++) {
+        if (normalizeName_(userRows[i][0]) === targetKey) {
+          if (userRows[i][1]) uName = String(userRows[i][1]).trim();
+          if (userRows[i][2]) uTok = String(userRows[i][2]).trim();
+          break;
+        }
+      }
+      if (!uTok) uTok = 'adm_' + Date.now();
+      return jsonOut_({
+        ok: true,
+        username: uName,
+        nameKey: normalizeName_(uName),
+        pin: '',
+        ownerToken: uTok,
+        hasCloudSave: false,
+        saveData: buildStarterSaveData_(uName, uTok, '')
+      });
+    }
+
+    if (body.action === 'adminSetPin') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
+      const targetUser = String(body.targetUsername || body.targetNameKey || '').trim();
+      const targetTok = String(body.targetOwnerToken || '').trim();
+      const newPin = String(body.newPin || '').trim();
+      if (!targetKey) return jsonOut_({ ok: false, error: 'invalid_target' });
+      if (isAdminUserKey_(targetKey) && !newPin) {
+        return jsonOut_({ ok: false, error: 'admin_pin_required' });
+      }
+
+      const savesSh = getSavesSheet_();
+      const saveRows = savesSh.getDataRange().getValues();
+      const idx = findSaveRowIndex_(saveRows, targetKey, targetTok);
+      if (idx >= 1) {
+        const rUser = String(saveRows[idx][1] || targetUser || targetKey).trim();
+        const rTok = String(saveRows[idx][3] || targetTok || ('adm_' + Date.now())).trim();
+        let sd = null;
+        try { sd = saveRows[idx][5] ? JSON.parse(saveRows[idx][5]) : null; } catch (_) { sd = null; }
+        if (!sd || typeof sd !== 'object') sd = buildStarterSaveData_(rUser, rTok, newPin);
+        if (!sd.account || typeof sd.account !== 'object') sd.account = {};
+        sd.account.username = rUser;
+        sd.account.ownerToken = rTok;
+        sd.account.pin = newPin;
+        sd.savedAt = Date.now();
+        const rawJson = JSON.stringify(sd);
+        if (rawJson.length > MAX_CELL_CHARS_) return jsonOut_({ ok: false, error: 'payload_too_large' });
+        savesSh.getRange(idx + 1, 1, 1, 6).setValues([[targetKey, rUser, newPin, rTok, Date.now(), rawJson]]);
+        return jsonOut_({ ok: true, pin: newPin });
+      }
+
+      const tok = targetTok || ('adm_' + Date.now());
+      const sd = buildStarterSaveData_(targetUser || targetKey, tok, newPin);
+      savesSh.appendRow([targetKey, targetUser || targetKey, newPin, tok, Date.now(), JSON.stringify(sd)]);
+      return jsonOut_({ ok: true, pin: newPin });
+    }
+
+    if (body.action === 'adminSetIcon') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
+      const targetUser = String(body.targetUsername || body.targetNameKey || '').trim();
+      const targetTok = String(body.targetOwnerToken || '').trim();
+      const patch = body.shopPatch;
+      if (!targetKey || !patch || typeof patch !== 'object') {
+        return jsonOut_({ ok: false, error: 'invalid_target' });
+      }
+
+      const savesSh = getSavesSheet_();
+      const saveRows = savesSh.getDataRange().getValues();
+      const idx = findSaveRowIndex_(saveRows, targetKey, targetTok);
+      let rUser = targetUser || targetKey;
+      let rPin = '';
+      let rTok = targetTok || ('adm_' + Date.now());
+      let sd = null;
+
+      if (idx >= 1) {
+        rUser = String(saveRows[idx][1] || rUser).trim();
+        rPin = String(saveRows[idx][2] || '').trim();
+        rTok = String(saveRows[idx][3] || rTok).trim();
+        try { sd = saveRows[idx][5] ? JSON.parse(saveRows[idx][5]) : null; } catch (_) { sd = null; }
+      }
+      if (!sd || typeof sd !== 'object') sd = buildStarterSaveData_(rUser, rTok, rPin);
+      if (!sd.shop || typeof sd.shop !== 'object') sd.shop = { totalAura: 0, owned: ['default'], equipped: 'default' };
+      if (!Array.isArray(sd.shop.owned)) sd.shop.owned = ['default'];
+
+      if (patch.equipped) {
+        sd.shop.equipped = String(patch.equipped);
+        if (sd.shop.owned.indexOf(sd.shop.equipped) < 0) {
+          sd.shop.owned.push(sd.shop.equipped);
+        }
+      }
+      if (typeof patch.solidColor === 'string' && patch.solidColor) sd.shop.solidColor = patch.solidColor;
+      if (typeof patch.solidHue === 'number') sd.shop.solidHue = patch.solidHue;
+      if (typeof patch.selectedBossSkin === 'string' && patch.selectedBossSkin) sd.shop.selectedBossSkin = patch.selectedBossSkin;
+      if (typeof patch.selectedMemeId === 'string' && patch.selectedMemeId) sd.shop.selectedMemeId = patch.selectedMemeId;
+      if (typeof patch.customUploadDataUrl === 'string') sd.shop.customUploadDataUrl = patch.customUploadDataUrl;
+      sd.savedAt = Date.now();
+
+      const rawJson = JSON.stringify(sd);
+      if (rawJson.length > MAX_CELL_CHARS_) {
+        return jsonOut_({ ok: false, error: 'payload_too_large' });
+      }
+      if (idx >= 1) {
+        savesSh.getRange(idx + 1, 1, 1, 6).setValues([[targetKey, rUser, rPin, rTok, Date.now(), rawJson]]);
+      } else {
+        savesSh.appendRow([targetKey, rUser, rPin, rTok, Date.now(), rawJson]);
+      }
+      return jsonOut_({ ok: true, shop: sd.shop });
+    }
+
+    if (body.action === 'adminBan') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
+      const targetTok = String(body.targetOwnerToken || '').trim();
+      const shouldBan = !!body.ban;
+      const reason = String(body.reason || 'Banned by Admin').trim() || 'Banned by Admin';
+
+      if (!targetKey && !targetTok) return jsonOut_({ ok: false, error: 'invalid_target' });
+      if (targetKey === ADMIN_NAME_KEY_) return jsonOut_({ ok: false, error: 'cannot_ban_admin' });
+
+      const banSh = getBannedSheet_();
+      const rows = banSh.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const rKey = normalizeName_(rows[i][0]);
+        if (targetKey && rKey === targetKey) {
+          banSh.deleteRow(i + 1);
+        }
+      }
+      if (shouldBan) {
+        banSh.appendRow([targetKey, '', Date.now(), reason]);
+        // Also revoke admin role if banning a promoted admin
+        const admSh = getAdminsSheet_();
+        const admRows = admSh.getDataRange().getValues();
+        for (let j = admRows.length - 1; j >= 1; j--) {
+          if (normalizeName_(admRows[j][0]) === targetKey) {
+            admSh.deleteRow(j + 1);
+          }
+        }
+      }
+      return jsonOut_({ ok: true, banned: shouldBan });
+    }
+
+    if (body.action === 'adminSetAdmin') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
+      const grantAdmin = !!body.isAdmin;
+      if (!targetKey) return jsonOut_({ ok: false, error: 'invalid_target' });
+      if (targetKey === ADMIN_NAME_KEY_ && !grantAdmin) {
+        return jsonOut_({ ok: false, error: 'cannot_demote_owner' });
+      }
+
+      const admSh = getAdminsSheet_();
+      const admRows = admSh.getDataRange().getValues();
+      for (let i = admRows.length - 1; i >= 1; i--) {
+        if (normalizeName_(admRows[i][0]) === targetKey) {
+          admSh.deleteRow(i + 1);
+        }
+      }
+      if (grantAdmin && targetKey !== ADMIN_NAME_KEY_) {
+        admSh.appendRow([targetKey, auth.adminKey || normalizeName_(body.adminUser), Date.now()]);
+      }
+      return jsonOut_({ ok: true, isAdmin: targetKey === ADMIN_NAME_KEY_ ? true : grantAdmin });
+    }
+
+    if (body.action === 'adminDeleteAccount') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
+      const targetUser = String(body.targetUsername || body.targetNameKey || '').trim();
+      const targetTok = String(body.targetOwnerToken || '').trim();
+      if (!targetKey) return jsonOut_({ ok: false, error: 'invalid_target' });
+      if (targetKey === ADMIN_NAME_KEY_) return jsonOut_({ ok: false, error: 'cannot_delete_owner' });
+
+      // 1. Delete from Saves (match strictly by nameKey so sibling accounts on the same device are never affected)
+      const savesSh = getSavesSheet_();
+      const saveRows = savesSh.getDataRange().getValues();
+      for (let i = saveRows.length - 1; i >= 1; i--) {
+        const rKey = normalizeName_(saveRows[i][0] || saveRows[i][1]);
+        if (rKey === targetKey) {
+          savesSh.deleteRow(i + 1);
+        }
+      }
+
+      // 2. Delete from Users (match strictly by nameKey)
+      const usersSh = getUsersSheet_();
+      const userRows = usersSh.getDataRange().getValues();
+      for (let i = userRows.length - 1; i >= 1; i--) {
+        const rKey = normalizeName_(userRows[i][0] || userRows[i][1]);
+        if (rKey === targetKey) {
+          usersSh.deleteRow(i + 1);
+        }
+      }
+
+      // 3. Delete from Admins
+      const admSh = getAdminsSheet_();
+      const admRows = admSh.getDataRange().getValues();
+      for (let i = admRows.length - 1; i >= 1; i--) {
+        if (normalizeName_(admRows[i][0]) === targetKey) {
+          admSh.deleteRow(i + 1);
+        }
+      }
+
+      // 4. Delete from Banned (match strictly by nameKey)
+      const banSh = getBannedSheet_();
+      const banRows = banSh.getDataRange().getValues();
+      for (let i = banRows.length - 1; i >= 1; i--) {
+        const rKey = normalizeName_(banRows[i][0]);
+        if (rKey === targetKey) {
+          banSh.deleteRow(i + 1);
+        }
+      }
+
+      // 5. Delete all Levels authored by this account
+      const levelsSh = getLevelsSheet_();
+      const levelRows = levelsSh.getDataRange().getValues();
+      let deletedLevelsCount = 0;
+      for (let i = levelRows.length - 1; i >= 1; i--) {
+        const rowAuthor = normalizeName_(levelRows[i][2]);
+        if (rowAuthor === targetKey) {
+          levelsSh.deleteRow(i + 1);
+          deletedLevelsCount++;
+        }
+      }
+
+      // 6. Record in DeletedAccounts so it displays as "Deleted Account" in the Admin tab
+      const delSh = getDeletedAccountsSheet_();
+      const delRows = delSh.getDataRange().getValues();
+      for (let i = delRows.length - 1; i >= 1; i--) {
+        if (normalizeName_(delRows[i][0]) === targetKey) {
+          delSh.deleteRow(i + 1);
+        }
+      }
+      delSh.appendRow([targetKey, targetUser || targetKey, auth.adminKey || normalizeName_(body.adminUser), Date.now()]);
+
+      return jsonOut_({ ok: true, deletedLevelsCount: deletedLevelsCount });
+    }
+
+    // =========================================================================
+    // STANDARD PLAYER ENDPOINTS (With Ban Enforcement)
+    // =========================================================================
     if (body.action === 'claimUsername') {
       const sh = getUsersSheet_();
       const nameKey = normalizeName_(body.nameKey || body.displayName);
@@ -178,6 +944,13 @@ function doPost(e) {
       const oldKey = normalizeName_(body.oldNameKey);
       const ownerToken = String(body.ownerToken || '').trim();
       if (!nameKey || !ownerToken) return jsonOut_({ ok: false, error: 'invalid' });
+
+      const banA = isBanned_(nameKey, ownerToken, bannedMap);
+      if (banA.banned) return jsonOut_({ ok: false, error: 'banned', reason: banA.reason });
+      if (oldKey) {
+        const banB = isBanned_(oldKey, ownerToken, bannedMap);
+        if (banB.banned) return jsonOut_({ ok: false, error: 'banned', reason: banB.reason });
+      }
 
       const rows = sh.getDataRange().getValues();
       let existingRow = -1;
@@ -192,7 +965,6 @@ function doPost(e) {
         if (oldKey && rowKey === oldKey && rowTok === ownerToken) oldRow = i + 1;
       }
 
-      // Also check Saves sheet so claimed cloud-saved usernames cannot be taken
       const savesSh = getSavesSheet_();
       const saveRows = savesSh.getDataRange().getValues();
       for (let i = 1; i < saveRows.length; i++) {
@@ -208,10 +980,10 @@ function doPost(e) {
       } else {
         sh.appendRow([nameKey, displayName, ownerToken, Date.now()]);
       }
-      // Keep oldKey reserved under ownerToken if present (no-op if oldRow already exists)
       if (oldKey && oldKey !== nameKey && oldRow < 0) {
         sh.appendRow([oldKey, oldKey, ownerToken, Date.now()]);
       }
+      removeDeletedAccountRecord_(nameKey);
       return jsonOut_({ ok: true });
     }
 
@@ -221,6 +993,13 @@ function doPost(e) {
       const uname = String(body.username || '').trim();
       const pin = String(body.pin || '').trim();
       const tok = String(body.ownerToken || '').trim();
+      const adminOverride = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin).ok);
+
+      if (!adminOverride) {
+        const banCheck = isBanned_(nKey, tok, bannedMap);
+        if (banCheck.banned) return jsonOut_({ ok: false, error: 'banned', reason: banCheck.reason });
+      }
+
       const rawJson = JSON.stringify(body.saveData);
       if (rawJson.length > MAX_CELL_CHARS_) {
         return jsonOut_({ ok: false, error: 'payload_too_large' });
@@ -239,7 +1018,7 @@ function doPost(e) {
       if (rowByName >= 1) {
         const existingPin = String(rows[rowByName][2] || '').trim();
         const existingTok = String(rows[rowByName][3] || '').trim();
-        if (existingTok && tok && existingTok !== tok) {
+        if (!adminOverride && existingTok && tok && existingTok !== tok) {
           if (!existingPin || existingPin !== pin) {
             return jsonOut_({ ok: false, error: 'wrong_pin' });
           }
@@ -259,6 +1038,7 @@ function doPost(e) {
       }
 
       sh.appendRow([nKey, uname, pin, tok, Date.now(), rawJson]);
+      if (nKey) removeDeletedAccountRecord_(nKey);
       return jsonOut_({ ok: true });
     }
 
@@ -266,6 +1046,11 @@ function doPost(e) {
 
     if (body.action === 'post' && body.level && body.level.uid) {
       const lv = body.level;
+      const adminOverride = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin).ok);
+      if (!adminOverride) {
+        const banCheck = isBanned_(normalizeName_(lv.author), String(body.ownerToken || '').trim(), bannedMap);
+        if (banCheck.banned) return jsonOut_({ ok: false, error: 'banned', reason: banCheck.reason });
+      }
       const lvJson = JSON.stringify(lv);
       if (lvJson.length > MAX_CELL_CHARS_) {
         return jsonOut_({ ok: false, error: 'payload_too_large' });
@@ -303,8 +1088,11 @@ function doPost(e) {
     }
 
     if (body.action === 'rate' && body.uid) {
-      const rows = sh.getDataRange().getValues();
       const voter = normalizeName_(body.voterKey || 'guest') || 'guest';
+      const banCheck = isBanned_(voter, String(body.ownerToken || '').trim(), bannedMap);
+      if (banCheck.banned) return jsonOut_({ ok: false, error: 'banned', reason: banCheck.reason });
+
+      const rows = sh.getDataRange().getValues();
       const stars = Math.max(1, Math.min(5, Math.round(Number(body.stars) || 5)));
       const targetUid = String(body.uid);
       const matchingRowNums = [];
@@ -329,11 +1117,16 @@ function doPost(e) {
         const count = vals.length;
         const keepRowNum = matchingRowNums[0];
         sh.getRange(keepRowNum, 6, 1, 3).setValues([[sum, count, JSON.stringify(mergedMap)]]);
-        // Remove any duplicate rows for this uid (bottom-up so row numbers stay valid)
         for (let d = matchingRowNums.length - 1; d >= 1; d--) {
           sh.deleteRow(matchingRowNums[d]);
         }
         return jsonOut_({ ok: true, ratingSum: sum, ratingCount: count, ratingsByUser: mergedMap });
+      }
+      if (nKey) {
+        const delMap = getDeletedAccountsMap_();
+        if (delMap[nKey]) {
+          return jsonOut_({ ok: false, error: 'deleted_account' });
+        }
       }
       return jsonOut_({ ok: false, error: 'not_found' });
     }
@@ -341,12 +1134,23 @@ function doPost(e) {
     if (body.action === 'delete' && body.uid) {
       const rows = sh.getDataRange().getValues();
       const reqAuthor = normalizeName_(body.author);
+      const isAdmin = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin).ok);
+      let deletedAny = false;
       for (let i = rows.length - 1; i >= 1; i--) {
         if (String(rows[i][0]) === String(body.uid)) {
           const rowAuthor = normalizeName_(rows[i][2]);
-          if (rowAuthor && reqAuthor !== rowAuthor) return jsonOut_({ ok: false, error: 'forbidden' });
+          if (!isAdmin && rowAuthor && reqAuthor !== rowAuthor) {
+            return jsonOut_({ ok: false, error: 'forbidden' });
+          }
           sh.deleteRow(i + 1);
-          return jsonOut_({ ok: true });
+          deletedAny = true;
+        }
+      }
+      if (deletedAny) return jsonOut_({ ok: true });
+      if (nKey) {
+        const delMap = getDeletedAccountsMap_();
+        if (delMap[nKey]) {
+          return jsonOut_({ ok: false, error: 'deleted_account' });
         }
       }
       return jsonOut_({ ok: false, error: 'not_found' });
