@@ -713,10 +713,13 @@
                   <option value="xl">Giant</option>
                 </select>
               </div>
-              <input id="ed-sigma-text-input" type="text" maxlength="40" value="SIGMA" placeholder="Type Homescreen font text..." class="w-full px-2.5 py-1.5 rounded bg-[#141821] border border-[#24e5f0]/60 focus:border-[#24e5f0] text-[#24e5f0] font-mono-code font-bold tracking-[0.06em] text-sm focus:outline-none" style="text-shadow: 2px 2px 0 #0b0e14;" />
+              <textarea id="ed-sigma-text-input" maxlength="200" rows="2" placeholder="Type Homescreen font text (up to 200 chars)..." class="w-full px-2.5 py-1.5 rounded bg-[#141821] border border-[#24e5f0]/60 focus:border-[#24e5f0] text-[#24e5f0] font-mono-code font-bold tracking-[0.06em] text-xs focus:outline-none resize-y" style="text-shadow: 2px 2px 0 #0b0e14;">SIGMA</textarea>
               <div class="flex items-center justify-between gap-2">
                 <button id="ed-clear-sigma-texts" type="button" class="px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] text-[#24e5f0] border border-[#2b3240]">Clear Text</button>
-                <span id="ed-sigma-text-count" class="text-[#9aa4b2]">0 labels</span>
+                <div class="flex items-center gap-2">
+                  <span id="ed-sigma-text-chars" class="text-[#9aa4b2]">5 / 200</span>
+                  <span id="ed-sigma-text-count" class="text-[#9aa4b2]">0 labels</span>
+                </div>
               </div>
             </div>
           </div>
@@ -5539,28 +5542,94 @@
       renderCommunityLevels();
     }
 
+    const SIGMA_TEXT_MAX_CHARS = 200;
+
+    function updateSigmaTextCharCounter() {
+      const inp = document.getElementById('ed-sigma-text-input');
+      const cnt = document.getElementById('ed-sigma-text-chars');
+      if (!inp || !cnt) return;
+      if (inp.value.length > SIGMA_TEXT_MAX_CHARS) {
+        inp.value = inp.value.slice(0, SIGMA_TEXT_MAX_CHARS);
+      }
+      const len = inp.value.length;
+      cnt.textContent = `${len} / ${SIGMA_TEXT_MAX_CHARS}`;
+      cnt.className = len >= SIGMA_TEXT_MAX_CHARS
+        ? 'text-rose-400 font-bold'
+        : (len >= 180 ? 'text-amber-300 font-bold' : 'text-[#9aa4b2]');
+    }
+
+    function wrapSigmaCanvasLines(rawText, maxCharsPerLine = 28) {
+      const paragraphs = String(rawText || '').slice(0, SIGMA_TEXT_MAX_CHARS).split(/\r?\n/);
+      const lines = [];
+      for (const para of paragraphs) {
+        const trimmed = para.trim();
+        if (!trimmed) { lines.push(''); continue; }
+        const words = trimmed.split(/\s+/);
+        let cur = '';
+        for (const w of words) {
+          if (!cur) {
+            if (w.length <= maxCharsPerLine) {
+              cur = w;
+            } else {
+              for (let i = 0; i < w.length; i += maxCharsPerLine) {
+                const chunk = w.slice(i, i + maxCharsPerLine);
+                if (i + maxCharsPerLine < w.length) lines.push(chunk);
+                else cur = chunk;
+              }
+            }
+          } else if (cur.length + 1 + w.length <= maxCharsPerLine) {
+            cur += ' ' + w;
+          } else {
+            lines.push(cur);
+            if (w.length <= maxCharsPerLine) {
+              cur = w;
+            } else {
+              cur = '';
+              for (let i = 0; i < w.length; i += maxCharsPerLine) {
+                const chunk = w.slice(i, i + maxCharsPerLine);
+                if (i + maxCharsPerLine < w.length) lines.push(chunk);
+                else cur = chunk;
+              }
+            }
+          }
+        }
+        if (cur) lines.push(cur);
+      }
+      return lines.length > 0 ? lines : [String(rawText || '')];
+    }
+
     function drawSigmaScriptCanvasText(targetCtx, text, cx, cy, ts, size = 'md') {
       if (!targetCtx || !text) return;
       const scaleMap = { sm: 0.44, md: 0.68, lg: 1.02, xl: 1.48 };
       const mult = scaleMap[size] || scaleMap.md;
       const fontPx = Math.max(12, Math.round(ts * mult));
       const shadowOff = Math.max(2, Math.round(fontPx * 0.1));
+      const lineH = Math.round(fontPx * 1.22);
+      const wrapMap = { sm: 34, md: 28, lg: 22, xl: 18 };
+      const lines = wrapSigmaCanvasLines(text, wrapMap[size] || 28);
+      const startY = cy - ((lines.length - 1) * lineH) / 2;
+
       targetCtx.save();
       targetCtx.font = `700 ${fontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
       if ('letterSpacing' in targetCtx) targetCtx.letterSpacing = '0.06em';
       targetCtx.textAlign = 'center';
       targetCtx.textBaseline = 'middle';
-      // Crisp hard Homescreen drop shadow (#0b0e14)
-      targetCtx.fillStyle = '#0b0e14';
-      targetCtx.fillText(text, cx + shadowOff, cy + shadowOff);
-      // Thin dark outline for readability on any dungeon tile
       targetCtx.lineWidth = Math.max(2, Math.round(fontPx * 0.08));
-      targetCtx.strokeStyle = '#0b0e14';
       targetCtx.lineJoin = 'round';
-      targetCtx.strokeText(text, cx, cy);
-      // Signature Homescreen SigmaScript cyan (#24e5f0)
-      targetCtx.fillStyle = '#24e5f0';
-      targetCtx.fillText(text, cx, cy);
+
+      lines.forEach((line, idx) => {
+        if (!line) return;
+        const ly = startY + idx * lineH;
+        // Crisp hard Homescreen drop shadow (#0b0e14)
+        targetCtx.fillStyle = '#0b0e14';
+        targetCtx.fillText(line, cx + shadowOff, ly + shadowOff);
+        // Thin dark outline for readability on any dungeon tile
+        targetCtx.strokeStyle = '#0b0e14';
+        targetCtx.strokeText(line, cx, ly);
+        // Signature Homescreen SigmaScript cyan (#24e5f0)
+        targetCtx.fillStyle = '#24e5f0';
+        targetCtx.fillText(line, cx, ly);
+      });
       targetCtx.restore();
     }
 
@@ -5688,7 +5757,7 @@
       }
 
       if (tool === 'sigmaText') {
-        const textVal = (document.getElementById('ed-sigma-text-input')?.value || '').trim();
+        const textVal = (document.getElementById('ed-sigma-text-input')?.value || '').trim().slice(0, SIGMA_TEXT_MAX_CHARS);
         if (!textVal) {
           setEditorStatus('Type some text in the SigmaScript Text box on the left first!', 'error');
           document.getElementById('ed-sigma-text-input')?.focus();
@@ -6649,6 +6718,8 @@
       drawEditorCanvas();
       setEditorStatus('Cleared all SigmaScript Text labels.', 'info');
     });
+    document.getElementById('ed-sigma-text-input')?.addEventListener('input', updateSigmaTextCharCounter);
+    updateSigmaTextCharCounter();
 
     const edCanvasEl = document.getElementById('editor-canvas');
     function getEdCellFromEvent(e) {
@@ -7202,8 +7273,9 @@
         const ln = document.getElementById('ed-level-name'); if (ln && d.levelName) ln.value = d.levelName;
         const df = document.getElementById('ed-difficulty'); if (df && d.difficulty) df.value = d.difficulty;
         const sn = document.getElementById('ed-spell-name'); if (sn && d.spellName) sn.value = d.spellName;
-        const stInp = document.getElementById('ed-sigma-text-input'); if (stInp && d.sigmaTextDraft) stInp.value = d.sigmaTextDraft;
+        const stInp = document.getElementById('ed-sigma-text-input'); if (stInp && d.sigmaTextDraft) stInp.value = String(d.sigmaTextDraft).slice(0, SIGMA_TEXT_MAX_CHARS);
         const stSz = document.getElementById('ed-sigma-text-size'); if (stSz && d.sigmaTextSize) stSz.value = d.sigmaTextSize;
+        updateSigmaTextCharCounter();
         updateEditorCounts();
         drawEditorCanvas();
         return true;
