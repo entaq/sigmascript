@@ -1040,9 +1040,14 @@
           <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Total Users</div>
           <div id="admin-count-users" class="text-2xl font-extrabold text-[#1ee3cf] mt-1">0</div>
         </div>
-        <div class="p-3.5 rounded-md bg-[#141821] border-2 border-[#2b3240]">
-          <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Banned Accounts</div>
-          <div id="admin-count-banned" class="text-2xl font-extrabold text-rose-400 mt-1">0</div>
+        <div class="p-3.5 rounded-md bg-[#141821] border-2 border-[#2b3240] flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Banned Accounts</div>
+            <div id="admin-count-banned" class="text-2xl font-extrabold text-rose-400 mt-1">0</div>
+          </div>
+          <button id="btn-admin-unban-all" type="button" class="hidden indie-btn px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#0b0e14] font-extrabold text-[11px] shrink-0">
+            Unban All
+          </button>
         </div>
         <div class="p-3.5 rounded-md bg-[#141821] border-2 border-[#2b3240]">
           <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Online Levels</div>
@@ -1056,12 +1061,15 @@
 
       <!-- Controls Bar: Sub-tabs + Search + Filter -->
       <div class="p-3 sm:p-4 rounded-md bg-[#141821] border-2 border-[#2b3240] flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2 font-mono-code text-xs">
+        <div class="flex flex-wrap items-center gap-2 font-mono-code text-xs">
           <button id="admin-tab-users" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1ee3cf] text-[#0b0e14] font-extrabold">
             All Users
           </button>
           <button id="admin-tab-levels" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold">
             All Online Levels
+          </button>
+          <button id="admin-tab-deleted-levels" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold">
+            Deleted Levels (<span id="admin-deleted-levels-badge">0</span>)
           </button>
         </div>
         <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
@@ -1088,6 +1096,13 @@
       <div id="admin-levels-panel" class="hidden space-y-3">
         <div id="admin-levels-list" class="space-y-2.5">
           <!-- Populated dynamically by renderAdminLevels() -->
+        </div>
+      </div>
+
+      <!-- DELETED LEVELS RESTORE PANEL -->
+      <div id="admin-deleted-levels-panel" class="hidden space-y-3">
+        <div id="admin-deleted-levels-list" class="space-y-2.5">
+          <!-- Populated dynamically by renderAdminDeletedLevels() -->
         </div>
       </div>
     </div>
@@ -1456,8 +1471,8 @@
         <button id="btn-close-admin-del-acc" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Close</button>
       </div>
       <div class="p-5 space-y-3 text-xs">
-        <p class="text-[#e6edf3]">Permanently delete <strong id="admin-del-acc-target-name" class="text-rose-300">Player</strong>?</p>
-        <p class="text-[#9aa4b2]">This will wipe all of their account data (save, password, Aura, icon), delete all of their published levels, and mark them as <strong class="text-rose-300">Deleted Account</strong> in the Admin tab.</p>
+        <p class="text-[#e6edf3]">Delete <strong id="admin-del-acc-target-name" class="text-rose-300">Player</strong>?</p>
+        <p class="text-[#9aa4b2]">This removes their account and published levels from live SigmaScript and marks them as <strong class="text-rose-300">Deleted Account</strong> in the Admin tab. You can bring the account and its levels back anytime with <strong>Restore Account</strong>.</p>
         <div id="admin-del-acc-status" class="text-[11px] font-bold text-[#9aa4b2] min-h-[16px]"></div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button id="btn-cancel-admin-del-acc" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Cancel</button>
@@ -8054,6 +8069,7 @@
     var adminState = {
       users: [],
       levels: [],
+      deletedLevels: [],
       activeTab: 'users',
       loading: false,
       editIconTarget: null,
@@ -8300,7 +8316,9 @@
         ? res.users.filter(u => u && u.nameKey && !String(u.nameKey).startsWith('token:'))
         : [];
       adminState.levels = Array.isArray(res.levels) ? res.levels : [];
-      setAdminStatus(`Loaded ${adminState.users.length} user${adminState.users.length === 1 ? '' : 's'} and ${adminState.levels.length} online level${adminState.levels.length === 1 ? '' : 's'}.`, 'success');
+      adminState.deletedLevels = Array.isArray(res.deletedLevels) ? res.deletedLevels : [];
+      const activeCnt = adminState.users.filter(u => !u.deleted).length;
+      setAdminStatus(`Loaded ${activeCnt} active user${activeCnt === 1 ? '' : 's'}, ${adminState.levels.length} online level${adminState.levels.length === 1 ? '' : 's'}, and ${adminState.deletedLevels.length} deleted level${adminState.deletedLevels.length === 1 ? '' : 's'}.`, 'success');
       renderAdminDashboard();
     }
 
@@ -8308,6 +8326,7 @@
       const users = adminState.users || [];
       const activeUsers = users.filter(u => !u.deleted);
       const levels = adminState.levels || [];
+      const deletedLevels = adminState.deletedLevels || [];
       const bannedCount = activeUsers.filter(u => u.banned).length;
       const totalAura = activeUsers.reduce((sum, u) => sum + (Number(u.aura) || 0), 0);
 
@@ -8315,13 +8334,18 @@
       const elB = document.getElementById('admin-count-banned');
       const elL = document.getElementById('admin-count-levels');
       const elA = document.getElementById('admin-count-aura');
+      const elDelBadge = document.getElementById('admin-deleted-levels-badge');
+      const unbanAllBtn = document.getElementById('btn-admin-unban-all');
       if (elU) elU.textContent = String(activeUsers.length);
       if (elB) elB.textContent = String(bannedCount);
       if (elL) elL.textContent = String(levels.length);
       if (elA) elA.textContent = totalAura.toLocaleString();
+      if (elDelBadge) elDelBadge.textContent = String(deletedLevels.length);
+      if (unbanAllBtn) unbanAllBtn.classList.toggle('hidden', bannedCount === 0);
 
       renderAdminUsers();
       renderAdminLevels();
+      renderAdminDeletedLevels();
     }
 
     function playLevelByUidFromAdmin(uid) {
@@ -8350,9 +8374,16 @@
       const creds = getAdminCredentials();
       const res = await deleteLevelInCloud(uid, (creds && creds.adminUser) || accountState.username || 'TheRealDevan');
       if (res && res.ok) {
+        const deletedObj = adminState.levels.find(l => String(l.uid) === String(uid));
         communityLevels = communityLevels.filter(c => String(c.uid) !== String(uid));
         saveCommunityLevels();
         adminState.levels = adminState.levels.filter(l => String(l.uid) !== String(uid));
+        if (deletedObj) {
+          adminState.deletedLevels = [
+            { ...deletedObj, deletedBy: (creds && creds.adminUser) || accountState.username || 'Admin', deletedAt: Date.now() },
+            ...(adminState.deletedLevels || []).filter(d => String(d.uid) !== String(uid))
+          ];
+        }
         adminState.users.forEach(u => {
           if (Array.isArray(u.levelsMade)) {
             u.levelsMade = u.levelsMade.filter(l => String(l.uid) !== String(uid));
@@ -8360,7 +8391,7 @@
           }
         });
         renderAdminDashboard();
-        setAdminStatus(`Deleted level "${title}" from SigmaScript.`, 'success');
+        setAdminStatus(`Deleted level "${title}" (you can bring it back anytime from Deleted Levels).`, 'success');
       } else {
         setAdminStatus(`Failed to delete level "${title}" (${(res && res.error) || 'error'}).`, 'error');
       }
@@ -8480,10 +8511,19 @@
         if (!q) return true;
         const hay = [
           u.username, u.originalUsername || '', u.nameKey, u.pin, u.banReason, getSkinDisplayName(u.shop),
+          (u.history && u.history.wasBannedAndUnbanned) ? 'banned & unbanned' : '',
+          (u.history && u.history.wasDeletedAndRestored) ? 'deleted & restored' : '',
           ...(u.levelsMade || []).map(l => l.title)
         ].join(' ').toLowerCase();
         return hay.includes(q);
       });
+
+      const formatHistoryTrailHtml = (hist) => {
+        if (!hist || !Array.isArray(hist.events) || hist.events.length === 0) return '';
+        const labels = { banned: 'Banned', unbanned: 'Unbanned', deleted: 'Deleted', restored: 'Restored' };
+        const trail = hist.events.slice(0, 5).map(ev => labels[ev.event] || ev.event).join(' ← ');
+        return `<div class="text-[10px] text-[#9aa4b2]">History: <span class="text-[#cbd5e1] font-bold">${escapeHtml(trail)}</span></div>`;
+      };
 
       listEl.innerHTML = '';
       if (filtered.length === 0) {
@@ -8492,24 +8532,36 @@
       }
 
       filtered.forEach(u => {
+        const hist = u.history || { wasBannedAndUnbanned: false, wasDeletedAndRestored: false, events: [] };
         if (u.deleted) {
+          const delBadges = ['<span class="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-500/60 text-rose-300 font-extrabold text-[10px] uppercase">Deleted</span>'];
+          if (hist.wasBannedAndUnbanned) {
+            delBadges.push('<span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-400/70 text-amber-300 font-extrabold text-[10px] uppercase">Banned &amp; Unbanned</span>');
+          }
           const card = document.createElement('div');
-          card.className = 'p-4 rounded-md bg-[#12151c] border-2 border-dashed border-rose-500/45 flex flex-wrap items-center justify-between gap-3 font-mono-code opacity-85';
+          card.className = 'p-4 rounded-md bg-[#12151c] border-2 border-dashed border-rose-500/45 flex flex-wrap items-center justify-between gap-3 font-mono-code';
           card.innerHTML = `
             <div class="flex items-center gap-3.5 min-w-0">
               <div class="w-14 h-14 rounded-full bg-[#1a1419] border-2 border-rose-500/60 flex items-center justify-center font-extrabold text-rose-400 text-xs shrink-0">DEL</div>
               <div class="min-w-0 space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="text-base font-extrabold text-rose-300">Deleted Account</span>
-                  <span class="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-500/60 text-rose-300 font-extrabold text-[10px] uppercase">Deleted</span>
+                  ${delBadges.join('')}
                 </div>
                 <div class="text-xs text-[#9aa4b2]">
                   Former username: <span class="text-[#e6edf3] font-bold">${escapeHtml(u.originalUsername || u.nameKey)}</span>
                 </div>
-                <div class="text-[11px] text-[#7d8898]">All account data and levels were wiped.</div>
+                ${formatHistoryTrailHtml(hist)}
+                <div class="text-[11px] text-[#7d8898]">Archived — click Restore Account to bring this user and their levels back.</div>
               </div>
             </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" class="adm-restore-acc indie-btn px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#0b0e14] font-extrabold text-xs">
+                Restore Account
+              </button>
+            </div>
           `;
+          card.querySelector('.adm-restore-acc')?.addEventListener('click', () => adminRestoreAccount(u));
           listEl.appendChild(card);
           return;
         }
@@ -8542,6 +8594,8 @@
         if (isOwnerAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase">Owner Admin</span>');
         else if (isPromotedAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-extrabold text-[10px] uppercase">Admin</span>');
         if (u.banned) badges.push(`<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-extrabold text-[10px] uppercase" title="${escapeHtml(u.banReason || 'Banned')}">Banned</span>`);
+        else if (hist.wasBannedAndUnbanned) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-400/70 text-amber-300 font-extrabold text-[10px] uppercase">Banned &amp; Unbanned</span>');
+        if (hist.wasDeletedAndRestored) badges.push('<span class="px-1.5 py-0.5 rounded bg-sky-950 border border-sky-400/70 text-sky-300 font-extrabold text-[10px] uppercase">Deleted &amp; Restored</span>');
         if (!u.hasCloudSave) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#1f242e] border border-[#2b3240] text-[#9aa4b2] text-[10px]">No Cloud Save Yet</span>');
 
         idBox.innerHTML = `
@@ -8554,6 +8608,7 @@
             <span class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] font-bold ${u.pin ? 'text-[#facc15]' : 'text-[#64748b]'}">${u.pin ? escapeHtml(u.pin) : '(none)'}</span>
           </div>
           ${u.banned && u.banReason ? `<div class="text-[11px] text-rose-400">Ban reason: ${escapeHtml(u.banReason)}</div>` : ''}
+          ${formatHistoryTrailHtml(hist)}
         `;
         leftBox.appendChild(idBox);
         topRow.appendChild(leftBox);
@@ -8710,6 +8765,92 @@
         row.querySelector('.adm-lv-del')?.addEventListener('click', () => adminDeleteLevel(lv.uid, lv.title));
         listEl.appendChild(row);
       });
+    }
+
+    function renderAdminDeletedLevels() {
+      const listEl = document.getElementById('admin-deleted-levels-list');
+      if (!listEl) return;
+      const q = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
+      const filtered = (adminState.deletedLevels || []).filter(lv => {
+        if (!q) return true;
+        return [lv.title, lv.author, lv.difficulty, lv.deletedBy].join(' ').toLowerCase().includes(q);
+      });
+
+      listEl.innerHTML = '';
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center rounded-md bg-[#141821] border-2 border-[#2b3240] font-mono-code text-xs text-[#9aa4b2]">No deleted levels waiting to be restored.</div>`;
+        return;
+      }
+
+      filtered.forEach(lv => {
+        const row = document.createElement('div');
+        row.className = 'p-3.5 rounded-md bg-[#12151c] border-2 border-dashed border-rose-500/45 flex flex-wrap items-center justify-between gap-3 font-mono-code text-xs';
+        const avg = lv.ratingCount > 0 ? `${(lv.ratingSum / lv.ratingCount).toFixed(1)}★ (${lv.ratingCount})` : 'No ratings';
+        row.innerHTML = `
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-500/60 text-rose-300 font-extrabold text-[10px] uppercase">Deleted</span>
+              <span class="text-sm font-extrabold text-[#e6edf3]">${escapeHtml(lv.title)}</span>
+              <span class="px-1.5 py-0.5 rounded border text-[10px] ${getDiffBadgeClass(lv.difficulty)}">${escapeHtml(lv.difficulty)}</span>
+              <span class="text-[11px] text-[#facc15]">${avg}</span>
+            </div>
+            <div class="text-[11px] text-[#9aa4b2]">
+              By <span class="text-[#1ee3cf] font-bold">${escapeHtml(lv.author)}</span>
+              ${lv.deletedBy ? ` · Deleted by <span class="text-rose-300">${escapeHtml(lv.deletedBy)}</span>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" class="adm-lv-restore indie-btn px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#0b0e14] font-extrabold text-xs">
+              Restore Level
+            </button>
+          </div>
+        `;
+        row.querySelector('.adm-lv-restore')?.addEventListener('click', () => adminRestoreLevel(lv));
+        listEl.appendChild(row);
+      });
+    }
+
+    async function adminRestoreLevel(lv) {
+      if (!lv || !lv.uid) return;
+      setAdminStatus(`Restoring level "${lv.title}"...`, 'info');
+      const res = await adminApiCall('adminRestoreLevel', { uid: lv.uid });
+      if (res && res.ok) {
+        await fetchCloudLevels(false);
+        await loadAdminDashboard();
+        setAdminStatus(`Restored level "${lv.title}" back to Online Levels!`, 'success');
+      } else {
+        setAdminStatus(`Could not restore level "${lv.title}" (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    async function adminRestoreAccount(user) {
+      if (!user || !user.nameKey) return;
+      const disp = user.originalUsername || user.nameKey;
+      setAdminStatus(`Restoring account "${disp}" and any deleted levels...`, 'info');
+      const res = await adminApiCall('adminRestoreAccount', {
+        targetNameKey: user.nameKey,
+        targetUsername: disp
+      });
+      if (res && res.ok) {
+        await fetchCloudLevels(false);
+        await loadAdminDashboard();
+        const cnt = Number(res.restoredLevelsCount) || 0;
+        setAdminStatus(`Restored account "${res.username || disp}"${cnt > 0 ? ` and ${cnt} level${cnt === 1 ? '' : 's'}` : ''}!`, 'success');
+      } else {
+        setAdminStatus(`Could not restore "${disp}" (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    async function adminUnbanAllAccounts() {
+      setAdminStatus('Unbanning all banned accounts...', 'info');
+      const res = await adminApiCall('adminUnbanAll');
+      if (res && res.ok) {
+        await loadAdminDashboard();
+        const cnt = Number(res.unbannedCount) || 0;
+        setAdminStatus(`Unbanned ${cnt} account${cnt === 1 ? '' : 's'}!`, 'success');
+      } else {
+        setAdminStatus(`Could not unban all accounts (${(res && res.error) || 'error'}).`, 'error');
+      }
     }
 
     // --- Admin Edit Icon Modal ---
@@ -8952,6 +9093,10 @@
         user.banned = !!shouldBan;
         user.banReason = shouldBan ? (reason || 'Banned by Admin') : '';
         if (shouldBan && !user.isOwnerAdmin) user.isAdmin = false;
+        if (!user.history) user.history = { wasBannedAndUnbanned: false, wasDeletedAndRestored: false, events: [] };
+        if (!Array.isArray(user.history.events)) user.history.events = [];
+        user.history.events.unshift({ event: shouldBan ? 'banned' : 'unbanned', at: Date.now() });
+        if (!shouldBan) user.history.wasBannedAndUnbanned = true;
         document.getElementById('admin-ban-modal')?.classList.add('hidden');
         renderAdminDashboard();
         setAdminStatus(`${shouldBan ? 'Banned' : 'Unbanned'} "${user.username}".`, 'success');
@@ -9020,9 +9165,9 @@
         saveCommunityLevels();
 
         document.getElementById('admin-delete-account-modal')?.classList.add('hidden');
-        renderAdminDashboard();
         const delCnt = Number(res.deletedLevelsCount) || 0;
-        setAdminStatus(`Deleted account "${origName}" (${delCnt} level${delCnt === 1 ? '' : 's'} removed) — now shown as Deleted Account.`, 'success');
+        await loadAdminDashboard();
+        setAdminStatus(`Deleted account "${origName}" (${delCnt} level${delCnt === 1 ? '' : 's'} archived) — click Restore Account anytime to bring it back.`, 'success');
       } else {
         if (st) { st.textContent = `Could not delete account (${(res && res.error) || 'error'}).`; st.className = 'text-[11px] font-bold text-rose-400'; }
       }
@@ -9050,25 +9195,31 @@
       loadAdminDashboard();
     });
 
-    document.getElementById('admin-tab-users')?.addEventListener('click', () => {
-      adminState.activeTab = 'users';
-      document.getElementById('admin-users-panel')?.classList.remove('hidden');
-      document.getElementById('admin-levels-panel')?.classList.add('hidden');
-      document.getElementById('admin-user-filter')?.classList.remove('hidden');
-      document.getElementById('admin-tab-users').className = 'indie-btn px-3.5 py-1.5 bg-[#1ee3cf] text-[#0b0e14] font-extrabold';
-      document.getElementById('admin-tab-levels').className = 'indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold';
-    });
-    document.getElementById('admin-tab-levels')?.addEventListener('click', () => {
-      adminState.activeTab = 'levels';
-      document.getElementById('admin-users-panel')?.classList.add('hidden');
-      document.getElementById('admin-levels-panel')?.classList.remove('hidden');
-      document.getElementById('admin-user-filter')?.classList.add('hidden');
-      document.getElementById('admin-tab-levels').className = 'indie-btn px-3.5 py-1.5 bg-[#1ee3cf] text-[#0b0e14] font-extrabold';
-      document.getElementById('admin-tab-users').className = 'indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold';
-    });
+    function setAdminSubTab(tab) {
+      adminState.activeTab = tab;
+      document.getElementById('admin-users-panel')?.classList.toggle('hidden', tab !== 'users');
+      document.getElementById('admin-levels-panel')?.classList.toggle('hidden', tab !== 'levels');
+      document.getElementById('admin-deleted-levels-panel')?.classList.toggle('hidden', tab !== 'deletedLevels');
+      document.getElementById('admin-user-filter')?.classList.toggle('hidden', tab !== 'users');
+
+      const activeCls = 'indie-btn px-3.5 py-1.5 bg-[#1ee3cf] text-[#0b0e14] font-extrabold';
+      const idleCls = 'indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold';
+      const tUsers = document.getElementById('admin-tab-users');
+      const tLevels = document.getElementById('admin-tab-levels');
+      const tDel = document.getElementById('admin-tab-deleted-levels');
+      if (tUsers) tUsers.className = tab === 'users' ? activeCls : idleCls;
+      if (tLevels) tLevels.className = tab === 'levels' ? activeCls : idleCls;
+      if (tDel) tDel.className = tab === 'deletedLevels' ? activeCls : idleCls;
+    }
+
+    document.getElementById('admin-tab-users')?.addEventListener('click', () => setAdminSubTab('users'));
+    document.getElementById('admin-tab-levels')?.addEventListener('click', () => setAdminSubTab('levels'));
+    document.getElementById('admin-tab-deleted-levels')?.addEventListener('click', () => setAdminSubTab('deletedLevels'));
+    document.getElementById('btn-admin-unban-all')?.addEventListener('click', () => adminUnbanAllAccounts());
     document.getElementById('admin-search')?.addEventListener('input', () => {
       renderAdminUsers();
       renderAdminLevels();
+      renderAdminDeletedLevels();
     });
     document.getElementById('admin-user-filter')?.addEventListener('change', () => renderAdminUsers());
 

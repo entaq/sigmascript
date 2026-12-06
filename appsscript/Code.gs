@@ -7,7 +7,9 @@
  *   Saves:           ['nameKey', 'username', 'pin', 'ownerToken', 'updatedAt', 'saveJson']
  *   Banned:          ['nameKey', 'ownerToken', 'bannedAt', 'reason']
  *   Admins:          ['nameKey', 'grantedBy', 'grantedAt']
- *   DeletedAccounts: ['nameKey', 'originalUsername', 'deletedBy', 'deletedAt']
+ *   DeletedAccounts: ['nameKey', 'originalUsername', 'deletedBy', 'deletedAt', 'pin', 'ownerToken', 'saveJson', 'wasAdmin']
+ *   DeletedLevels:   ['uid', 'title', 'author', 'difficulty', 'postedAt', 'ratingSum', 'ratingCount', 'ratingsByUser', 'levelJson', 'deletedBy', 'deletedAt']
+ *   AccountHistory:  ['nameKey', 'event', 'byAdmin', 'at', 'detail']
  */
 
 const MAX_CELL_CHARS_ = 49000;
@@ -68,7 +70,7 @@ function getDeletedAccountsSheet_() {
   let sh = ss.getSheetByName('DeletedAccounts');
   if (!sh) {
     sh = ss.insertSheet('DeletedAccounts');
-    sh.appendRow(['nameKey', 'originalUsername', 'deletedBy', 'deletedAt']);
+    sh.appendRow(['nameKey', 'originalUsername', 'deletedBy', 'deletedAt', 'pin', 'ownerToken', 'saveJson', 'wasAdmin']);
   }
   return sh;
 }
@@ -86,10 +88,135 @@ function getDeletedAccountsMap_() {
       nameKey: nKey,
       originalUsername: String(rows[i][1] || nKey).trim(),
       deletedBy: String(rows[i][2] || '').trim(),
-      deletedAt: Number(rows[i][3]) || 0
+      deletedAt: Number(rows[i][3]) || 0,
+      pin: String(rows[i][4] || '').trim(),
+      ownerToken: String(rows[i][5] || '').trim(),
+      saveJson: String(rows[i][6] || ''),
+      wasAdmin: rows[i][7] === true || String(rows[i][7] || '').toLowerCase() === 'true'
     };
   }
   return map;
+}
+
+function getDeletedLevelsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('DeletedLevels');
+  if (!sh) {
+    sh = ss.insertSheet('DeletedLevels');
+    sh.appendRow(['uid', 'title', 'author', 'difficulty', 'postedAt', 'ratingSum', 'ratingCount', 'ratingsByUser', 'levelJson', 'deletedBy', 'deletedAt']);
+  }
+  return sh;
+}
+
+function getAccountHistorySheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('AccountHistory');
+  if (!sh) {
+    sh = ss.insertSheet('AccountHistory');
+    sh.appendRow(['nameKey', 'event', 'byAdmin', 'at', 'detail']);
+  }
+  return sh;
+}
+
+function logAccountHistory_(nameKey, event, byAdmin, detail) {
+  const nKey = normalizeName_(nameKey);
+  if (!nKey || !event) return;
+  const sh = getAccountHistorySheet_();
+  sh.appendRow([nKey, String(event), String(byAdmin || '').trim(), Date.now(), String(detail || '').trim()]);
+}
+
+function getAccountHistoryMap_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('AccountHistory');
+  const map = {};
+  if (!sh) return map;
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const nKey = normalizeName_(rows[i][0]);
+    const ev = String(rows[i][1] || '').trim().toLowerCase();
+    if (!nKey || !ev) continue;
+    if (!map[nKey]) {
+      map[nKey] = {
+        hasBanned: false,
+        hasUnbanned: false,
+        hasDeleted: false,
+        hasRestored: false,
+        wasBannedAndUnbanned: false,
+        wasDeletedAndRestored: false,
+        events: []
+      };
+    }
+    const h = map[nKey];
+    if (ev === 'banned') h.hasBanned = true;
+    if (ev === 'unbanned') { h.hasUnbanned = true; h.wasBannedAndUnbanned = true; }
+    if (ev === 'deleted') h.hasDeleted = true;
+    if (ev === 'restored') { h.hasRestored = true; h.wasDeletedAndRestored = true; }
+    h.events.push({
+      event: ev,
+      byAdmin: String(rows[i][2] || '').trim(),
+      at: Number(rows[i][3]) || 0,
+      detail: String(rows[i][4] || '').trim()
+    });
+  }
+  Object.keys(map).forEach(function (k) {
+    map[k].events.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    if (map[k].events.length > 8) map[k].events = map[k].events.slice(0, 8);
+  });
+  return map;
+}
+
+function getDeletedLevelsSummaries_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('DeletedLevels');
+  if (!sh) return [];
+  const rows = sh.getDataRange().getValues();
+  const byUid = {};
+  const order = [];
+  for (let i = 1; i < rows.length; i++) {
+    const uid = String(rows[i][0] || '').trim();
+    if (!uid) continue;
+    const item = {
+      uid: uid,
+      title: String(rows[i][1] || 'Untitled'),
+      author: String(rows[i][2] || 'Player'),
+      difficulty: String(rows[i][3] || 'Medium'),
+      postedAt: Number(rows[i][4]) || 0,
+      ratingSum: Number(rows[i][5]) || 0,
+      ratingCount: Number(rows[i][6]) || 0,
+      deletedBy: String(rows[i][9] || '').trim(),
+      deletedAt: Number(rows[i][10]) || 0
+    };
+    if (!byUid[uid]) order.push(uid);
+    byUid[uid] = item;
+  }
+  const list = order.map(function (u) { return byUid[u]; });
+  list.sort(function (a, b) { return (b.deletedAt || 0) - (a.deletedAt || 0); });
+  return list;
+}
+
+function archiveLevelRow_(rowVals, deletedBy) {
+  if (!rowVals || !rowVals[0]) return;
+  const uid = String(rowVals[0]);
+  const delSh = getDeletedLevelsSheet_();
+  const existing = delSh.getDataRange().getValues();
+  for (let i = existing.length - 1; i >= 1; i--) {
+    if (String(existing[i][0]) === uid) {
+      delSh.deleteRow(i + 1);
+    }
+  }
+  delSh.appendRow([
+    uid,
+    String(rowVals[1] || 'Untitled'),
+    String(rowVals[2] || 'Player'),
+    String(rowVals[3] || 'Medium'),
+    Number(rowVals[4]) || Date.now(),
+    Number(rowVals[5]) || 0,
+    Number(rowVals[6]) || 0,
+    String(rowVals[7] || '{}'),
+    String(rowVals[8] || ''),
+    String(deletedBy || '').trim(),
+    Date.now()
+  ]);
 }
 
 function removeDeletedAccountRecord_(nameKey) {
@@ -312,10 +439,11 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.5',
+        version: '2.7',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress',
-          'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminBan', 'adminSetAdmin', 'adminDeleteAccount'
+          'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminBan', 'adminUnbanAll',
+          'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel'
         ]
       });
     }
@@ -442,6 +570,7 @@ function doPost(e) {
       const userRows = usersSh.getDataRange().getValues();
       const allLevels = collectDeduplicatedLevels_();
       const adminsMap = getAdminsMap_();
+      const historyMap = getAccountHistoryMap_();
 
       const byKey = {};
       const tokenToKey = {};
@@ -602,6 +731,7 @@ function doPost(e) {
         rec.isOwnerAdmin = rec.nameKey === ADMIN_NAME_KEY_;
         rec.isAdmin = !rec.banned && isAdminUserKey_(rec.nameKey, adminsMap);
         rec.deleted = false;
+        rec.history = historyMap[rec.nameKey] || { wasBannedAndUnbanned: false, wasDeletedAndRestored: false, events: [] };
         rec.levelsMade.sort(function (a, b) { return (b.postedAt || 0) - (a.postedAt || 0); });
         return rec;
       });
@@ -626,6 +756,7 @@ function doPost(e) {
             banReason: '',
             isOwnerAdmin: false,
             isAdmin: false,
+            history: historyMap[dKey] || { wasBannedAndUnbanned: false, wasDeletedAndRestored: false, events: [] },
             aura: 0,
             currentLevel: 1,
             currentFloor: 1,
@@ -650,8 +781,9 @@ function doPost(e) {
       });
 
       levelSummaries.sort(function (a, b) { return (b.postedAt || 0) - (a.postedAt || 0); });
+      const deletedLevels = getDeletedLevelsSummaries_();
 
-      return jsonOut_({ ok: true, users: usersList, levels: levelSummaries });
+      return jsonOut_({ ok: true, users: usersList, levels: levelSummaries, deletedLevels: deletedLevels });
     }
 
     if (body.action === 'adminLoginAs') {
@@ -832,6 +964,9 @@ function doPost(e) {
             admSh.deleteRow(j + 1);
           }
         }
+        logAccountHistory_(targetKey, 'banned', auth.adminKey || normalizeName_(body.adminUser), reason);
+      } else {
+        logAccountHistory_(targetKey, 'unbanned', auth.adminKey || normalizeName_(body.adminUser), '');
       }
       return jsonOut_({ ok: true, banned: shouldBan });
     }
@@ -870,12 +1005,22 @@ function doPost(e) {
       if (!targetKey) return jsonOut_({ ok: false, error: 'invalid_target' });
       if (targetKey === ADMIN_NAME_KEY_) return jsonOut_({ ok: false, error: 'cannot_delete_owner' });
 
-      // 1. Delete from Saves (match strictly by nameKey so sibling accounts on the same device are never affected)
+      // 1. Archive & Delete from Saves (match strictly by nameKey so sibling accounts on the same device are never affected)
+      let archivedPin = '';
+      let archivedToken = targetTok;
+      let archivedSaveJson = '';
+      let archivedDisplayName = targetUser || targetKey;
+      let wasAdmin = false;
+
       const savesSh = getSavesSheet_();
       const saveRows = savesSh.getDataRange().getValues();
       for (let i = saveRows.length - 1; i >= 1; i--) {
         const rKey = normalizeName_(saveRows[i][0] || saveRows[i][1]);
         if (rKey === targetKey) {
+          if (!archivedDisplayName && saveRows[i][1]) archivedDisplayName = String(saveRows[i][1]).trim();
+          if (!archivedPin && saveRows[i][2]) archivedPin = String(saveRows[i][2]).trim();
+          if (!archivedToken && saveRows[i][3]) archivedToken = String(saveRows[i][3]).trim();
+          if (!archivedSaveJson && saveRows[i][5]) archivedSaveJson = String(saveRows[i][5]);
           savesSh.deleteRow(i + 1);
         }
       }
@@ -886,6 +1031,10 @@ function doPost(e) {
       for (let i = userRows.length - 1; i >= 1; i--) {
         const rKey = normalizeName_(userRows[i][0] || userRows[i][1]);
         if (rKey === targetKey) {
+          if ((!archivedDisplayName || archivedDisplayName === targetKey) && userRows[i][1]) {
+            archivedDisplayName = String(userRows[i][1]).trim();
+          }
+          if (!archivedToken && userRows[i][2]) archivedToken = String(userRows[i][2]).trim();
           usersSh.deleteRow(i + 1);
         }
       }
@@ -895,6 +1044,7 @@ function doPost(e) {
       const admRows = admSh.getDataRange().getValues();
       for (let i = admRows.length - 1; i >= 1; i--) {
         if (normalizeName_(admRows[i][0]) === targetKey) {
+          wasAdmin = true;
           admSh.deleteRow(i + 1);
         }
       }
@@ -909,19 +1059,20 @@ function doPost(e) {
         }
       }
 
-      // 5. Delete all Levels authored by this account
+      // 5. Archive & Delete all Levels authored by this account
       const levelsSh = getLevelsSheet_();
       const levelRows = levelsSh.getDataRange().getValues();
       let deletedLevelsCount = 0;
       for (let i = levelRows.length - 1; i >= 1; i--) {
         const rowAuthor = normalizeName_(levelRows[i][2]);
         if (rowAuthor === targetKey) {
+          archiveLevelRow_(levelRows[i], auth.adminKey || normalizeName_(body.adminUser));
           levelsSh.deleteRow(i + 1);
           deletedLevelsCount++;
         }
       }
 
-      // 6. Record in DeletedAccounts so it displays as "Deleted Account" in the Admin tab
+      // 6. Record in DeletedAccounts with full backup so Admin can restore it anytime
       const delSh = getDeletedAccountsSheet_();
       const delRows = delSh.getDataRange().getValues();
       for (let i = delRows.length - 1; i >= 1; i--) {
@@ -929,9 +1080,173 @@ function doPost(e) {
           delSh.deleteRow(i + 1);
         }
       }
-      delSh.appendRow([targetKey, targetUser || targetKey, auth.adminKey || normalizeName_(body.adminUser), Date.now()]);
+      delSh.appendRow([
+        targetKey,
+        archivedDisplayName || targetKey,
+        auth.adminKey || normalizeName_(body.adminUser),
+        Date.now(),
+        archivedPin,
+        archivedToken,
+        archivedSaveJson,
+        wasAdmin
+      ]);
+      logAccountHistory_(targetKey, 'deleted', auth.adminKey || normalizeName_(body.adminUser), deletedLevelsCount ? (deletedLevelsCount + ' levels archived') : '');
 
       return jsonOut_({ ok: true, deletedLevelsCount: deletedLevelsCount });
+    }
+
+    if (body.action === 'adminRestoreAccount') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
+      if (!targetKey) return jsonOut_({ ok: false, error: 'invalid_target' });
+
+      const delSh = getDeletedAccountsSheet_();
+      const delRows = delSh.getDataRange().getValues();
+      let foundIdx = -1;
+      for (let i = delRows.length - 1; i >= 1; i--) {
+        if (normalizeName_(delRows[i][0]) === targetKey) {
+          foundIdx = i;
+          break;
+        }
+      }
+      if (foundIdx < 1) return jsonOut_({ ok: false, error: 'not_found' });
+
+      const rec = delRows[foundIdx];
+      const origUser = String(rec[1] || targetKey).trim();
+      const origPin = String(rec[4] || '').trim();
+      const origTok = String(rec[5] || '').trim() || ('restored_' + Date.now());
+      const origSaveJson = String(rec[6] || '');
+      const wasAdmin = rec[7] === true || String(rec[7] || '').toLowerCase() === 'true';
+
+      // 1. Restore to Users if not already present
+      const usersSh = getUsersSheet_();
+      const userRows = usersSh.getDataRange().getValues();
+      let hasUserRow = false;
+      for (let i = 1; i < userRows.length; i++) {
+        if (normalizeName_(userRows[i][0]) === targetKey) { hasUserRow = true; break; }
+      }
+      if (!hasUserRow) {
+        usersSh.appendRow([targetKey, origUser, origTok, Date.now()]);
+      }
+
+      // 2. Restore to Saves if we have archived saveJson (or pin) and no existing row
+      const savesSh = getSavesSheet_();
+      const saveRows = savesSh.getDataRange().getValues();
+      let hasSaveRow = false;
+      for (let i = 1; i < saveRows.length; i++) {
+        if (normalizeName_(saveRows[i][0]) === targetKey) { hasSaveRow = true; break; }
+      }
+      if (!hasSaveRow && (origSaveJson || origPin)) {
+        const jsonToWrite = origSaveJson || JSON.stringify(buildStarterSaveData_(origUser, origTok, origPin));
+        savesSh.appendRow([targetKey, origUser, origPin, origTok, Date.now(), jsonToWrite]);
+      }
+
+      // 3. Restore Admin role if they were previously an Admin
+      if (wasAdmin && targetKey !== ADMIN_NAME_KEY_) {
+        const admSh = getAdminsSheet_();
+        const admRows = admSh.getDataRange().getValues();
+        let hasAdm = false;
+        for (let i = 1; i < admRows.length; i++) {
+          if (normalizeName_(admRows[i][0]) === targetKey) { hasAdm = true; break; }
+        }
+        if (!hasAdm) admSh.appendRow([targetKey, auth.adminKey || normalizeName_(body.adminUser), Date.now()]);
+      }
+
+      // 4. Restore any archived levels authored by this account
+      const delLvlSh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DeletedLevels');
+      let restoredLevelsCount = 0;
+      if (delLvlSh) {
+        const dlRows = delLvlSh.getDataRange().getValues();
+        const levelsSh = getLevelsSheet_();
+        const liveRows = levelsSh.getDataRange().getValues();
+        const liveUids = {};
+        for (let i = 1; i < liveRows.length; i++) {
+          if (liveRows[i][0]) liveUids[String(liveRows[i][0])] = true;
+        }
+        for (let i = dlRows.length - 1; i >= 1; i--) {
+          if (normalizeName_(dlRows[i][2]) === targetKey) {
+            const uid = String(dlRows[i][0]);
+            if (uid && !liveUids[uid] && dlRows[i][8]) {
+              levelsSh.appendRow([
+                uid, dlRows[i][1], dlRows[i][2], dlRows[i][3],
+                dlRows[i][4], dlRows[i][5], dlRows[i][6], dlRows[i][7], dlRows[i][8]
+              ]);
+              liveUids[uid] = true;
+              restoredLevelsCount++;
+            }
+            delLvlSh.deleteRow(i + 1);
+          }
+        }
+      }
+
+      // 5. Remove from DeletedAccounts
+      removeDeletedAccountRecord_(targetKey);
+      logAccountHistory_(targetKey, 'restored', auth.adminKey || normalizeName_(body.adminUser), restoredLevelsCount ? (restoredLevelsCount + ' levels restored') : '');
+      return jsonOut_({ ok: true, username: origUser, restoredLevelsCount: restoredLevelsCount });
+    }
+
+    if (body.action === 'adminRestoreLevel' && body.uid) {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetUid = String(body.uid);
+      const delLvlSh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DeletedLevels');
+      if (!delLvlSh) return jsonOut_({ ok: false, error: 'not_found' });
+      const dlRows = delLvlSh.getDataRange().getValues();
+      let foundIdx = -1;
+      for (let i = dlRows.length - 1; i >= 1; i--) {
+        if (String(dlRows[i][0]) === targetUid) {
+          foundIdx = i;
+          break;
+        }
+      }
+      if (foundIdx < 1) return jsonOut_({ ok: false, error: 'not_found' });
+
+      const row = dlRows[foundIdx];
+      const levelsSh = getLevelsSheet_();
+      const liveRows = levelsSh.getDataRange().getValues();
+      let alreadyLive = false;
+      for (let i = 1; i < liveRows.length; i++) {
+        if (String(liveRows[i][0]) === targetUid) { alreadyLive = true; break; }
+      }
+      if (!alreadyLive) {
+        levelsSh.appendRow([
+          String(row[0]), row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8]
+        ]);
+      }
+      for (let i = dlRows.length - 1; i >= 1; i--) {
+        if (String(dlRows[i][0]) === targetUid) {
+          delLvlSh.deleteRow(i + 1);
+        }
+      }
+      return jsonOut_({
+        ok: true,
+        level: {
+          uid: String(row[0]),
+          title: String(row[1] || 'Untitled'),
+          author: String(row[2] || 'Player'),
+          difficulty: String(row[3] || 'Medium')
+        }
+      });
+    }
+
+    if (body.action === 'adminUnbanAll') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const banSh = getBannedSheet_();
+      const rows = banSh.getDataRange().getValues();
+      let unbannedCount = 0;
+      const actor = auth.adminKey || normalizeName_(body.adminUser);
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const bKey = normalizeName_(rows[i][0]);
+        if (bKey) logAccountHistory_(bKey, 'unbanned', actor, 'Unbanned all');
+        banSh.deleteRow(i + 1);
+        unbannedCount++;
+      }
+      return jsonOut_({ ok: true, unbannedCount: unbannedCount });
     }
 
     // =========================================================================
@@ -1122,12 +1437,6 @@ function doPost(e) {
         }
         return jsonOut_({ ok: true, ratingSum: sum, ratingCount: count, ratingsByUser: mergedMap });
       }
-      if (nKey) {
-        const delMap = getDeletedAccountsMap_();
-        if (delMap[nKey]) {
-          return jsonOut_({ ok: false, error: 'deleted_account' });
-        }
-      }
       return jsonOut_({ ok: false, error: 'not_found' });
     }
 
@@ -1135,6 +1444,7 @@ function doPost(e) {
       const rows = sh.getDataRange().getValues();
       const reqAuthor = normalizeName_(body.author);
       const isAdmin = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin).ok);
+      const deletedBy = isAdmin ? normalizeName_(body.adminUser) : reqAuthor;
       let deletedAny = false;
       for (let i = rows.length - 1; i >= 1; i--) {
         if (String(rows[i][0]) === String(body.uid)) {
@@ -1142,17 +1452,12 @@ function doPost(e) {
           if (!isAdmin && rowAuthor && reqAuthor !== rowAuthor) {
             return jsonOut_({ ok: false, error: 'forbidden' });
           }
+          if (!deletedAny) archiveLevelRow_(rows[i], deletedBy);
           sh.deleteRow(i + 1);
           deletedAny = true;
         }
       }
       if (deletedAny) return jsonOut_({ ok: true });
-      if (nKey) {
-        const delMap = getDeletedAccountsMap_();
-        if (delMap[nKey]) {
-          return jsonOut_({ ok: false, error: 'deleted_account' });
-        }
-      }
       return jsonOut_({ ok: false, error: 'not_found' });
     }
 
