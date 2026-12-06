@@ -3757,18 +3757,23 @@
           updateHUD();
           appendLog(lvl.isTheEnd ? `[VICTORY] YOU BEAT THE SIGMA CITADAL! Total Aura: ${shopState.totalAura.toLocaleString()}` : `[JS] LEVEL CLEARED in ${state.steps} steps! Final Aura: ${state.aura}`, 'success');
           const hasNext = !lvl.isCommunity && state.levelIdx < coreCount - 1 && isLevelUnlocked(state.levelIdx + 1);
+          const communityTitle = (lvl.title || lvl.name || 'Player Level').trim();
           const victoryTitle = lvl.isTheEnd
             ? 'YOU BEAT THE SIGMA CITADAL'
-            : (advancedFloor
-                ? `Floor ${advancedFloor} Unlocked!`
-                : (hasNext ? 'Level Cleared!' : 'Sigma Citadel Conquered!'));
+            : (lvl.isCommunity
+                ? `You beat ${communityTitle}`
+                : (advancedFloor
+                    ? `Floor ${advancedFloor} Unlocked!`
+                    : (hasNext ? 'Level Cleared!' : 'Sigma Citadel Conquered!')));
           const victoryMsg = lvl.isTheEnd
             ? 'You escaped the Sigma Citadal and proved you are sigma worthy!'
-            : (advancedFloor
-                ? `${state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — ` : ''}You beat the Floor ${advancedFloor - 1} Boss and unlocked Floor ${advancedFloor}! +2,500 FREE Aura added to your Total Aura!`
-                : (hasNext
-                    ? (lvl.id === 67 ? `You defeated The 67 Master and claimed his MASTER KEY! Carry it into THE ULTIMATE EXIT (Level 68) to unlock the Golden Treasure Chest for +100,000 AURA!` : (state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — You saved ${state.boss.name} in ${state.steps} steps!` : `You cleared ${lvl.name} in ${state.steps} steps with ${state.aura} Aura.`))
-                    : `You conquered The Sigma Citadel with ${state.aura} Aura!`));
+            : (lvl.isCommunity
+                ? `You cleared "${communityTitle}"${lvl.author ? ` by ${lvl.author}` : ''} in ${state.steps} steps with ${state.aura} Aura!`
+                : (advancedFloor
+                    ? `${state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — ` : ''}You beat the Floor ${advancedFloor - 1} Boss and unlocked Floor ${advancedFloor}! +2,500 FREE Aura added to your Total Aura!`
+                    : (hasNext
+                        ? (lvl.id === 67 ? `You defeated The 67 Master and claimed his MASTER KEY! Carry it into THE ULTIMATE EXIT (Level 68) to unlock the Golden Treasure Chest for +100,000 AURA!` : (state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — You saved ${state.boss.name} in ${state.steps} steps!` : `You cleared ${lvl.name} in ${state.steps} steps with ${state.aura} Aura.`))
+                        : `You conquered The Sigma Citadel with ${state.aura} Aura!`)));
           showOverlay({
             title: victoryTitle,
             msg: victoryMsg,
