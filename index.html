@@ -6736,7 +6736,7 @@
         return;
       }
 
-      if (taken.has(newKey) || isUsernameUsedByExistingLevel(newKey, oldKey)) {
+      if (!CLOUD_API_URL && (taken.has(newKey) || isUsernameUsedByExistingLevel(newKey, oldKey))) {
         taken.add(newKey);
         saveTakenNamesSet(taken);
         if (errEl) {
@@ -6778,6 +6778,14 @@
 
       const cloudRes = await claimUsernameInCloud(cleaned, oldName);
       if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
+
+      if (cloudRes && cloudRes.offline && taken.has(newKey)) {
+        if (errEl) {
+          errEl.textContent = `"${cleaned}" (or a capitalization variation of it) is already taken! Pick a different username.`;
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
 
       if (cloudRes && cloudRes.ok === false && cloudRes.error === 'taken') {
         taken.add(newKey);
