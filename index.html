@@ -634,6 +634,9 @@
             <button type="button" data-ed-tool="customImg" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#fb7185] font-bold flex items-center gap-1.5 text-left">
               <span class="w-3 h-3 rounded-sm bg-[#fb7185] shrink-0"></span>Custom Image
             </button>
+            <button type="button" data-ed-tool="sigmaText" class="ed-tool-btn col-span-2 px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#24e5f0] font-bold flex items-center justify-center gap-1.5" style="text-shadow: 1.5px 1.5px 0 #0b0e14;">
+              <span class="font-mono-code font-extrabold text-xs text-[#24e5f0]">Aa</span>SigmaScript Text
+            </button>
           </div>
 
           <!-- Guard, Boss, Custom Image & Spell Options -->
@@ -697,6 +700,23 @@
                 </div>
                 <input id="ed-decal-img-file" type="file" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.svg,.ico" class="w-full text-[10px] text-[#e6edf3] file:mr-2 file:py-0.5 file:px-2 file:rounded file:border file:border-[#2b3240] file:bg-[#1f242e] file:text-[#fb7185] file:font-bold file:cursor-pointer" />
                 <div class="text-[9px] text-[#9aa4b2]">Chromebook / PC: Pick from Files/Drive, drag &amp; drop, or Ctrl+V screenshot.</div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-[#2b3240] space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[#24e5f0] font-bold" style="text-shadow: 1.5px 1.5px 0 #0b0e14;">SigmaScript Text:</span>
+                <select id="ed-sigma-text-size" class="px-2 py-0.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3]">
+                  <option value="sm">Small</option>
+                  <option value="md" selected>Medium</option>
+                  <option value="lg">Big</option>
+                  <option value="xl">Giant</option>
+                </select>
+              </div>
+              <input id="ed-sigma-text-input" type="text" maxlength="40" value="SIGMA" placeholder="Type Homescreen font text..." class="w-full px-2.5 py-1.5 rounded bg-[#141821] border border-[#24e5f0]/60 focus:border-[#24e5f0] text-[#24e5f0] font-mono-code font-bold tracking-[0.06em] text-sm focus:outline-none" style="text-shadow: 2px 2px 0 #0b0e14;" />
+              <div class="flex items-center justify-between gap-2">
+                <button id="ed-clear-sigma-texts" type="button" class="px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] text-[#24e5f0] border border-[#2b3240]">Clear Text</button>
+                <span id="ed-sigma-text-count" class="text-[#9aa4b2]">0 labels</span>
               </div>
             </div>
           </div>
@@ -4253,12 +4273,19 @@
         }
       }
 
-      // 1.8 Custom Ported Image Decals & Spell Track Guides (Editor Levels)
+      // 1.8 Custom Ported Image Decals, SigmaScript Text & Spell Track Guides (Editor Levels)
       if (Array.isArray(lvl.customDecals)) {
         for (const dc of lvl.customDecals) {
-          const dImg = getCachedCustomImg(dc.img);
+          const dImg = getCachedCustomImg(resolveLevelDecalImg(lvl, dc));
           if (isImgReady(dImg)) {
             ctx.drawImage(dImg, dc.x * ts + 2, dc.y * ts + 2, ts - 4, ts - 4);
+          }
+        }
+      }
+      if (Array.isArray(lvl.sigmaTexts)) {
+        for (const st of lvl.sigmaTexts) {
+          if (st && st.text) {
+            drawSigmaScriptCanvasText(ctx, st.text, (st.x + 0.5) * ts, (st.y + 0.5) * ts, ts, st.size || 'md');
           }
         }
       }
@@ -4575,7 +4602,8 @@
           const bx = (state.boss.x + 0.5) * ts;
           const by = (state.boss.y + 0.5) * ts;
           ctx.save();
-          const bossImg = state.boss.customImage ? getCachedCustomImg(state.boss.customImage) : (state.boss.useHussImage ? BOSS_HUSS_IMG : (state.boss.useVerityImages ? (state.boss.creepy ? BOSS_VERITY_CREEPY_IMG : BOSS_VERITY_HAPPY_IMG) : (state.boss.useKidImage ? BOSS_67_KID_IMG : (state.boss.useLvl20Image ? BOSS_LVL20_IMG : (state.boss.useLvl30Images ? BOSS_LVL30_CORRUPT_IMG : (state.boss.useTungImage ? BOSS_TUNG_IMG : null))))));
+          const bossCustomUrl = resolveLevelBossImg(lvl, state.boss);
+          const bossImg = bossCustomUrl ? getCachedCustomImg(bossCustomUrl) : (state.boss.useHussImage ? BOSS_HUSS_IMG : (state.boss.useVerityImages ? (state.boss.creepy ? BOSS_VERITY_CREEPY_IMG : BOSS_VERITY_HAPPY_IMG) : (state.boss.useKidImage ? BOSS_67_KID_IMG : (state.boss.useLvl20Image ? BOSS_LVL20_IMG : (state.boss.useLvl30Images ? BOSS_LVL30_CORRUPT_IMG : (state.boss.useTungImage ? BOSS_TUNG_IMG : null))))));
           if (isImgReady(bossImg)) {
             const imgSize = ts * 0.96;
             ctx.drawImage(bossImg, bx - imgSize / 2, by - imgSize / 2 - ts * 0.04, imgSize, imgSize);
@@ -5162,6 +5190,113 @@
       return im;
     }
 
+    function resolveLevelDecalImg(lvl, dc) {
+      if (!dc) return '';
+      if (typeof dc.imgIdx === 'number' && lvl && Array.isArray(lvl.imagePalette)) {
+        return lvl.imagePalette[dc.imgIdx] || '';
+      }
+      return typeof dc.img === 'string' ? dc.img : '';
+    }
+
+    function resolveLevelBossImg(lvl, bossObj) {
+      if (!bossObj) return '';
+      if (typeof bossObj.customImageIdx === 'number' && lvl && Array.isArray(lvl.imagePalette)) {
+        return lvl.imagePalette[bossObj.customImageIdx] || '';
+      }
+      return typeof bossObj.customImage === 'string' ? bossObj.customImage : '';
+    }
+
+    // Deduplicate repeated base64 images into a single imagePalette array referenced by index
+    function packLevelImages(levelObj) {
+      if (!levelObj || typeof levelObj !== 'object') return levelObj;
+      const out = { ...levelObj };
+      const palette = [];
+      const idxByUrl = new Map();
+      const intern = (url) => {
+        if (typeof url !== 'string' || !url) return -1;
+        if (idxByUrl.has(url)) return idxByUrl.get(url);
+        const idx = palette.length;
+        palette.push(url);
+        idxByUrl.set(url, idx);
+        return idx;
+      };
+      if (Array.isArray(levelObj.customDecals) && levelObj.customDecals.length > 0) {
+        out.customDecals = levelObj.customDecals.map(dc => {
+          const raw = resolveLevelDecalImg(levelObj, dc);
+          const idx = intern(raw);
+          return idx >= 0 ? { x: dc.x, y: dc.y, imgIdx: idx } : dc;
+        });
+      }
+      if (levelObj.boss && typeof levelObj.boss === 'object') {
+        const rawBoss = resolveLevelBossImg(levelObj, levelObj.boss);
+        if (rawBoss) {
+          const bossCopy = { ...levelObj.boss };
+          delete bossCopy.customImage;
+          bossCopy.customImageIdx = intern(rawBoss);
+          out.boss = bossCopy;
+        }
+      }
+      if (palette.length > 0) out.imagePalette = palette;
+      else delete out.imagePalette;
+      return out;
+    }
+
+    function encodeCanvasCompact(offCanvas, webpQuality = 0.8) {
+      const pngUrl = offCanvas.toDataURL('image/png');
+      try {
+        const webpUrl = offCanvas.toDataURL('image/webp', webpQuality);
+        if (webpUrl && webpUrl.startsWith('data:image/webp') && webpUrl.length < pngUrl.length) {
+          return webpUrl;
+        }
+      } catch (_) {}
+      return pngUrl;
+    }
+
+    function recompressDataUrl(dataUrl, maxDim, quality) {
+      return new Promise((resolve) => {
+        if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+          resolve(dataUrl);
+          return;
+        }
+        const im = new Image();
+        im.onload = () => {
+          try {
+            const w = im.naturalWidth || im.width || maxDim;
+            const h = im.naturalHeight || im.height || maxDim;
+            const scale = Math.min(1, maxDim / Math.max(w, h));
+            const off = document.createElement('canvas');
+            off.width = Math.max(24, Math.round(w * scale));
+            off.height = Math.max(24, Math.round(h * scale));
+            off.getContext('2d').drawImage(im, 0, 0, off.width, off.height);
+            const compact = encodeCanvasCompact(off, quality);
+            resolve(compact.length < dataUrl.length ? compact : dataUrl);
+          } catch (_) {
+            resolve(dataUrl);
+          }
+        };
+        im.onerror = () => resolve(dataUrl);
+        im.src = dataUrl;
+      });
+    }
+
+    async function fitLevelForCloudLimit(levelObj, maxChars = 48000) {
+      let packed = packLevelImages(levelObj);
+      if (JSON.stringify(packed).length <= maxChars || !Array.isArray(packed.imagePalette) || packed.imagePalette.length === 0) {
+        return packed;
+      }
+      const steps = [
+        { maxDim: 72, quality: 0.7 },
+        { maxDim: 56, quality: 0.58 },
+        { maxDim: 44, quality: 0.48 }
+      ];
+      for (const st of steps) {
+        const nextPalette = await Promise.all(packed.imagePalette.map(u => recompressDataUrl(u, st.maxDim, st.quality)));
+        packed = { ...packed, imagePalette: nextPalette };
+        if (JSON.stringify(packed).length <= maxChars) return packed;
+      }
+      return packed;
+    }
+
     const COMMUNITY_STORAGE_KEY = 'sigmascript_community_levels_v1';
     const CORE_LEVEL_COUNT = LEVELS.length;
 
@@ -5290,20 +5425,31 @@
       return cloudSyncPromise;
     }
 
-    async function postLevelToCloud(levelObj) {
-      if (!CLOUD_API_URL || !levelObj) return false;
+    async function postLevelToCloudDetailed(levelObj) {
+      if (!CLOUD_API_URL || !levelObj) return { ok: false, error: 'no_cloud' };
       try {
+        const compactLevel = await fitLevelForCloudLimit(levelObj, 48000);
+        const serializedLen = JSON.stringify(compactLevel).length;
+        if (serializedLen > 49000) {
+          return { ok: false, error: 'payload_too_large', size: serializedLen };
+        }
         const res = await fetch(CLOUD_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'post', level: levelObj })
+          body: JSON.stringify({ action: 'post', level: compactLevel })
         });
-        if (!res.ok) return false;
+        if (!res.ok) return { ok: false, error: 'http_' + res.status };
         const data = await res.json();
-        return !!(data && data.ok);
+        if (data && data.ok) return { ok: true, level: compactLevel };
+        return { ok: false, error: (data && data.error) || 'unknown_error', size: serializedLen };
       } catch (err) {
-        return false;
+        return { ok: false, error: 'network' };
       }
+    }
+
+    async function postLevelToCloud(levelObj) {
+      const r = await postLevelToCloudDetailed(levelObj);
+      return !!r.ok;
     }
 
     async function rateLevelInCloud(uid, voterKey, stars) {
@@ -5393,6 +5539,31 @@
       renderCommunityLevels();
     }
 
+    function drawSigmaScriptCanvasText(targetCtx, text, cx, cy, ts, size = 'md') {
+      if (!targetCtx || !text) return;
+      const scaleMap = { sm: 0.44, md: 0.68, lg: 1.02, xl: 1.48 };
+      const mult = scaleMap[size] || scaleMap.md;
+      const fontPx = Math.max(12, Math.round(ts * mult));
+      const shadowOff = Math.max(2, Math.round(fontPx * 0.1));
+      targetCtx.save();
+      targetCtx.font = `700 ${fontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
+      if ('letterSpacing' in targetCtx) targetCtx.letterSpacing = '0.06em';
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+      // Crisp hard Homescreen drop shadow (#0b0e14)
+      targetCtx.fillStyle = '#0b0e14';
+      targetCtx.fillText(text, cx + shadowOff, cy + shadowOff);
+      // Thin dark outline for readability on any dungeon tile
+      targetCtx.lineWidth = Math.max(2, Math.round(fontPx * 0.08));
+      targetCtx.strokeStyle = '#0b0e14';
+      targetCtx.lineJoin = 'round';
+      targetCtx.strokeText(text, cx, cy);
+      // Signature Homescreen SigmaScript cyan (#24e5f0)
+      targetCtx.fillStyle = '#24e5f0';
+      targetCtx.fillText(text, cx, cy);
+      targetCtx.restore();
+    }
+
     // Infinite world sparse map state
     const edState = {
       cells: new Map(),      // "x,y" -> '.' | '#' | 'P' | 'E' | 'S' | 'H' | 'K' | 'C' | 'G'
@@ -5404,6 +5575,7 @@
       spellTrack: [],        // [{x, y}, ...]
       spellDrops: [],        // [{x, y}, ...]
       customDecals: [],      // [{x, y, img}]
+      sigmaTexts: [],        // [{x, y, text, size}]
       killerKeys: [],        // [{x, y}] fake killer keys (Level 30 style)
       immPotions: [],        // [{x, y}] Immunity Potion spots (for Wall of 67s / drinkPotion)
       customBossImage: '',
@@ -5431,6 +5603,7 @@
       edState.spellTrack = [];
       edState.spellDrops = [];
       edState.customDecals = [];
+      edState.sigmaTexts = [];
       edState.killerKeys = [];
       edState.immPotions = [];
       edState.camX = -1;
@@ -5468,6 +5641,8 @@
       if (bpc) bpc.textContent = `${edState.bossPath.length} pts`;
       const stc = document.getElementById('ed-spell-track-count');
       if (stc) stc.textContent = `${edState.spellTrack.length} pts`;
+      const sgt = document.getElementById('ed-sigma-text-count');
+      if (sgt) sgt.textContent = `${edState.sigmaTexts.length} ${edState.sigmaTexts.length === 1 ? 'label' : 'labels'}`;
       const camEl = document.getElementById('ed-cam-coords');
       if (camEl) camEl.textContent = `Camera: (${edState.camX}, ${edState.camY}) · Zoom: ${Math.round(edState.zoom * 100)}% · Right-click to erase`;
       const zBtn = document.getElementById('ed-zoom-reset');
@@ -5480,6 +5655,7 @@
       edState.goblins = edState.goblins.filter(g => !(g.x === x && g.y === y));
       edState.spellDrops = edState.spellDrops.filter(d => !(d.x === x && d.y === y));
       edState.customDecals = edState.customDecals.filter(d => !(d.x === x && d.y === y));
+      edState.sigmaTexts = edState.sigmaTexts.filter(t => !(t.x === x && t.y === y));
       edState.killerKeys = edState.killerKeys.filter(kk => !(kk.x === x && kk.y === y));
       edState.immPotions = edState.immPotions.filter(ip => !(ip.x === x && ip.y === y));
       if (edState.strongPotion && edState.strongPotion.x === x && edState.strongPotion.y === y) edState.strongPotion = null;
@@ -5506,6 +5682,29 @@
         if (!last || last.x !== x || last.y !== y) {
           edState.spellTrack.push({ x, y });
         }
+        updateEditorCounts();
+        drawEditorCanvas();
+        return;
+      }
+
+      if (tool === 'sigmaText') {
+        const textVal = (document.getElementById('ed-sigma-text-input')?.value || '').trim();
+        if (!textVal) {
+          setEditorStatus('Type some text in the SigmaScript Text box on the left first!', 'error');
+          document.getElementById('ed-sigma-text-input')?.focus();
+          return;
+        }
+        const sizeVal = document.getElementById('ed-sigma-text-size')?.value || 'md';
+        if (!edState.cells.has(key)) edState.cells.set(key, '.');
+        edState.sigmaTexts = edState.sigmaTexts.filter(t => !(t.x === x && t.y === y));
+        edState.sigmaTexts.push({ x, y, text: textVal, size: sizeVal });
+        updateEditorCounts();
+        drawEditorCanvas();
+        return;
+      }
+
+      if (tool === 'eraseTextOnly') {
+        edState.sigmaTexts = edState.sigmaTexts.filter(t => !(t.x === x && t.y === y));
         updateEditorCounts();
         drawEditorCanvas();
         return;
@@ -5694,6 +5893,13 @@
         const { sx, sy } = toScreen(dc.x, dc.y);
         const im = getCachedCustomImg(dc.img);
         if (isImgReady(im)) ectx.drawImage(im, sx + 2, sy + 2, ts - 4, ts - 4);
+      });
+
+      // SigmaScript Homescreen-Font Text Labels
+      edState.sigmaTexts.forEach(st => {
+        if (!st || !st.text) return;
+        const { sx, sy } = toScreen(st.x, st.y);
+        drawSigmaScriptCanvasText(ectx, st.text, sx + ts * 0.5, sy + ts * 0.5, ts, st.size || 'md');
       });
 
       // Spell Track (purple dashed line + numbered nodes)
@@ -5901,27 +6107,27 @@
       } : null;
 
       const summary = `${sCount} Spikes, ${hCount} Holes, ${edState.guards.length} Guards, ${edState.goblins.length} Goblins${bossOut ? ', Boss: ' + bossOut.name : ''}${edState.spellTrack.length >= 2 ? ', Spell Track' : ''}`;
-      return {
-        level: {
-          uid: 'cl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          postedAt: Date.now(),
-          title,
-          author,
-          difficulty,
-          summary,
-          grid: gridArr.map(r => r.join('')),
-          guards: edState.guards.map(shiftPt),
-          goblins: edState.goblins.map(shiftPt),
-          ...(edState.strongPotion ? { strongPotion: shiftPt(edState.strongPotion) } : {}),
-          ...(bossOut ? { boss: bossOut } : {}),
-          ...(edState.spellTrack.length >= 2 ? { spellTrack: edState.spellTrack.map(shiftPt), spellName: (document.getElementById('ed-spell-name')?.value || 'SKIBIDI').toUpperCase() } : {}),
-          ...(edState.customDecals.length > 0 ? { customDecals: edState.customDecals.map(shiftPt) } : {}),
-          ...(edState.killerKeys.length > 0 ? { killerKeys: edState.killerKeys.map(shiftPt) } : {}),
-          ...(edState.immPotions.length > 0 ? { immunityPotions: edState.immPotions.map(shiftPt) } : {}),
-          starterCode: '',
-          solution: ''
-        }
+      const rawLevel = {
+        uid: 'cl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        postedAt: Date.now(),
+        title,
+        author,
+        difficulty,
+        summary,
+        grid: gridArr.map(r => r.join('')),
+        guards: edState.guards.map(shiftPt),
+        goblins: edState.goblins.map(shiftPt),
+        ...(edState.strongPotion ? { strongPotion: shiftPt(edState.strongPotion) } : {}),
+        ...(bossOut ? { boss: bossOut } : {}),
+        ...(edState.spellTrack.length >= 2 ? { spellTrack: edState.spellTrack.map(shiftPt), spellName: (document.getElementById('ed-spell-name')?.value || 'SKIBIDI').toUpperCase() } : {}),
+        ...(edState.customDecals.length > 0 ? { customDecals: edState.customDecals.map(shiftPt) } : {}),
+        ...(edState.sigmaTexts.length > 0 ? { sigmaTexts: edState.sigmaTexts.map(shiftPt) } : {}),
+        ...(edState.killerKeys.length > 0 ? { killerKeys: edState.killerKeys.map(shiftPt) } : {}),
+        ...(edState.immPotions.length > 0 ? { immunityPotions: edState.immPotions.map(shiftPt) } : {}),
+        starterCode: '',
+        solution: ''
       };
+      return { level: packLevelImages(rawLevel) };
     }
 
     function getDiffBadgeClass(diff) {
@@ -6232,7 +6438,7 @@
             off.height = Math.max(24, Math.round(h * scale));
             octx.drawImage(imgSource, 0, 0, off.width, off.height);
           }
-          cb(off.toDataURL('image/png'));
+          cb(encodeCanvasCompact(off, typeof opts.webpQuality === 'number' ? opts.webpQuality : 0.8));
         } catch (err) {
           onError('Could not process that image — try a PNG, JPG, or WEBP.');
         }
@@ -6342,7 +6548,7 @@
       document.getElementById('ed-boss-img-file'),
       document.getElementById('ed-boss-paste'),
       (f) => {
-        readUploadedImageAsDataUrl(f, 140, (url) => {
+        readUploadedImageAsDataUrl(f, 128, (url) => {
           edState.customBossImage = url;
           getCachedCustomImg(url).onload = () => drawEditorCanvas();
           if (edState.boss) {
@@ -6350,7 +6556,7 @@
             drawEditorCanvas();
           }
           setEditorStatus('Custom Boss image loaded! Place or update your Boss on the map.', 'success');
-        }, { onError: (msg) => setEditorStatus(msg, 'error') });
+        }, { webpQuality: 0.82, onError: (msg) => setEditorStatus(msg, 'error') });
       },
       (msg) => setEditorStatus(msg, 'warn')
     );
@@ -6360,11 +6566,11 @@
       document.getElementById('ed-decal-img-file'),
       document.getElementById('ed-decal-paste'),
       (f) => {
-        readUploadedImageAsDataUrl(f, 120, (url) => {
+        readUploadedImageAsDataUrl(f, 96, (url) => {
           edState.customDecalImage = url;
           getCachedCustomImg(url).onload = () => drawEditorCanvas();
-          setEditorStatus('Custom Tile image loaded! Pick "Custom Image" and click any tile to place it.', 'success');
-        }, { onError: (msg) => setEditorStatus(msg, 'error') });
+          setEditorStatus('Custom Tile image loaded! Pick "Custom Image" and click any tile to place it (repeated tiles share 1 copy!).', 'success');
+        }, { webpQuality: 0.78, onError: (msg) => setEditorStatus(msg, 'error') });
       },
       (msg) => setEditorStatus(msg, 'warn')
     );
@@ -6427,8 +6633,21 @@
           b.classList.toggle('border-[#2b3240]', !active);
           b.classList.toggle('bg-[#141821]', !active);
         });
+        if (edState.tool === 'sigmaText') {
+          const inp = document.getElementById('ed-sigma-text-input');
+          inp?.focus();
+          inp?.select();
+          setEditorStatus('Type your text on the left, then click any tile on the map to stamp it in the Homescreen SigmaScript font! Click it again to remove.', 'info');
+        }
       });
 
+    });
+
+    document.getElementById('ed-clear-sigma-texts')?.addEventListener('click', () => {
+      edState.sigmaTexts = [];
+      updateEditorCounts();
+      drawEditorCanvas();
+      setEditorStatus('Cleared all SigmaScript Text labels.', 'info');
     });
 
     const edCanvasEl = document.getElementById('editor-canvas');
@@ -6453,6 +6672,7 @@
       if (edState.immPotions.some(ip => ip.x === x && ip.y === y)) return true;
       if (edState.spellDrops.some(d => d.x === x && d.y === y)) return true;
       if (edState.customDecals.some(d => d.x === x && d.y === y)) return true;
+      if (edState.sigmaTexts.some(t => t.x === x && t.y === y)) return true;
       if (edState.strongPotion && edState.strongPotion.x === x && edState.strongPotion.y === y) return true;
       if (edState.boss && edState.boss.x === x && edState.boss.y === y) return true;
       if (edState.bossPath.some(p => p.x === x && p.y === y)) return true;
@@ -6465,6 +6685,13 @@
       edCanvasEl.addEventListener('mousedown', (e) => {
         edState.isPainting = true;
         const { x, y } = getEdCellFromEvent(e);
+        if (edState.tool === 'sigmaText' && e.button !== 2) {
+          const hasTextHere = edState.sigmaTexts.some(t => t.x === x && t.y === y);
+          edState.isErasing = false;
+          edState.lastPaintKey = `${x},${y}`;
+          applyEditorTool(x, y, hasTextHere ? 'eraseTextOnly' : 'sigmaText');
+          return;
+        }
         const allowClickDelete = edState.tool !== 'bossPath' && edState.tool !== 'spellTrack';
         edState.isErasing = (e.button === 2) || (allowClickDelete && hasPlacedObjectAt(x, y));
         edState.lastPaintKey = `${x},${y}`;
@@ -6472,6 +6699,7 @@
       });
       edCanvasEl.addEventListener('mousemove', (e) => {
         if (!edState.isPainting) return;
+        if (edState.tool === 'sigmaText' && !edState.isErasing) return;
         const { x, y } = getEdCellFromEvent(e);
         const ck = `${x},${y}`;
         if (ck === edState.lastPaintKey) return;
@@ -6483,6 +6711,13 @@
         e.preventDefault();
         edState.isPainting = true;
         const { x, y } = getEdCellFromEvent(e);
+        if (edState.tool === 'sigmaText') {
+          const hasTextHere = edState.sigmaTexts.some(t => t.x === x && t.y === y);
+          edState.isErasing = false;
+          edState.lastPaintKey = `${x},${y}`;
+          applyEditorTool(x, y, hasTextHere ? 'eraseTextOnly' : 'sigmaText');
+          return;
+        }
         const allowClickDelete = edState.tool !== 'bossPath' && edState.tool !== 'spellTrack';
         edState.isErasing = allowClickDelete && hasPlacedObjectAt(x, y);
         edState.lastPaintKey = `${x},${y}`;
@@ -6490,6 +6725,7 @@
       }, { passive: false });
       edCanvasEl.addEventListener('touchmove', (e) => {
         if (!edState.isPainting) return;
+        if (edState.tool === 'sigmaText' && !edState.isErasing) return;
         e.preventDefault();
         const { x, y } = getEdCellFromEvent(e);
         const ck = `${x},${y}`;
@@ -6855,14 +7091,18 @@
       checkAllAchievements();
       if (CLOUD_API_URL) {
         setEditorStatus(`Posting "${title}" to global ONLINE LEVELS...`, 'info');
-        postLevelToCloud(built.level).then((ok) => {
-          window.trackEvent('level_publish', { difficulty: diff, cloud_ok: !!ok });
-          setEditorStatus(
-            ok
-              ? `Posted "${title}" (${diff}) by ${author} globally! Everyone can now play it in ONLINE LEVELS.`
-              : `Saved "${title}" locally (cloud sync unavailable right now).`,
-            ok ? 'success' : 'warn'
-          );
+        postLevelToCloudDetailed(built.level).then((r) => {
+          window.trackEvent('level_publish', { difficulty: diff, cloud_ok: !!r.ok });
+          if (r.ok && r.level) {
+            const idx = communityLevels.findIndex(c => c.uid === built.level.uid);
+            if (idx >= 0) { communityLevels[idx] = { ...r.level, isCloud: true }; saveCommunityLevels(); }
+          }
+          const msg = r.ok
+            ? `Posted "${title}" (${diff}) by ${author} globally! Everyone can now play it in ONLINE LEVELS.`
+            : (r.error === 'payload_too_large'
+                ? `Saved "${title}" locally — too many unique custom images for the Google Sheet limit (${Math.round((r.size || 0) / 1000)}k / 49k chars). Try using fewer different images!`
+                : `Saved "${title}" locally (cloud sync unavailable right now).`);
+          setEditorStatus(msg, r.ok ? 'success' : 'warn');
         });
       } else {
         setEditorStatus(`Posted "${title}" (${diff}) by ${author}! Click Player Levels to view or share it.`, 'success');
@@ -6897,16 +7137,22 @@
     const EDITOR_DRAFT_KEY = 'sigmascript_editor_draft_v1';
     function saveEditorDraft() {
       try {
+        const draftPacked = packLevelImages({
+          boss: edState.boss,
+          customDecals: edState.customDecals
+        });
         const payload = {
           cells: Array.from(edState.cells.entries()),
           guards: edState.guards,
           goblins: edState.goblins,
           strongPotion: edState.strongPotion,
-          boss: edState.boss,
+          boss: draftPacked.boss || null,
           bossPath: edState.bossPath,
           spellTrack: edState.spellTrack,
           spellDrops: edState.spellDrops,
-          customDecals: edState.customDecals,
+          imagePalette: draftPacked.imagePalette || [],
+          customDecals: draftPacked.customDecals || [],
+          sigmaTexts: edState.sigmaTexts,
           killerKeys: edState.killerKeys,
           immPotions: edState.immPotions,
           camX: edState.camX,
@@ -6914,7 +7160,9 @@
           zoom: edState.zoom,
           levelName: document.getElementById('ed-level-name')?.value || '',
           difficulty: document.getElementById('ed-difficulty')?.value || 'Medium',
-          spellName: document.getElementById('ed-spell-name')?.value || 'SKIBIDI'
+          spellName: document.getElementById('ed-spell-name')?.value || 'SKIBIDI',
+          sigmaTextDraft: document.getElementById('ed-sigma-text-input')?.value || 'SIGMA',
+          sigmaTextSize: document.getElementById('ed-sigma-text-size')?.value || 'md'
         };
         localStorage.setItem(EDITOR_DRAFT_KEY, JSON.stringify(payload));
       } catch (e) {}
@@ -6930,11 +7178,22 @@
         edState.guards = Array.isArray(d.guards) ? d.guards : [];
         edState.goblins = Array.isArray(d.goblins) ? d.goblins : [];
         edState.strongPotion = d.strongPotion || null;
-        edState.boss = d.boss || null;
+        if (d.boss && typeof d.boss === 'object') {
+          const bossCopy = { ...d.boss };
+          const bossImg = resolveLevelBossImg(d, bossCopy);
+          if (bossImg) bossCopy.customImage = bossImg;
+          delete bossCopy.customImageIdx;
+          edState.boss = bossCopy;
+        } else {
+          edState.boss = null;
+        }
         edState.bossPath = Array.isArray(d.bossPath) ? d.bossPath : [];
         edState.spellTrack = Array.isArray(d.spellTrack) ? d.spellTrack : [];
         edState.spellDrops = Array.isArray(d.spellDrops) ? d.spellDrops : [];
-        edState.customDecals = Array.isArray(d.customDecals) ? d.customDecals : [];
+        edState.customDecals = Array.isArray(d.customDecals)
+          ? d.customDecals.map(dc => ({ x: dc.x, y: dc.y, img: resolveLevelDecalImg(d, dc) })).filter(dc => dc.img)
+          : [];
+        edState.sigmaTexts = Array.isArray(d.sigmaTexts) ? d.sigmaTexts : [];
         edState.killerKeys = Array.isArray(d.killerKeys) ? d.killerKeys : [];
         edState.immPotions = Array.isArray(d.immPotions) ? d.immPotions : [];
         edState.camX = typeof d.camX === 'number' ? d.camX : -1;
@@ -6943,6 +7202,8 @@
         const ln = document.getElementById('ed-level-name'); if (ln && d.levelName) ln.value = d.levelName;
         const df = document.getElementById('ed-difficulty'); if (df && d.difficulty) df.value = d.difficulty;
         const sn = document.getElementById('ed-spell-name'); if (sn && d.spellName) sn.value = d.spellName;
+        const stInp = document.getElementById('ed-sigma-text-input'); if (stInp && d.sigmaTextDraft) stInp.value = d.sigmaTextDraft;
+        const stSz = document.getElementById('ed-sigma-text-size'); if (stSz && d.sigmaTextSize) stSz.value = d.sigmaTextSize;
         updateEditorCounts();
         drawEditorCanvas();
         return true;
@@ -6952,7 +7213,7 @@
     }
 
     // Auto-save Editor draft whenever fields change or user leaves/closes the website
-    ['ed-level-name', 'ed-difficulty', 'ed-spell-name'].forEach(id => {
+    ['ed-level-name', 'ed-difficulty', 'ed-spell-name', 'ed-sigma-text-input', 'ed-sigma-text-size'].forEach(id => {
       document.getElementById(id)?.addEventListener('input', saveEditorDraft);
       document.getElementById(id)?.addEventListener('change', saveEditorDraft);
     });
