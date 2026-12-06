@@ -54,7 +54,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.1',
+        version: '2.2',
         actions: ['list', 'loadProgress', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress']
       });
     }
@@ -98,23 +98,57 @@ function doGet(e) {
 
     const sh = getLevelsSheet_();
     const rows = sh.getDataRange().getValues();
-    const levels = [];
+    const byUid = {};
+    const order = [];
     for (let i = 1; i < rows.length; i++) {
       const [uid, title, author, difficulty, postedAt, ratingSum, ratingCount, ratingsByUser, levelJson] = rows[i];
       if (!uid || !levelJson) continue;
       try {
         const obj = JSON.parse(levelJson);
-        obj.uid = String(uid);
+        const uidStr = String(uid);
+        obj.uid = uidStr;
         obj.title = String(title || obj.title || 'Untitled');
         obj.author = String(author || obj.author || 'Player');
         obj.difficulty = String(difficulty || obj.difficulty || 'Medium');
         obj.postedAt = Number(postedAt) || obj.postedAt || Date.now();
-        obj.ratingSum = Number(ratingSum) || 0;
-        obj.ratingCount = Number(ratingCount) || 0;
-        try { obj.ratingsByUser = JSON.parse(ratingsByUser || '{}'); } catch (_) { obj.ratingsByUser = {}; }
-        levels.push(obj);
+        let rowMap = {};
+        try { rowMap = JSON.parse(ratingsByUser || '{}') || {}; } catch (_) { rowMap = {}; }
+
+        if (!byUid[uidStr]) {
+          obj.ratingsByUser = {};
+          Object.keys(rowMap).forEach(function (k) {
+            const v = Number(rowMap[k]);
+            if (v >= 1 && v <= 5) obj.ratingsByUser[normalizeName_(k)] = v;
+          });
+          const vals = Object.values(obj.ratingsByUser);
+          if (vals.length > 0) {
+            obj.ratingSum = vals.reduce(function (a, b) { return a + b; }, 0);
+            obj.ratingCount = vals.length;
+          } else {
+            obj.ratingSum = Number(ratingSum) || 0;
+            obj.ratingCount = Number(ratingCount) || 0;
+          }
+          byUid[uidStr] = obj;
+          order.push(uidStr);
+        } else {
+          // Merge ratings from any duplicate rows so votes are never lost or overwritten by 0-vote duplicates
+          const existing = byUid[uidStr];
+          Object.keys(rowMap).forEach(function (k) {
+            const v = Number(rowMap[k]);
+            if (v >= 1 && v <= 5) existing.ratingsByUser[normalizeName_(k)] = v;
+          });
+          const vals = Object.values(existing.ratingsByUser);
+          if (vals.length > 0) {
+            existing.ratingSum = vals.reduce(function (a, b) { return a + b; }, 0);
+            existing.ratingCount = vals.length;
+          } else {
+            existing.ratingSum = Math.max(Number(existing.ratingSum) || 0, Number(ratingSum) || 0);
+            existing.ratingCount = Math.max(Number(existing.ratingCount) || 0, Number(ratingCount) || 0);
+          }
+        }
       } catch (_) {}
     }
+    const levels = order.map(function (u) { return byUid[u]; });
     return jsonOut_({ ok: true, levels: levels });
   } catch (err) {
     return jsonOut_({ ok: false, error: 'server_error', message: String(err && err.message || err) });
@@ -270,19 +304,36 @@ function doPost(e) {
 
     if (body.action === 'rate' && body.uid) {
       const rows = sh.getDataRange().getValues();
-      const voter = normalizeName_(body.voterKey || 'guest');
-      const stars = Math.max(1, Math.min(5, Number(body.stars) || 5));
+      const voter = normalizeName_(body.voterKey || 'guest') || 'guest';
+      const stars = Math.max(1, Math.min(5, Math.round(Number(body.stars) || 5)));
+      const targetUid = String(body.uid);
+      const matchingRowNums = [];
+      const mergedMap = {};
+
       for (let i = 1; i < rows.length; i++) {
-        if (String(rows[i][0]) === String(body.uid)) {
-          let map = {};
-          try { map = JSON.parse(rows[i][7] || '{}'); } catch (_) {}
-          map[voter] = stars;
-          const vals = Object.values(map).map(Number).filter(n => n >= 1 && n <= 5);
-          const sum = vals.reduce((a, b) => a + b, 0);
-          const count = vals.length;
-          sh.getRange(i + 1, 6, 1, 3).setValues([[sum, count, JSON.stringify(map)]]);
-          return jsonOut_({ ok: true, ratingSum: sum, ratingCount: count });
+        if (String(rows[i][0]) === targetUid) {
+          matchingRowNums.push(i + 1);
+          let rowMap = {};
+          try { rowMap = JSON.parse(rows[i][7] || '{}') || {}; } catch (_) { rowMap = {}; }
+          Object.keys(rowMap).forEach(function (k) {
+            const v = Number(rowMap[k]);
+            if (v >= 1 && v <= 5) mergedMap[normalizeName_(k)] = v;
+          });
         }
+      }
+
+      if (matchingRowNums.length > 0) {
+        mergedMap[voter] = stars;
+        const vals = Object.values(mergedMap).map(Number).filter(function (n) { return n >= 1 && n <= 5; });
+        const sum = vals.reduce(function (a, b) { return a + b; }, 0);
+        const count = vals.length;
+        const keepRowNum = matchingRowNums[0];
+        sh.getRange(keepRowNum, 6, 1, 3).setValues([[sum, count, JSON.stringify(mergedMap)]]);
+        // Remove any duplicate rows for this uid (bottom-up so row numbers stay valid)
+        for (let d = matchingRowNums.length - 1; d >= 1; d--) {
+          sh.deleteRow(matchingRowNums[d]);
+        }
+        return jsonOut_({ ok: true, ratingSum: sum, ratingCount: count, ratingsByUser: mergedMap });
       }
       return jsonOut_({ ok: false, error: 'not_found' });
     }

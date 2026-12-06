@@ -5099,6 +5099,37 @@
     let cloudSyncInFlight = false;
     let cloudSyncPromise = null;
     let lastCloudListSyncOk = false;
+    const pendingCloudRatings = new Map();
+
+    function getCurrentVoterKey() {
+      if (typeof accountState !== 'undefined' && accountState && accountState.username && accountState.username.trim()) {
+        return normalizeNameKey(accountState.username);
+      }
+      if (typeof accountState !== 'undefined' && accountState && accountState.ownerToken) {
+        return normalizeNameKey('anon:' + accountState.ownerToken);
+      }
+      return 'guest';
+    }
+
+    function applyRatingsMapToLevel(lv, mapObj) {
+      if (!lv) return;
+      const clean = {};
+      if (mapObj && typeof mapObj === 'object') {
+        Object.keys(mapObj).forEach(k => {
+          const v = Number(mapObj[k]);
+          if (v >= 1 && v <= 5) clean[normalizeNameKey(k)] = v;
+        });
+      }
+      lv.ratingsByUser = clean;
+      const vals = Object.values(clean);
+      if (vals.length > 0) {
+        lv.ratingSum = vals.reduce((a, b) => a + b, 0);
+        lv.ratingCount = vals.length;
+      } else {
+        lv.ratingSum = Number(lv.ratingSum) || 0;
+        lv.ratingCount = Number(lv.ratingCount) || 0;
+      }
+    }
 
     let communityLevels = loadCommunityLevels();
 
@@ -5117,7 +5148,29 @@
           const localOnly = communityLevels.filter(cl => cl.uid === 'ed_temp_test' || cl.imported);
           const cloudMap = new Map();
           data.levels.forEach(cl => {
-            if (cl && cl.uid && Array.isArray(cl.grid)) cloudMap.set(cl.uid, { ...cl, isCloud: true });
+            if (!cl || !cl.uid || !Array.isArray(cl.grid)) return;
+            const prev = cloudMap.get(cl.uid);
+            if (!prev) {
+              const copy = { ...cl, isCloud: true };
+              applyRatingsMapToLevel(copy, cl.ratingsByUser);
+              cloudMap.set(cl.uid, copy);
+            } else {
+              // Merge ratings if duplicate rows exist in the cloud sheet
+              const mergedRatings = { ...(prev.ratingsByUser || {}), ...(cl.ratingsByUser || {}) };
+              applyRatingsMapToLevel(prev, mergedRatings);
+              if (Object.keys(prev.ratingsByUser).length === 0) {
+                prev.ratingSum = Math.max(Number(prev.ratingSum) || 0, Number(cl.ratingSum) || 0);
+                prev.ratingCount = Math.max(Number(prev.ratingCount) || 0, Number(cl.ratingCount) || 0);
+              }
+            }
+          });
+          // Preserve any in-flight rating just submitted by this player
+          pendingCloudRatings.forEach((pend, uid) => {
+            const target = cloudMap.get(uid);
+            if (target && pend && pend.voterKey) {
+              const merged = { ...(target.ratingsByUser || {}), [pend.voterKey]: pend.stars };
+              applyRatingsMapToLevel(target, merged);
+            }
           });
           const toUpload = [];
           communityLevels.forEach(cl => {
@@ -5169,25 +5222,48 @@
     }
 
     async function rateLevelInCloud(uid, voterKey, stars) {
-      if (!CLOUD_API_URL || !uid) return;
+      if (!CLOUD_API_URL || !uid) return false;
+      const cleanVoter = normalizeNameKey(voterKey || getCurrentVoterKey()) || 'guest';
+      const cleanStars = Math.max(1, Math.min(5, Math.round(Number(stars) || 5)));
+      pendingCloudRatings.set(uid, { voterKey: cleanVoter, stars: cleanStars });
+      const st = document.getElementById('pl-status');
+      if (st) st.textContent = `Saving your ${cleanStars}★ rating to cloud...`;
       try {
         const res = await fetch(CLOUD_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'rate', uid, voterKey, stars })
+          keepalive: true,
+          body: JSON.stringify({ action: 'rate', uid, voterKey: cleanVoter, stars: cleanStars })
         });
         if (res.ok) {
           const data = await res.json();
           if (data && data.ok && typeof data.ratingSum === 'number') {
+            const curPend = pendingCloudRatings.get(uid);
+            if (curPend && curPend.voterKey === cleanVoter && curPend.stars === cleanStars) {
+              pendingCloudRatings.delete(uid);
+            }
             const target = communityLevels.find(c => c.uid === uid);
             if (target) {
-              target.ratingSum = data.ratingSum;
-              target.ratingCount = data.ratingCount;
+              if (data.ratingsByUser && typeof data.ratingsByUser === 'object') {
+                applyRatingsMapToLevel(target, data.ratingsByUser);
+              } else {
+                target.ratingSum = data.ratingSum;
+                target.ratingCount = data.ratingCount;
+                if (!target.ratingsByUser || typeof target.ratingsByUser !== 'object') target.ratingsByUser = {};
+                target.ratingsByUser[cleanVoter] = cleanStars;
+              }
               saveCommunityLevels();
+              if (st) st.textContent = `Saved your ${cleanStars}★ rating for "${target.title}"!`;
             }
+            return true;
           }
         }
-      } catch (err) {}
+        if (st) st.textContent = 'Saved rating locally (cloud sync retry needed).';
+        return false;
+      } catch (err) {
+        if (st) st.textContent = 'Saved rating locally (offline).';
+        return false;
+      }
     }
 
     function isCurrentPlayerLevelOwner(cl) {
@@ -5813,11 +5889,10 @@
       const cl = communityLevels[origIdx];
       if (!cl || stars < 1 || stars > 5) return;
       if (!cl.ratingsByUser || typeof cl.ratingsByUser !== 'object') cl.ratingsByUser = {};
-      const voterKey = (accountState && accountState.username) ? normalizeNameKey(accountState.username) : 'guest';
+      const voterKey = getCurrentVoterKey();
       const prev = cl.ratingsByUser[voterKey];
-      cl.ratingSum = (Number(cl.ratingSum) || 0) - (prev ? Number(prev) : 0) + stars;
-      cl.ratingCount = (Number(cl.ratingCount) || 0) + (prev ? 0 : 1);
       cl.ratingsByUser[voterKey] = stars;
+      applyRatingsMapToLevel(cl, cl.ratingsByUser);
       if (!prev) {
         achState.levelsRatedTotal = (achState.levelsRatedTotal || 0) + 1;
         saveAchState();
@@ -5827,17 +5902,17 @@
     }
 
     function showOverlayRatingWidget(uid) {
-      const origIdx = communityLevels.findIndex(c => c.uid === uid);
-      if (origIdx < 0) return;
       const box = document.getElementById('overlay-rating-box');
       const starsWrap = document.getElementById('overlay-rating-stars');
       const avgEl = document.getElementById('overlay-rating-avg');
       if (!box || !starsWrap || !avgEl) return;
 
       const renderStars = () => {
+        const origIdx = communityLevels.findIndex(c => c.uid === uid);
+        if (origIdx < 0) return;
         const cl = communityLevels[origIdx];
         if (!cl) return;
-        const voterKey = (accountState && accountState.username) ? normalizeNameKey(accountState.username) : 'guest';
+        const voterKey = getCurrentVoterKey();
         const myRating = (cl.ratingsByUser && cl.ratingsByUser[voterKey]) || 0;
         const { avg, count } = getPlayerRatingStats(cl);
         avgEl.textContent = count > 0 ? `Average: ${avg} ★ (${count} ${count === 1 ? 'vote' : 'votes'})` : 'No ratings yet — be the first!';
@@ -5854,10 +5929,15 @@
           b.addEventListener('click', () => {
             ratePlayerLevel(origIdx, s);
             renderStars();
+            if (cl.uid && cl.uid !== 'ed_temp_test' && !cl.imported) {
+              avgEl.textContent = `Saving your ${s}★ rating...`;
+              rateLevelInCloud(cl.uid, voterKey, s).then(() => renderStars());
+            }
           });
           starsWrap.appendChild(b);
         }
       };
+      if (communityLevels.findIndex(c => c.uid === uid) < 0) return;
       renderStars();
       box.classList.remove('hidden');
     }
@@ -5897,7 +5977,7 @@
               subline: cl.summary || 'Custom Player Dungeon',
               meta: `${formatPostedTime(cl.postedAt)} · ${cl.grid[0].length}×${cl.grid.length}`,
               rating: getPlayerRatingStats(cl),
-              myRating: (cl.ratingsByUser && cl.ratingsByUser[(accountState && accountState.username) ? normalizeNameKey(accountState.username) : 'guest']) || 0,
+              myRating: (cl.ratingsByUser && cl.ratingsByUser[getCurrentVoterKey()]) || 0,
               unlocked: true
             });
           });
@@ -6025,9 +6105,8 @@
           const val = Number(btn.getAttribute('data-rate-val'));
           const cl = communityLevels[i];
           ratePlayerLevel(i, val);
-          if (cl && cl.uid) {
-            const voter = (accountState.username || 'guest').trim().toLowerCase() || 'guest';
-            rateLevelInCloud(cl.uid, voter, val);
+          if (cl && cl.uid && cl.uid !== 'ed_temp_test' && !cl.imported) {
+            rateLevelInCloud(cl.uid, getCurrentVoterKey(), val);
           }
         });
       });
