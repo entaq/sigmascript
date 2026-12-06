@@ -13,6 +13,36 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
+  <!-- Google tag (gtag.js) - SigmaScript GA4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-3M7RNQBX3T"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    (function () {
+      var host = (window.location && window.location.hostname) || '';
+      var isLocal = host === 'localhost' || host === '127.0.0.1';
+      gtag('config', 'G-3M7RNQBX3T', {
+        send_page_view: false,
+        debug_mode: isLocal
+      });
+    })();
+    window.trackEvent = function (eventName, params) {
+      try {
+        if (typeof gtag === 'function') {
+          gtag('event', eventName, params || {});
+        }
+      } catch (_) {}
+    };
+    window.trackPageView = function (viewName) {
+      var cleanView = String(viewName || 'home').toLowerCase();
+      window.trackEvent('page_view', {
+        page_title: 'SigmaScript - ' + cleanView,
+        page_path: '/' + cleanView,
+        page_location: window.location.origin + '/' + cleanView
+      });
+    };
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1410,6 +1440,7 @@
       saveAchState();
       achToastQueue.push({ title, desc });
       showNextAchToast();
+      window.trackEvent('achievement_unlock', { achievement_id: id, achievement_title: title });
       return true;
     }
 
@@ -1729,8 +1760,10 @@
             if (shopState.totalAura < item.price) return;
             shopState.totalAura -= item.price;
             shopState.owned.push(id);
+            window.trackEvent('shop_purchase', { item_id: id, item_name: item.name, price_aura: item.price });
           }
           shopState.equipped = id;
+          window.trackEvent('shop_equip', { item_id: id, item_name: item.name });
           saveShopState();
           checkAllAchievements();
           renderShop();
@@ -1946,6 +1979,7 @@
       shopState.selectedMemeId = cell.id;
       shopState.equipped = 'meme_table';
       saveShopState();
+      window.trackEvent('meme_box_select', { meme_id: cell.id, meme_label: cell.label });
       const hint = document.getElementById('meme-modal-hover-hint');
       if (hint) hint.textContent = cell.label;
       updateMemeModalPreview(cell);
@@ -1998,6 +2032,7 @@
         st.className = 'ml-2 text-amber-300 font-bold';
       }
       modal.classList.remove('hidden');
+      window.trackEvent('meme_picker_open', { owned: shopState.owned.includes('meme_table') });
 
       const initVisuals = () => {
         updateMemeModalPreview();
@@ -2701,6 +2736,16 @@
       const rBox = document.getElementById('overlay-rating-box');
       if (rBox) rBox.classList.add('hidden');
       ov.classList.remove('hidden');
+      if (state.status === 'failed') {
+        const curLvl = getCurrentLevel();
+        window.trackEvent('level_fail', {
+          level_id: curLvl ? curLvl.id : state.levelIdx + 1,
+          level_name: curLvl ? curLvl.name : '',
+          fail_reason: title || 'unknown',
+          steps: state.steps,
+          is_community: !!(curLvl && curLvl.isCommunity)
+        });
+      }
     }
 
     function stopExecution() {
@@ -2804,6 +2849,16 @@
       renderLevelPills();
       resetLevelState();
       saveSessionState();
+      const loadedLvl = getCurrentLevel();
+      if (loadedLvl) {
+        window.trackEvent('level_start', {
+          level_id: loadedLvl.id,
+          level_name: loadedLvl.name,
+          floor: getFloorNumber(loadedLvl) || 0,
+          difficulty: loadedLvl.isCommunity ? (loadedLvl.difficulty || 'Medium') : (typeof getOfficialDifficulty === 'function' ? getOfficialDifficulty(loadedLvl.id) : 'Easy'),
+          is_community: !!loadedLvl.isCommunity
+        });
+      }
     }
 
     function spawnParticles(gridX, gridY, color, count = 14) {
@@ -3656,6 +3711,19 @@
           }
 
           recordLevelVictoryForAchievements(lvl);
+          window.trackEvent('level_complete', {
+            level_id: lvl.id,
+            level_name: lvl.name,
+            floor: getFloorNumber(lvl) || 0,
+            difficulty: lvl.isCommunity ? (lvl.difficulty || 'Medium') : (typeof getOfficialDifficulty === 'function' ? getOfficialDifficulty(lvl.id) : 'Easy'),
+            steps: state.steps,
+            aura: state.aura,
+            is_community: !!lvl.isCommunity,
+            is_ultimate_exit: !!lvl.isTheEnd
+          });
+          if (advancedFloor) window.trackEvent('floor_unlock', { floor: advancedFloor });
+          if (lvl.boss) window.trackEvent('boss_defeated', { level_id: lvl.id, boss_name: lvl.boss.name || 'Boss' });
+          if (lvl.isTheEnd) window.trackEvent('citadel_beaten', { total_aura: shopState.totalAura });
           spawnParticles(toX, toY, '#1ee3cf', 35);
           if (lvl.isTheEnd) {
             spawnParticles(toX, toY, '#facc15', 45);
@@ -3707,6 +3775,14 @@
       }
       resetLevelState();
       const { actions, errors } = compileSigmaScript(editorEl.value);
+      const curLvlForTrack = getCurrentLevel();
+      window.trackEvent('code_run', {
+        level_id: curLvlForTrack ? curLvlForTrack.id : state.levelIdx + 1,
+        line_count: editorEl.value.split('\n').filter(l => l.trim()).length,
+        action_count: actions.length,
+        has_error: errors.length > 0,
+        is_community: !!(curLvlForTrack && curLvlForTrack.isCommunity)
+      });
       if (errors.length > 0) {
         appendLog(errors[0], 'error');
         return;
@@ -4818,6 +4894,7 @@
       });
 
       saveSessionState();
+      window.trackPageView(viewName);
       try {
         if (window.history && window.history.replaceState) {
           window.history.replaceState(null, '', `#${viewName}`);
@@ -4910,6 +4987,7 @@
     document.getElementById('btn-shop')?.addEventListener('click', () => {
       renderShop();
       shopModalEl?.classList.remove('hidden');
+      window.trackEvent('shop_open', { total_aura: shopState.totalAura });
     });
     document.getElementById('btn-close-shop')?.addEventListener('click', () => {
       shopModalEl?.classList.add('hidden');
@@ -5232,6 +5310,7 @@
       if (!CLOUD_API_URL || !uid) return false;
       const cleanVoter = normalizeNameKey(voterKey || getCurrentVoterKey()) || 'guest';
       const cleanStars = Math.max(1, Math.min(5, Math.round(Number(stars) || 5)));
+      window.trackEvent('level_rate', { level_uid: uid, stars: cleanStars });
       pendingCloudRatings.set(uid, { voterKey: cleanVoter, stars: cleanStars });
       const st = document.getElementById('pl-status');
       if (st) st.textContent = `Saving your ${cleanStars}★ rating to cloud...`;
@@ -6327,6 +6406,7 @@
     function openPlayerLevelsModal() {
       renderCommunityLevels();
       plModalEl?.classList.remove('hidden');
+      window.trackEvent('player_levels_open');
       setTimeout(() => document.getElementById('pl-search-input')?.focus(), 40);
       fetchCloudLevels(true);
     }
@@ -6556,6 +6636,7 @@
       const nameInp = document.getElementById('acc-name-input');
       if (editRow) editRow.classList.toggle('hidden', !autoEditName);
       accountModalEl?.classList.remove('hidden');
+      window.trackEvent('account_open', { has_username: !!accountState.username });
       if (autoEditName && nameInp) {
         nameInp.value = accountState.username || '';
         setTimeout(() => nameInp.focus(), 30);
@@ -6741,6 +6822,7 @@
       else communityLevels.unshift(testObj);
       syncCommunityLevelsIntoGame();
       const idx = communityLevels.findIndex(c => c.uid === 'ed_temp_test');
+      window.trackEvent('editor_test_level', { difficulty: diff });
       switchView('coder');
       loadLevel(CORE_LEVEL_COUNT + idx, true);
     });
@@ -6766,6 +6848,7 @@
       if (CLOUD_API_URL) {
         setEditorStatus(`Posting "${title}" to global ONLINE LEVELS...`, 'info');
         postLevelToCloud(built.level).then((ok) => {
+          window.trackEvent('level_publish', { difficulty: diff, cloud_ok: !!ok });
           setEditorStatus(
             ok
               ? `Posted "${title}" (${diff}) by ${author} globally! Everyone can now play it in ONLINE LEVELS.`
@@ -6795,8 +6878,10 @@
         communityLevels.unshift(parsed);
         saveCommunityLevels();
         inp.value = '';
+        window.trackEvent('level_import', { success: true });
         if (st) st.textContent = `Imported "${parsed.title}" by ${parsed.author}!`;
       } catch (err) {
+        window.trackEvent('level_import', { success: false });
         if (st) st.textContent = 'Could not decode Share Code.';
       }
     });
@@ -7078,6 +7163,7 @@
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
       if (st) { st.textContent = 'Saving your account & progress to Cloud...'; st.className = 'font-mono-code text-[11px] text-[#1ee3cf]'; }
       const r = await saveProgressToCloudDetailed();
+      window.trackEvent('cloud_save', { source: 'account', success: !!r.ok, error: r.ok ? '' : (r.error || 'unknown') });
       if (btn) { btn.disabled = false; btn.textContent = 'Save to Cloud'; }
       if (st) {
         if (r.ok) {
@@ -7115,6 +7201,7 @@
       if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
       if (st) { st.textContent = `Loading Cloud Save for "${uname}"...`; st.className = 'font-mono-code text-[11px] text-[#1ee3cf]'; }
       const r = await signInAndLoadFromCloud(uname, pinVal);
+      window.trackEvent('cloud_load', { success: !!r.ok, error: r.ok ? '' : (r.error || 'unknown') });
       if (btn) { btn.disabled = false; btn.textContent = 'Sign In / Load'; }
       if (st) {
         if (r.ok) {
@@ -7160,6 +7247,7 @@
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
       if (st) st.textContent = 'Saving all progress...';
       const cloudOk = await saveProgressToCloud();
+      window.trackEvent('cloud_save', { source: 'home', success: !!cloudOk });
       if (btn) { btn.disabled = false; btn.textContent = 'Save Progress'; }
       if (st) {
         const summary = `Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura`;
