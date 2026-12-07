@@ -276,6 +276,36 @@ function getPendingNotificationsForUser_(nameKey) {
   return out.slice(0, 25);
 }
 
+function getSavesMetaRows_() {
+  const sh = getSavesSheet_();
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return [];
+  return sh.getRange(2, 1, lastRow - 1, 4).getValues();
+}
+
+function getCachedPublicPlayersMap_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    const cached = cache.get('PUBLIC_PLAYERS_V1');
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (_) {}
+  const fresh = buildPublicPlayersMap_();
+  try {
+    const raw = JSON.stringify(fresh);
+    if (raw.length < 95000) {
+      CacheService.getScriptCache().put('PUBLIC_PLAYERS_V1', raw, 20);
+    }
+  } catch (_) {}
+  return fresh;
+}
+
+function invalidatePublicPlayersCache_() {
+  try { CacheService.getScriptCache().remove('PUBLIC_PLAYERS_V1'); } catch (_) {}
+}
+
 function verifyChatSender_(nameKey, ownerToken, pin, adminUser, adminPin) {
   const nKey = normalizeName_(nameKey);
   if (!nKey) return { ok: false, error: 'no_username' };
@@ -285,8 +315,8 @@ function verifyChatSender_(nameKey, ownerToken, pin, adminUser, adminPin) {
   }
   const tok = String(ownerToken || '').trim();
   const p = String(pin || '').trim();
-  const saveRows = getSavesSheet_().getDataRange().getValues();
-  for (let i = 1; i < saveRows.length; i++) {
+  const saveRows = getSavesMetaRows_();
+  for (let i = 0; i < saveRows.length; i++) {
     if (normalizeName_(saveRows[i][0] || saveRows[i][1]) === nKey) {
       const existingPin = String(saveRows[i][2] || '').trim();
       const existingTok = String(saveRows[i][3] || '').trim();
@@ -601,11 +631,10 @@ function verifyAdmin_(adminUser, adminPin) {
     const ban = isBanned_(uKey, '');
     if (ban.banned) return { ok: false, error: 'banned', reason: ban.reason };
   }
-  const sh = getSavesSheet_();
-  const rows = sh.getDataRange().getValues();
+  const rows = getSavesMetaRows_();
   let storedPin = '';
   let found = false;
-  for (let i = 1; i < rows.length; i++) {
+  for (let i = 0; i < rows.length; i++) {
     if (normalizeName_(rows[i][0]) === uKey) {
       found = true;
       storedPin = String(rows[i][2] || '').trim();
@@ -858,6 +887,246 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  let body;
+  try {
+    body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+  } catch (_) {
+    return jsonOut_({ ok: false, error: 'invalid_json' });
+  }
+
+  // =========================================================================
+  // FAST LOCK-FREE CHAT READ PATH & LOW-LOCK SEND PATH (v2.14)
+  // =========================================================================
+  try {
+    if (body.action === 'searchPlayers') {
+      const q = String(body.query || '').trim().toLowerCase();
+      const selfKey = normalizeName_(body.selfKey || '');
+      const playersMap = getCachedPublicPlayersMap_();
+      let list = Object.keys(playersMap).map(function (k) { return playersMap[k]; });
+      if (selfKey) {
+        list = list.filter(function (p) { return p.nameKey !== selfKey; });
+      }
+      if (q) {
+        list = list.filter(function (p) {
+          return String(p.username || '').toLowerCase().indexOf(q) >= 0 ||
+                 String(p.nameKey || '').toLowerCase().indexOf(q) >= 0;
+        });
+      }
+      list.sort(function (a, b) {
+        if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+        if (a.isOwnerAdmin !== b.isOwnerAdmin) return a.isOwnerAdmin ? -1 : 1;
+        if ((b.aura || 0) !== (a.aura || 0)) return (b.aura || 0) - (a.aura || 0);
+        return String(a.username || '').localeCompare(String(b.username || ''));
+      });
+      return jsonOut_({
+        ok: true,
+        serverTime: Date.now(),
+        players: list.slice(0, 60)
+      });
+    }
+
+    if (body.action === 'listConversations') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      const playersMap = getCachedPublicPlayersMap_();
+      const rows = getMessagesRows_();
+      const convoMap = {};
+      let totalUnread = 0;
+
+      for (let i = 1; i < rows.length; i++) {
+        const fk = normalizeName_(rows[i][2]);
+        const fu = String(rows[i][3] || fk).trim();
+        const tk = normalizeName_(rows[i][4]);
+        const tu = String(rows[i][5] || tk).trim();
+        const text = String(rows[i][6] || '');
+        const createdAt = Number(rows[i][7]) || 0;
+        const readAt = Number(rows[i][8]) || 0;
+        if (fk !== selfKey && tk !== selfKey) continue;
+
+        const peerKey = fk === selfKey ? tk : fk;
+        const peerFallback = fk === selfKey ? tu : fu;
+        if (!peerKey || peerKey === selfKey) continue;
+
+        if (!convoMap[peerKey]) {
+          const p = playersMap[peerKey];
+          convoMap[peerKey] = {
+            convoKey: makeConvoKey_(selfKey, peerKey),
+            peerKey: peerKey,
+            peerUser: (p && p.username) || peerFallback || peerKey,
+            peerOnline: !!(p && p.isOnline),
+            peerLastSeenAt: (p && p.lastSeenAt) || 0,
+            peerShop: (p && p.shop) || null,
+            peerIsAdmin: !!(p && p.isAdmin),
+            peerIsOwnerAdmin: !!(p && p.isOwnerAdmin),
+            peerAura: (p && p.aura) || 0,
+            peerLevel: (p && p.currentLevel) || 1,
+            peerFloor: (p && p.currentFloor) || 1,
+            peerLevelsMade: (p && p.levelsMadeCount) || 0,
+            lastText: '',
+            lastFromKey: '',
+            lastAt: 0,
+            unreadCount: 0
+          };
+        }
+        const entry = convoMap[peerKey];
+        if (createdAt >= entry.lastAt) {
+          entry.lastAt = createdAt;
+          entry.lastText = text;
+          entry.lastFromKey = fk;
+        }
+        if (tk === selfKey && !(readAt > 0)) {
+          entry.unreadCount++;
+          totalUnread++;
+        }
+      }
+
+      const convos = Object.keys(convoMap).map(function (k) { return convoMap[k]; });
+      convos.sort(function (a, b) { return (b.lastAt || 0) - (a.lastAt || 0); });
+      return jsonOut_({
+        ok: true,
+        serverTime: Date.now(),
+        totalUnread: totalUnread,
+        conversations: convos
+      });
+    }
+
+    if (body.action === 'getChatMessages') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const peerKey = normalizeName_(body.peerKey || body.peerUsername);
+      if (!peerKey || peerKey === selfKey) return jsonOut_({ ok: false, error: 'invalid_peer' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      const targetConvo = makeConvoKey_(selfKey, peerKey);
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const msgSh = ss.getSheetByName('Messages');
+      const messages = [];
+      const markRead = !!body.markRead;
+      const now = Date.now();
+      let needBatchReadWrite = false;
+      let readColVals = null;
+
+      if (msgSh) {
+        const rows = msgSh.getDataRange().getValues();
+        if (markRead && rows.length > 1) {
+          readColVals = [];
+          for (let i = 1; i < rows.length; i++) readColVals.push([rows[i][8]]);
+        }
+        for (let i = 1; i < rows.length; i++) {
+          const ck = String(rows[i][1] || '').trim();
+          const fk = normalizeName_(rows[i][2]);
+          const tk = normalizeName_(rows[i][4]);
+          if (ck !== targetConvo && makeConvoKey_(fk, tk) !== targetConvo) continue;
+          let readAt = Number(rows[i][8]) || 0;
+          if (markRead && tk === selfKey && !(readAt > 0)) {
+            readAt = now;
+            if (readColVals) readColVals[i - 1][0] = now;
+            needBatchReadWrite = true;
+          }
+          messages.push({
+            msgId: String(rows[i][0] || ''),
+            convoKey: targetConvo,
+            fromKey: fk,
+            fromUser: String(rows[i][3] || fk).trim(),
+            toKey: tk,
+            toUser: String(rows[i][5] || tk).trim(),
+            text: String(rows[i][6] || ''),
+            createdAt: Number(rows[i][7]) || 0,
+            readAt: readAt
+          });
+        }
+        if (needBatchReadWrite && readColVals && readColVals.length > 0) {
+          const rLock = LockService.getScriptLock();
+          try {
+            if (rLock.tryLock(3000)) {
+              msgSh.getRange(2, 9, readColVals.length, 1).setValues(readColVals);
+            }
+          } catch (_) {
+          } finally {
+            try { rLock.releaseLock(); } catch (_) {}
+          }
+        }
+      }
+      messages.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+
+      let peer = null;
+      if (body.includePeer) {
+        const playersMap = getCachedPublicPlayersMap_();
+        peer = playersMap[peerKey] || null;
+      }
+      const locksMap = getAccountLocksMap_();
+      const selfLock = locksMap[selfKey] || { chatBlocked: false };
+      const peerLock = locksMap[peerKey] || { chatBlocked: false };
+      return jsonOut_({
+        ok: true,
+        serverTime: Date.now(),
+        convoKey: targetConvo,
+        selfChatBlocked: selfKey !== ADMIN_NAME_KEY_ && !!selfLock.chatBlocked,
+        peerChatBlocked: peerKey !== ADMIN_NAME_KEY_ && !!peerLock.chatBlocked,
+        peer: peer,
+        messages: messages.slice(-200)
+      });
+    }
+
+    if (body.action === 'sendMessage') {
+      const fromKey = normalizeName_(body.fromKey || body.fromUser);
+      const fromUser = String(body.fromUser || fromKey).trim().replace(/\s+/g, ' ');
+      const toKey = normalizeName_(body.toKey || body.toUser);
+      const toUser = String(body.toUser || toKey).trim().replace(/\s+/g, ' ');
+      const text = String(body.text || '').trim().slice(0, 500);
+      if (!fromKey) return jsonOut_({ ok: false, error: 'no_username' });
+      if (!toKey || toKey === fromKey) return jsonOut_({ ok: false, error: 'invalid_peer' });
+      if (!text) return jsonOut_({ ok: false, error: 'empty_message' });
+
+      const idCheck = verifyChatSender_(fromKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      if (!idCheck.isAdmin) {
+        const ban = isBanned_(fromKey, body.ownerToken);
+        if (ban.banned) return jsonOut_({ ok: false, error: 'banned', reason: ban.reason });
+        const lkMap = getAccountLocksMap_();
+        if (lkMap[fromKey] && lkMap[fromKey].chatBlocked) {
+          return jsonOut_({ ok: false, error: 'chat_blocked' });
+        }
+      }
+
+      const msgId = 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      const convoKey = makeConvoKey_(fromKey, toKey);
+      const createdAt = Date.now();
+      const sLock = LockService.getScriptLock();
+      try {
+        sLock.waitLock(6000);
+      } catch (_) {
+        return jsonOut_({ ok: false, error: 'busy' });
+      }
+      try {
+        getMessagesSheet_().appendRow([msgId, convoKey, fromKey, fromUser, toKey, toUser, text, createdAt, 0, 0]);
+      } finally {
+        try { sLock.releaseLock(); } catch (_) {}
+      }
+
+      return jsonOut_({
+        ok: true,
+        serverTime: createdAt,
+        message: {
+          msgId: msgId,
+          convoKey: convoKey,
+          fromKey: fromKey,
+          fromUser: fromUser,
+          toKey: toKey,
+          toUser: toUser,
+          text: text,
+          createdAt: createdAt,
+          readAt: 0
+        }
+      });
+    }
+  } catch (fastErr) {
+    return jsonOut_({ ok: false, error: 'server_error', message: String(fastErr && fastErr.message || fastErr) });
+  }
+
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
@@ -866,13 +1135,6 @@ function doPost(e) {
   }
 
   try {
-    let body;
-    try {
-      body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    } catch (_) {
-      return jsonOut_({ ok: false, error: 'invalid_json' });
-    }
-
     const bannedMap = getBannedMap_();
 
     // =========================================================================
@@ -1742,6 +2004,7 @@ function doPost(e) {
         }
       }
       removeDeletedAccountRecord_(newKey);
+      invalidatePublicPlayersCache_();
       return jsonOut_({ ok: true, nameKey: newKey, username: newName });
     }
 
@@ -1781,10 +2044,10 @@ function doPost(e) {
       let resolvedUser = uname;
       // If an Admin renamed this account while the user was online, find their canonical name by ownerToken if old nameKey no longer exists
       if (tok && nKey) {
-        const savesRows = getSavesSheet_().getDataRange().getValues();
+        const savesRows = getSavesMetaRows_();
         let foundByKey = false;
         let foundByTok = null;
-        for (let i = 1; i < savesRows.length; i++) {
+        for (let i = 0; i < savesRows.length; i++) {
           const rKey = normalizeName_(savesRows[i][0]);
           const rTok = String(savesRows[i][3] || '').trim();
           if (rKey === nKey) foundByKey = true;
@@ -1817,224 +2080,7 @@ function doPost(e) {
       });
     }
 
-    // =========================================================================
-    // PLAYER DIRECTORY & DIRECT MESSAGING ENDPOINTS (v2.11)
-    // =========================================================================
-    if (body.action === 'searchPlayers') {
-      const q = String(body.query || '').trim().toLowerCase();
-      const selfKey = normalizeName_(body.selfKey || '');
-      const playersMap = buildPublicPlayersMap_();
-      let list = Object.keys(playersMap).map(function (k) { return playersMap[k]; });
-      if (selfKey) {
-        list = list.filter(function (p) { return p.nameKey !== selfKey; });
-      }
-      if (q) {
-        list = list.filter(function (p) {
-          return String(p.username || '').toLowerCase().indexOf(q) >= 0 ||
-                 String(p.nameKey || '').toLowerCase().indexOf(q) >= 0;
-        });
-      }
-      list.sort(function (a, b) {
-        if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
-        if (a.isOwnerAdmin !== b.isOwnerAdmin) return a.isOwnerAdmin ? -1 : 1;
-        if ((b.aura || 0) !== (a.aura || 0)) return (b.aura || 0) - (a.aura || 0);
-        return String(a.username || '').localeCompare(String(b.username || ''));
-      });
-      return jsonOut_({
-        ok: true,
-        serverTime: Date.now(),
-        players: list.slice(0, 60)
-      });
-    }
-
-    if (body.action === 'listConversations') {
-      const selfKey = normalizeName_(body.nameKey || body.username);
-      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
-      if (!idCheck.ok) return jsonOut_(idCheck);
-
-      const playersMap = buildPublicPlayersMap_();
-      const rows = getMessagesRows_();
-      const convoMap = {};
-      let totalUnread = 0;
-
-      for (let i = 1; i < rows.length; i++) {
-        const fk = normalizeName_(rows[i][2]);
-        const fu = String(rows[i][3] || fk).trim();
-        const tk = normalizeName_(rows[i][4]);
-        const tu = String(rows[i][5] || tk).trim();
-        const text = String(rows[i][6] || '');
-        const createdAt = Number(rows[i][7]) || 0;
-        const readAt = Number(rows[i][8]) || 0;
-        if (fk !== selfKey && tk !== selfKey) continue;
-
-        const peerKey = fk === selfKey ? tk : fk;
-        const peerFallback = fk === selfKey ? tu : fu;
-        if (!peerKey || peerKey === selfKey) continue;
-
-        if (!convoMap[peerKey]) {
-          const p = playersMap[peerKey];
-          convoMap[peerKey] = {
-            convoKey: makeConvoKey_(selfKey, peerKey),
-            peerKey: peerKey,
-            peerUser: (p && p.username) || peerFallback || peerKey,
-            peerOnline: !!(p && p.isOnline),
-            peerLastSeenAt: (p && p.lastSeenAt) || 0,
-            peerShop: (p && p.shop) || null,
-            peerIsAdmin: !!(p && p.isAdmin),
-            peerIsOwnerAdmin: !!(p && p.isOwnerAdmin),
-            peerAura: (p && p.aura) || 0,
-            peerLevel: (p && p.currentLevel) || 1,
-            peerFloor: (p && p.currentFloor) || 1,
-            peerLevelsMade: (p && p.levelsMadeCount) || 0,
-            lastText: '',
-            lastFromKey: '',
-            lastAt: 0,
-            unreadCount: 0
-          };
-        }
-        const entry = convoMap[peerKey];
-        if (createdAt >= entry.lastAt) {
-          entry.lastAt = createdAt;
-          entry.lastText = text;
-          entry.lastFromKey = fk;
-        }
-        if (tk === selfKey && !(readAt > 0)) {
-          entry.unreadCount++;
-          totalUnread++;
-        }
-      }
-
-      const convos = Object.keys(convoMap).map(function (k) { return convoMap[k]; });
-      convos.sort(function (a, b) { return (b.lastAt || 0) - (a.lastAt || 0); });
-      return jsonOut_({
-        ok: true,
-        serverTime: Date.now(),
-        totalUnread: totalUnread,
-        conversations: convos
-      });
-    }
-
-    if (body.action === 'getChatMessages') {
-      const selfKey = normalizeName_(body.nameKey || body.username);
-      const peerKey = normalizeName_(body.peerKey || body.peerUsername);
-      if (!peerKey || peerKey === selfKey) return jsonOut_({ ok: false, error: 'invalid_peer' });
-      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
-      if (!idCheck.ok) return jsonOut_(idCheck);
-
-      const targetConvo = makeConvoKey_(selfKey, peerKey);
-      const ss = SpreadsheetApp.getActiveSpreadsheet();
-      const msgSh = ss.getSheetByName('Messages');
-      const messages = [];
-      const markRead = !!body.markRead;
-      const now = Date.now();
-
-      if (msgSh) {
-        const rows = msgSh.getDataRange().getValues();
-        for (let i = 1; i < rows.length; i++) {
-          const ck = String(rows[i][1] || '').trim();
-          const fk = normalizeName_(rows[i][2]);
-          const tk = normalizeName_(rows[i][4]);
-          if (ck !== targetConvo && makeConvoKey_(fk, tk) !== targetConvo) continue;
-          let readAt = Number(rows[i][8]) || 0;
-          if (markRead && tk === selfKey && !(readAt > 0)) {
-            readAt = now;
-            msgSh.getRange(i + 1, 9).setValue(now);
-          }
-          messages.push({
-            msgId: String(rows[i][0] || ''),
-            convoKey: targetConvo,
-            fromKey: fk,
-            fromUser: String(rows[i][3] || fk).trim(),
-            toKey: tk,
-            toUser: String(rows[i][5] || tk).trim(),
-            text: String(rows[i][6] || ''),
-            createdAt: Number(rows[i][7]) || 0,
-            readAt: readAt
-          });
-        }
-      }
-      messages.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
-
-      const playersMap = buildPublicPlayersMap_();
-      const peer = playersMap[peerKey] || {
-        nameKey: peerKey,
-        username: String(body.peerUsername || peerKey).trim(),
-        isOwnerAdmin: peerKey === ADMIN_NAME_KEY_,
-        isAdmin: false,
-        aura: 0,
-        currentLevel: 1,
-        currentFloor: 1,
-        levelsMadeCount: 0,
-        shop: null,
-        lastSeenAt: 0,
-        isOnline: false
-      };
-
-      const locksMap = getAccountLocksMap_();
-      const selfLock = locksMap[selfKey] || { chatBlocked: false };
-      const peerLock = locksMap[peerKey] || { chatBlocked: false };
-      return jsonOut_({
-        ok: true,
-        serverTime: Date.now(),
-        convoKey: targetConvo,
-        selfChatBlocked: selfKey !== ADMIN_NAME_KEY_ && !!selfLock.chatBlocked,
-        peerChatBlocked: peerKey !== ADMIN_NAME_KEY_ && !!peerLock.chatBlocked,
-        peer: peer,
-        messages: messages.slice(-200)
-      });
-    }
-
-    if (body.action === 'sendMessage') {
-      const fromKey = normalizeName_(body.fromKey || body.fromUser);
-      const fromUser = String(body.fromUser || fromKey).trim().replace(/\s+/g, ' ');
-      const toKey = normalizeName_(body.toKey || body.toUser);
-      const toUser = String(body.toUser || toKey).trim().replace(/\s+/g, ' ');
-      const text = String(body.text || '').trim().slice(0, 500);
-      if (!fromKey) return jsonOut_({ ok: false, error: 'no_username' });
-      if (!toKey || toKey === fromKey) return jsonOut_({ ok: false, error: 'invalid_peer' });
-      if (!text) return jsonOut_({ ok: false, error: 'empty_message' });
-
-      const idCheck = verifyChatSender_(fromKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
-      if (!idCheck.ok) return jsonOut_(idCheck);
-
-      if (!idCheck.isAdmin) {
-        const ban = isBanned_(fromKey, body.ownerToken, bannedMap);
-        if (ban.banned) return jsonOut_({ ok: false, error: 'banned', reason: ban.reason });
-        const lkMap = getAccountLocksMap_();
-        if (lkMap[fromKey] && lkMap[fromKey].chatBlocked) {
-          return jsonOut_({ ok: false, error: 'chat_blocked' });
-        }
-      }
-
-      const playersMap = buildPublicPlayersMap_();
-      const peerProfile = playersMap[toKey];
-      const finalToUser = (peerProfile && peerProfile.username) || toUser || toKey;
-      const selfProfile = playersMap[fromKey];
-      const finalFromUser = (selfProfile && selfProfile.username) || fromUser || fromKey;
-
-      const msgId = 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-      const convoKey = makeConvoKey_(fromKey, toKey);
-      const createdAt = Date.now();
-      getMessagesSheet_().appendRow([msgId, convoKey, fromKey, finalFromUser, toKey, finalToUser, text, createdAt, 0, 0]);
-      touchPresence_(fromKey, finalFromUser, String(body.ownerToken || '').trim());
-
-      return jsonOut_({
-        ok: true,
-        serverTime: createdAt,
-        message: {
-          msgId: msgId,
-          convoKey: convoKey,
-          fromKey: fromKey,
-          fromUser: finalFromUser,
-          toKey: toKey,
-          toUser: finalToUser,
-          text: text,
-          createdAt: createdAt,
-          readAt: 0
-        }
-      });
-    }
-
+    // Note: searchPlayers, listConversations, getChatMessages, and sendMessage are handled in the fast path above.
     if (body.action === 'dismissNotification') {
       const selfKey = normalizeName_(body.nameKey || body.username);
       const targetMsgId = String(body.msgId || '').trim();
@@ -2051,15 +2097,21 @@ function doPost(e) {
         if (rows.length > 0 && String(rows[0][9] || '').trim() !== 'notifDismissedAt') {
           msgSh.getRange(1, 10).setValue('notifDismissedAt');
         }
-        for (let i = 1; i < rows.length; i++) {
-          const tk = normalizeName_(rows[i][4]);
-          if (tk !== selfKey) continue;
-          const rowId = String(rows[i][0] || '').trim();
-          const already = Number(rows[i][9]) || 0;
-          if (already > 0) continue;
-          if (targetMsgId === 'ALL' || rowId === targetMsgId) {
-            msgSh.getRange(i + 1, 10).setValue(now);
-            dismissedCount++;
+        if (rows.length > 1) {
+          const colVals = [];
+          for (let i = 1; i < rows.length; i++) {
+            const tk = normalizeName_(rows[i][4]);
+            const rowId = String(rows[i][0] || '').trim();
+            const already = Number(rows[i][9]) || 0;
+            if (tk === selfKey && !(already > 0) && (targetMsgId === 'ALL' || rowId === targetMsgId)) {
+              colVals.push([now]);
+              dismissedCount++;
+            } else {
+              colVals.push([rows[i][9] || '']);
+            }
+          }
+          if (dismissedCount > 0) {
+            msgSh.getRange(2, 10, colVals.length, 1).setValues(colVals);
           }
         }
       }

@@ -8584,6 +8584,8 @@
             chatPanes.account.conversations = [];
             chatPanes.account.activePeer = null;
             chatPanes.account.messages = [];
+            chatPanes.account.threadCache = {};
+            chatPanes.account.sendQueue = [];
             chatPanes.account.lastRenderSig = '';
           }
           if (typeof updateUnreadMessagesBadges === 'function') updateUnreadMessagesBadges(data.unreadMessages || 0);
@@ -10381,6 +10383,8 @@
         directory: [],
         activePeer: null,
         messages: [],
+        threadCache: {},
+        sendQueue: [],
         serverTime: 0,
         lastRenderSig: '',
         sending: false
@@ -10392,6 +10396,8 @@
         directory: [],
         activePeer: null,
         messages: [],
+        threadCache: {},
+        sendQueue: [],
         serverTime: 0,
         lastRenderSig: '',
         sending: false
@@ -10831,7 +10837,7 @@
         if (isChatBlocked) inputEl.placeholder = 'Chat blocked by Admin';
         else inputEl.placeholder = canSend ? `Chat with ${peer.username}...` : 'Set your Player Name in Account to chat...';
       }
-      if (sendBtn) sendBtn.disabled = !canSend || pane.sending;
+      if (sendBtn) sendBtn.disabled = !canSend;
       if (isChatBlocked) {
         setChatPaneError(mode, '🔒 You have been blocked from sending chat messages by an Admin.');
       } else if (!canSend) {
@@ -10913,11 +10919,46 @@
       }
     }
 
+    function upsertLocalChatPreview(mode, peerObj, text, fromKey, ts) {
+      const pane = chatPanes[mode];
+      if (!pane || !peerObj) return;
+      const pKey = normalizeNameKey(peerObj.nameKey || peerObj.peerKey || peerObj.username);
+      if (!pKey) return;
+      const existing = (pane.conversations || []).find(c => normalizeNameKey(c.peerKey) === pKey);
+      if (existing) {
+        existing.lastText = text;
+        existing.lastFromKey = fromKey;
+        existing.lastAt = ts;
+      } else {
+        pane.conversations.unshift({
+          convoKey: [normalizeNameKey(fromKey), pKey].sort().join('|'),
+          peerKey: pKey,
+          peerUser: peerObj.username || pKey,
+          peerOnline: !!peerObj.isOnline,
+          peerLastSeenAt: peerObj.lastSeenAt || 0,
+          peerShop: peerObj.shop || null,
+          peerIsAdmin: !!peerObj.isAdmin,
+          peerIsOwnerAdmin: !!peerObj.isOwnerAdmin,
+          peerAura: peerObj.aura || 0,
+          peerLevel: peerObj.currentLevel || 1,
+          peerFloor: peerObj.currentFloor || 1,
+          peerLevelsMade: peerObj.levelsMadeCount || 0,
+          lastText: text,
+          lastFromKey: fromKey,
+          lastAt: ts,
+          unreadCount: 0
+        });
+      }
+      pane.conversations.sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+      renderChatSidebar(mode);
+    }
+
     async function openChatWithPeer(mode, peerObj) {
       const pane = chatPanes[mode];
       if (!pane || !peerObj) return;
+      const pKey = normalizeNameKey(peerObj.nameKey || peerObj.peerKey || peerObj.username);
       pane.activePeer = {
-        nameKey: normalizeNameKey(peerObj.nameKey || peerObj.peerKey || peerObj.username),
+        nameKey: pKey,
         username: peerObj.username || peerObj.peerUser || peerObj.nameKey,
         shop: peerObj.shop || peerObj.peerShop || null,
         isOnline: !!(peerObj.isOnline || peerObj.peerOnline),
@@ -10929,22 +10970,24 @@
         currentFloor: Number(peerObj.currentFloor || peerObj.peerFloor) || 1,
         levelsMadeCount: Number(peerObj.levelsMadeCount || peerObj.peerLevelsMade) || 0
       };
-      pane.messages = [];
+      const cached = pane.threadCache && pane.threadCache[pKey];
+      pane.messages = Array.isArray(cached) ? cached.slice() : [];
       pane.lastRenderSig = '';
       setMobileChatView(mode, true);
       renderChatSidebar(mode);
       renderChatThread(mode, true);
 
-      const listEl = document.getElementById(`${pane.prefix}-thread-list`);
-      if (listEl) {
-        listEl.innerHTML = `<div class="py-10 text-center text-xs text-[#8e8e93]">Loading messages...</div>`;
-      }
-      await loadChatThread(mode, true);
       const inp = document.getElementById(`${pane.prefix}-composer-input`);
-      if (inp && !inp.disabled) setTimeout(() => inp.focus(), 30);
+      if (inp && !inp.disabled) setTimeout(() => inp.focus(), 15);
+
+      const listEl = document.getElementById(`${pane.prefix}-thread-list`);
+      if (listEl && !cached) {
+        listEl.innerHTML = `<div class="py-10 text-center text-xs text-[#8e8e93]">Loading chat...</div>`;
+      }
+      await loadChatThread(mode, true, !pane.activePeer.shop);
     }
 
-    async function loadChatThread(mode, forceScroll = false) {
+    async function loadChatThread(mode, forceScroll = false, includePeer = false) {
       const pane = chatPanes[mode];
       if (!pane || !pane.activePeer) return;
       if (pane.sending && !forceScroll) return;
@@ -10957,7 +11000,8 @@
       const res = await chatApiCall('getChatMessages', {
         peerKey: pane.activePeer.nameKey,
         peerUsername: pane.activePeer.username,
-        markRead: true
+        markRead: true,
+        includePeer: !!includePeer
       }, mode);
       if (!pane.activePeer || normalizeNameKey(pane.activePeer.nameKey) !== targetPeerKey) return;
       if (pane.sending && !forceScroll) return;
@@ -10974,6 +11018,8 @@
         const pendingLocal = (pane.messages || []).filter(m => m && m.pending);
         const serverMsgs = Array.isArray(res.messages) ? res.messages : [];
         pane.messages = serverMsgs.concat(pendingLocal);
+        if (!pane.threadCache) pane.threadCache = {};
+        pane.threadCache[targetPeerKey] = serverMsgs.slice();
         // Clear local unread count for this peer immediately
         let recalcUnread = 0;
         (pane.conversations || []).forEach(c => {
@@ -10984,7 +11030,7 @@
         renderChatSidebar(mode);
         renderChatThread(mode, forceScroll);
       } else if (res && res.error === 'auth_required') {
-        setChatPaneError(mode, 'Sign in with your PIN in Account to read and send messages.');
+        setChatPaneError(mode, 'Sign in with your PIN in Account to chat.');
       }
     }
 
@@ -10996,37 +11042,111 @@
       chatRefreshInFlight[mode] = true;
       try {
         const ident = getChatIdentity(mode);
+        const tasks = [];
         if (opts.loadDirectory) {
-          const res = await chatApiCall('searchPlayers', {
+          tasks.push(chatApiCall('searchPlayers', {
             query: '',
             selfKey: ident ? ident.nameKey : ''
-          }, mode);
-          if (res && res.ok && Array.isArray(res.players)) {
-            pane.directory = res.players;
-            pane.serverTime = Number(res.serverTime) || Date.now();
-            renderChatSidebar(mode);
-          }
+          }, mode).then(res => {
+            if (res && res.ok && Array.isArray(res.players)) {
+              pane.directory = res.players;
+              pane.serverTime = Number(res.serverTime) || Date.now();
+              renderChatSidebar(mode);
+            }
+          }));
         }
         if (opts.loadConversations && ident && ident.nameKey) {
-          const res = await chatApiCall('listConversations', {}, mode);
-          if (res && res.ok && Array.isArray(res.conversations)) {
-            pane.conversations = res.conversations;
-            pane.serverTime = Number(res.serverTime) || Date.now();
-            updateUnreadMessagesBadges(res.totalUnread || 0);
-            renderChatSidebar(mode);
-          }
+          tasks.push(chatApiCall('listConversations', {}, mode).then(res => {
+            if (res && res.ok && Array.isArray(res.conversations)) {
+              pane.conversations = res.conversations;
+              pane.serverTime = Number(res.serverTime) || Date.now();
+              updateUnreadMessagesBadges(res.totalUnread || 0);
+              renderChatSidebar(mode);
+            }
+          }));
         }
         if (opts.loadThread && pane.activePeer && !pane.sending) {
-          await loadChatThread(mode, false);
+          tasks.push(loadChatThread(mode, false, false));
         }
+        if (tasks.length > 0) await Promise.all(tasks);
       } finally {
         chatRefreshInFlight[mode] = false;
       }
     }
 
-    async function sendChatMessage(mode) {
+    async function drainChatSendQueue(mode) {
       const pane = chatPanes[mode];
-      if (!pane || !pane.activePeer || pane.sending) return;
+      if (!pane || pane.sending) return;
+      pane.sending = true;
+      try {
+        while (pane.sendQueue && pane.sendQueue.length > 0) {
+          const item = pane.sendQueue.shift();
+          const { tempId, peerKey, peerUsername, ident, text } = item;
+          const res = await chatApiCall('sendMessage', {
+            fromKey: ident.nameKey,
+            fromUser: ident.username,
+            toKey: peerKey,
+            toUser: peerUsername,
+            text
+          }, mode, 2);
+
+          if (res && res.ok && res.message) {
+            pane.serverTime = Number(res.serverTime) || Date.now();
+            if (!pane.threadCache) pane.threadCache = {};
+            const cachedList = pane.threadCache[peerKey] || [];
+            if (!cachedList.some(m => m.msgId === res.message.msgId)) {
+              cachedList.push(res.message);
+              pane.threadCache[peerKey] = cachedList;
+            }
+            if (pane.activePeer && normalizeNameKey(pane.activePeer.nameKey) === peerKey) {
+              let replaced = false;
+              pane.messages = pane.messages.map(m => {
+                if (m.msgId === tempId) { replaced = true; return res.message; }
+                return m;
+              });
+              if (!replaced && !pane.messages.some(m => m.msgId === res.message.msgId)) {
+                pane.messages.push(res.message);
+              }
+              pane.lastRenderSig = '';
+              renderChatThread(mode, true);
+            }
+          } else {
+            if (pane.activePeer && normalizeNameKey(pane.activePeer.nameKey) === peerKey) {
+              pane.messages = pane.messages.filter(m => m.msgId !== tempId);
+              pane.lastRenderSig = '';
+              renderChatThread(mode, false);
+            }
+            const err = (res && res.error) || 'network';
+            if (err === 'banned') {
+              if (typeof showBannedModal === 'function') showBannedModal(res.reason);
+              setChatPaneError(mode, `Account banned: ${res.reason || 'Banned by Admin'}`);
+            } else if (err === 'chat_blocked') {
+              accountState.chatBlocked = true;
+              saveAccountState();
+              renderChatThread(mode, false);
+              setChatPaneError(mode, '🔒 You have been blocked from sending chat messages by an Admin.');
+            } else if (err === 'auth_required') {
+              setChatPaneError(mode, 'Sign in with your PIN in Account to chat from this account.');
+            } else {
+              setChatPaneError(mode, `Could not send chat (${err}). Try again.`);
+              const inp = document.getElementById(`${pane.prefix}-composer-input`);
+              if (inp && !inp.value) inp.value = text;
+            }
+          }
+        }
+      } finally {
+        pane.sending = false;
+        const sendBtn = document.getElementById(`${pane.prefix}-send-btn`);
+        if (sendBtn && pane.activePeer) {
+          const isBlk = mode === 'account' && !!accountState.chatBlocked && (typeof isAdminActive !== 'function' || !isAdminActive());
+          sendBtn.disabled = isBlk;
+        }
+      }
+    }
+
+    function sendChatMessage(mode) {
+      const pane = chatPanes[mode];
+      if (!pane || !pane.activePeer) return;
       const ident = getChatIdentity(mode);
       if (!ident || !ident.nameKey) {
         setChatPaneError(mode, 'Set your Player Name in Account first so you can chat!', { showSetNameBtn: true });
@@ -11038,75 +11158,40 @@
         return;
       }
       const inp = document.getElementById(`${pane.prefix}-composer-input`);
-      const sendBtn = document.getElementById(`${pane.prefix}-send-btn`);
       const text = (inp ? inp.value : '').trim();
       if (!text) return;
 
-      pane.sending = true;
-      if (sendBtn) sendBtn.disabled = true;
       if (inp) inp.value = '';
       setChatPaneError(mode, '');
 
-      const tempId = 'tmp_' + Date.now();
+      const nowTs = Date.now();
+      const tempId = 'tmp_' + nowTs + '_' + Math.random().toString(36).slice(2, 6);
+      const peerKey = normalizeNameKey(pane.activePeer.nameKey);
       const optimistic = {
         msgId: tempId,
         fromKey: ident.nameKey,
         fromUser: ident.username,
-        toKey: pane.activePeer.nameKey,
+        toKey: peerKey,
         toUser: pane.activePeer.username,
         text,
-        createdAt: Date.now(),
+        createdAt: nowTs,
         readAt: 0,
         pending: true
       };
       pane.messages.push(optimistic);
       pane.lastRenderSig = '';
       renderChatThread(mode, true);
+      upsertLocalChatPreview(mode, pane.activePeer, text, ident.nameKey, nowTs);
 
-      const res = await chatApiCall('sendMessage', {
-        fromKey: ident.nameKey,
-        fromUser: ident.username,
-        toKey: pane.activePeer.nameKey,
-        toUser: pane.activePeer.username,
+      if (!pane.sendQueue) pane.sendQueue = [];
+      pane.sendQueue.push({
+        tempId,
+        peerKey,
+        peerUsername: pane.activePeer.username,
+        ident,
         text
-      }, mode, 2);
-
-      pane.sending = false;
-      if (sendBtn) sendBtn.disabled = false;
-
-      if (res && res.ok && res.message) {
-        pane.serverTime = Number(res.serverTime) || Date.now();
-        let replaced = false;
-        pane.messages = pane.messages.map(m => {
-          if (m.msgId === tempId) { replaced = true; return res.message; }
-          return m;
-        });
-        if (!replaced && !pane.messages.some(m => m.msgId === res.message.msgId)) {
-          pane.messages.push(res.message);
-        }
-        pane.lastRenderSig = '';
-        renderChatThread(mode, true);
-        refreshChatPane(mode, { loadConversations: true, silent: true });
-      } else {
-        pane.messages = pane.messages.filter(m => m.msgId !== tempId);
-        pane.lastRenderSig = '';
-        renderChatThread(mode, false);
-        const err = (res && res.error) || 'network';
-        if (err === 'banned') {
-          if (typeof showBannedModal === 'function') showBannedModal(res.reason);
-          setChatPaneError(mode, `Account banned: ${res.reason || 'Banned by Admin'}`);
-        } else if (err === 'chat_blocked') {
-          accountState.chatBlocked = true;
-          saveAccountState();
-          renderChatThread(mode, false);
-          setChatPaneError(mode, '🔒 You have been blocked from sending chat messages by an Admin.');
-        } else if (err === 'auth_required') {
-          setChatPaneError(mode, 'Sign in with your PIN in Account to chat from this account.');
-        } else {
-          setChatPaneError(mode, `Could not send chat (${err}). Try again.`);
-          if (inp) inp.value = text;
-        }
-      }
+      });
+      drainChatSendQueue(mode);
       inp?.focus();
     }
 
@@ -11117,7 +11202,10 @@
       modal.classList.remove('hidden');
       setMobileChatView('account', false);
       const listEl = document.getElementById('msg-sidebar-list');
-      if (listEl && chatPanes.account.directory.length === 0 && chatPanes.account.conversations.length === 0) {
+      const hasCached = chatPanes.account.directory.length > 0 || chatPanes.account.conversations.length > 0;
+      if (hasCached) {
+        setAccountMessagesSidebarTab(chatPanes.account.conversations.length > 0 ? (chatPanes.account.sidebarTab || 'chats') : 'search');
+      } else if (listEl) {
         listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#8e8e93]">Loading players &amp; chat...</div>`;
       }
       await refreshChatPane('account', { loadDirectory: true, loadConversations: true, loadThread: !!chatPanes.account.activePeer });
@@ -11169,18 +11257,21 @@
       sendChatMessage('admin');
     });
 
-    // Live 7-second auto-refresh while Chat is open (serialized to avoid lock contention)
+    // Fast 3-second live thread poll while Chat is open (sidebar refreshes every 6s)
+    let chatPollTick = 0;
     setInterval(() => {
       if (document.visibilityState !== 'visible') return;
+      chatPollTick++;
+      const doConvos = (chatPollTick % 2 === 0);
       const msgModalOpen = !document.getElementById('messages-modal')?.classList.contains('hidden');
       if (msgModalOpen) {
-        refreshChatPane('account', { loadConversations: true, loadThread: true, silent: true });
+        refreshChatPane('account', { loadConversations: doConvos, loadThread: true, silent: true });
       }
       const admMsgOpen = state.view === 'admin' && adminState.activeTab === 'messages';
       if (admMsgOpen) {
-        refreshChatPane('admin', { loadConversations: true, loadThread: true, silent: true });
+        refreshChatPane('admin', { loadConversations: doConvos, loadThread: true, silent: true });
       }
-    }, 7000);
+    }, 3000);
 
     // =========================================================================
     // 12. PERSISTENT CHAT NOTIFICATIONS (Never auto-close — user closes manually)
