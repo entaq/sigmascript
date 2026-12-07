@@ -14,6 +14,15 @@
 
 const MAX_CELL_CHARS_ = 49000;
 const ADMIN_NAME_KEY_ = 'therealdevan';
+const VALID_RATED_DIFFS_ = ['Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible'];
+
+function normalizeDifficulty_(d) {
+  const s = String(d || '').trim();
+  for (let i = 0; i < VALID_RATED_DIFFS_.length; i++) {
+    if (VALID_RATED_DIFFS_[i].toLowerCase() === s.toLowerCase()) return VALID_RATED_DIFFS_[i];
+  }
+  return 'Unrated';
+}
 
 function getLevelsSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -343,7 +352,8 @@ function buildStarterSaveData_(username, ownerToken, pin) {
       solidHue: 174,
       selectedBossSkin: 'boss_kid',
       selectedMemeId: 'm1',
-      customUploadDataUrl: ''
+      customUploadDataUrl: '',
+      customDrawDataUrl: ''
     },
     account: {
       username: String(username || '').trim(),
@@ -377,7 +387,17 @@ function collectDeduplicatedLevels_() {
       obj.uid = uidStr;
       obj.title = String(title || obj.title || 'Untitled');
       obj.author = String(author || obj.author || 'Player');
-      obj.difficulty = String(difficulty || obj.difficulty || 'Medium');
+      const isAdminRated = obj.adminRated === true;
+      const rawSuggested = String(obj.requestedDifficulty || obj.difficulty || difficulty || 'Medium').trim();
+      obj.requestedDifficulty = (rawSuggested && rawSuggested.toLowerCase() !== 'unrated') ? rawSuggested : 'Medium';
+      if (isAdminRated) {
+        const ratedDiff = normalizeDifficulty_(difficulty || obj.difficulty);
+        obj.difficulty = ratedDiff;
+        obj.adminRated = ratedDiff !== 'Unrated';
+      } else {
+        obj.difficulty = 'Unrated';
+        obj.adminRated = false;
+      }
       obj.postedAt = Number(postedAt) || obj.postedAt || Date.now();
       let rowMap = {};
       try { rowMap = JSON.parse(ratingsByUser || '{}') || {}; } catch (_) { rowMap = {}; }
@@ -439,11 +459,11 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.7',
+        version: '2.8',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress',
           'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminBan', 'adminUnbanAll',
-          'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel'
+          'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty'
         ]
       });
     }
@@ -602,7 +622,8 @@ function doPost(e) {
               solidHue: 174,
               selectedBossSkin: 'boss_kid',
               selectedMemeId: 'm1',
-              customUploadDataUrl: ''
+              customUploadDataUrl: '',
+              customDrawDataUrl: ''
             }
           };
         }
@@ -668,7 +689,8 @@ function doPost(e) {
                 solidHue: typeof shop.solidHue === 'number' ? shop.solidHue : 174,
                 selectedBossSkin: String(shop.selectedBossSkin || 'boss_kid'),
                 selectedMemeId: String(shop.selectedMemeId || 'm1'),
-                customUploadDataUrl: String(shop.customUploadDataUrl || '')
+                customUploadDataUrl: String(shop.customUploadDataUrl || ''),
+                customDrawDataUrl: String(shop.customDrawDataUrl || '')
               };
               if (!rec.pin && sd.account && sd.account.pin) {
                 rec.pin = String(sd.account.pin).trim();
@@ -699,7 +721,10 @@ function doPost(e) {
           uid: String(lv.uid),
           title: String(lv.title || 'Untitled'),
           author: String(lv.author || 'Player'),
-          difficulty: String(lv.difficulty || 'Medium'),
+          difficulty: String(lv.difficulty || 'Unrated'),
+          requestedDifficulty: String(lv.requestedDifficulty || 'Medium'),
+          adminRated: !!lv.adminRated,
+          adminRatedBy: String(lv.adminRatedBy || ''),
           postedAt: Number(lv.postedAt) || 0,
           ratingSum: Number(lv.ratingSum) || 0,
           ratingCount: Number(lv.ratingCount) || 0
@@ -920,6 +945,7 @@ function doPost(e) {
       if (typeof patch.selectedBossSkin === 'string' && patch.selectedBossSkin) sd.shop.selectedBossSkin = patch.selectedBossSkin;
       if (typeof patch.selectedMemeId === 'string' && patch.selectedMemeId) sd.shop.selectedMemeId = patch.selectedMemeId;
       if (typeof patch.customUploadDataUrl === 'string') sd.shop.customUploadDataUrl = patch.customUploadDataUrl;
+      if (typeof patch.customDrawDataUrl === 'string') sd.shop.customDrawDataUrl = patch.customDrawDataUrl;
       sd.savedAt = Date.now();
 
       const rawJson = JSON.stringify(sd);
@@ -1249,6 +1275,47 @@ function doPost(e) {
       return jsonOut_({ ok: true, unbannedCount: unbannedCount });
     }
 
+    if (body.action === 'adminRateDifficulty' && body.uid) {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetUid = String(body.uid);
+      const chosenDiff = normalizeDifficulty_(body.difficulty);
+      const isRated = chosenDiff !== 'Unrated';
+      const levelsSh = getLevelsSheet_();
+      const rows = levelsSh.getDataRange().getValues();
+      let updatedAny = false;
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === targetUid) {
+          let obj = {};
+          try { obj = JSON.parse(rows[i][8] || '{}') || {}; } catch (_) { obj = {}; }
+          if (!obj.requestedDifficulty) {
+            const prev = String(rows[i][3] || obj.difficulty || 'Medium');
+            obj.requestedDifficulty = prev.toLowerCase() !== 'unrated' ? prev : 'Medium';
+          }
+          obj.difficulty = chosenDiff;
+          obj.adminRated = isRated;
+          obj.adminRatedBy = isRated ? (auth.adminKey || normalizeName_(body.adminUser)) : '';
+          obj.adminRatedAt = isRated ? Date.now() : 0;
+          const updatedJson = JSON.stringify(obj);
+          if (updatedJson.length > MAX_CELL_CHARS_) {
+            return jsonOut_({ ok: false, error: 'payload_too_large' });
+          }
+          levelsSh.getRange(i + 1, 4).setValue(chosenDiff);
+          levelsSh.getRange(i + 1, 9).setValue(updatedJson);
+          updatedAny = true;
+        }
+      }
+      if (!updatedAny) return jsonOut_({ ok: false, error: 'not_found' });
+      return jsonOut_({
+        ok: true,
+        uid: targetUid,
+        difficulty: chosenDiff,
+        adminRated: isRated,
+        adminRatedBy: isRated ? (auth.adminKey || normalizeName_(body.adminUser)) : ''
+      });
+    }
+
     // =========================================================================
     // STANDARD PLAYER ENDPOINTS (With Ban Enforcement)
     // =========================================================================
@@ -1366,33 +1433,51 @@ function doPost(e) {
         const banCheck = isBanned_(normalizeName_(lv.author), String(body.ownerToken || '').trim(), bannedMap);
         if (banCheck.banned) return jsonOut_({ ok: false, error: 'banned', reason: banCheck.reason });
       }
-      const lvJson = JSON.stringify(lv);
-      if (lvJson.length > MAX_CELL_CHARS_) {
-        return jsonOut_({ ok: false, error: 'payload_too_large' });
-      }
+      const rawSuggested = String(lv.requestedDifficulty || lv.difficulty || 'Medium').trim();
+      lv.requestedDifficulty = (rawSuggested && rawSuggested.toLowerCase() !== 'unrated') ? rawSuggested : 'Medium';
+      lv.difficulty = 'Unrated';
+      lv.adminRated = false;
       const uid = String(lv.uid);
       const rows = sh.getDataRange().getValues();
       for (let i = 1; i < rows.length; i++) {
         if (String(rows[i][0]) === uid) {
+          // Preserve existing Admin rating if updating an already-rated level
+          try {
+            const existingObj = JSON.parse(rows[i][8] || '{}') || {};
+            if (existingObj.adminRated === true) {
+              lv.difficulty = normalizeDifficulty_(rows[i][3] || existingObj.difficulty);
+              lv.adminRated = lv.difficulty !== 'Unrated';
+              lv.adminRatedBy = existingObj.adminRatedBy || '';
+              lv.adminRatedAt = existingObj.adminRatedAt || 0;
+            }
+          } catch (_) {}
+          const lvJsonUpd = JSON.stringify(lv);
+          if (lvJsonUpd.length > MAX_CELL_CHARS_) {
+            return jsonOut_({ ok: false, error: 'payload_too_large' });
+          }
           sh.getRange(i + 1, 1, 1, 9).setValues([[
             uid,
             String(lv.title || 'Untitled'),
             String(lv.author || 'Player'),
-            String(lv.difficulty || 'Medium'),
+            String(lv.difficulty || 'Unrated'),
             Number(lv.postedAt) || Number(rows[i][4]) || Date.now(),
             Number(rows[i][5]) || 0,
             Number(rows[i][6]) || 0,
             String(rows[i][7] || '{}'),
-            lvJson
+            lvJsonUpd
           ]]);
           return jsonOut_({ ok: true, updated: true });
         }
+      }
+      const lvJson = JSON.stringify(lv);
+      if (lvJson.length > MAX_CELL_CHARS_) {
+        return jsonOut_({ ok: false, error: 'payload_too_large' });
       }
       sh.appendRow([
         uid,
         String(lv.title || 'Untitled'),
         String(lv.author || 'Player'),
-        String(lv.difficulty || 'Medium'),
+        'Unrated',
         Number(lv.postedAt) || Date.now(),
         0,
         0,
