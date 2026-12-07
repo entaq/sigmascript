@@ -10,6 +10,9 @@
  *   DeletedAccounts: ['nameKey', 'originalUsername', 'deletedBy', 'deletedAt', 'pin', 'ownerToken', 'saveJson', 'wasAdmin']
  *   DeletedLevels:   ['uid', 'title', 'author', 'difficulty', 'postedAt', 'ratingSum', 'ratingCount', 'ratingsByUser', 'levelJson', 'deletedBy', 'deletedAt']
  *   AccountHistory:  ['nameKey', 'event', 'byAdmin', 'at', 'detail']
+ *   AccountLocks:    ['nameKey', 'lockName', 'lockPin', 'lockedBy', 'lockedAt', 'chatBlocked']
+ *   Presence:        ['nameKey', 'username', 'ownerToken', 'lastSeenAt']
+ *   Messages:        ['msgId', 'convoKey', 'fromKey', 'fromUser', 'toKey', 'toUser', 'text', 'createdAt', 'readAt']
  */
 
 const MAX_CELL_CHARS_ = 49000;
@@ -125,6 +128,261 @@ function getAccountHistorySheet_() {
     sh.appendRow(['nameKey', 'event', 'byAdmin', 'at', 'detail']);
   }
   return sh;
+}
+
+function getAccountLocksSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('AccountLocks');
+  if (!sh) {
+    sh = ss.insertSheet('AccountLocks');
+    sh.appendRow(['nameKey', 'lockName', 'lockPin', 'lockedBy', 'lockedAt', 'chatBlocked']);
+  }
+  return sh;
+}
+
+function getAccountLocksMap_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('AccountLocks');
+  const map = {};
+  if (!sh) return map;
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const nKey = normalizeName_(rows[i][0]);
+    if (!nKey || nKey === ADMIN_NAME_KEY_) continue;
+    const lockName = rows[i][1] === true || String(rows[i][1] || '').toLowerCase() === 'true';
+    const lockPin = rows[i][2] === true || String(rows[i][2] || '').toLowerCase() === 'true';
+    const chatBlocked = rows[i][5] === true || String(rows[i][5] || '').toLowerCase() === 'true';
+    map[nKey] = {
+      lockName: lockName,
+      lockPin: lockPin,
+      chatBlocked: chatBlocked,
+      lockedBy: String(rows[i][3] || '').trim(),
+      lockedAt: Number(rows[i][4]) || 0
+    };
+  }
+  return map;
+}
+
+function getPresenceSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Presence');
+  if (!sh) {
+    sh = ss.insertSheet('Presence');
+    sh.appendRow(['nameKey', 'username', 'ownerToken', 'lastSeenAt']);
+  }
+  return sh;
+}
+
+function getPresenceMap_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('Presence');
+  const map = {};
+  if (!sh) return map;
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const nKey = normalizeName_(rows[i][0]);
+    if (!nKey) continue;
+    const ts = Number(rows[i][3]) || 0;
+    if (!map[nKey] || ts > map[nKey].lastSeenAt) {
+      map[nKey] = {
+        nameKey: nKey,
+        username: String(rows[i][1] || '').trim(),
+        ownerToken: String(rows[i][2] || '').trim(),
+        lastSeenAt: ts
+      };
+    }
+  }
+  return map;
+}
+
+function touchPresence_(nameKey, username, ownerToken) {
+  const nKey = normalizeName_(nameKey || username);
+  if (!nKey) return;
+  const sh = getPresenceSheet_();
+  const rows = sh.getDataRange().getValues();
+  const now = Date.now();
+  for (let i = 1; i < rows.length; i++) {
+    if (normalizeName_(rows[i][0]) === nKey) {
+      sh.getRange(i + 1, 1, 1, 4).setValues([[
+        nKey,
+        String(username || rows[i][1] || nKey).trim(),
+        String(ownerToken || rows[i][2] || '').trim(),
+        now
+      ]]);
+      return;
+    }
+  }
+  sh.appendRow([nKey, String(username || nKey).trim(), String(ownerToken || '').trim(), now]);
+}
+
+function getMessagesSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Messages');
+  if (!sh) {
+    sh = ss.insertSheet('Messages');
+    sh.appendRow(['msgId', 'convoKey', 'fromKey', 'fromUser', 'toKey', 'toUser', 'text', 'createdAt', 'readAt']);
+  }
+  return sh;
+}
+
+function getMessagesRows_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('Messages');
+  if (!sh) return [];
+  const rows = sh.getDataRange().getValues();
+  return rows.length > 1 ? rows : [];
+}
+
+function makeConvoKey_(keyA, keyB) {
+  const a = normalizeName_(keyA);
+  const b = normalizeName_(keyB);
+  return a <= b ? (a + '|' + b) : (b + '|' + a);
+}
+
+function countUnreadForUser_(nameKey) {
+  const target = normalizeName_(nameKey);
+  if (!target) return 0;
+  const rows = getMessagesRows_();
+  let cnt = 0;
+  for (let i = 1; i < rows.length; i++) {
+    if (normalizeName_(rows[i][4]) === target && !(Number(rows[i][8]) > 0)) {
+      cnt++;
+    }
+  }
+  return cnt;
+}
+
+function verifyChatSender_(nameKey, ownerToken, pin, adminUser, adminPin) {
+  const nKey = normalizeName_(nameKey);
+  if (!nKey) return { ok: false, error: 'no_username' };
+  if (adminUser && adminPin) {
+    const auth = verifyAdmin_(adminUser, adminPin);
+    if (auth.ok) return { ok: true, isAdmin: true };
+  }
+  const tok = String(ownerToken || '').trim();
+  const p = String(pin || '').trim();
+  const saveRows = getSavesSheet_().getDataRange().getValues();
+  for (let i = 1; i < saveRows.length; i++) {
+    if (normalizeName_(saveRows[i][0] || saveRows[i][1]) === nKey) {
+      const existingPin = String(saveRows[i][2] || '').trim();
+      const existingTok = String(saveRows[i][3] || '').trim();
+      if (existingPin && p && p === existingPin) return { ok: true, isAdmin: false };
+      if (existingTok && tok && tok === existingTok) return { ok: true, isAdmin: false };
+      if (!existingPin && !existingTok) return { ok: true, isAdmin: false };
+      return { ok: false, error: 'auth_required' };
+    }
+  }
+  const userRows = getUsersSheet_().getDataRange().getValues();
+  for (let i = 1; i < userRows.length; i++) {
+    if (normalizeName_(userRows[i][0] || userRows[i][1]) === nKey) {
+      const existingTok = String(userRows[i][2] || '').trim();
+      if (!existingTok || !tok || existingTok === tok) return { ok: true, isAdmin: false };
+      return { ok: false, error: 'auth_required' };
+    }
+  }
+  return { ok: true, isAdmin: false };
+}
+
+function buildPublicPlayersMap_() {
+  const saveRows = getSavesSheet_().getDataRange().getValues();
+  const userRows = getUsersSheet_().getDataRange().getValues();
+  const allLevels = collectDeduplicatedLevels_();
+  const adminsMap = getAdminsMap_();
+  const deletedMap = getDeletedAccountsMap_();
+  const presenceMap = getPresenceMap_();
+  const bannedMap = getBannedMap_();
+  const nowTs = Date.now();
+  const ONLINE_WINDOW_MS = 90000;
+  const byKey = {};
+
+  function ensurePlayer_(nKey, displayName) {
+    if (!nKey || deletedMap[nKey]) return null;
+    if (!byKey[nKey]) {
+      byKey[nKey] = {
+        nameKey: nKey,
+        username: String(displayName || nKey).trim(),
+        isOwnerAdmin: nKey === ADMIN_NAME_KEY_,
+        isAdmin: false,
+        aura: 0,
+        currentLevel: 1,
+        currentFloor: 1,
+        levelsMadeCount: 0,
+        shop: { equipped: 'default', solidColor: '#1ee3cf', solidHue: 174, selectedBossSkin: 'boss_kid', selectedMemeId: 'm1', customUploadDataUrl: '', customDrawDataUrl: '' },
+        updatedAt: 0,
+        lastSeenAt: 0,
+        isOnline: false
+      };
+    } else if (displayName && (!byKey[nKey].username || byKey[nKey].username === nKey)) {
+      byKey[nKey].username = String(displayName).trim();
+    }
+    return byKey[nKey];
+  }
+
+  for (let i = 1; i < saveRows.length; i++) {
+    const rKey = normalizeName_(saveRows[i][0] || saveRows[i][1]);
+    const rUser = String(saveRows[i][1] || '').trim();
+    const rUpd = Number(saveRows[i][4]) || 0;
+    const rJson = saveRows[i][5];
+    const rec = ensurePlayer_(rKey, rUser || rKey);
+    if (!rec) continue;
+    if (rUser) rec.username = rUser;
+    if (rUpd > rec.updatedAt) rec.updatedAt = rUpd;
+    if (rJson) {
+      try {
+        const sd = JSON.parse(rJson);
+        if (sd && typeof sd === 'object') {
+          const prog = sd.progress || {};
+          const shop = sd.shop || {};
+          const mu = Math.max(0, Number(prog.maxUnlockedIdx) || 0);
+          const lvlNum = Math.min(68, mu + 1);
+          const flr = Math.min(7, Math.max(1, Number(prog.highestFloor) || (Math.floor((lvlNum - 1) / 10) + 1)));
+          rec.aura = Math.max(0, Number(shop.totalAura) || 0);
+          rec.currentLevel = lvlNum;
+          rec.currentFloor = flr;
+          rec.shop = {
+            equipped: String(shop.equipped || 'default'),
+            solidColor: String(shop.solidColor || '#1ee3cf'),
+            solidHue: typeof shop.solidHue === 'number' ? shop.solidHue : 174,
+            selectedBossSkin: String(shop.selectedBossSkin || 'boss_kid'),
+            selectedMemeId: String(shop.selectedMemeId || 'm1'),
+            customUploadDataUrl: String(shop.customUploadDataUrl || ''),
+            customDrawDataUrl: String(shop.customDrawDataUrl || '')
+          };
+        }
+      } catch (_) {}
+    }
+  }
+
+  for (let i = 1; i < userRows.length; i++) {
+    const uKey = normalizeName_(userRows[i][0] || userRows[i][1]);
+    const uDisp = String(userRows[i][1] || '').trim();
+    const uAt = Number(userRows[i][3]) || 0;
+    const rec = ensurePlayer_(uKey, uDisp || uKey);
+    if (!rec) continue;
+    if (uDisp) rec.username = uDisp;
+    if (!rec.updatedAt && uAt) rec.updatedAt = uAt;
+  }
+
+  for (let i = 0; i < allLevels.length; i++) {
+    const lv = allLevels[i];
+    const aKey = normalizeName_(lv.author);
+    const rec = ensurePlayer_(aKey, lv.author);
+    if (!rec) continue;
+    rec.levelsMadeCount++;
+    if ((Number(lv.postedAt) || 0) > rec.updatedAt) rec.updatedAt = Number(lv.postedAt) || rec.updatedAt;
+  }
+
+  Object.keys(byKey).forEach(function (k) {
+    const rec = byKey[k];
+    const pres = presenceMap[k];
+    const lastSeenAt = Math.max(Number(pres && pres.lastSeenAt) || 0, Number(rec.updatedAt) || 0);
+    const ban = isBanned_(k, '', bannedMap);
+    rec.isAdmin = !ban.banned && isAdminUserKey_(k, adminsMap);
+    rec.lastSeenAt = lastSeenAt;
+    rec.isOnline = lastSeenAt > 0 && (nowTs - lastSeenAt) <= ONLINE_WINDOW_MS;
+  });
+
+  return byKey;
 }
 
 function logAccountHistory_(nameKey, event, byAdmin, detail) {
@@ -459,11 +717,12 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.8',
+        version: '2.10',
         actions: [
-          'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress',
+          'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
           'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminBan', 'adminUnbanAll',
-          'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty'
+          'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty',
+          'adminRenameUser', 'adminSetLocks'
         ]
       });
     }
@@ -487,6 +746,7 @@ function doGet(e) {
       const tok = String(p.ownerToken || '').trim();
       const bannedMap = getBannedMap_();
       const adminsMap = getAdminsMap_();
+      const locksMap = getAccountLocksMap_();
 
       const preBan = isBanned_(nKey, tok, bannedMap);
       if (preBan.banned) {
@@ -512,6 +772,7 @@ function doGet(e) {
               return jsonOut_({ ok: false, error: 'wrong_pin' });
             }
           }
+          const lk = locksMap[rKey] || { lockName: false, lockPin: false, chatBlocked: false };
           try {
             return jsonOut_({
               ok: true,
@@ -519,6 +780,9 @@ function doGet(e) {
               ownerToken: rTok,
               isAdmin: isAdminUserKey_(rKey, adminsMap),
               isOwnerAdmin: rKey === ADMIN_NAME_KEY_,
+              lockName: !!lk.lockName,
+              lockPin: !!lk.lockPin,
+              chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
               saveData: JSON.parse(rJson)
             });
           } catch (_) {
@@ -529,6 +793,7 @@ function doGet(e) {
           if (rowBan.banned) {
             return jsonOut_({ ok: false, error: 'banned', reason: rowBan.reason });
           }
+          const lk = locksMap[rKey] || { lockName: false, lockPin: false, chatBlocked: false };
           try {
             return jsonOut_({
               ok: true,
@@ -536,6 +801,9 @@ function doGet(e) {
               ownerToken: rTok,
               isAdmin: isAdminUserKey_(rKey, adminsMap),
               isOwnerAdmin: rKey === ADMIN_NAME_KEY_,
+              lockName: !!lk.lockName,
+              lockPin: !!lk.lockPin,
+              chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
               saveData: JSON.parse(rJson)
             });
           } catch (_) {
@@ -591,6 +859,10 @@ function doPost(e) {
       const allLevels = collectDeduplicatedLevels_();
       const adminsMap = getAdminsMap_();
       const historyMap = getAccountHistoryMap_();
+      const locksMap = getAccountLocksMap_();
+      const presenceMap = getPresenceMap_();
+      const nowTs = Date.now();
+      const ONLINE_WINDOW_MS = 90000;
 
       const byKey = {};
       const tokenToKey = {};
@@ -751,10 +1023,18 @@ function doPost(e) {
       const usersList = Object.keys(byKey).map(function (k) {
         const rec = byKey[k];
         const ban = isBanned_(rec.nameKey, rec.ownerToken, bannedMap);
+        const lk = locksMap[rec.nameKey] || { lockName: false, lockPin: false, chatBlocked: false };
+        const pres = presenceMap[rec.nameKey];
+        const lastSeenAt = Math.max(Number(pres && pres.lastSeenAt) || 0, Number(rec.updatedAt) || 0);
         rec.banned = !!ban.banned;
         rec.banReason = ban.reason || '';
         rec.isOwnerAdmin = rec.nameKey === ADMIN_NAME_KEY_;
         rec.isAdmin = !rec.banned && isAdminUserKey_(rec.nameKey, adminsMap);
+        rec.lockName = !rec.isOwnerAdmin && !!lk.lockName;
+        rec.lockPin = !rec.isOwnerAdmin && !!lk.lockPin;
+        rec.chatBlocked = !rec.isOwnerAdmin && !!lk.chatBlocked;
+        rec.lastSeenAt = lastSeenAt;
+        rec.isOnline = lastSeenAt > 0 && (nowTs - lastSeenAt) <= ONLINE_WINDOW_MS;
         rec.deleted = false;
         rec.history = historyMap[rec.nameKey] || { wasBannedAndUnbanned: false, wasDeletedAndRestored: false, events: [] };
         rec.levelsMade.sort(function (a, b) { return (b.postedAt || 0) - (a.postedAt || 0); });
@@ -799,16 +1079,19 @@ function doPost(e) {
         if (a.deleted !== b.deleted) return a.deleted ? 1 : -1;
         if (a.isOwnerAdmin) return -1;
         if (b.isOwnerAdmin) return 1;
+        if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
         if (a.isAdmin !== b.isAdmin) return a.isAdmin ? -1 : 1;
         if (a.banned !== b.banned) return a.banned ? -1 : 1;
-        if ((b.updatedAt || 0) !== (a.updatedAt || 0)) return (b.updatedAt || 0) - (a.updatedAt || 0);
+        if ((b.lastSeenAt || b.updatedAt || 0) !== (a.lastSeenAt || a.updatedAt || 0)) {
+          return (b.lastSeenAt || b.updatedAt || 0) - (a.lastSeenAt || a.updatedAt || 0);
+        }
         return a.username.localeCompare(b.username);
       });
 
       levelSummaries.sort(function (a, b) { return (b.postedAt || 0) - (a.postedAt || 0); });
       const deletedLevels = getDeletedLevelsSummaries_();
 
-      return jsonOut_({ ok: true, users: usersList, levels: levelSummaries, deletedLevels: deletedLevels });
+      return jsonOut_({ ok: true, serverTime: nowTs, users: usersList, levels: levelSummaries, deletedLevels: deletedLevels });
     }
 
     if (body.action === 'adminLoginAs') {
@@ -1316,6 +1599,411 @@ function doPost(e) {
       });
     }
 
+    if (body.action === 'adminRenameUser') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const oldKey = normalizeName_(body.targetNameKey || body.targetUsername);
+      const newName = String(body.newUsername || '').trim().replace(/\s+/g, ' ');
+      const newKey = normalizeName_(newName);
+      if (!oldKey || !newKey || !newName) return jsonOut_({ ok: false, error: 'invalid_target' });
+      if (oldKey === ADMIN_NAME_KEY_) return jsonOut_({ ok: false, error: 'cannot_rename_owner' });
+      if (newKey === ADMIN_NAME_KEY_) return jsonOut_({ ok: false, error: 'taken' });
+
+      // Check collision if key actually changed (case-only change is always allowed!)
+      if (newKey !== oldKey) {
+        const savesCheck = getSavesSheet_().getDataRange().getValues();
+        for (let i = 1; i < savesCheck.length; i++) {
+          if (normalizeName_(savesCheck[i][0]) === newKey) return jsonOut_({ ok: false, error: 'taken' });
+        }
+        const usersCheck = getUsersSheet_().getDataRange().getValues();
+        for (let i = 1; i < usersCheck.length; i++) {
+          if (normalizeName_(usersCheck[i][0]) === newKey) return jsonOut_({ ok: false, error: 'taken' });
+        }
+      }
+
+      // 1. Update Saves
+      const savesSh = getSavesSheet_();
+      const saveRows = savesSh.getDataRange().getValues();
+      let updatedSave = false;
+      for (let i = 1; i < saveRows.length; i++) {
+        if (normalizeName_(saveRows[i][0] || saveRows[i][1]) === oldKey) {
+          let sd = null;
+          try { sd = saveRows[i][5] ? JSON.parse(saveRows[i][5]) : null; } catch (_) { sd = null; }
+          if (sd && typeof sd === 'object') {
+            if (!sd.account || typeof sd.account !== 'object') sd.account = {};
+            sd.account.username = newName;
+            const rawJson = JSON.stringify(sd);
+            if (rawJson.length <= MAX_CELL_CHARS_) {
+              savesSh.getRange(i + 1, 6).setValue(rawJson);
+            }
+          }
+          savesSh.getRange(i + 1, 1, 1, 2).setValues([[newKey, newName]]);
+          updatedSave = true;
+        }
+      }
+
+      // 2. Update Users
+      const usersSh = getUsersSheet_();
+      const userRows = usersSh.getDataRange().getValues();
+      let updatedUser = false;
+      for (let i = 1; i < userRows.length; i++) {
+        if (normalizeName_(userRows[i][0] || userRows[i][1]) === oldKey) {
+          usersSh.getRange(i + 1, 1, 1, 2).setValues([[newKey, newName]]);
+          updatedUser = true;
+        }
+      }
+      if (!updatedUser && !updatedSave) {
+        usersSh.appendRow([newKey, newName, String(body.targetOwnerToken || ('ren_' + Date.now())), Date.now()]);
+      }
+
+      // 3. Update Levels authored by oldKey
+      const levelsSh = getLevelsSheet_();
+      const lvRows = levelsSh.getDataRange().getValues();
+      for (let i = 1; i < lvRows.length; i++) {
+        if (normalizeName_(lvRows[i][2]) === oldKey) {
+          levelsSh.getRange(i + 1, 3).setValue(newName);
+          try {
+            const obj = JSON.parse(lvRows[i][8] || '{}');
+            if (obj && typeof obj === 'object') {
+              obj.author = newName;
+              const str = JSON.stringify(obj);
+              if (str.length <= MAX_CELL_CHARS_) levelsSh.getRange(i + 1, 9).setValue(str);
+            }
+          } catch (_) {}
+        }
+      }
+
+      // 4. Update Admins, Banned, AccountLocks, Presence, AccountHistory
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      ['Admins', 'Banned', 'AccountLocks', 'AccountHistory'].forEach(function (tabName) {
+        const tsh = ss.getSheetByName(tabName);
+        if (!tsh) return;
+        const trows = tsh.getDataRange().getValues();
+        for (let i = 1; i < trows.length; i++) {
+          if (normalizeName_(trows[i][0]) === oldKey) {
+            tsh.getRange(i + 1, 1).setValue(newKey);
+          }
+        }
+      });
+      const presSh = ss.getSheetByName('Presence');
+      if (presSh) {
+        const prows = presSh.getDataRange().getValues();
+        for (let i = 1; i < prows.length; i++) {
+          if (normalizeName_(prows[i][0]) === oldKey) {
+            presSh.getRange(i + 1, 1, 1, 2).setValues([[newKey, newName]]);
+          }
+        }
+      }
+      const msgSh = ss.getSheetByName('Messages');
+      if (msgSh) {
+        const mrows = msgSh.getDataRange().getValues();
+        for (let i = 1; i < mrows.length; i++) {
+          const fk = normalizeName_(mrows[i][2]);
+          const tk = normalizeName_(mrows[i][4]);
+          if (fk === oldKey || tk === oldKey) {
+            const nextFk = fk === oldKey ? newKey : fk;
+            const nextFu = fk === oldKey ? newName : String(mrows[i][3] || '');
+            const nextTk = tk === oldKey ? newKey : tk;
+            const nextTu = tk === oldKey ? newName : String(mrows[i][5] || '');
+            const nextConvo = makeConvoKey_(nextFk, nextTk);
+            msgSh.getRange(i + 1, 2, 1, 5).setValues([[nextConvo, nextFk, nextFu, nextTk, nextTu]]);
+          }
+        }
+      }
+      removeDeletedAccountRecord_(newKey);
+      return jsonOut_({ ok: true, nameKey: newKey, username: newName });
+    }
+
+    if (body.action === 'adminSetLocks') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
+      if (!targetKey) return jsonOut_({ ok: false, error: 'invalid_target' });
+      if (targetKey === ADMIN_NAME_KEY_) return jsonOut_({ ok: false, error: 'cannot_lock_owner' });
+
+      const curLocks = getAccountLocksMap_()[targetKey] || { lockName: false, lockPin: false, chatBlocked: false };
+      const lockName = (typeof body.lockName === 'boolean') ? body.lockName : !!curLocks.lockName;
+      const lockPin = (typeof body.lockPin === 'boolean') ? body.lockPin : !!curLocks.lockPin;
+      const chatBlocked = (typeof body.chatBlocked === 'boolean') ? body.chatBlocked : !!curLocks.chatBlocked;
+      const lkSh = getAccountLocksSheet_();
+      const rows = lkSh.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        if (normalizeName_(rows[i][0]) === targetKey) {
+          lkSh.deleteRow(i + 1);
+        }
+      }
+      if (lockName || lockPin || chatBlocked) {
+        lkSh.appendRow([targetKey, lockName, lockPin, auth.adminKey || normalizeName_(body.adminUser), Date.now(), chatBlocked]);
+      }
+      return jsonOut_({ ok: true, lockName: lockName, lockPin: lockPin, chatBlocked: chatBlocked });
+    }
+
+    if (body.action === 'heartbeat') {
+      const nKey = normalizeName_(body.nameKey || body.username);
+      const uname = String(body.username || '').trim();
+      const tok = String(body.ownerToken || '').trim();
+      const adminsMap = getAdminsMap_();
+      const locksMap = getAccountLocksMap_();
+
+      let resolvedKey = nKey;
+      let resolvedUser = uname;
+      // If an Admin renamed this account while the user was online, find their canonical name by ownerToken if old nameKey no longer exists
+      if (tok && nKey) {
+        const savesRows = getSavesSheet_().getDataRange().getValues();
+        let foundByKey = false;
+        let foundByTok = null;
+        for (let i = 1; i < savesRows.length; i++) {
+          const rKey = normalizeName_(savesRows[i][0]);
+          const rTok = String(savesRows[i][3] || '').trim();
+          if (rKey === nKey) foundByKey = true;
+          if (rTok === tok && rKey) foundByTok = { key: rKey, user: String(savesRows[i][1] || rKey).trim() };
+        }
+        if (!foundByKey && foundByTok) {
+          resolvedKey = foundByTok.key;
+          resolvedUser = foundByTok.user;
+        }
+      }
+
+      if (resolvedKey) {
+        touchPresence_(resolvedKey, resolvedUser || resolvedKey, tok);
+      }
+      const ban = isBanned_(resolvedKey, tok, bannedMap);
+      const lk = (resolvedKey && locksMap[resolvedKey]) || { lockName: false, lockPin: false, chatBlocked: false };
+      return jsonOut_({
+        ok: true,
+        serverTime: Date.now(),
+        username: resolvedUser,
+        nameKey: resolvedKey,
+        isAdmin: !ban.banned && isAdminUserKey_(resolvedKey, adminsMap),
+        banned: !!ban.banned,
+        banReason: ban.reason || '',
+        lockName: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockName,
+        lockPin: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockPin,
+        chatBlocked: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+        unreadMessages: resolvedKey ? countUnreadForUser_(resolvedKey) : 0
+      });
+    }
+
+    // =========================================================================
+    // PLAYER DIRECTORY & DIRECT MESSAGING ENDPOINTS (v2.11)
+    // =========================================================================
+    if (body.action === 'searchPlayers') {
+      const q = String(body.query || '').trim().toLowerCase();
+      const selfKey = normalizeName_(body.selfKey || '');
+      const playersMap = buildPublicPlayersMap_();
+      let list = Object.keys(playersMap).map(function (k) { return playersMap[k]; });
+      if (selfKey) {
+        list = list.filter(function (p) { return p.nameKey !== selfKey; });
+      }
+      if (q) {
+        list = list.filter(function (p) {
+          return String(p.username || '').toLowerCase().indexOf(q) >= 0 ||
+                 String(p.nameKey || '').toLowerCase().indexOf(q) >= 0;
+        });
+      }
+      list.sort(function (a, b) {
+        if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+        if (a.isOwnerAdmin !== b.isOwnerAdmin) return a.isOwnerAdmin ? -1 : 1;
+        if ((b.aura || 0) !== (a.aura || 0)) return (b.aura || 0) - (a.aura || 0);
+        return String(a.username || '').localeCompare(String(b.username || ''));
+      });
+      return jsonOut_({
+        ok: true,
+        serverTime: Date.now(),
+        players: list.slice(0, 60)
+      });
+    }
+
+    if (body.action === 'listConversations') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      const playersMap = buildPublicPlayersMap_();
+      const rows = getMessagesRows_();
+      const convoMap = {};
+      let totalUnread = 0;
+
+      for (let i = 1; i < rows.length; i++) {
+        const fk = normalizeName_(rows[i][2]);
+        const fu = String(rows[i][3] || fk).trim();
+        const tk = normalizeName_(rows[i][4]);
+        const tu = String(rows[i][5] || tk).trim();
+        const text = String(rows[i][6] || '');
+        const createdAt = Number(rows[i][7]) || 0;
+        const readAt = Number(rows[i][8]) || 0;
+        if (fk !== selfKey && tk !== selfKey) continue;
+
+        const peerKey = fk === selfKey ? tk : fk;
+        const peerFallback = fk === selfKey ? tu : fu;
+        if (!peerKey || peerKey === selfKey) continue;
+
+        if (!convoMap[peerKey]) {
+          const p = playersMap[peerKey];
+          convoMap[peerKey] = {
+            convoKey: makeConvoKey_(selfKey, peerKey),
+            peerKey: peerKey,
+            peerUser: (p && p.username) || peerFallback || peerKey,
+            peerOnline: !!(p && p.isOnline),
+            peerLastSeenAt: (p && p.lastSeenAt) || 0,
+            peerShop: (p && p.shop) || null,
+            peerIsAdmin: !!(p && p.isAdmin),
+            peerIsOwnerAdmin: !!(p && p.isOwnerAdmin),
+            peerAura: (p && p.aura) || 0,
+            peerLevel: (p && p.currentLevel) || 1,
+            peerFloor: (p && p.currentFloor) || 1,
+            peerLevelsMade: (p && p.levelsMadeCount) || 0,
+            lastText: '',
+            lastFromKey: '',
+            lastAt: 0,
+            unreadCount: 0
+          };
+        }
+        const entry = convoMap[peerKey];
+        if (createdAt >= entry.lastAt) {
+          entry.lastAt = createdAt;
+          entry.lastText = text;
+          entry.lastFromKey = fk;
+        }
+        if (tk === selfKey && !(readAt > 0)) {
+          entry.unreadCount++;
+          totalUnread++;
+        }
+      }
+
+      const convos = Object.keys(convoMap).map(function (k) { return convoMap[k]; });
+      convos.sort(function (a, b) { return (b.lastAt || 0) - (a.lastAt || 0); });
+      return jsonOut_({
+        ok: true,
+        serverTime: Date.now(),
+        totalUnread: totalUnread,
+        conversations: convos
+      });
+    }
+
+    if (body.action === 'getChatMessages') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const peerKey = normalizeName_(body.peerKey || body.peerUsername);
+      if (!peerKey || peerKey === selfKey) return jsonOut_({ ok: false, error: 'invalid_peer' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      const targetConvo = makeConvoKey_(selfKey, peerKey);
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const msgSh = ss.getSheetByName('Messages');
+      const messages = [];
+      const markRead = !!body.markRead;
+      const now = Date.now();
+
+      if (msgSh) {
+        const rows = msgSh.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+          const ck = String(rows[i][1] || '').trim();
+          const fk = normalizeName_(rows[i][2]);
+          const tk = normalizeName_(rows[i][4]);
+          if (ck !== targetConvo && makeConvoKey_(fk, tk) !== targetConvo) continue;
+          let readAt = Number(rows[i][8]) || 0;
+          if (markRead && tk === selfKey && !(readAt > 0)) {
+            readAt = now;
+            msgSh.getRange(i + 1, 9).setValue(now);
+          }
+          messages.push({
+            msgId: String(rows[i][0] || ''),
+            convoKey: targetConvo,
+            fromKey: fk,
+            fromUser: String(rows[i][3] || fk).trim(),
+            toKey: tk,
+            toUser: String(rows[i][5] || tk).trim(),
+            text: String(rows[i][6] || ''),
+            createdAt: Number(rows[i][7]) || 0,
+            readAt: readAt
+          });
+        }
+      }
+      messages.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+
+      const playersMap = buildPublicPlayersMap_();
+      const peer = playersMap[peerKey] || {
+        nameKey: peerKey,
+        username: String(body.peerUsername || peerKey).trim(),
+        isOwnerAdmin: peerKey === ADMIN_NAME_KEY_,
+        isAdmin: false,
+        aura: 0,
+        currentLevel: 1,
+        currentFloor: 1,
+        levelsMadeCount: 0,
+        shop: null,
+        lastSeenAt: 0,
+        isOnline: false
+      };
+
+      const locksMap = getAccountLocksMap_();
+      const selfLock = locksMap[selfKey] || { chatBlocked: false };
+      const peerLock = locksMap[peerKey] || { chatBlocked: false };
+      return jsonOut_({
+        ok: true,
+        serverTime: Date.now(),
+        convoKey: targetConvo,
+        selfChatBlocked: selfKey !== ADMIN_NAME_KEY_ && !!selfLock.chatBlocked,
+        peerChatBlocked: peerKey !== ADMIN_NAME_KEY_ && !!peerLock.chatBlocked,
+        peer: peer,
+        messages: messages.slice(-200)
+      });
+    }
+
+    if (body.action === 'sendMessage') {
+      const fromKey = normalizeName_(body.fromKey || body.fromUser);
+      const fromUser = String(body.fromUser || fromKey).trim().replace(/\s+/g, ' ');
+      const toKey = normalizeName_(body.toKey || body.toUser);
+      const toUser = String(body.toUser || toKey).trim().replace(/\s+/g, ' ');
+      const text = String(body.text || '').trim().slice(0, 500);
+      if (!fromKey) return jsonOut_({ ok: false, error: 'no_username' });
+      if (!toKey || toKey === fromKey) return jsonOut_({ ok: false, error: 'invalid_peer' });
+      if (!text) return jsonOut_({ ok: false, error: 'empty_message' });
+
+      const idCheck = verifyChatSender_(fromKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      if (!idCheck.isAdmin) {
+        const ban = isBanned_(fromKey, body.ownerToken, bannedMap);
+        if (ban.banned) return jsonOut_({ ok: false, error: 'banned', reason: ban.reason });
+        const lkMap = getAccountLocksMap_();
+        if (lkMap[fromKey] && lkMap[fromKey].chatBlocked) {
+          return jsonOut_({ ok: false, error: 'chat_blocked' });
+        }
+      }
+
+      const playersMap = buildPublicPlayersMap_();
+      const peerProfile = playersMap[toKey];
+      const finalToUser = (peerProfile && peerProfile.username) || toUser || toKey;
+      const selfProfile = playersMap[fromKey];
+      const finalFromUser = (selfProfile && selfProfile.username) || fromUser || fromKey;
+
+      const msgId = 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      const convoKey = makeConvoKey_(fromKey, toKey);
+      const createdAt = Date.now();
+      getMessagesSheet_().appendRow([msgId, convoKey, fromKey, finalFromUser, toKey, finalToUser, text, createdAt, 0]);
+      touchPresence_(fromKey, finalFromUser, String(body.ownerToken || '').trim());
+
+      return jsonOut_({
+        ok: true,
+        serverTime: createdAt,
+        message: {
+          msgId: msgId,
+          convoKey: convoKey,
+          fromKey: fromKey,
+          fromUser: finalFromUser,
+          toKey: toKey,
+          toUser: finalToUser,
+          text: text,
+          createdAt: createdAt,
+          readAt: 0
+        }
+      });
+    }
+
     // =========================================================================
     // STANDARD PLAYER ENDPOINTS (With Ban Enforcement)
     // =========================================================================
@@ -1332,6 +2020,12 @@ function doPost(e) {
       if (oldKey) {
         const banB = isBanned_(oldKey, ownerToken, bannedMap);
         if (banB.banned) return jsonOut_({ ok: false, error: 'banned', reason: banB.reason });
+        if (oldKey !== nameKey) {
+          const lkMap = getAccountLocksMap_();
+          if (lkMap[oldKey] && lkMap[oldKey].lockName) {
+            return jsonOut_({ ok: false, error: 'name_locked' });
+          }
+        }
       }
 
       const rows = sh.getDataRange().getValues();
@@ -1366,6 +2060,7 @@ function doPost(e) {
         sh.appendRow([oldKey, oldKey, ownerToken, Date.now()]);
       }
       removeDeletedAccountRecord_(nameKey);
+      touchPresence_(nameKey, displayName || nameKey, ownerToken);
       return jsonOut_({ ok: true });
     }
 
@@ -1376,6 +2071,7 @@ function doPost(e) {
       const pin = String(body.pin || '').trim();
       const tok = String(body.ownerToken || '').trim();
       const adminOverride = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin).ok);
+      const locksMap = getAccountLocksMap_();
 
       if (!adminOverride) {
         const banCheck = isBanned_(nKey, tok, bannedMap);
@@ -1400,27 +2096,47 @@ function doPost(e) {
       if (rowByName >= 1) {
         const existingPin = String(rows[rowByName][2] || '').trim();
         const existingTok = String(rows[rowByName][3] || '').trim();
-        if (!adminOverride && existingTok && tok && existingTok !== tok) {
-          if (!existingPin || existingPin !== pin) {
-            return jsonOut_({ ok: false, error: 'wrong_pin' });
+        if (!adminOverride) {
+          const lk = locksMap[nKey];
+          if (lk && lk.lockPin && ((existingPin && pin && pin !== existingPin) || (!existingPin && pin))) {
+            return jsonOut_({ ok: false, error: 'pin_locked' });
+          }
+          if (existingTok && tok && existingTok !== tok) {
+            if (!existingPin || existingPin !== pin) {
+              return jsonOut_({ ok: false, error: 'wrong_pin' });
+            }
           }
         }
         const keepPin = pin || existingPin;
         const keepTok = existingTok || tok;
         sh.getRange(rowByName + 1, 1, 1, 6).setValues([[nKey, uname || rows[rowByName][1], keepPin, keepTok, Date.now(), rawJson]]);
+        if (nKey && !adminOverride) touchPresence_(nKey, uname || rows[rowByName][1], keepTok);
         return jsonOut_({ ok: true });
       }
 
       if (rowByToken >= 1) {
         const existingKey = normalizeName_(rows[rowByToken][0]);
         const existingPin = String(rows[rowByToken][2] || '').trim();
+        if (!adminOverride && existingKey) {
+          const lk = locksMap[existingKey];
+          if (lk && lk.lockName && nKey && nKey !== existingKey) {
+            return jsonOut_({ ok: false, error: 'name_locked' });
+          }
+          if (lk && lk.lockPin && ((existingPin && pin && pin !== existingPin) || (!existingPin && pin))) {
+            return jsonOut_({ ok: false, error: 'pin_locked' });
+          }
+        }
         const keepPin = pin || existingPin;
         sh.getRange(rowByToken + 1, 1, 1, 6).setValues([[nKey || existingKey, uname || rows[rowByToken][1], keepPin, tok, Date.now(), rawJson]]);
+        if ((nKey || existingKey) && !adminOverride) touchPresence_(nKey || existingKey, uname || rows[rowByToken][1], tok);
         return jsonOut_({ ok: true });
       }
 
       sh.appendRow([nKey, uname, pin, tok, Date.now(), rawJson]);
-      if (nKey) removeDeletedAccountRecord_(nKey);
+      if (nKey) {
+        removeDeletedAccountRecord_(nKey);
+        if (!adminOverride) touchPresence_(nKey, uname || nKey, tok);
+      }
       return jsonOut_({ ok: true });
     }
 
