@@ -386,6 +386,9 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- PERSISTENT CHAT NOTIFICATIONS STACK (Stays open until user clicks Close) -->
+  <div id="chat-notif-stack" aria-live="polite" class="fixed top-14 right-3 sm:right-5 z-[75] w-[calc(100vw-24px)] max-w-sm flex flex-col gap-2.5 max-h-[75vh] overflow-y-auto pointer-events-none"></div>
+
   <!-- ADMIN IMPERSONATION BANNER (Shown when Admin is logged in as another user) -->
   <div id="admin-impersonate-bar" class="hidden sticky top-0 z-50 bg-[#2b1e08] border-b-2 border-[#facc15] px-4 py-2 font-mono-code text-xs text-[#fde68a]">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
@@ -8583,7 +8586,10 @@
             chatPanes.account.messages = [];
             chatPanes.account.lastRenderSig = '';
           }
-          if (typeof updateUnreadMessagesBadges === 'function') updateUnreadMessagesBadges(0);
+          if (typeof updateUnreadMessagesBadges === 'function') updateUnreadMessagesBadges(data.unreadMessages || 0);
+          if (typeof syncChatNotifications === 'function') {
+            syncChatNotifications(Array.isArray(data.notifications) ? data.notifications : [], data.serverTime || Date.now(), normalizeNameKey(accountState.username));
+          }
           if (typeof sendPresenceHeartbeat === 'function') sendPresenceHeartbeat();
           return { ok: true };
         }
@@ -8624,6 +8630,12 @@
           accountState.chatBlocked = newChatBlocked;
           if (applySaveSnapshot(data.saveData, false) || metaChanged) flushAllSaves();
           if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
+          if (typeof data.unreadMessages === 'number' && typeof updateUnreadMessagesBadges === 'function') {
+            updateUnreadMessagesBadges(data.unreadMessages);
+          }
+          if (Array.isArray(data.notifications) && typeof syncChatNotifications === 'function') {
+            syncChatNotifications(data.notifications, data.serverTime || Date.now(), normalizeNameKey(accountState.username));
+          }
         } else if (accountState.username) {
           await refreshAdminStatusFromCloud();
         }
@@ -8859,6 +8871,9 @@
           if (typeof data.unreadMessages === 'number' && typeof updateUnreadMessagesBadges === 'function') {
             updateUnreadMessagesBadges(data.unreadMessages);
           }
+          if (Array.isArray(data.notifications) && typeof syncChatNotifications === 'function') {
+            syncChatNotifications(data.notifications, data.serverTime || Date.now(), data.nameKey || normalizeNameKey(accountState.username));
+          }
         }
       } catch (_) {
       } finally {
@@ -8882,7 +8897,7 @@
     }, 30000);
     setInterval(() => {
       if (document.visibilityState === 'visible') sendPresenceHeartbeat();
-    }, 45000);
+    }, 20000);
 
     let homeSaveTimer = null;
     document.getElementById('btn-home-save')?.addEventListener('click', async () => {
@@ -11154,7 +11169,7 @@
       sendChatMessage('admin');
     });
 
-    // Live 7-second auto-refresh while an Apple Messages view is open (serialized to avoid lock contention)
+    // Live 7-second auto-refresh while Chat is open (serialized to avoid lock contention)
     setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       const msgModalOpen = !document.getElementById('messages-modal')?.classList.contains('hidden');
@@ -11166,6 +11181,149 @@
         refreshChatPane('admin', { loadConversations: true, loadThread: true, silent: true });
       }
     }, 7000);
+
+    // =========================================================================
+    // 12. PERSISTENT CHAT NOTIFICATIONS (Never auto-close — user closes manually)
+    // =========================================================================
+    const DISMISSED_NOTIFS_STORAGE_KEY = 'sigmascript_dismissed_notifs_v1';
+    var notifState = {
+      userKey: '',
+      items: [],
+      serverTime: 0,
+      lastRenderSig: ''
+    };
+
+    function loadDismissedNotifsMap() {
+      try {
+        const raw = localStorage.getItem(DISMISSED_NOTIFS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function markLocalNotifDismissed(userKey, msgId) {
+      if (!userKey || !msgId) return;
+      try {
+        const map = loadDismissedNotifsMap();
+        if (!map[userKey] || typeof map[userKey] !== 'object') map[userKey] = {};
+        map[userKey][msgId] = Date.now();
+        localStorage.setItem(DISMISSED_NOTIFS_STORAGE_KEY, JSON.stringify(map));
+      } catch (_) {}
+    }
+
+    function isLocalNotifDismissed(userKey, msgId) {
+      if (!userKey || !msgId) return false;
+      const map = loadDismissedNotifsMap();
+      return !!(map[userKey] && map[userKey][msgId]);
+    }
+
+    function renderChatNotifications() {
+      const stack = document.getElementById('chat-notif-stack');
+      if (!stack) return;
+      const items = notifState.items || [];
+      const sig = JSON.stringify(items.map(n => [n.msgId, n.fromUser, n.text, n.createdAt])) + '|' + notifState.userKey;
+      if (sig === notifState.lastRenderSig) return;
+      notifState.lastRenderSig = sig;
+
+      stack.innerHTML = '';
+      if (items.length === 0) return;
+
+      if (items.length > 1) {
+        const bar = document.createElement('div');
+        bar.className = 'flex justify-end pointer-events-auto';
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'px-3 py-1 rounded-full bg-[#1c1c1e]/95 hover:bg-[#2c2c2e] border border-[#3a3a3c] text-[11px] font-semibold text-[#d1d1d6] shadow-lg';
+        clearBtn.textContent = `Close All (${items.length})`;
+        clearBtn.addEventListener('click', () => dismissChatNotification('ALL'));
+        bar.appendChild(clearBtn);
+        stack.appendChild(bar);
+      }
+
+      items.forEach(n => {
+        const card = document.createElement('div');
+        card.className = 'pointer-events-auto imsg-shell rounded-2xl border border-[#3a3a3c] px-3.5 py-3 shadow-2xl';
+        card.style.background = 'rgba(28, 28, 30, 0.96)';
+        card.style.backdropFilter = 'blur(16px)';
+        card.setAttribute('data-notif-id', n.msgId);
+
+        const timeLabel = formatChatDividerTime(n.createdAt, notifState.serverTime || Date.now());
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-4 h-4 rounded bg-[#30D158] text-white inline-flex items-center justify-center shrink-0">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.81 2 11.5c0 2.13.93 4.08 2.47 5.56-.15 1.38-.73 2.75-1.55 3.63-.24.26-.05.69.31.66 1.82-.17 3.55-.88 4.82-1.82 1.21.31 2.54.47 3.95.47 5.52 0 10-3.81 10-8.5S17.52 3 12 3z"/></svg>
+              </span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#30D158] shrink-0">Chat</span>
+              <span class="text-[11px] text-[#8e8e93] truncate">· ${escapeHtml(timeLabel)}</span>
+            </div>
+            <button type="button" class="notif-close-btn w-6 h-6 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-[#d1d1d6] hover:text-white text-xs font-bold inline-flex items-center justify-center shrink-0" aria-label="Close notification" title="Close notification">✕</button>
+          </div>
+          <div class="mt-1.5">
+            <div class="text-sm font-bold text-white truncate">${escapeHtml(n.fromUser)}</div>
+            <div class="text-[13px] text-[#e5e5ea] leading-snug break-words whitespace-pre-wrap mt-0.5">${escapeHtml(n.text)}</div>
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <button type="button" class="notif-reply-btn text-xs font-semibold text-[#0A84FF] hover:text-[#409CFF]">Reply in Chat</button>
+          </div>
+        `;
+
+        card.querySelector('.notif-close-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          dismissChatNotification(n.msgId);
+        });
+        card.querySelector('.notif-reply-btn')?.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          // Open Chat directly to sender WITHOUT auto-closing the notification
+          const peerObj = { nameKey: n.fromKey, username: n.fromUser };
+          if (state.view === 'admin' && isAdminActive()) {
+            openAdminChatWithUser(peerObj);
+          } else {
+            accountModalEl?.classList.add('hidden');
+            const modal = document.getElementById('messages-modal');
+            if (modal) modal.classList.remove('hidden');
+            setAccountMessagesSidebarTab('chats');
+            await openChatWithPeer('account', peerObj);
+            refreshChatPane('account', { loadConversations: true, loadDirectory: true, silent: true });
+          }
+        });
+        stack.appendChild(card);
+      });
+    }
+
+    function syncChatNotifications(list, serverTime, userKey) {
+      const uKey = normalizeNameKey(userKey || accountState.username);
+      if (!uKey) {
+        notifState.userKey = '';
+        notifState.items = [];
+        renderChatNotifications();
+        return;
+      }
+      notifState.userKey = uKey;
+      notifState.serverTime = Number(serverTime) || Date.now();
+      const filtered = (Array.isArray(list) ? list : []).filter(n => n && n.msgId && !isLocalNotifDismissed(uKey, n.msgId));
+      notifState.items = filtered;
+      renderChatNotifications();
+    }
+
+    async function dismissChatNotification(msgId) {
+      const uKey = notifState.userKey || normalizeNameKey(accountState.username);
+      if (!uKey || !msgId) return;
+      if (msgId === 'ALL') {
+        (notifState.items || []).forEach(n => markLocalNotifDismissed(uKey, n.msgId));
+        notifState.items = [];
+      } else {
+        markLocalNotifDismissed(uKey, msgId);
+        notifState.items = (notifState.items || []).filter(n => n.msgId !== msgId);
+      }
+      notifState.lastRenderSig = '';
+      renderChatNotifications();
+
+      const mode = (state.view === 'admin' && isAdminActive()) ? 'admin' : 'account';
+      await chatApiCall('dismissNotification', { msgId }, mode, 2);
+    }
 
     restoreBackupFromWindowOrSession();
     syncCommunityLevelsIntoGame();

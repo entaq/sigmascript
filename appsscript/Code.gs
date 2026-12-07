@@ -12,7 +12,7 @@
  *   AccountHistory:  ['nameKey', 'event', 'byAdmin', 'at', 'detail']
  *   AccountLocks:    ['nameKey', 'lockName', 'lockPin', 'lockedBy', 'lockedAt', 'chatBlocked']
  *   Presence:        ['nameKey', 'username', 'ownerToken', 'lastSeenAt']
- *   Messages:        ['msgId', 'convoKey', 'fromKey', 'fromUser', 'toKey', 'toUser', 'text', 'createdAt', 'readAt']
+ *   Messages:        ['msgId', 'convoKey', 'fromKey', 'fromUser', 'toKey', 'toUser', 'text', 'createdAt', 'readAt', 'notifDismissedAt']
  */
 
 const MAX_CELL_CHARS_ = 49000;
@@ -220,7 +220,7 @@ function getMessagesSheet_() {
   let sh = ss.getSheetByName('Messages');
   if (!sh) {
     sh = ss.insertSheet('Messages');
-    sh.appendRow(['msgId', 'convoKey', 'fromKey', 'fromUser', 'toKey', 'toUser', 'text', 'createdAt', 'readAt']);
+    sh.appendRow(['msgId', 'convoKey', 'fromKey', 'fromUser', 'toKey', 'toUser', 'text', 'createdAt', 'readAt', 'notifDismissedAt']);
   }
   return sh;
 }
@@ -250,6 +250,30 @@ function countUnreadForUser_(nameKey) {
     }
   }
   return cnt;
+}
+
+function getPendingNotificationsForUser_(nameKey) {
+  const target = normalizeName_(nameKey);
+  if (!target) return [];
+  const rows = getMessagesRows_();
+  const out = [];
+  for (let i = 1; i < rows.length; i++) {
+    const tk = normalizeName_(rows[i][4]);
+    if (tk !== target) continue;
+    const dismissedAt = Number(rows[i][9]) || 0;
+    if (dismissedAt > 0) continue;
+    const msgId = String(rows[i][0] || '').trim();
+    if (!msgId) continue;
+    out.push({
+      msgId: msgId,
+      fromKey: normalizeName_(rows[i][2]),
+      fromUser: String(rows[i][3] || rows[i][2] || 'Player').trim(),
+      text: String(rows[i][6] || ''),
+      createdAt: Number(rows[i][7]) || 0
+    });
+  }
+  out.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+  return out.slice(0, 25);
 }
 
 function verifyChatSender_(nameKey, ownerToken, pin, adminUser, adminPin) {
@@ -783,6 +807,9 @@ function doGet(e) {
               lockName: !!lk.lockName,
               lockPin: !!lk.lockPin,
               chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+              serverTime: Date.now(),
+              unreadMessages: countUnreadForUser_(rKey),
+              notifications: getPendingNotificationsForUser_(rKey),
               saveData: JSON.parse(rJson)
             });
           } catch (_) {
@@ -804,6 +831,9 @@ function doGet(e) {
               lockName: !!lk.lockName,
               lockPin: !!lk.lockPin,
               chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+              serverTime: Date.now(),
+              unreadMessages: countUnreadForUser_(rKey),
+              notifications: getPendingNotificationsForUser_(rKey),
               saveData: JSON.parse(rJson)
             });
           } catch (_) {
@@ -1782,7 +1812,8 @@ function doPost(e) {
         lockName: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockName,
         lockPin: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockPin,
         chatBlocked: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
-        unreadMessages: resolvedKey ? countUnreadForUser_(resolvedKey) : 0
+        unreadMessages: resolvedKey ? countUnreadForUser_(resolvedKey) : 0,
+        notifications: resolvedKey ? getPendingNotificationsForUser_(resolvedKey) : []
       });
     }
 
@@ -1984,7 +2015,7 @@ function doPost(e) {
       const msgId = 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
       const convoKey = makeConvoKey_(fromKey, toKey);
       const createdAt = Date.now();
-      getMessagesSheet_().appendRow([msgId, convoKey, fromKey, finalFromUser, toKey, finalToUser, text, createdAt, 0]);
+      getMessagesSheet_().appendRow([msgId, convoKey, fromKey, finalFromUser, toKey, finalToUser, text, createdAt, 0, 0]);
       touchPresence_(fromKey, finalFromUser, String(body.ownerToken || '').trim());
 
       return jsonOut_({
@@ -2002,6 +2033,37 @@ function doPost(e) {
           readAt: 0
         }
       });
+    }
+
+    if (body.action === 'dismissNotification') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const targetMsgId = String(body.msgId || '').trim();
+      if (!targetMsgId) return jsonOut_({ ok: false, error: 'invalid_msg_id' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const msgSh = ss.getSheetByName('Messages');
+      let dismissedCount = 0;
+      if (msgSh) {
+        const rows = msgSh.getDataRange().getValues();
+        const now = Date.now();
+        if (rows.length > 0 && String(rows[0][9] || '').trim() !== 'notifDismissedAt') {
+          msgSh.getRange(1, 10).setValue('notifDismissedAt');
+        }
+        for (let i = 1; i < rows.length; i++) {
+          const tk = normalizeName_(rows[i][4]);
+          if (tk !== selfKey) continue;
+          const rowId = String(rows[i][0] || '').trim();
+          const already = Number(rows[i][9]) || 0;
+          if (already > 0) continue;
+          if (targetMsgId === 'ALL' || rowId === targetMsgId) {
+            msgSh.getRange(i + 1, 10).setValue(now);
+            dismissedCount++;
+          }
+        }
+      }
+      return jsonOut_({ ok: true, dismissedId: targetMsgId, dismissedCount: dismissedCount });
     }
 
     // =========================================================================
