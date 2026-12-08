@@ -460,6 +460,12 @@ function buildPublicPlayersMap_() {
     if ((Number(lv.postedAt) || 0) > rec.updatedAt) rec.updatedAt = Number(lv.postedAt) || rec.updatedAt;
   }
 
+  Object.keys(presenceMap).forEach(function (pk) {
+    const pres = presenceMap[pk];
+    if (!pres) return;
+    ensurePlayer_(pk, pres.username || pk);
+  });
+
   Object.keys(byKey).forEach(function (k) {
     const rec = byKey[k];
     const pres = presenceMap[k];
@@ -934,12 +940,8 @@ function doPost(e) {
   try {
     if (body.action === 'searchPlayers') {
       const q = String(body.query || '').trim().toLowerCase();
-      const selfKey = normalizeName_(body.selfKey || '');
       const playersMap = getCachedPublicPlayersMap_();
       let list = Object.keys(playersMap).map(function (k) { return playersMap[k]; });
-      if (selfKey) {
-        list = list.filter(function (p) { return p.nameKey !== selfKey; });
-      }
       if (q) {
         list = list.filter(function (p) {
           return String(p.username || '').toLowerCase().indexOf(q) >= 0 ||
@@ -955,7 +957,7 @@ function doPost(e) {
       return jsonOut_({
         ok: true,
         serverTime: Date.now(),
-        players: list.slice(0, 60)
+        players: list
       });
     }
 

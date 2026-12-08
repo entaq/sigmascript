@@ -1433,6 +1433,9 @@
               <button id="acc-new-account-btn" type="button" class="indie-btn px-3 py-1.5 bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14] font-mono-code font-extrabold text-xs">
                 New Account
               </button>
+              <button id="acc-switch-account-btn" type="button" class="indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-xs">
+                Log in to a different account
+              </button>
             </div>
             <div id="acc-pin-lock-note" class="hidden font-mono-code text-[11px] font-bold text-amber-300">🔒 Password locked by Admin — you cannot change your PIN.</div>
             <div id="acc-new-account-row" class="hidden p-3 rounded bg-[#0d1016] border border-[#c084fc]/60 space-y-2">
@@ -1454,13 +1457,19 @@
                 </div>
               </div>
             </div>
-            <div id="acc-switch-row" class="hidden p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
-              <div class="font-mono-code text-[10px] uppercase tracking-wider text-[#facc15] font-bold">Sign Into a Different Account</div>
+            <div id="acc-switch-row" class="hidden p-3 rounded bg-[#0d1016] border border-[#facc15]/60 space-y-2">
+              <div class="font-mono-code text-[11px] uppercase tracking-wider text-[#facc15] font-extrabold">Log in to a Different Account</div>
+              <p class="font-mono-code text-[10px] text-[#9aa4b2]">Your current account stays safely saved in the Cloud. Enter the Username + PIN of the account you want to log into.</p>
               <div class="flex flex-wrap items-center gap-2">
-                <input id="acc-switch-name" type="text" maxlength="28" placeholder="Username..." class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
-                <input id="acc-switch-pin" type="password" maxlength="24" placeholder="PIN / Password..." class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
-                <button id="acc-switch-go-btn" type="button" class="indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-xs">
-                  Sign In
+                <input id="acc-switch-name" type="text" maxlength="28" placeholder="Username..." autocomplete="username" class="flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
+                <input id="acc-switch-pin" type="password" maxlength="24" placeholder="PIN / Password..." autocomplete="current-password" class="flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
+              </div>
+              <div class="flex items-center justify-end gap-1.5">
+                <button id="acc-switch-cancel-btn" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-[11px]">
+                  Cancel
+                </button>
+                <button id="acc-switch-go-btn" type="button" class="indie-btn px-3 py-1 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">
+                  Log In
                 </button>
               </div>
             </div>
@@ -3174,7 +3183,7 @@
       {"id":7,"name":"Level 7: Cracked Hallway","subtitle":"1 Key, 2 Guards, Checkpoint C.","grid":["###########","#.....#G..#","#.###.SH#.#","#P...SG.E.#","#.###C##..#","#..#.....##","###########"],"guards":[{"x":6,"y":3,"dir":"left","holdsKey":true},{"x":7,"y":1,"dir":"down"}],"starterCode":"","solution":"auraWalkRight()\nnpcJumpRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nauraWalkRight()\nnpcJumpRight()\nauraWalkDown()\nauraWalkLeft()\nauraWalkDown()\nauraWalkLeft()\nnpcJumpLeft()\nauraWalkUp()\nauraWalkDown()\nauraWalkRight()\nnpcJumpRight()\nnpcJumpUp()"},
       {"id":8,"name":"Level 8: Mossy Pitfall","subtitle":"1 Key, 2 Guards, Checkpoint C.","grid":["###########","#P.....#..#","#.###GS...#","#...#...GE#","#.###.###H#","#.C##...S.#","###########"],"guards":[{"x":5,"y":2,"dir":"down","holdsKey":true},{"x":8,"y":3,"dir":"right"}],"starterCode":"","solution":"npcJumpRight(2)\njumpGuard()\nauraWalkDown()\nyoinkKey()\nauraWalkUp()\nnpcJumpLeft(2)\nnpcJumpDown(2)\nauraWalkRight()\nauraWalkLeft()\nnpcJumpUp(2)\nauraWalkRight()\nnpcJumpRight(2)\nnpcJumpDown()\njumpGuard()\nauraWalkRight()\nnpcJumpRight()"},
       {"id":9,"name":"Level 9: Torchlit Turn","subtitle":"1 Key, 2 Guards, Checkpoint C.","grid":["###########","##P......G#","#.#...###.#","#....SC.#H#","#.#######.#","#......SGE#","###########"],"guards":[{"x":9,"y":1,"dir":"down","holdsKey":true},{"x":8,"y":5,"dir":"right"}],"starterCode":"","solution":"npcJumpRight()\nnpcJumpDown()\nnpcJumpRight()\nnpcJumpLeft()\nnpcJumpUp()\nauraWalkRight()\nnpcJumpRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpLeft(3)\nnpcJumpDown()\nnpcJumpLeft()\nnpcJumpDown()\nauraWalkRight()\nnpcJumpRight(2)\njumpGuard()\nnpcJumpRight()\nauraWalkRight()"},
-      {"id": 10, "name": "Level 10: BOSS - The 67 Kid", "subtitle": "HOW TO BEAT: 1) Walk right onto the green Immunity Potion and call drinkPotion() so you can safely pass through The 67 Kid's wall of 67s! 2) Walk right up to The 67 Kid and call hitBoss(). 3) He knocks you back — grab the next Immunity Potion, hit him 1 more time (only 2 hits total!), then walk straight to the Exit!", "grid": ["##############", "#............#", "#............#", "#P..........E#", "#............#", "#............#", "##############"], "guards": [], "boss": {"name": "The 67 Kid", "kind": "wall67", "useKidImage": true, "x": 9, "y": 3, "maxHp": 2, "knockback": 3, "potionSpots": [{"x": 3, "y": 3}, {"x": 6, "y": 3}]}, "starterCode": "", "solution": "auraWalkRight(2)\ndrinkPotion()\nauraWalkRight(5)\nhitBoss()\nauraWalkRight()\ndrinkPotion()\nauraWalkRight(2)\nhitBoss()\nauraWalkRight(7)", "goblins": []},
+      {"id": 10, "name": "Level 10: BOSS - The 67 Kid", "subtitle": "HOW TO BEAT: 1) Walk onto the green Immunity Potion and call drinkPotion() so you can safely pass through all 3 layers of 67s! 2) Walk right up to The 67 Kid and call hitBoss(). 3) He knocks you back — grab the next Immunity Potion and repeat until you hit him 3 times, then walk straight to the Exit!", "grid": ["##############", "#............#", "#............#", "#P..........E#", "#............#", "#............#", "##############"], "guards": [], "boss": {"name": "The 67 Kid", "kind": "wall67", "useKidImage": true, "x": 10, "y": 3, "maxHp": 3, "knockback": 6, "potionSpots": [{"x": 3, "y": 2}, {"x": 3, "y": 4}, {"x": 4, "y": 3}], "wallCols": [5, 7, 9]}, "starterCode": "", "solution": "auraWalkUp()\nauraWalkRight(2)\ndrinkPotion()\nauraWalkDown()\nauraWalkRight(6)\nhitBoss()\nauraWalkDown()\ndrinkPotion()\nauraWalkUp()\nauraWalkRight(6)\nhitBoss()\nauraWalkRight()\ndrinkPotion()\nauraWalkRight(5)\nhitBoss()\nauraWalkRight(9)", "goblins": []},
       {"id":11,"name":"Level 11: Sentry Crossroad","subtitle":"2 Keys, 6 Guards, Checkpoint C. Watch out for 4 Goblins (grab Strong Potion + slayGoblin)!","grid":["###########","#.#G#.CG..#","#G#G..###G#","#.P..SK..S#","#.##.H###G#","#..H....E##","###########"],"guards":[{"x":9,"y":2,"dir":"down","holdsKey":true},{"x":7,"y":1,"dir":"right"},{"x":9,"y":4,"dir":"right"},{"x":3,"y":2,"dir":"up"},{"x":1,"y":2,"dir":"down"},{"x":3,"y":1,"dir":"down"}],"starterCode":"","solution":"npcJumpRight(2)\nyoinkKey()\nnpcJumpLeft()\nauraWalkUp()\nauraWalkRight()\nauraWalkUp()\nauraWalkRight()\njumpGuard()\nauraWalkRight()\nnpcJumpRight()\njumpGuard()\nauraWalkDown()\nyoinkKey()\nauraWalkUp()\nnpcJumpLeft(2)\nauraWalkDown()\nauraWalkLeft()\nauraWalkDown()\nnpcJumpDown()\nnpcJumpRight(2)","goblins":[{"x":8,"y":3},{"x":7,"y":3},{"x":1,"y":4},{"x":2,"y":5}],"strongPotion":{"x":1,"y":5}},
       {"id":12,"name":"Level 12: Double Leap","subtitle":"2 Keys, 6 Guards, Checkpoint C. Watch out for 2 Goblins (grab Strong Potion + slayGoblin)!","grid":["###########","#G.H....HG#","##.S###...#","#P.S.#G.C.#","#.###G#####","#..G....EG#","###########"],"guards":[{"x":9,"y":1,"dir":"left","holdsKey":true},{"x":3,"y":5,"dir":"right","holdsKey":true},{"x":6,"y":3,"dir":"up"},{"x":5,"y":4,"dir":"up"},{"x":1,"y":1,"dir":"left"},{"x":9,"y":5,"dir":"up"}],"starterCode":"","solution":"npcJumpDown()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpLeft()\nnpcJumpUp()\nauraWalkRight()\nnpcJumpUp()\nnpcJumpRight()\nauraWalkRight()\nnpcJumpRight()\nnpcJumpDown()\nauraWalkRight(2)\njumpGuard()\nnpcJumpUp()\nyoinkKey()\nnpcJumpLeft()\nauraWalkLeft()\nnpcJumpLeft(2)\nnpcJumpDown()\nauraWalkLeft()\nnpcJumpDown()\nauraWalkRight()\nnpcJumpRight(3)","goblins":[{"x":8,"y":2},{"x":4,"y":3}],"strongPotion":{"x":2,"y":1}},
       {"id":13,"name":"Level 13: Sunken Corridor","subtitle":"2 Keys, 6 Guards, Checkpoint C. Watch out for 4 Goblins (grab Strong Potion + slayGoblin)!","grid":["###########","#...#...SC#","#G###H###H#","#GP...#.EG#","#G#S...##.#","##.G#..SG.#","###########"],"guards":[{"x":9,"y":3,"dir":"down","holdsKey":true},{"x":8,"y":5,"dir":"right","holdsKey":true},{"x":3,"y":5,"dir":"left"},{"x":1,"y":2,"dir":"down"},{"x":1,"y":4,"dir":"up"},{"x":1,"y":3,"dir":"down"}],"starterCode":"","solution":"auraWalkRight()\nnpcJumpRight()\nnpcJumpUp()\nnpcJumpRight(2)\njumpGuard()\nnpcJumpDown()\nyoinkKey()\nnpcJumpUp()\nnpcJumpLeft(2)\nnpcJumpDown(2)\nauraWalkRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nauraWalkRight()\nnpcJumpUp()\nauraWalkLeft()","goblins":[{"x":7,"y":3},{"x":3,"y":1},{"x":2,"y":5},{"x":4,"y":4}],"strongPotion":{"x":2,"y":1}},
@@ -7998,9 +8007,6 @@
         pinInp.classList.toggle('cursor-not-allowed', lockedPin);
       }
       document.getElementById('acc-pin-lock-note')?.classList.toggle('hidden', !lockedPin);
-      if (!lockedName && !lockedPin) {
-        document.getElementById('acc-switch-row')?.classList.add('hidden');
-      }
       if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
 
       const lvlNum = Math.min(CORE_LEVEL_COUNT, progressState.maxUnlockedIdx + 1);
@@ -8935,7 +8941,7 @@
       if (st) { st.textContent = `Loading Cloud Save for "${uname}"...`; st.className = 'font-mono-code text-[11px] text-[#1ee3cf]'; }
       const r = await signInAndLoadFromCloud(uname, pinVal);
       window.trackEvent('cloud_load', { success: !!r.ok, error: r.ok ? '' : (r.error || 'unknown') });
-      if (btnEl) { btnEl.disabled = false; btnEl.textContent = btnEl.id === 'acc-switch-go-btn' ? 'Sign In' : 'Sign In / Load'; }
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = btnEl.id === 'acc-switch-go-btn' ? 'Log In' : 'Sign In / Load'; }
       if (st) {
         if (r.ok) {
           document.getElementById('acc-name-edit-row')?.classList.add('hidden');
@@ -9001,13 +9007,40 @@
       await handleAccountSignInClick(uname, pinVal, btn);
     });
 
+    document.getElementById('acc-switch-account-btn')?.addEventListener('click', () => {
+      const swRow = document.getElementById('acc-switch-row');
+      const swName = document.getElementById('acc-switch-name');
+      const swPin = document.getElementById('acc-switch-pin');
+      if (!swRow) return;
+      const opening = swRow.classList.contains('hidden');
+      swRow.classList.toggle('hidden', !opening);
+      if (opening) {
+        document.getElementById('acc-new-account-row')?.classList.add('hidden');
+        if (swName) swName.value = '';
+        if (swPin) swPin.value = '';
+        setTimeout(() => swName?.focus(), 20);
+      }
+    });
+    document.getElementById('acc-switch-cancel-btn')?.addEventListener('click', () => {
+      document.getElementById('acc-switch-row')?.classList.add('hidden');
+    });
+    document.getElementById('acc-switch-name')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('acc-switch-pin')?.focus();
+    });
     document.getElementById('acc-switch-go-btn')?.addEventListener('click', async () => {
       const swName = (document.getElementById('acc-switch-name')?.value || '').trim();
       const swPin = (document.getElementById('acc-switch-pin')?.value || '').trim();
       const st = document.getElementById('acc-cloud-status');
       if (!swName) {
-        if (st) { st.textContent = 'Enter a username to sign into.'; st.className = 'font-mono-code text-[11px] font-bold text-rose-400'; }
+        if (st) { st.textContent = 'Enter a username to log into.'; st.className = 'font-mono-code text-[11px] font-bold text-rose-400'; }
+        document.getElementById('acc-switch-name')?.focus();
         return;
+      }
+      // Safely back up current account to Cloud before switching away (if signed in and not impersonating)
+      const prevName = (accountState.username || '').trim();
+      const wasImpersonating = !!(typeof getAdminSession === 'function' && getAdminSession());
+      if (prevName && !wasImpersonating && normalizeNameKey(prevName) !== normalizeNameKey(swName) && CLOUD_API_URL) {
+        try { await saveProgressToCloudDetailed(); } catch (_) {}
       }
       await handleAccountSignInClick(swName, swPin, document.getElementById('acc-switch-go-btn'));
     });
@@ -11363,10 +11396,9 @@
           return;
         }
 
-        // Find Players directory view (Account modal)
-        const dir = (pane.directory || []).filter(p => {
-          if (!p || !p.nameKey) return false;
-          if (selfKey && normalizeNameKey(p.nameKey) === selfKey) return false;
+        // Find Players directory view (Account modal) — shows EVERY SINGLE player, searchable by name
+        const allPlayers = (pane.directory || []).filter(p => p && p.nameKey);
+        const dir = allPlayers.filter(p => {
           if (!q) return true;
           return String(p.username || '').toLowerCase().includes(q) || String(p.nameKey || '').toLowerCase().includes(q);
         });
@@ -11374,10 +11406,15 @@
           listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#9aa4b2]">No players found${q ? ` matching "${escapeHtml(q)}"` : ''}.</div>`;
           return;
         }
+        const countHdr = document.createElement('div');
+        countHdr.className = 'px-2 py-1 font-mono-code text-[10px] uppercase tracking-wider text-[#9aa4b2] flex items-center justify-between';
+        countHdr.innerHTML = `<span>${q ? `Showing ${dir.length} of ${allPlayers.length} players` : `All Players (${allPlayers.length})`}</span>`;
+        listEl.appendChild(countHdr);
         dir.forEach(p => {
-          const isAct = activeKey && activeKey === normalizeNameKey(p.nameKey);
+          const isSelf = !!(selfKey && normalizeNameKey(p.nameKey) === selfKey);
+          const isAct = !isSelf && activeKey && activeKey === normalizeNameKey(p.nameKey);
           const card = document.createElement('div');
-          card.className = `px-2.5 py-2.5 imsg-row flex items-center justify-between gap-2 cursor-pointer ${isAct ? 'active' : 'bg-[#1a1f29]/70'}`;
+          card.className = `px-2.5 py-2.5 imsg-row flex items-center justify-between gap-2 ${isSelf ? 'bg-[#1a1f29]/50 border border-[#1ee3cf]/35' : (`cursor-pointer ${isAct ? 'active' : 'bg-[#1a1f29]/70'}`)}`;
           const left = document.createElement('div');
           left.className = 'flex items-center gap-2.5 min-w-0';
           left.appendChild(createChatAvatarNode(p.shop, p.isOnline, 40));
@@ -11390,6 +11427,7 @@
           info.innerHTML = `
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="text-[13px] font-semibold truncate">${escapeHtml(p.username)}</span>
+              ${isSelf ? '<span class="px-1.5 py-0 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf]/60 text-[#1ee3cf] font-bold text-[9px] uppercase shrink-0">You</span>' : ''}
               ${p.isOwnerAdmin ? '<span class="px-1 py-0 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Owner</span>' : (p.isAdmin ? '<span class="px-1 py-0 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Admin</span>' : '')}
             </div>
             <div class="text-[11px] text-[#9aa4b2] imsg-muted truncate">Lvl ${p.currentLevel || 1} · ${(Number(p.aura) || 0).toLocaleString()} Aura · ${p.levelsMadeCount || 0} lvls</div>
@@ -11397,19 +11435,21 @@
           `;
           left.appendChild(info);
 
-          const rightActs = document.createElement('div');
-          rightActs.className = 'flex items-center gap-1.5 shrink-0';
-          rightActs.appendChild(createFriendStarButton(p.nameKey, p.username, isAct));
-          const msgBtn = document.createElement('button');
-          msgBtn.type = 'button';
-          msgBtn.className = isAct
-            ? 'px-2.5 py-1 rounded-full bg-[#0b0e14] text-[#1ee3cf] text-[11px] font-bold shrink-0'
-            : 'px-2.5 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] text-[11px] font-bold shrink-0';
-          msgBtn.textContent = 'Chat';
-          rightActs.appendChild(msgBtn);
           card.appendChild(left);
-          card.appendChild(rightActs);
-          card.addEventListener('click', () => openChatWithPeer('account', p));
+          if (!isSelf) {
+            const rightActs = document.createElement('div');
+            rightActs.className = 'flex items-center gap-1.5 shrink-0';
+            rightActs.appendChild(createFriendStarButton(p.nameKey, p.username, isAct));
+            const msgBtn = document.createElement('button');
+            msgBtn.type = 'button';
+            msgBtn.className = isAct
+              ? 'px-2.5 py-1 rounded-full bg-[#0b0e14] text-[#1ee3cf] text-[11px] font-bold shrink-0'
+              : 'px-2.5 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] text-[11px] font-bold shrink-0';
+            msgBtn.textContent = 'Chat';
+            rightActs.appendChild(msgBtn);
+            card.appendChild(rightActs);
+            card.addEventListener('click', () => openChatWithPeer('account', p));
+          }
           listEl.appendChild(card);
         });
         return;
@@ -11874,8 +11914,7 @@
         const tasks = [];
         if (opts.loadDirectory) {
           tasks.push(chatApiCall('searchPlayers', {
-            query: '',
-            selfKey: ident ? ident.nameKey : ''
+            query: ''
           }, mode).then(res => {
             if (res && res.ok && Array.isArray(res.players)) {
               pane.directory = res.players;
@@ -12083,7 +12122,12 @@
     });
     document.getElementById('msg-tab-chats')?.addEventListener('click', () => setAccountMessagesSidebarTab('chats'));
     document.getElementById('msg-tab-friends')?.addEventListener('click', () => setAccountMessagesSidebarTab('friends'));
-    document.getElementById('msg-tab-search')?.addEventListener('click', () => setAccountMessagesSidebarTab('search'));
+    document.getElementById('msg-tab-search')?.addEventListener('click', () => {
+      setAccountMessagesSidebarTab('search');
+      if (!chatPanes.account.directory || chatPanes.account.directory.length === 0) {
+        refreshChatPane('account', { loadDirectory: true, silent: true });
+      }
+    });
     document.getElementById('msg-peer-star-btn')?.addEventListener('click', () => {
       const peer = chatPanes.account && chatPanes.account.activePeer;
       if (peer) toggleAccountFriend(peer.nameKey || peer.username);
