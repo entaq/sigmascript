@@ -413,34 +413,6 @@
       color: #ffffff;
       box-shadow: 0 0 0 4px rgba(255, 59, 48, 0.28);
     }
-    .imsg-inline-mic-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 9999px;
-      background: transparent;
-      color: #aeaeb2;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: background-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
-      flex-shrink: 0;
-    }
-    .imsg-inline-mic-btn:hover:not(:disabled) {
-      background: #2c2c2e;
-      color: #ffffff;
-    }
-    .imsg-inline-mic-btn:active:not(:disabled) {
-      transform: scale(0.92);
-    }
-    .imsg-inline-mic-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-    .imsg-inline-mic-btn.recording {
-      background: #ff3b30;
-      color: #ffffff;
-      box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.3);
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1351,16 +1323,6 @@
                 </div>
                 <button id="adm-msg-media-clear" type="button" class="w-6 h-6 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-bold text-[#d1d1d6] shrink-0" aria-label="Remove image">✕</button>
               </div>
-              <div id="adm-msg-rec-bar" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 text-xs font-semibold text-rose-400 min-w-0">
-                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block shrink-0"></span>
-                  <span id="adm-msg-rec-timer" class="truncate">Listening... Speak now</span>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button id="adm-msg-rec-cancel" type="button" class="px-2.5 py-1 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-semibold text-[#d1d1d6]">Cancel</button>
-                  <button id="adm-msg-rec-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send</button>
-                </div>
-              </div>
               <div id="adm-msg-voice-bar" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 text-xs font-semibold text-rose-400 min-w-0">
                   <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block shrink-0"></span>
@@ -1382,11 +1344,8 @@
                 <button id="adm-msg-voice-btn" type="button" disabled title="Voice Message" aria-label="Voice Message" class="imsg-circle-btn">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
                 </button>
-                <div class="imsg-composer-pill flex-1 flex items-center gap-1.5 pl-4 pr-1.5 py-1 min-w-0">
+                <div class="imsg-composer-pill flex-1 flex items-center gap-2 pl-4 pr-1.5 py-1 min-w-0">
                   <input id="adm-msg-composer-input" type="text" maxlength="500" placeholder="Chat" autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-[#8e8e93] focus:outline-none py-1" />
-                  <button id="adm-msg-talk-btn" type="button" disabled title="Talk to Text" aria-label="Talk to Text" class="imsg-inline-mic-btn">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-                  </button>
                   <button id="adm-msg-send-btn" type="submit" disabled aria-label="Send chat" class="imsg-send-btn shrink-0">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
                   </button>
@@ -1640,16 +1599,6 @@
               </div>
               <button id="msg-media-clear" type="button" class="w-6 h-6 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-bold text-[#d1d1d6] shrink-0" aria-label="Remove image">✕</button>
             </div>
-            <div id="msg-rec-bar" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-xs font-semibold text-rose-400 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block shrink-0"></span>
-                <span id="msg-rec-timer" class="truncate">Listening... Speak now</span>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="msg-rec-cancel" type="button" class="px-2.5 py-1 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-semibold text-[#d1d1d6]">Cancel</button>
-                <button id="msg-rec-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send</button>
-              </div>
-            </div>
             <div id="msg-voice-bar" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 text-xs font-semibold text-rose-400 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block shrink-0"></span>
@@ -1671,11 +1620,8 @@
               <button id="msg-voice-btn" type="button" disabled title="Voice Message" aria-label="Voice Message" class="imsg-circle-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
               </button>
-              <div class="imsg-composer-pill flex-1 flex items-center gap-1.5 pl-4 pr-1.5 py-1 min-w-0">
+              <div class="imsg-composer-pill flex-1 flex items-center gap-2 pl-4 pr-1.5 py-1 min-w-0">
                 <input id="msg-composer-input" type="text" maxlength="500" placeholder="Chat" autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-[#8e8e93] focus:outline-none py-1" />
-                <button id="msg-talk-btn" type="button" disabled title="Talk to Text" aria-label="Talk to Text" class="imsg-inline-mic-btn">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-                </button>
                 <button id="msg-send-btn" type="submit" disabled aria-label="Send chat" class="imsg-send-btn shrink-0">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
                 </button>
@@ -11157,7 +11103,7 @@
         if (mode === 'admin') document.getElementById('adm-msg-block-btn')?.classList.add('hidden');
         if (inputEl) { inputEl.disabled = true; inputEl.placeholder = 'Chat'; }
         if (sendBtn) sendBtn.disabled = true;
-        [`${p}-img-btn`, `${p}-emoji-btn`, `${p}-voice-btn`, `${p}-talk-btn`].forEach(id => {
+        [`${p}-img-btn`, `${p}-emoji-btn`, `${p}-voice-btn`].forEach(id => {
           const b = document.getElementById(id);
           if (b) b.disabled = true;
         });
@@ -11207,7 +11153,7 @@
         else inputEl.placeholder = canSend ? `Chat with ${peer.username}...` : 'Set your Player Name in Account to chat...';
       }
       if (sendBtn) sendBtn.disabled = !canSend;
-      [`${p}-img-btn`, `${p}-emoji-btn`, `${p}-voice-btn`, `${p}-talk-btn`].forEach(id => {
+      [`${p}-img-btn`, `${p}-emoji-btn`, `${p}-voice-btn`].forEach(id => {
         const b = document.getElementById(id);
         if (b) b.disabled = !canSend;
       });
@@ -11924,156 +11870,6 @@
       reader.readAsDataURL(file);
     }
 
-    // --- Talk-to-Text (Speech Recognition -> sends as normal text message) ---
-    const chatSpeech = {
-      activeMode: null,
-      recognition: null,
-      baseText: '',
-      finalTranscript: '',
-      interimTranscript: '',
-      cancelled: false,
-      autoSendOnEnd: true
-    };
-
-    function resetChatSpeechUi(mode) {
-      if (!mode || !chatPanes[mode]) return;
-      const p = chatPanes[mode].prefix;
-      document.getElementById(`${p}-rec-bar`)?.classList.add('hidden');
-      document.getElementById(`${p}-talk-btn`)?.classList.remove('recording');
-      const tEl = document.getElementById(`${p}-rec-timer`);
-      if (tEl) tEl.textContent = 'Listening... Speak now';
-    }
-
-    function stopChatTalkToText(cancel = false) {
-      const mode = chatSpeech.activeMode;
-      chatSpeech.cancelled = !!cancel;
-      if (cancel && mode && chatPanes[mode]) {
-        const inp = document.getElementById(`${chatPanes[mode].prefix}-composer-input`);
-        if (inp) inp.value = chatSpeech.baseText || '';
-      }
-      if (chatSpeech.recognition) {
-        try {
-          if (cancel) chatSpeech.recognition.abort();
-          else chatSpeech.recognition.stop();
-        } catch (_) {}
-      } else {
-        resetChatSpeechUi(mode);
-        chatSpeech.activeMode = null;
-      }
-    }
-
-    function toggleChatTalkToText(mode) {
-      const pane = chatPanes[mode];
-      if (!pane || !pane.activePeer) return;
-      if (chatSpeech.activeMode === mode) {
-        stopChatTalkToText(false);
-        return;
-      }
-      if (chatSpeech.activeMode) {
-        stopChatTalkToText(true);
-      }
-      if (chatVoiceRec.activeMode) {
-        stopChatVoiceRecording(true);
-      }
-      document.getElementById(`${pane.prefix}-emoji-popover`)?.classList.add('hidden');
-
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        setChatPaneError(mode, 'Talk-to-Text requires Chrome, Safari, or Edge.');
-        return;
-      }
-
-      const p = pane.prefix;
-      const inp = document.getElementById(`${p}-composer-input`);
-      const rec = new SpeechRec();
-      rec.lang = (navigator.language || 'en-US');
-      rec.interimResults = true;
-      rec.continuous = false;
-      rec.maxAlternatives = 1;
-
-      chatSpeech.activeMode = mode;
-      chatSpeech.recognition = rec;
-      chatSpeech.baseText = inp ? inp.value.trim() : '';
-      chatSpeech.finalTranscript = '';
-      chatSpeech.interimTranscript = '';
-      chatSpeech.cancelled = false;
-      chatSpeech.autoSendOnEnd = true;
-
-      const updateLiveText = () => {
-        const spoken = (chatSpeech.finalTranscript + ' ' + chatSpeech.interimTranscript).trim().replace(/\s+/g, ' ');
-        const combined = [chatSpeech.baseText, spoken].filter(Boolean).join(' ').trim();
-        if (inp) inp.value = combined.slice(0, 500);
-        const tEl = document.getElementById(`${p}-rec-timer`);
-        if (tEl) tEl.textContent = spoken ? `Heard: "${spoken}"` : 'Listening... Speak now';
-      };
-
-      rec.onstart = () => {
-        setChatPaneError(mode, '');
-        document.getElementById(`${p}-rec-bar`)?.classList.remove('hidden');
-        document.getElementById(`${p}-talk-btn`)?.classList.add('recording');
-        const tEl = document.getElementById(`${p}-rec-timer`);
-        if (tEl) tEl.textContent = 'Listening... Speak now';
-      };
-
-      rec.onresult = (event) => {
-        let fin = '';
-        let inter = '';
-        for (let i = 0; i < event.results.length; i++) {
-          const r = event.results[i];
-          const txt = (r[0] && r[0].transcript) ? r[0].transcript : '';
-          if (r.isFinal) fin += txt + ' ';
-          else inter += txt + ' ';
-        }
-        chatSpeech.finalTranscript = fin.trim();
-        chatSpeech.interimTranscript = inter.trim();
-        updateLiveText();
-      };
-
-      rec.onerror = (ev) => {
-        const err = (ev && ev.error) || 'error';
-        if (err === 'aborted') return;
-        chatSpeech.autoSendOnEnd = false;
-        if (err === 'not-allowed' || err === 'service-not-allowed') {
-          setChatPaneError(mode, 'Microphone permission is needed for Talk-to-Text — allow mic access in your browser.');
-        } else if (err === 'no-speech') {
-          setChatPaneError(mode, 'Didn\'t hear any speech — tap the mic circle and try speaking again.');
-        } else if (err === 'network') {
-          setChatPaneError(mode, 'Speech recognition network error — check your connection and try again.');
-        } else {
-          setChatPaneError(mode, `Talk-to-Text stopped (${err}). Try again.`);
-        }
-      };
-
-      rec.onend = () => {
-        const recMode = chatSpeech.activeMode;
-        const wasCancelled = chatSpeech.cancelled;
-        const shouldSend = chatSpeech.autoSendOnEnd && !wasCancelled;
-        const spoken = (chatSpeech.finalTranscript + ' ' + chatSpeech.interimTranscript).trim().replace(/\s+/g, ' ');
-        const combined = [chatSpeech.baseText, spoken].filter(Boolean).join(' ').trim().slice(0, 500);
-
-        chatSpeech.recognition = null;
-        chatSpeech.activeMode = null;
-        resetChatSpeechUi(recMode);
-
-        if (recMode && !wasCancelled && combined) {
-          const cInp = document.getElementById(`${chatPanes[recMode].prefix}-composer-input`);
-          if (cInp) cInp.value = combined;
-          if (shouldSend) {
-            sendChatMessage(recMode);
-          }
-        }
-      };
-
-      try {
-        rec.start();
-      } catch (_) {
-        chatSpeech.recognition = null;
-        chatSpeech.activeMode = null;
-        resetChatSpeechUi(mode);
-        setChatPaneError(mode, 'Could not start Talk-to-Text. Check microphone permissions and try again.');
-      }
-    }
-
     // --- Voice Message Recorder (Playable Audio Bubble up to 15s) ---
     const chatVoiceRec = {
       activeMode: null,
@@ -12122,9 +11918,6 @@
       }
       if (chatVoiceRec.activeMode) {
         stopChatVoiceRecording(true);
-      }
-      if (chatSpeech.activeMode) {
-        stopChatTalkToText(true);
       }
       document.getElementById(`${pane.prefix}-emoji-popover`)?.classList.add('hidden');
 
@@ -12317,11 +12110,6 @@
       document.getElementById(`${p}-voice-btn`)?.addEventListener('click', () => toggleChatVoiceRecording(mode));
       document.getElementById(`${p}-voice-cancel`)?.addEventListener('click', () => stopChatVoiceRecording(true));
       document.getElementById(`${p}-voice-send`)?.addEventListener('click', () => stopChatVoiceRecording(false));
-
-      // Talk-to-Text Inline Mic Button + Listening Bar Controls
-      document.getElementById(`${p}-talk-btn`)?.addEventListener('click', () => toggleChatTalkToText(mode));
-      document.getElementById(`${p}-rec-cancel`)?.addEventListener('click', () => stopChatTalkToText(true));
-      document.getElementById(`${p}-rec-send`)?.addEventListener('click', () => stopChatTalkToText(false));
     }
 
     initChatMediaControls('account');
