@@ -3174,7 +3174,7 @@
       {"id":7,"name":"Level 7: Cracked Hallway","subtitle":"1 Key, 2 Guards, Checkpoint C.","grid":["###########","#.....#G..#","#.###.SH#.#","#P...SG.E.#","#.###C##..#","#..#.....##","###########"],"guards":[{"x":6,"y":3,"dir":"left","holdsKey":true},{"x":7,"y":1,"dir":"down"}],"starterCode":"","solution":"auraWalkRight()\nnpcJumpRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nauraWalkRight()\nnpcJumpRight()\nauraWalkDown()\nauraWalkLeft()\nauraWalkDown()\nauraWalkLeft()\nnpcJumpLeft()\nauraWalkUp()\nauraWalkDown()\nauraWalkRight()\nnpcJumpRight()\nnpcJumpUp()"},
       {"id":8,"name":"Level 8: Mossy Pitfall","subtitle":"1 Key, 2 Guards, Checkpoint C.","grid":["###########","#P.....#..#","#.###GS...#","#...#...GE#","#.###.###H#","#.C##...S.#","###########"],"guards":[{"x":5,"y":2,"dir":"down","holdsKey":true},{"x":8,"y":3,"dir":"right"}],"starterCode":"","solution":"npcJumpRight(2)\njumpGuard()\nauraWalkDown()\nyoinkKey()\nauraWalkUp()\nnpcJumpLeft(2)\nnpcJumpDown(2)\nauraWalkRight()\nauraWalkLeft()\nnpcJumpUp(2)\nauraWalkRight()\nnpcJumpRight(2)\nnpcJumpDown()\njumpGuard()\nauraWalkRight()\nnpcJumpRight()"},
       {"id":9,"name":"Level 9: Torchlit Turn","subtitle":"1 Key, 2 Guards, Checkpoint C.","grid":["###########","##P......G#","#.#...###.#","#....SC.#H#","#.#######.#","#......SGE#","###########"],"guards":[{"x":9,"y":1,"dir":"down","holdsKey":true},{"x":8,"y":5,"dir":"right"}],"starterCode":"","solution":"npcJumpRight()\nnpcJumpDown()\nnpcJumpRight()\nnpcJumpLeft()\nnpcJumpUp()\nauraWalkRight()\nnpcJumpRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpLeft(3)\nnpcJumpDown()\nnpcJumpLeft()\nnpcJumpDown()\nauraWalkRight()\nnpcJumpRight(2)\njumpGuard()\nnpcJumpRight()\nauraWalkRight()"},
-      {"id": 10, "name": "Level 10: BOSS - The 67 Kid", "subtitle": "HOW TO BEAT: 1) Grab the Strong Potion with drinkStrongPotion() so you can defeat Goblins (slayGoblin()) and Guards (jumpGuard()). 2) Walk onto a green Immunity Potion and call drinkPotion() so you can safely pass through all 3 walls of 67s! 3) Walk up to The 67 Kid and call hitBoss(). 4) He knocks you back — grab the next Immunity Potion and repeat until you hit him 3 times, then reach the Exit!", "grid": ["##############", "#.G.GGG.G.G..#", "#.G.....G....#", "#...G........#", "#P....G.G...E#", "#...G....G...#", "#.....G.G....#", "#.G.G...G.G..#", "##############"], "guards": [{"x": 5, "y": 1, "dir": "left"}, {"x": 4, "y": 7, "dir": "left"}, {"x": 6, "y": 6, "dir": "up"}, {"x": 9, "y": 5, "dir": "left"}, {"x": 2, "y": 1, "dir": "down"}, {"x": 4, "y": 1, "dir": "down"}, {"x": 6, "y": 1, "dir": "down"}, {"x": 8, "y": 1, "dir": "down"}, {"x": 10, "y": 1, "dir": "down"}, {"x": 2, "y": 2, "dir": "right"}, {"x": 8, "y": 2, "dir": "left"}, {"x": 4, "y": 3, "dir": "up"}, {"x": 6, "y": 4, "dir": "left"}, {"x": 8, "y": 4, "dir": "left"}, {"x": 4, "y": 5, "dir": "down"}, {"x": 8, "y": 6, "dir": "left"}, {"x": 2, "y": 7, "dir": "up"}, {"x": 8, "y": 7, "dir": "up"}, {"x": 10, "y": 7, "dir": "up"}], "boss": {"name": "The 67 Kid", "kind": "wall67", "useKidImage": true, "x": 10, "y": 4, "maxHp": 3, "knockback": 6, "potionSpots": [{"x": 3, "y": 2}, {"x": 3, "y": 6}, {"x": 4, "y": 4}], "wallCols": [5, 7, 9]}, "starterCode": "", "solution": "auraWalkUp(2)\nauraWalkRight(3)\ndrinkPotion()\nauraWalkDown(2)\nauraWalkRight(5)\nhitBoss()\nauraWalkDown(2)\nauraWalkRight()\ndrinkPotion()\nauraWalkUp(2)\nauraWalkRight(5)\nhitBoss()\nauraWalkUp(2)\nauraWalkRight(2)\ndrinkPotion()\nauraWalkDown(2)\nauraWalkRight(4)\nhitBoss()\nauraWalkRight(9)", "goblins": [{"x": 6, "y": 2}, {"x": 11, "y": 6}, {"x": 6, "y": 7}, {"x": 9, "y": 7}], "strongPotion": {"x": 11, "y": 5}},
+      {"id": 10, "name": "Level 10: BOSS - The 67 Kid", "subtitle": "HOW TO BEAT: 1) Walk right onto the green Immunity Potion and call drinkPotion() so you can safely pass through The 67 Kid's wall of 67s! 2) Walk right up to The 67 Kid and call hitBoss(). 3) He knocks you back — grab the next Immunity Potion, hit him 1 more time (only 2 hits total!), then walk straight to the Exit!", "grid": ["##############", "#............#", "#............#", "#P..........E#", "#............#", "#............#", "##############"], "guards": [], "boss": {"name": "The 67 Kid", "kind": "wall67", "useKidImage": true, "x": 9, "y": 3, "maxHp": 2, "knockback": 3, "potionSpots": [{"x": 3, "y": 3}, {"x": 6, "y": 3}]}, "starterCode": "", "solution": "auraWalkRight(2)\ndrinkPotion()\nauraWalkRight(5)\nhitBoss()\nauraWalkRight()\ndrinkPotion()\nauraWalkRight(2)\nhitBoss()\nauraWalkRight(7)", "goblins": []},
       {"id":11,"name":"Level 11: Sentry Crossroad","subtitle":"2 Keys, 6 Guards, Checkpoint C. Watch out for 4 Goblins (grab Strong Potion + slayGoblin)!","grid":["###########","#.#G#.CG..#","#G#G..###G#","#.P..SK..S#","#.##.H###G#","#..H....E##","###########"],"guards":[{"x":9,"y":2,"dir":"down","holdsKey":true},{"x":7,"y":1,"dir":"right"},{"x":9,"y":4,"dir":"right"},{"x":3,"y":2,"dir":"up"},{"x":1,"y":2,"dir":"down"},{"x":3,"y":1,"dir":"down"}],"starterCode":"","solution":"npcJumpRight(2)\nyoinkKey()\nnpcJumpLeft()\nauraWalkUp()\nauraWalkRight()\nauraWalkUp()\nauraWalkRight()\njumpGuard()\nauraWalkRight()\nnpcJumpRight()\njumpGuard()\nauraWalkDown()\nyoinkKey()\nauraWalkUp()\nnpcJumpLeft(2)\nauraWalkDown()\nauraWalkLeft()\nauraWalkDown()\nnpcJumpDown()\nnpcJumpRight(2)","goblins":[{"x":8,"y":3},{"x":7,"y":3},{"x":1,"y":4},{"x":2,"y":5}],"strongPotion":{"x":1,"y":5}},
       {"id":12,"name":"Level 12: Double Leap","subtitle":"2 Keys, 6 Guards, Checkpoint C. Watch out for 2 Goblins (grab Strong Potion + slayGoblin)!","grid":["###########","#G.H....HG#","##.S###...#","#P.S.#G.C.#","#.###G#####","#..G....EG#","###########"],"guards":[{"x":9,"y":1,"dir":"left","holdsKey":true},{"x":3,"y":5,"dir":"right","holdsKey":true},{"x":6,"y":3,"dir":"up"},{"x":5,"y":4,"dir":"up"},{"x":1,"y":1,"dir":"left"},{"x":9,"y":5,"dir":"up"}],"starterCode":"","solution":"npcJumpDown()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nnpcJumpLeft()\nnpcJumpUp()\nauraWalkRight()\nnpcJumpUp()\nnpcJumpRight()\nauraWalkRight()\nnpcJumpRight()\nnpcJumpDown()\nauraWalkRight(2)\njumpGuard()\nnpcJumpUp()\nyoinkKey()\nnpcJumpLeft()\nauraWalkLeft()\nnpcJumpLeft(2)\nnpcJumpDown()\nauraWalkLeft()\nnpcJumpDown()\nauraWalkRight()\nnpcJumpRight(3)","goblins":[{"x":8,"y":2},{"x":4,"y":3}],"strongPotion":{"x":2,"y":1}},
       {"id":13,"name":"Level 13: Sunken Corridor","subtitle":"2 Keys, 6 Guards, Checkpoint C. Watch out for 4 Goblins (grab Strong Potion + slayGoblin)!","grid":["###########","#...#...SC#","#G###H###H#","#GP...#.EG#","#G#S...##.#","##.G#..SG.#","###########"],"guards":[{"x":9,"y":3,"dir":"down","holdsKey":true},{"x":8,"y":5,"dir":"right","holdsKey":true},{"x":3,"y":5,"dir":"left"},{"x":1,"y":2,"dir":"down"},{"x":1,"y":4,"dir":"up"},{"x":1,"y":3,"dir":"down"}],"starterCode":"","solution":"auraWalkRight()\nnpcJumpRight()\nnpcJumpUp()\nnpcJumpRight(2)\njumpGuard()\nnpcJumpDown()\nyoinkKey()\nnpcJumpUp()\nnpcJumpLeft(2)\nnpcJumpDown(2)\nauraWalkRight()\njumpGuard()\nnpcJumpRight()\nyoinkKey()\nauraWalkRight()\nnpcJumpUp()\nauraWalkLeft()","goblins":[{"x":7,"y":3},{"x":3,"y":1},{"x":2,"y":5},{"x":4,"y":4}],"strongPotion":{"x":2,"y":1}},
@@ -7924,7 +7924,7 @@
       try {
         const raw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
         if (!raw) {
-          const fresh = { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false, friends: [] };
+          const fresh = { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false, friends: [], lastAdminSyncAt: 0 };
           localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(fresh));
           return fresh;
         }
@@ -7942,12 +7942,13 @@
           lockName: !!p.lockName,
           lockPin: !!p.lockPin,
           chatBlocked: !!p.chatBlocked,
-          friends: cleanFriends
+          friends: cleanFriends,
+          lastAdminSyncAt: Number(p.lastAdminSyncAt) || 0
         };
         if (!p.ownerToken) localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(out));
         return out;
       } catch (e) {
-        return { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false, friends: [] };
+        return { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false, friends: [], lastAdminSyncAt: 0 };
       }
     }
     const accountState = loadAccountState();
@@ -8509,6 +8510,7 @@
       }
       return {
         savedAt: Date.now(),
+        adminSyncAt: Number(accountState.lastAdminSyncAt) || 0,
         progress: { ...progressState },
         shop: shopCopy,
         account: { ...accountState },
@@ -8521,6 +8523,10 @@
     function applySaveSnapshot(sd, forceOverwrite = false) {
       if (!sd || typeof sd !== 'object') return false;
       let changed = false;
+      let targetLevelToLoad = null;
+      const incomingAdminSyncAt = Number(sd.adminSyncAt) || 0;
+      const localAdminSyncAt = Number(accountState.lastAdminSyncAt) || 0;
+      const hasNewerAdminSync = incomingAdminSyncAt > localAdminSyncAt;
       if (forceOverwrite) {
         const p = sd.progress || {};
         progressState.maxUnlockedIdx = Math.max(0, Number(p.maxUnlockedIdx) || 0);
@@ -8567,9 +8573,29 @@
             ? [...new Set(sd.account.friends.map(f => normalizeNameKey(f)).filter(Boolean))]
             : [];
         }
+        accountState.lastAdminSyncAt = incomingAdminSyncAt;
+        if (typeof sd.levelIdx === 'number' && sd.levelIdx >= 0 && sd.levelIdx < CORE_LEVEL_COUNT) {
+          targetLevelToLoad = Math.min(sd.levelIdx, progressState.maxUnlockedIdx);
+        }
         changed = true;
       } else {
-        if (sd.progress) {
+        if (hasNewerAdminSync) {
+          accountState.lastAdminSyncAt = incomingAdminSyncAt;
+          if (sd.progress) {
+            progressState.maxUnlockedIdx = Math.max(0, Number(sd.progress.maxUnlockedIdx) || 0);
+            progressState.highestFloor = Math.max(1, Number(sd.progress.highestFloor) || 1);
+            progressState.hasMasterKey = !!sd.progress.hasMasterKey;
+            progressState.ultimateExitCompleted = !!sd.progress.ultimateExitCompleted;
+          }
+          if (sd.shop && typeof sd.shop.totalAura === 'number') {
+            shopState.totalAura = Math.max(0, Number(sd.shop.totalAura) || 0);
+          }
+          if (typeof sd.levelIdx === 'number' && sd.levelIdx >= 0 && sd.levelIdx < CORE_LEVEL_COUNT) {
+            targetLevelToLoad = Math.min(sd.levelIdx, progressState.maxUnlockedIdx);
+          }
+          changed = true;
+        }
+        if (sd.progress && !hasNewerAdminSync) {
           const mu = Number(sd.progress.maxUnlockedIdx) || 0;
           const hf = Number(sd.progress.highestFloor) || 1;
           if (mu > progressState.maxUnlockedIdx) { progressState.maxUnlockedIdx = mu; changed = true; }
@@ -8585,7 +8611,7 @@
         }
         if (sd.shop) {
           const ta = Number(sd.shop.totalAura) || 0;
-          if (ta > shopState.totalAura) { shopState.totalAura = ta; changed = true; }
+          if (!hasNewerAdminSync && ta > shopState.totalAura) { shopState.totalAura = ta; changed = true; }
           if (Array.isArray(sd.shop.owned)) {
             sd.shop.owned.forEach(id => {
               if (!shopState.owned.includes(id)) { shopState.owned.push(id); changed = true; }
@@ -8652,6 +8678,9 @@
         }
       }
       if (changed) {
+        if (targetLevelToLoad !== null && typeof loadLevel === 'function' && LEVELS[targetLevelToLoad] && !isUltimateExitRetired(LEVELS[targetLevelToLoad])) {
+          loadLevel(targetLevelToLoad, true);
+        }
         renderLevelPills();
         updateHUD();
         renderAccountModal();
@@ -9122,6 +9151,7 @@
       accountState.lockPin = false;
       accountState.chatBlocked = false;
       accountState.friends = [];
+      accountState.lastAdminSyncAt = 0;
 
       // Clear previous account's cached chats & notifications
       if (typeof chatPanes !== 'undefined' && chatPanes.account) {
@@ -9180,7 +9210,8 @@
             action: 'heartbeat',
             nameKey: normalizeNameKey(uname),
             username: uname,
-            ownerToken: tok
+            ownerToken: tok,
+            lastAdminSyncAt: Number(accountState.lastAdminSyncAt) || 0
           })
         });
         if (!res.ok) return;
@@ -9211,6 +9242,27 @@
             accountState.lockName = nextLockName;
             accountState.lockPin = nextLockPin;
             accountState.chatBlocked = nextChatBlocked;
+            changed = true;
+          }
+          if (data.adminSync && Number(data.adminSync.at) > (Number(accountState.lastAdminSyncAt) || 0)) {
+            const sync = data.adminSync;
+            accountState.lastAdminSyncAt = Number(sync.at);
+            if (typeof sync.aura === 'number') shopState.totalAura = Math.max(0, sync.aura);
+            if (typeof sync.maxUnlockedIdx === 'number') progressState.maxUnlockedIdx = Math.max(0, sync.maxUnlockedIdx);
+            if (typeof sync.highestFloor === 'number') progressState.highestFloor = Math.min(7, Math.max(1, sync.highestFloor));
+            if (typeof sync.hasMasterKey === 'boolean') progressState.hasMasterKey = sync.hasMasterKey;
+            if (typeof sync.ultimateExitCompleted === 'boolean') progressState.ultimateExitCompleted = sync.ultimateExitCompleted;
+            if (typeof sync.levelIdx === 'number' && sync.levelIdx >= 0 && sync.levelIdx < CORE_LEVEL_COUNT && typeof loadLevel === 'function') {
+              const lvlTarget = Math.min(sync.levelIdx, progressState.maxUnlockedIdx);
+              if (LEVELS[lvlTarget] && !isUltimateExitRetired(LEVELS[lvlTarget])) {
+                loadLevel(lvlTarget, true);
+              }
+            }
+            flushAllSaves();
+            renderLevelPills();
+            updateHUD();
+            if (typeof renderShop === 'function') renderShop();
+            if (accountModalEl && !accountModalEl.classList.contains('hidden')) renderAccountModal();
             changed = true;
           }
           if (changed) {
@@ -9981,17 +10033,29 @@
         topRow.appendChild(actions);
         card.appendChild(topRow);
 
-        // Stats Strip
+        // Stats Strip (with Admin Add Aura & Move Level controls)
         const statsRow = document.createElement('div');
-        statsRow.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono-code text-xs';
+        statsRow.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 font-mono-code text-xs';
         statsRow.innerHTML = `
-          <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240]">
-            <div class="text-[10px] uppercase text-[#9aa4b2]">Aura</div>
-            <div class="font-extrabold text-[#facc15] mt-0.5">${(Number(u.aura) || 0).toLocaleString()}</div>
+          <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[10px] uppercase text-[#9aa4b2]">Aura</div>
+              <div class="adm-aura-val font-extrabold text-[#facc15]">${(Number(u.aura) || 0).toLocaleString()}</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="number" step="1" placeholder="+ Amount..." class="adm-aura-input w-full min-w-0 px-2 py-1 rounded bg-[#141821] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] text-[11px] focus:outline-none" />
+              <button type="button" class="adm-aura-btn px-2 py-1 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px] shrink-0">+ Add</button>
+            </div>
           </div>
-          <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240]">
-            <div class="text-[10px] uppercase text-[#9aa4b2]">Current Level</div>
-            <div class="font-extrabold text-[#1ee3cf] mt-0.5">Level ${u.currentLevel || 1} <span class="text-[#9aa4b2] font-normal">· Floor ${u.currentFloor || 1}</span></div>
+          <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[10px] uppercase text-[#9aa4b2]">Level</div>
+              <div class="adm-lvl-val font-extrabold text-[#1ee3cf]">Lvl ${u.currentLevel || 1} <span class="text-[#9aa4b2] font-normal">· F${u.currentFloor || 1}</span></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="number" min="1" max="68" value="${u.currentLevel || 1}" class="adm-lvl-input w-full min-w-0 px-2 py-1 rounded bg-[#141821] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] text-[11px] focus:outline-none" />
+              <button type="button" class="adm-lvl-btn px-2 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-[10px] shrink-0">Move</button>
+            </div>
           </div>
           <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240]">
             <div class="text-[10px] uppercase text-[#9aa4b2]">Levels Beaten</div>
@@ -10002,6 +10066,22 @@
             <div class="font-extrabold text-[#c084fc] mt-0.5">${u.levelsMadeCount || 0}</div>
           </div>
         `;
+        const auraInp = statsRow.querySelector('.adm-aura-input');
+        const auraBtn = statsRow.querySelector('.adm-aura-btn');
+        if (auraBtn && auraInp) {
+          auraBtn.addEventListener('click', () => adminAddAuraToUser(u, auraInp, auraBtn));
+          auraInp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); adminAddAuraToUser(u, auraInp, auraBtn); }
+          });
+        }
+        const lvlInp = statsRow.querySelector('.adm-lvl-input');
+        const lvlBtn = statsRow.querySelector('.adm-lvl-btn');
+        if (lvlBtn && lvlInp) {
+          lvlBtn.addEventListener('click', () => adminSetUserLevel(u, lvlInp, lvlBtn));
+          lvlInp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); adminSetUserLevel(u, lvlInp, lvlBtn); }
+          });
+        }
         card.appendChild(statsRow);
 
         // Levels Made by this User
@@ -10550,6 +10630,104 @@
         setAdminStatus(doneMsg, 'success');
       } else {
         setAdminStatus(`Could not update lock for "${user.username}" (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    async function adminAddAuraToUser(user, inputEl, btnEl) {
+      if (!user || !inputEl) return;
+      const raw = String(inputEl.value || '').trim();
+      const amount = Math.round(Number(raw));
+      if (!raw || !isFinite(amount) || amount === 0) {
+        setAdminStatus(`Type a number of Aura to add to "${user.username}".`, 'warn');
+        inputEl.focus();
+        return;
+      }
+      const origText = btnEl ? btnEl.textContent : '+ Add';
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '...'; }
+      setAdminStatus(`Adding ${amount > 0 ? '+' : ''}${amount.toLocaleString()} Aura to "${user.username}"...`, 'info');
+      const res = await adminApiCall('adminAddAura', {
+        targetNameKey: user.nameKey,
+        targetUsername: user.username,
+        targetOwnerToken: user.ownerToken,
+        amount
+      });
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
+      if (res && res.ok) {
+        const tKey = normalizeNameKey(user.nameKey || user.username);
+        const liveUser = (adminState.users || []).find(x => normalizeNameKey(x.nameKey || x.username) === tKey) || user;
+        liveUser.aura = Number(res.aura) || 0;
+        liveUser.hasCloudSave = true;
+        user.aura = liveUser.aura;
+        user.hasCloudSave = true;
+        inputEl.value = '';
+        // If Admin modified the currently logged-in local account, update local state immediately
+        if (normalizeNameKey(accountState.username) === tKey) {
+          shopState.totalAura = liveUser.aura;
+          if (res.adminSyncAt) accountState.lastAdminSyncAt = Number(res.adminSyncAt);
+          flushAllSaves();
+          updateHUD();
+          renderAccountModal();
+          if (typeof renderShop === 'function') renderShop();
+        }
+        renderAdminDashboard();
+        setAdminStatus(`Added ${amount > 0 ? '+' : ''}${amount.toLocaleString()} Aura to "${liveUser.username}" (Now ${liveUser.aura.toLocaleString()} Aura).`, 'success');
+      } else {
+        setAdminStatus(`Could not add Aura to "${user.username}" (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    async function adminSetUserLevel(user, inputEl, btnEl) {
+      if (!user || !inputEl) return;
+      const raw = String(inputEl.value || '').trim();
+      const level = Math.round(Number(raw));
+      if (!raw || !isFinite(level) || level < 1 || level > CORE_LEVEL_COUNT) {
+        setAdminStatus(`Enter a level number between 1 and ${CORE_LEVEL_COUNT} for "${user.username}".`, 'warn');
+        inputEl.focus();
+        return;
+      }
+      const origText = btnEl ? btnEl.textContent : 'Move';
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '...'; }
+      setAdminStatus(`Moving "${user.username}" to Level ${level}...`, 'info');
+      const res = await adminApiCall('adminSetLevel', {
+        targetNameKey: user.nameKey,
+        targetUsername: user.username,
+        targetOwnerToken: user.ownerToken,
+        level
+      });
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
+      if (res && res.ok) {
+        const tKey = normalizeNameKey(user.nameKey || user.username);
+        const liveUser = (adminState.users || []).find(x => normalizeNameKey(x.nameKey || x.username) === tKey) || user;
+        liveUser.currentLevel = Number(res.currentLevel) || level;
+        liveUser.currentFloor = Number(res.currentFloor) || Math.min(7, Math.floor((level - 1) / 10) + 1);
+        liveUser.citadelBeaten = Math.max(0, liveUser.currentLevel - 1);
+        liveUser.totalLevelsBeaten = liveUser.citadelBeaten + (Number(liveUser.playerLevelsBeaten) || 0);
+        liveUser.hasCloudSave = true;
+        user.currentLevel = liveUser.currentLevel;
+        user.currentFloor = liveUser.currentFloor;
+        user.citadelBeaten = liveUser.citadelBeaten;
+        user.totalLevelsBeaten = liveUser.totalLevelsBeaten;
+        user.hasCloudSave = true;
+        // If Admin moved the currently logged-in local account, update local progress immediately
+        if (normalizeNameKey(accountState.username) === tKey) {
+          const targetIdx = Math.max(0, liveUser.currentLevel - 1);
+          progressState.maxUnlockedIdx = targetIdx;
+          progressState.highestFloor = liveUser.currentFloor;
+          if (typeof res.hasMasterKey === 'boolean') progressState.hasMasterKey = res.hasMasterKey;
+          if (typeof res.ultimateExitCompleted === 'boolean') progressState.ultimateExitCompleted = res.ultimateExitCompleted;
+          if (res.adminSyncAt) accountState.lastAdminSyncAt = Number(res.adminSyncAt);
+          if (typeof loadLevel === 'function' && LEVELS[targetIdx] && !isUltimateExitRetired(LEVELS[targetIdx])) {
+            loadLevel(targetIdx, true);
+          }
+          flushAllSaves();
+          renderLevelPills();
+          updateHUD();
+          renderAccountModal();
+        }
+        renderAdminDashboard();
+        setAdminStatus(`Moved "${liveUser.username}" to Level ${liveUser.currentLevel} (Floor ${liveUser.currentFloor}).`, 'success');
+      } else {
+        setAdminStatus(`Could not move "${user.username}" to Level ${level} (${(res && res.error) || 'error'}).`, 'error');
       }
     }
 
