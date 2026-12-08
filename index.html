@@ -1357,8 +1357,30 @@
               <button id="acc-cloud-load-btn" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#facc15] font-mono-code font-bold text-xs">
                 Sign In / Load
               </button>
+              <button id="acc-new-account-btn" type="button" class="indie-btn px-3 py-1.5 bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14] font-mono-code font-extrabold text-xs">
+                New Account
+              </button>
             </div>
             <div id="acc-pin-lock-note" class="hidden font-mono-code text-[11px] font-bold text-amber-300">🔒 Password locked by Admin — you cannot change your PIN.</div>
+            <div id="acc-new-account-row" class="hidden p-3 rounded bg-[#0d1016] border border-[#c084fc]/60 space-y-2">
+              <div class="font-mono-code text-[11px] uppercase tracking-wider text-[#c084fc] font-extrabold">Create a Brand-New Account</div>
+              <p class="font-mono-code text-[10px] text-[#9aa4b2]">Starts fresh at Level 1 &amp; 0 Aura without touching your current account — you can sign back into your old account anytime with its Username + PIN.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="acc-new-username" type="text" maxlength="28" placeholder="New Username..." autocomplete="off" class="flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#c084fc] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
+                <input id="acc-new-pin" type="password" maxlength="24" placeholder="New PIN / Password..." autocomplete="new-password" class="flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#c084fc] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="acc-new-status" class="font-mono-code text-[11px] font-bold text-[#9aa4b2]"></div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="acc-new-cancel-btn" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-[11px]">
+                    Cancel
+                  </button>
+                  <button id="acc-new-create-btn" type="button" class="indie-btn px-3 py-1 bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">
+                    Create Account
+                  </button>
+                </div>
+              </div>
+            </div>
             <div id="acc-switch-row" class="hidden p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
               <div class="font-mono-code text-[10px] uppercase tracking-wider text-[#facc15] font-bold">Sign Into a Different Account</div>
               <div class="flex flex-wrap items-center gap-2">
@@ -7939,6 +7961,7 @@
       const cloudSt = document.getElementById('acc-cloud-status');
       if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
       document.getElementById('acc-switch-row')?.classList.add('hidden');
+      document.getElementById('acc-new-account-row')?.classList.add('hidden');
       if (cloudSt) {
         cloudSt.textContent = 'Set your Name + PIN and click Save to Cloud so you can reload everything anytime, even after closing the tab!';
         cloudSt.className = 'font-mono-code text-[11px] text-[#9aa4b2]';
@@ -8810,6 +8833,181 @@
     document.getElementById('acc-switch-pin')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') document.getElementById('acc-switch-go-btn')?.click();
     });
+
+    // --- New Account (Creates a fresh isolated account without touching the previous one) ---
+    document.getElementById('acc-new-account-btn')?.addEventListener('click', () => {
+      const row = document.getElementById('acc-new-account-row');
+      const nameInp = document.getElementById('acc-new-username');
+      const pinInp = document.getElementById('acc-new-pin');
+      const st = document.getElementById('acc-new-status');
+      if (!row) return;
+      const opening = row.classList.contains('hidden');
+      row.classList.toggle('hidden', !opening);
+      if (opening) {
+        document.getElementById('acc-switch-row')?.classList.add('hidden');
+        if (nameInp) nameInp.value = '';
+        if (pinInp) pinInp.value = '';
+        if (st) { st.textContent = ''; st.className = 'font-mono-code text-[11px] font-bold text-[#9aa4b2]'; }
+        setTimeout(() => nameInp?.focus(), 20);
+      }
+    });
+    document.getElementById('acc-new-cancel-btn')?.addEventListener('click', () => {
+      document.getElementById('acc-new-account-row')?.classList.add('hidden');
+    });
+    document.getElementById('acc-new-pin')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('acc-new-create-btn')?.click();
+    });
+    document.getElementById('acc-new-username')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('acc-new-pin')?.focus();
+    });
+
+    async function createFreshAccount() {
+      const nameInp = document.getElementById('acc-new-username');
+      const pinInp = document.getElementById('acc-new-pin');
+      const createBtn = document.getElementById('acc-new-create-btn');
+      const newSt = document.getElementById('acc-new-status');
+      const cloudSt = document.getElementById('acc-cloud-status');
+      const newName = (nameInp ? nameInp.value : '').trim().replace(/\s+/g, ' ');
+      const newPin = (pinInp ? pinInp.value : '').trim();
+
+      const setNewSt = (msg, cls) => {
+        if (newSt) { newSt.textContent = msg; newSt.className = `font-mono-code text-[11px] font-bold ${cls}`; }
+      };
+
+      if (!newName) {
+        setNewSt('Enter a username for your new account!', 'text-rose-400');
+        nameInp?.focus();
+        return;
+      }
+
+      const newKey = normalizeNameKey(newName);
+      if (isUsernameUsedByExistingLevel(newKey, '')) {
+        setNewSt(`"${newName}" is already taken! Pick a different username.`, 'text-rose-400');
+        return;
+      }
+
+      if (createBtn) { createBtn.disabled = true; createBtn.textContent = 'Creating...'; }
+      setNewSt('Checking username availability...', 'text-[#1ee3cf]');
+
+      // Claim the new username using a brand-new ownerToken & empty oldNameKey so the current account is 100% untouched
+      const freshToken = generateOwnerToken();
+      if (CLOUD_API_URL) {
+        try {
+          const claimResp = await fetch(CLOUD_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'claimUsername',
+              nameKey: newKey,
+              displayName: newName,
+              oldNameKey: '',
+              ownerToken: freshToken
+            })
+          });
+          if (claimResp.ok) {
+            const claimData = await claimResp.json();
+            if (claimData && claimData.ok === false) {
+              if (createBtn) { createBtn.disabled = false; createBtn.textContent = 'Create Account'; }
+              if (claimData.error === 'taken') {
+                setNewSt(`"${newName}" is already taken! Pick a different username.`, 'text-rose-400');
+              } else if (claimData.error === 'banned') {
+                setNewSt(`Cannot use that username (${claimData.reason || 'Banned'}).`, 'text-rose-400');
+              } else {
+                setNewSt(`Could not create account (${claimData.error || 'error'}). Try again.`, 'text-rose-400');
+              }
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+
+      // Safely save the previous account's latest progress to Cloud BEFORE switching away (never mutates its credentials)
+      const prevName = accountState.username || '';
+      const wasImpersonating = !!(typeof getAdminSession === 'function' && getAdminSession());
+      if (prevName && !wasImpersonating && CLOUD_API_URL) {
+        setNewSt(`Backing up "${prevName}" safely before switching...`, 'text-[#1ee3cf]');
+        try { await saveProgressToCloudDetailed(); } catch (_) {}
+      }
+
+      if (typeof clearAdminSession === 'function') clearAdminSession();
+
+      // Switch local session to a brand-new starter account with its own fresh ownerToken
+      const freshStarter = {
+        savedAt: Date.now(),
+        progress: { maxUnlockedIdx: 0, highestFloor: 1, hasMasterKey: false, ultimateExitCompleted: false },
+        shop: {
+          totalAura: 0,
+          owned: ['default'],
+          equipped: 'default',
+          solidColor: '#1ee3cf',
+          solidHue: 174,
+          selectedBossSkin: 'boss_kid',
+          selectedMemeId: 'm1',
+          customUploadDataUrl: '',
+          customDrawDataUrl: ''
+        },
+        achievements: {
+          unlocked: {},
+          beatenBosses: [],
+          beatenByDiff: { Easy: 0, Medium: 0, Hard: 0, Extreme: 0, 'Sigma Impossible': 0 },
+          citadelCompleted: false,
+          levelsMadeTotal: 0,
+          levelsRatedTotal: 0
+        },
+        account: {
+          username: newName,
+          pin: newPin,
+          ownerToken: freshToken
+        }
+      };
+
+      applySaveSnapshot(freshStarter, true);
+      accountState.username = newName;
+      accountState.pin = newPin;
+      accountState.ownerToken = freshToken;
+      accountState.isAdmin = false;
+      accountState.lockName = false;
+      accountState.lockPin = false;
+      accountState.chatBlocked = false;
+
+      // Clear previous account's cached chats & notifications
+      if (typeof chatPanes !== 'undefined' && chatPanes.account) {
+        chatPanes.account.conversations = [];
+        chatPanes.account.activePeer = null;
+        chatPanes.account.messages = [];
+        chatPanes.account.threadCache = {};
+        chatPanes.account.sendQueue = [];
+        chatPanes.account.lastRenderSig = '';
+      }
+      if (typeof updateUnreadMessagesBadges === 'function') updateUnreadMessagesBadges(0);
+      if (typeof syncChatNotifications === 'function') syncChatNotifications([], Date.now(), newKey);
+
+      flushAllSaves();
+      setNewSt('Saving new account to Cloud...', 'text-[#1ee3cf]');
+      const saveRes = await saveProgressToCloudDetailed();
+
+      if (createBtn) { createBtn.disabled = false; createBtn.textContent = 'Create Account'; }
+      document.getElementById('acc-new-account-row')?.classList.add('hidden');
+      document.getElementById('acc-name-edit-row')?.classList.add('hidden');
+      const errEl = document.getElementById('acc-name-error');
+      if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+
+      if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
+      if (typeof renderShop === 'function') renderShop();
+      if (typeof renderCommunityLevels === 'function') renderCommunityLevels();
+      if (state.view === 'coder' && typeof loadLevel === 'function') loadLevel(0, true);
+      renderAccountModal();
+      if (typeof sendPresenceHeartbeat === 'function') sendPresenceHeartbeat();
+
+      if (cloudSt) {
+        const prevNote = prevName ? ` "${prevName}" was kept untouched in the Cloud.` : '';
+        cloudSt.textContent = saveRes && saveRes.ok
+          ? `Created & signed into new account "${newName}" (Level 1 · 0 Aura)!${prevNote}`
+          : `Created new account "${newName}" locally!${prevNote}`;
+        cloudSt.className = 'font-mono-code text-[11px] font-bold text-emerald-400';
+      }
+    }
+    document.getElementById('acc-new-create-btn')?.addEventListener('click', createFreshAccount);
 
     // Live presence heartbeat (reports Online Now / Last Online + syncs Admin renames & locks)
     let presenceHeartbeatInFlight = false;
