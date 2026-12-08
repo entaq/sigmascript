@@ -413,6 +413,34 @@
       color: #ffffff;
       box-shadow: 0 0 0 4px rgba(255, 59, 48, 0.28);
     }
+    .imsg-inline-mic-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: transparent;
+      color: #aeaeb2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+      flex-shrink: 0;
+    }
+    .imsg-inline-mic-btn:hover:not(:disabled) {
+      background: #2c2c2e;
+      color: #ffffff;
+    }
+    .imsg-inline-mic-btn:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+    .imsg-inline-mic-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .imsg-inline-mic-btn.recording {
+      background: #ff3b30;
+      color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.3);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1333,6 +1361,16 @@
                   <button id="adm-msg-rec-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send</button>
                 </div>
               </div>
+              <div id="adm-msg-voice-bar" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-xs font-semibold text-rose-400 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block shrink-0"></span>
+                  <span id="adm-msg-voice-timer" class="truncate">Recording voice 0:00 / 0:15</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="adm-msg-voice-cancel" type="button" class="px-2.5 py-1 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-semibold text-[#d1d1d6]">Cancel</button>
+                  <button id="adm-msg-voice-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send Voice</button>
+                </div>
+              </div>
               <form id="adm-msg-composer-form" class="px-3 py-2.5 flex items-center gap-1.5">
                 <input id="adm-msg-img-file" type="file" accept="image/*" class="hidden" />
                 <button id="adm-msg-img-btn" type="button" disabled title="Upload Image" aria-label="Upload Image" class="imsg-circle-btn">
@@ -1341,11 +1379,14 @@
                 <button id="adm-msg-emoji-btn" type="button" disabled title="Apple Emojis" aria-label="Emojis" class="imsg-circle-btn">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
                 </button>
-                <button id="adm-msg-talk-btn" type="button" disabled title="Talk to Text" aria-label="Talk to Text" class="imsg-circle-btn">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                <button id="adm-msg-voice-btn" type="button" disabled title="Voice Message" aria-label="Voice Message" class="imsg-circle-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
                 </button>
-                <div class="imsg-composer-pill flex-1 flex items-center gap-2 pl-4 pr-1.5 py-1 min-w-0">
+                <div class="imsg-composer-pill flex-1 flex items-center gap-1.5 pl-4 pr-1.5 py-1 min-w-0">
                   <input id="adm-msg-composer-input" type="text" maxlength="500" placeholder="Chat" autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-[#8e8e93] focus:outline-none py-1" />
+                  <button id="adm-msg-talk-btn" type="button" disabled title="Talk to Text" aria-label="Talk to Text" class="imsg-inline-mic-btn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                  </button>
                   <button id="adm-msg-send-btn" type="submit" disabled aria-label="Send chat" class="imsg-send-btn shrink-0">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
                   </button>
@@ -1609,6 +1650,16 @@
                 <button id="msg-rec-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send</button>
               </div>
             </div>
+            <div id="msg-voice-bar" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs font-semibold text-rose-400 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block shrink-0"></span>
+                <span id="msg-voice-timer" class="truncate">Recording voice 0:00 / 0:15</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="msg-voice-cancel" type="button" class="px-2.5 py-1 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-semibold text-[#d1d1d6]">Cancel</button>
+                <button id="msg-voice-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send Voice</button>
+              </div>
+            </div>
             <form id="msg-composer-form" class="px-3 py-2.5 flex items-center gap-1.5">
               <input id="msg-img-file" type="file" accept="image/*" class="hidden" />
               <button id="msg-img-btn" type="button" disabled title="Upload Image" aria-label="Upload Image" class="imsg-circle-btn">
@@ -1617,11 +1668,14 @@
               <button id="msg-emoji-btn" type="button" disabled title="Apple Emojis" aria-label="Emojis" class="imsg-circle-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
               </button>
-              <button id="msg-talk-btn" type="button" disabled title="Talk to Text" aria-label="Talk to Text" class="imsg-circle-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              <button id="msg-voice-btn" type="button" disabled title="Voice Message" aria-label="Voice Message" class="imsg-circle-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
               </button>
-              <div class="imsg-composer-pill flex-1 flex items-center gap-2 pl-4 pr-1.5 py-1 min-w-0">
+              <div class="imsg-composer-pill flex-1 flex items-center gap-1.5 pl-4 pr-1.5 py-1 min-w-0">
                 <input id="msg-composer-input" type="text" maxlength="500" placeholder="Chat" autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-[#8e8e93] focus:outline-none py-1" />
+                <button id="msg-talk-btn" type="button" disabled title="Talk to Text" aria-label="Talk to Text" class="imsg-inline-mic-btn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                </button>
                 <button id="msg-send-btn" type="submit" disabled aria-label="Send chat" class="imsg-send-btn shrink-0">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
                 </button>
@@ -11103,7 +11157,7 @@
         if (mode === 'admin') document.getElementById('adm-msg-block-btn')?.classList.add('hidden');
         if (inputEl) { inputEl.disabled = true; inputEl.placeholder = 'Chat'; }
         if (sendBtn) sendBtn.disabled = true;
-        [`${p}-img-btn`, `${p}-emoji-btn`, `${p}-talk-btn`].forEach(id => {
+        [`${p}-img-btn`, `${p}-emoji-btn`, `${p}-voice-btn`, `${p}-talk-btn`].forEach(id => {
           const b = document.getElementById(id);
           if (b) b.disabled = true;
         });
@@ -11153,7 +11207,7 @@
         else inputEl.placeholder = canSend ? `Chat with ${peer.username}...` : 'Set your Player Name in Account to chat...';
       }
       if (sendBtn) sendBtn.disabled = !canSend;
-      [`${p}-img-btn`, `${p}-emoji-btn`, `${p}-talk-btn`].forEach(id => {
+      [`${p}-img-btn`, `${p}-emoji-btn`, `${p}-voice-btn`, `${p}-talk-btn`].forEach(id => {
         const b = document.getElementById(id);
         if (b) b.disabled = !canSend;
       });
@@ -11918,6 +11972,9 @@
       if (chatSpeech.activeMode) {
         stopChatTalkToText(true);
       }
+      if (chatVoiceRec.activeMode) {
+        stopChatVoiceRecording(true);
+      }
       document.getElementById(`${pane.prefix}-emoji-popover`)?.classList.add('hidden');
 
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -12014,6 +12071,138 @@
         chatSpeech.activeMode = null;
         resetChatSpeechUi(mode);
         setChatPaneError(mode, 'Could not start Talk-to-Text. Check microphone permissions and try again.');
+      }
+    }
+
+    // --- Voice Message Recorder (Playable Audio Bubble up to 15s) ---
+    const chatVoiceRec = {
+      activeMode: null,
+      recorder: null,
+      stream: null,
+      chunks: [],
+      startedAt: 0,
+      timerId: null,
+      discardOnStop: false
+    };
+
+    function resetChatVoiceUi(mode) {
+      if (!mode || !chatPanes[mode]) return;
+      const p = chatPanes[mode].prefix;
+      document.getElementById(`${p}-voice-bar`)?.classList.add('hidden');
+      document.getElementById(`${p}-voice-btn`)?.classList.remove('recording');
+      const tEl = document.getElementById(`${p}-voice-timer`);
+      if (tEl) tEl.textContent = 'Recording voice 0:00 / 0:15';
+    }
+
+    function stopChatVoiceRecording(discard = false) {
+      if (chatVoiceRec.timerId) {
+        clearInterval(chatVoiceRec.timerId);
+        chatVoiceRec.timerId = null;
+      }
+      chatVoiceRec.discardOnStop = !!discard;
+      const mode = chatVoiceRec.activeMode;
+      if (chatVoiceRec.recorder && chatVoiceRec.recorder.state !== 'inactive') {
+        try { chatVoiceRec.recorder.stop(); } catch (_) {}
+      } else {
+        if (chatVoiceRec.stream) {
+          chatVoiceRec.stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+          chatVoiceRec.stream = null;
+        }
+        resetChatVoiceUi(mode);
+        chatVoiceRec.activeMode = null;
+      }
+    }
+
+    async function toggleChatVoiceRecording(mode) {
+      const pane = chatPanes[mode];
+      if (!pane || !pane.activePeer) return;
+      if (chatVoiceRec.activeMode === mode) {
+        stopChatVoiceRecording(false);
+        return;
+      }
+      if (chatVoiceRec.activeMode) {
+        stopChatVoiceRecording(true);
+      }
+      if (chatSpeech.activeMode) {
+        stopChatTalkToText(true);
+      }
+      document.getElementById(`${pane.prefix}-emoji-popover`)?.classList.add('hidden');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        setChatPaneError(mode, 'Voice messages are not supported in this browser.');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        let mimeType = '';
+        ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].forEach(mt => {
+          if (!mimeType && typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(mt)) {
+            mimeType = mt;
+          }
+        });
+        const opts = { audioBitsPerSecond: 14000 };
+        if (mimeType) opts.mimeType = mimeType;
+        const recorder = new MediaRecorder(stream, opts);
+
+        chatVoiceRec.activeMode = mode;
+        chatVoiceRec.recorder = recorder;
+        chatVoiceRec.stream = stream;
+        chatVoiceRec.chunks = [];
+        chatVoiceRec.startedAt = Date.now();
+        chatVoiceRec.discardOnStop = false;
+
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) chatVoiceRec.chunks.push(ev.data);
+        };
+        recorder.onstop = () => {
+          const recMode = chatVoiceRec.activeMode;
+          const discard = chatVoiceRec.discardOnStop;
+          const durSec = Math.max(1, Math.min(15, Math.round((Date.now() - chatVoiceRec.startedAt) / 1000)));
+          const chunks = chatVoiceRec.chunks.slice();
+          const finalMime = recorder.mimeType || mimeType || 'audio/webm';
+          if (chatVoiceRec.stream) {
+            chatVoiceRec.stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+            chatVoiceRec.stream = null;
+          }
+          chatVoiceRec.recorder = null;
+          chatVoiceRec.activeMode = null;
+          chatVoiceRec.chunks = [];
+          resetChatVoiceUi(recMode);
+
+          if (discard || !recMode || chunks.length === 0) return;
+          const blob = new Blob(chunks, { type: finalMime });
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = String(reader.result || '');
+            if (!dataUrl || !dataUrl.startsWith('data:audio/')) {
+              setChatPaneError(recMode, 'Could not encode voice message. Try again.');
+              return;
+            }
+            if (dataUrl.length > 42000) {
+              setChatPaneError(recMode, 'Voice message was a bit too long — try a shorter clip (under 10s).');
+              return;
+            }
+            sendChatMessage(recMode, { type: 'audio', dataUrl, durationSec: durSec });
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        setChatPaneError(mode, '');
+        const p = pane.prefix;
+        document.getElementById(`${p}-voice-bar`)?.classList.remove('hidden');
+        document.getElementById(`${p}-voice-btn`)?.classList.add('recording');
+        const updateTimer = () => {
+          const sec = Math.min(15, Math.floor((Date.now() - chatVoiceRec.startedAt) / 1000));
+          const tEl = document.getElementById(`${p}-voice-timer`);
+          if (tEl) tEl.textContent = `Recording voice 0:${sec < 10 ? '0' : ''}${sec} / 0:15`;
+          if (sec >= 15) stopChatVoiceRecording(false);
+        };
+        updateTimer();
+        chatVoiceRec.timerId = setInterval(updateTimer, 500);
+        recorder.start(250);
+      } catch (_) {
+        setChatPaneError(mode, 'Microphone permission is needed for Voice Messages — allow mic access in your browser.');
       }
     }
 
@@ -12124,7 +12313,12 @@
       });
       document.getElementById(`${p}-media-clear`)?.addEventListener('click', () => clearPendingChatMedia(mode));
 
-      // Talk-to-Text Circle Button + Listening Bar Controls
+      // Voice Message Circle Button + Recording Bar Controls
+      document.getElementById(`${p}-voice-btn`)?.addEventListener('click', () => toggleChatVoiceRecording(mode));
+      document.getElementById(`${p}-voice-cancel`)?.addEventListener('click', () => stopChatVoiceRecording(true));
+      document.getElementById(`${p}-voice-send`)?.addEventListener('click', () => stopChatVoiceRecording(false));
+
+      // Talk-to-Text Inline Mic Button + Listening Bar Controls
       document.getElementById(`${p}-talk-btn`)?.addEventListener('click', () => toggleChatTalkToText(mode));
       document.getElementById(`${p}-rec-cancel`)?.addEventListener('click', () => stopChatTalkToText(true));
       document.getElementById(`${p}-rec-send`)?.addEventListener('click', () => stopChatTalkToText(false));
