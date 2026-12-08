@@ -284,47 +284,49 @@
       filter: drop-shadow(0 0 3px rgba(250, 204, 21, 0.65));
     }
 
-    /* Apple Messages (iMessage) Dark Mode UI */
+    /* SigmaScript-Themed Chat UI (Apple Bubble Layout in SigmaScript Colors) */
     .imsg-shell {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-      background: #000000;
-      color: #f5f5f7;
+      font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0d1016;
+      color: #e6edf3;
     }
     .imsg-sidebar {
-      background: #141416;
-      border-right: 1px solid #2c2c2e;
+      background: #141821;
+      border-right: 1px solid #2b3240;
     }
     .imsg-header {
-      background: rgba(28, 28, 30, 0.94);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid #2c2c2e;
+      background: #1a1f29;
+      border-bottom: 1px solid #2b3240;
     }
     .imsg-search {
-      background: #2c2c2e;
-      color: #f5f5f7;
-      border: 1px solid transparent;
-      border-radius: 10px;
+      background: #0d1016;
+      color: #e6edf3;
+      border: 1px solid #2b3240;
+      border-radius: 8px;
     }
     .imsg-search::placeholder {
-      color: #8e8e93;
+      color: #7d8898;
     }
     .imsg-search:focus {
       outline: none;
-      border-color: #0A84FF;
+      border-color: #1ee3cf;
     }
     .imsg-row {
-      border-radius: 10px;
+      border-radius: 8px;
       transition: background-color 0.12s ease;
     }
     .imsg-row:hover {
-      background: #242426;
+      background: #1f2634;
     }
     .imsg-row.active {
-      background: #0A84FF;
-      color: #ffffff;
+      background: #1ee3cf;
+      color: #0b0e14;
     }
     .imsg-row.active .imsg-muted {
-      color: rgba(255, 255, 255, 0.85) !important;
+      color: rgba(11, 14, 20, 0.78) !important;
+    }
+    .imsg-row.active .imsg-online {
+      color: #0b0e14 !important;
     }
     .imsg-bubble {
       position: relative;
@@ -337,68 +339,70 @@
       white-space: pre-wrap;
     }
     .imsg-bubble-me {
-      background: #0A84FF;
-      color: #ffffff;
+      background: #1ee3cf;
+      color: #0b0e14;
+      font-weight: 500;
       border-radius: 18px;
     }
     .imsg-bubble-me.imsg-tail {
       border-bottom-right-radius: 5px;
     }
     .imsg-bubble-them {
-      background: #262629;
-      color: #f5f5f7;
+      background: #1a1f29;
+      color: #e6edf3;
+      border: 1px solid #2b3240;
       border-radius: 18px;
     }
     .imsg-bubble-them.imsg-tail {
       border-bottom-left-radius: 5px;
     }
     .imsg-composer-pill {
-      background: #1c1c1e;
-      border: 1px solid #38383a;
+      background: #0d1016;
+      border: 1px solid #2b3240;
       border-radius: 9999px;
     }
     .imsg-composer-pill:focus-within {
-      border-color: #0A84FF;
+      border-color: #1ee3cf;
     }
     .imsg-send-btn {
       width: 30px;
       height: 30px;
       border-radius: 9999px;
-      background: #0A84FF;
-      color: #ffffff;
+      background: #1ee3cf;
+      color: #0b0e14;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       transition: background-color 0.12s ease, opacity 0.12s ease, transform 0.08s ease;
     }
     .imsg-send-btn:hover:not(:disabled) {
-      background: #3399ff;
+      background: #3bf0dd;
     }
     .imsg-send-btn:active:not(:disabled) {
       transform: scale(0.94);
     }
     .imsg-send-btn:disabled {
-      background: #3a3a3c;
-      color: #8e8e93;
+      background: #1f242e;
+      color: #64748b;
       cursor: not-allowed;
     }
     .imsg-circle-btn {
       width: 34px;
       height: 34px;
       border-radius: 9999px;
-      background: #2c2c2e;
-      border: 1px solid #3a3a3c;
-      color: #e5e5ea;
+      background: #1a1f29;
+      border: 1px solid #2b3240;
+      color: #e6edf3;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: background-color 0.12s ease, transform 0.08s ease, border-color 0.12s ease;
+      transition: background-color 0.12s ease, transform 0.08s ease, border-color 0.12s ease, color 0.12s ease;
       flex-shrink: 0;
     }
     .imsg-circle-btn:hover:not(:disabled) {
-      background: #3a3a3c;
-      border-color: #636366;
-      color: #ffffff;
+      background: #242c3b;
+      border-color: #1ee3cf;
+      color: #1ee3cf;
     }
     .imsg-circle-btn:active:not(:disabled) {
       transform: scale(0.93);
@@ -408,10 +412,10 @@
       cursor: not-allowed;
     }
     .imsg-circle-btn.recording {
-      background: #ff3b30;
-      border-color: #ff6961;
+      background: #e11d48;
+      border-color: #fb7185;
       color: #ffffff;
-      box-shadow: 0 0 0 4px rgba(255, 59, 48, 0.28);
+      box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.28);
     }
   </style>
 </head>
@@ -1268,10 +1272,10 @@
         <div class="imsg-shell rounded-xl border-2 border-[#2b3240] overflow-hidden flex flex-col md:flex-row h-[610px]" style="box-shadow: 5px 5px 0 rgba(9,14,22,0.65);">
           <!-- Left Sidebar: Search & All Players -->
           <div id="adm-msg-sidebar" class="w-full md:w-80 shrink-0 imsg-sidebar flex flex-col min-h-0">
-            <div class="px-3.5 py-3 border-b border-[#2c2c2e] space-y-2.5">
+            <div class="px-3.5 py-3 border-b border-[#2b3240] bg-[#1a1f29] space-y-2.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-base font-bold tracking-tight text-white">Chat</span>
-                <button id="adm-msg-refresh-btn" type="button" class="text-xs font-semibold text-[#0A84FF] hover:text-[#409CFF]">Refresh</button>
+                <span class="font-mono-code text-base font-extrabold tracking-wide text-[#24e5f0]">CHAT</span>
+                <button id="adm-msg-refresh-btn" type="button" class="font-mono-code text-xs font-bold text-[#1ee3cf] hover:text-[#3bf0dd]">Refresh</button>
               </div>
               <input id="adm-msg-search-input" type="text" placeholder="Search any player..." autocomplete="off" class="w-full px-3 py-1.5 text-xs imsg-search" />
             </div>
@@ -1281,25 +1285,25 @@
           </div>
 
           <!-- Right Pane: Active Chat Thread -->
-          <div id="adm-msg-thread-pane" class="hidden md:flex flex-1 flex-col min-w-0 min-h-0 bg-black">
+          <div id="adm-msg-thread-pane" class="hidden md:flex flex-1 flex-col min-w-0 min-h-0 bg-[#0d1016]">
             <div class="imsg-header px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
               <div class="flex items-center gap-2.5 min-w-0">
-                <button id="adm-msg-mobile-back" type="button" class="md:hidden text-xs font-semibold text-[#0A84FF] shrink-0">‹ Back</button>
+                <button id="adm-msg-mobile-back" type="button" class="md:hidden text-xs font-bold text-[#1ee3cf] shrink-0">‹ Back</button>
                 <div id="adm-msg-peer-avatar" class="shrink-0"></div>
                 <div class="min-w-0">
-                  <div id="adm-msg-peer-name" class="text-sm font-bold text-white truncate">Select a player</div>
-                  <div id="adm-msg-peer-sub" class="text-[11px] text-[#8e8e93] truncate">Pick anyone on the left to start chatting</div>
+                  <div id="adm-msg-peer-name" class="text-sm font-bold text-[#e6edf3] truncate">Select a player</div>
+                  <div id="adm-msg-peer-sub" class="text-[11px] text-[#9aa4b2] truncate">Pick anyone on the left to start chatting</div>
                 </div>
               </div>
-              <button id="adm-msg-block-btn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] shrink-0">
+              <button id="adm-msg-block-btn" type="button" class="hidden px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-mono-code font-bold text-[11px] shrink-0">
                 Block Chat
               </button>
             </div>
 
             <div id="adm-msg-thread-list" class="flex-1 overflow-y-auto custom-scroll px-4 py-4 space-y-1">
-              <div class="h-full flex flex-col items-center justify-center text-center text-[#8e8e93] text-sm px-6">
+              <div class="h-full flex flex-col items-center justify-center text-center text-[#9aa4b2] text-sm px-6">
                 <div class="text-3xl mb-2">💬</div>
-                <div class="font-semibold text-[#d1d1d6]">Chat with any SigmaScript player</div>
+                <div class="font-semibold text-[#e6edf3]">Chat with any SigmaScript player</div>
                 <div class="text-xs mt-1">Select a player on the left to view your conversation or send a chat message.</div>
               </div>
             </div>
@@ -1307,21 +1311,21 @@
             <div id="adm-msg-error" class="hidden px-4 py-1.5 text-xs font-semibold text-rose-400 bg-[#1c1014] border-t border-rose-500/30"></div>
 
             <!-- Admin Chat Composer Area (Image Preview, Emoji Picker, Voice Recorder, Circular Action Buttons) -->
-            <div class="relative bg-[#0c0c0e] border-t border-[#2c2c2e] shrink-0">
-              <div id="adm-msg-emoji-popover" class="hidden absolute bottom-full left-3 mb-2 z-20 w-[320px] sm:w-[348px] rounded-2xl bg-[#1c1c1e] border border-[#3a3a3c] shadow-2xl overflow-hidden">
-                <div class="px-3 pt-2.5 pb-1.5 border-b border-[#2c2c2e] flex items-center justify-between gap-2">
-                  <span id="adm-msg-emoji-cat-title" class="text-[11px] font-bold uppercase tracking-wider text-[#aeaeb2]">Smileys &amp; People</span>
-                  <span id="adm-msg-emoji-count" class="text-[10px] text-[#8e8e93]"></span>
+            <div class="relative bg-[#12151c] border-t border-[#2b3240] shrink-0">
+              <div id="adm-msg-emoji-popover" class="hidden absolute bottom-full left-3 mb-2 z-20 w-[320px] sm:w-[348px] rounded-xl bg-[#141821] border-2 border-[#2b3240] shadow-2xl overflow-hidden">
+                <div class="px-3 pt-2.5 pb-1.5 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-2">
+                  <span id="adm-msg-emoji-cat-title" class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-[#1ee3cf]">Smileys &amp; People</span>
+                  <span id="adm-msg-emoji-count" class="font-mono-code text-[10px] text-[#9aa4b2]"></span>
                 </div>
                 <div id="adm-msg-emoji-grid" class="grid grid-cols-8 gap-0.5 p-2 max-h-[215px] overflow-y-auto custom-scroll" style="font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;"></div>
-                <div id="adm-msg-emoji-cats" class="grid grid-cols-9 gap-0.5 px-1.5 py-1.5 bg-[#141416] border-t border-[#2c2c2e]" style="font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;"></div>
+                <div id="adm-msg-emoji-cats" class="grid grid-cols-9 gap-0.5 px-1.5 py-1.5 bg-[#1a1f29] border-t border-[#2b3240]" style="font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;"></div>
               </div>
               <div id="adm-msg-media-preview" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <img id="adm-msg-media-thumb" src="" alt="Preview" class="w-12 h-12 rounded-xl object-cover border border-[#3a3a3c] bg-black shrink-0" />
-                  <div class="text-xs text-[#d1d1d6] truncate">Photo ready — add a caption or press Send</div>
+                  <img id="adm-msg-media-thumb" src="" alt="Preview" class="w-12 h-12 rounded-xl object-cover border border-[#2b3240] bg-[#0d1016] shrink-0" />
+                  <div class="text-xs text-[#e6edf3] truncate">Photo ready — add a caption or press Send</div>
                 </div>
-                <button id="adm-msg-media-clear" type="button" class="w-6 h-6 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-bold text-[#d1d1d6] shrink-0" aria-label="Remove image">✕</button>
+                <button id="adm-msg-media-clear" type="button" class="w-6 h-6 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-xs font-bold text-[#e6edf3] shrink-0" aria-label="Remove image">✕</button>
               </div>
               <div id="adm-msg-voice-bar" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 text-xs font-semibold text-rose-400 min-w-0">
@@ -1329,8 +1333,8 @@
                   <span id="adm-msg-voice-timer" class="truncate">Recording voice 0:00 / 0:15</span>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button id="adm-msg-voice-cancel" type="button" class="px-2.5 py-1 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-semibold text-[#d1d1d6]">Cancel</button>
-                  <button id="adm-msg-voice-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send Voice</button>
+                  <button id="adm-msg-voice-cancel" type="button" class="px-2.5 py-1 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-xs font-semibold text-[#e6edf3]">Cancel</button>
+                  <button id="adm-msg-voice-send" type="button" class="px-3 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-xs font-extrabold text-[#0b0e14]">Send Voice</button>
                 </div>
               </div>
               <form id="adm-msg-composer-form" class="px-3 py-2.5 flex items-center gap-1.5">
@@ -1345,7 +1349,7 @@
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
                 </button>
                 <div class="imsg-composer-pill flex-1 flex items-center gap-2 pl-4 pr-1.5 py-1 min-w-0">
-                  <input id="adm-msg-composer-input" type="text" maxlength="500" placeholder="Chat" autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-[#8e8e93] focus:outline-none py-1" />
+                  <input id="adm-msg-composer-input" type="text" maxlength="500" placeholder="Chat" autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-[#e6edf3] placeholder-[#7d8898] focus:outline-none py-1" />
                   <button id="adm-msg-send-btn" type="submit" disabled aria-label="Send chat" class="imsg-send-btn shrink-0">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
                   </button>
@@ -1492,15 +1496,15 @@
         </div>
 
         <!-- Chat & Player Search Section (Below Posted Levels, Above Achievements) -->
-        <div class="p-4 rounded-md bg-[#161c26] border-2 border-[#30D158]/60 flex flex-wrap items-center justify-between gap-3">
+        <div class="p-4 rounded-md bg-[#1a1f29] border-2 border-[#1ee3cf]/65 flex flex-wrap items-center justify-between gap-3">
           <div class="min-w-0">
-            <div class="font-mono-code text-xs font-extrabold text-[#30D158] uppercase tracking-wide flex items-center gap-2">
+            <div class="font-mono-code text-xs font-extrabold text-[#1ee3cf] uppercase tracking-wide flex items-center gap-2">
               <span>Chat</span>
               <span id="acc-msg-unread-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-none">0</span>
             </div>
             <p class="text-[11px] text-[#9aa4b2] mt-0.5">Search other SigmaScript players, view their accounts, and chat with them.</p>
           </div>
-          <button id="btn-open-messages-from-account" type="button" class="indie-btn px-3.5 py-2 bg-[#30D158] hover:bg-[#3ee067] text-[#0b0e14] font-mono-code font-extrabold text-xs shrink-0 inline-flex items-center gap-1.5">
+          <button id="btn-open-messages-from-account" type="button" class="indie-btn px-3.5 py-2 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs shrink-0 inline-flex items-center gap-1.5">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.81 2 11.5c0 2.13.93 4.08 2.47 5.56-.15 1.38-.73 2.75-1.55 3.63-.24.26-.05.69.31.66 1.82-.17 3.55-.88 4.82-1.82 1.21.31 2.54.47 3.95.47 5.52 0 10-3.81 10-8.5S17.52 3 12 3z"/></svg>
             <span>Find Players &amp; Chat</span>
           </button>
@@ -1522,20 +1526,20 @@
 
   <!-- PLAYERS & CHAT MODAL -->
   <div id="messages-modal" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-2 sm:p-5">
-    <div class="imsg-shell w-full max-w-4xl h-[85vh] max-h-[700px] rounded-2xl border border-[#38383a] overflow-hidden flex flex-col" style="box-shadow: 0 24px 60px rgba(0,0,0,0.8);">
+    <div class="imsg-shell w-full max-w-4xl h-[85vh] max-h-[700px] rounded-xl border-2 border-[#2b3240] overflow-hidden flex flex-col" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
       <!-- Top Window Titlebar -->
-      <div class="px-4 py-2.5 bg-[#1c1c1e] border-b border-[#2c2c2e] flex items-center justify-between gap-3 shrink-0">
+      <div class="px-4 py-2.5 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-6 h-6 rounded-md bg-[#30D158] text-white inline-flex items-center justify-center shrink-0">
+          <span class="w-6 h-6 rounded-md bg-[#1ee3cf] text-[#0b0e14] inline-flex items-center justify-center shrink-0">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.81 2 11.5c0 2.13.93 4.08 2.47 5.56-.15 1.38-.73 2.75-1.55 3.63-.24.26-.05.69.31.66 1.82-.17 3.55-.88 4.82-1.82 1.21.31 2.54.47 3.95.47 5.52 0 10-3.81 10-8.5S17.52 3 12 3z"/></svg>
           </span>
-          <h2 class="text-sm sm:text-base font-bold text-white tracking-tight truncate">Chat &amp; Player Search</h2>
+          <h2 class="font-mono-code text-sm sm:text-base font-extrabold text-[#24e5f0] tracking-wide truncate uppercase">Chat &amp; Player Search</h2>
         </div>
         <div class="flex items-center gap-2">
-          <button id="msg-refresh-btn" type="button" class="px-2.5 py-1 rounded-lg bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-semibold text-[#0A84FF]">
+          <button id="msg-refresh-btn" type="button" class="indie-btn px-2.5 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] font-mono-code text-xs font-extrabold text-[#0b0e14]">
             Refresh
           </button>
-          <button id="btn-close-messages" type="button" class="px-2.5 py-1 rounded-lg bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-semibold text-[#f5f5f7]">
+          <button id="btn-close-messages" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] font-mono-code text-xs font-bold text-[#e6edf3]">
             Done
           </button>
         </div>
@@ -1545,11 +1549,11 @@
       <div class="flex-1 flex min-h-0">
         <!-- Left Sidebar: Chat & Search Players -->
         <div id="msg-sidebar" class="w-full md:w-80 shrink-0 imsg-sidebar flex flex-col min-h-0">
-          <div class="p-3 border-b border-[#2c2c2e] space-y-2.5">
+          <div class="p-3 border-b border-[#2b3240] space-y-2.5">
             <!-- Segmented Switch -->
-            <div class="grid grid-cols-2 p-0.5 rounded-lg bg-[#2c2c2e] text-xs font-semibold">
-              <button id="msg-tab-chats" type="button" class="py-1 rounded-md bg-[#48484a] text-white transition">Chat</button>
-              <button id="msg-tab-search" type="button" class="py-1 rounded-md text-[#aeaeb2] hover:text-white transition">Find Players</button>
+            <div class="grid grid-cols-2 p-0.5 rounded-lg bg-[#0d1016] border border-[#2b3240] font-mono-code text-xs font-bold">
+              <button id="msg-tab-chats" type="button" class="py-1 rounded-md bg-[#1ee3cf] text-[#0b0e14] transition">Chat</button>
+              <button id="msg-tab-search" type="button" class="py-1 rounded-md text-[#9aa4b2] hover:text-[#e6edf3] transition">Find Players</button>
             </div>
             <input id="msg-search-input" type="text" placeholder="Search players by name..." autocomplete="off" class="w-full px-3 py-1.5 text-xs imsg-search" />
           </div>
@@ -1559,23 +1563,23 @@
         </div>
 
         <!-- Right Pane: Chat Thread -->
-        <div id="msg-thread-pane" class="hidden md:flex flex-1 flex-col min-w-0 min-h-0 bg-black">
+        <div id="msg-thread-pane" class="hidden md:flex flex-1 flex-col min-w-0 min-h-0 bg-[#0d1016]">
           <div class="imsg-header px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
             <div class="flex items-center gap-2.5 min-w-0">
-              <button id="msg-mobile-back" type="button" class="md:hidden text-xs font-semibold text-[#0A84FF] shrink-0">‹ Back</button>
+              <button id="msg-mobile-back" type="button" class="md:hidden text-xs font-bold text-[#1ee3cf] shrink-0">‹ Back</button>
               <div id="msg-peer-avatar" class="shrink-0"></div>
               <div class="min-w-0">
-                <div id="msg-peer-name" class="text-sm font-bold text-white truncate">Chat</div>
-                <div id="msg-peer-sub" class="text-[11px] text-[#8e8e93] truncate">Search for a player or pick a chat on the left</div>
+                <div id="msg-peer-name" class="text-sm font-bold text-[#e6edf3] truncate">Chat</div>
+                <div id="msg-peer-sub" class="text-[11px] text-[#9aa4b2] truncate">Search for a player or pick a chat on the left</div>
               </div>
             </div>
             <div id="msg-peer-stats" class="hidden sm:flex items-center gap-1.5 text-[11px] shrink-0"></div>
           </div>
 
           <div id="msg-thread-list" class="flex-1 overflow-y-auto custom-scroll px-4 py-4 space-y-1">
-            <div class="h-full flex flex-col items-center justify-center text-center text-[#8e8e93] text-sm px-6">
+            <div class="h-full flex flex-col items-center justify-center text-center text-[#9aa4b2] text-sm px-6">
               <div class="text-3xl mb-2">💬</div>
-              <div class="font-semibold text-[#d1d1d6]">SigmaScript Chat</div>
+              <div class="font-semibold text-[#e6edf3]">SigmaScript Chat</div>
               <div class="text-xs mt-1 max-w-xs">Search for any player in the sidebar to see their profile and start chatting!</div>
             </div>
           </div>
@@ -1583,21 +1587,21 @@
           <div id="msg-error" class="hidden px-4 py-2 text-xs font-semibold text-amber-300 bg-[#1f1a10] border-t border-amber-500/30 flex items-center justify-between gap-2"></div>
 
           <!-- Player Chat Composer Area (Image Preview, Emoji Picker, Voice Recorder, Circular Action Buttons) -->
-          <div class="relative bg-[#0c0c0e] border-t border-[#2c2c2e] shrink-0">
-            <div id="msg-emoji-popover" class="hidden absolute bottom-full left-3 mb-2 z-20 w-[320px] sm:w-[348px] rounded-2xl bg-[#1c1c1e] border border-[#3a3a3c] shadow-2xl overflow-hidden">
-              <div class="px-3 pt-2.5 pb-1.5 border-b border-[#2c2c2e] flex items-center justify-between gap-2">
-                <span id="msg-emoji-cat-title" class="text-[11px] font-bold uppercase tracking-wider text-[#aeaeb2]">Smileys &amp; People</span>
-                <span id="msg-emoji-count" class="text-[10px] text-[#8e8e93]"></span>
+          <div class="relative bg-[#12151c] border-t border-[#2b3240] shrink-0">
+            <div id="msg-emoji-popover" class="hidden absolute bottom-full left-3 mb-2 z-20 w-[320px] sm:w-[348px] rounded-xl bg-[#141821] border-2 border-[#2b3240] shadow-2xl overflow-hidden">
+              <div class="px-3 pt-2.5 pb-1.5 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-2">
+                <span id="msg-emoji-cat-title" class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-[#1ee3cf]">Smileys &amp; People</span>
+                <span id="msg-emoji-count" class="font-mono-code text-[10px] text-[#9aa4b2]"></span>
               </div>
               <div id="msg-emoji-grid" class="grid grid-cols-8 gap-0.5 p-2 max-h-[215px] overflow-y-auto custom-scroll" style="font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;"></div>
-              <div id="msg-emoji-cats" class="grid grid-cols-9 gap-0.5 px-1.5 py-1.5 bg-[#141416] border-t border-[#2c2c2e]" style="font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;"></div>
+              <div id="msg-emoji-cats" class="grid grid-cols-9 gap-0.5 px-1.5 py-1.5 bg-[#1a1f29] border-t border-[#2b3240]" style="font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;"></div>
             </div>
             <div id="msg-media-preview" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <img id="msg-media-thumb" src="" alt="Preview" class="w-12 h-12 rounded-xl object-cover border border-[#3a3a3c] bg-black shrink-0" />
-                <div class="text-xs text-[#d1d1d6] truncate">Photo ready — add a caption or press Send</div>
+                <img id="msg-media-thumb" src="" alt="Preview" class="w-12 h-12 rounded-xl object-cover border border-[#2b3240] bg-[#0d1016] shrink-0" />
+                <div class="text-xs text-[#e6edf3] truncate">Photo ready — add a caption or press Send</div>
               </div>
-              <button id="msg-media-clear" type="button" class="w-6 h-6 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-bold text-[#d1d1d6] shrink-0" aria-label="Remove image">✕</button>
+              <button id="msg-media-clear" type="button" class="w-6 h-6 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-xs font-bold text-[#e6edf3] shrink-0" aria-label="Remove image">✕</button>
             </div>
             <div id="msg-voice-bar" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 text-xs font-semibold text-rose-400 min-w-0">
@@ -1605,8 +1609,8 @@
                 <span id="msg-voice-timer" class="truncate">Recording voice 0:00 / 0:15</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button id="msg-voice-cancel" type="button" class="px-2.5 py-1 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-semibold text-[#d1d1d6]">Cancel</button>
-                <button id="msg-voice-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send Voice</button>
+                <button id="msg-voice-cancel" type="button" class="px-2.5 py-1 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-xs font-semibold text-[#e6edf3]">Cancel</button>
+                <button id="msg-voice-send" type="button" class="px-3 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-xs font-extrabold text-[#0b0e14]">Send Voice</button>
               </div>
             </div>
             <form id="msg-composer-form" class="px-3 py-2.5 flex items-center gap-1.5">
@@ -1621,7 +1625,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
               </button>
               <div class="imsg-composer-pill flex-1 flex items-center gap-2 pl-4 pr-1.5 py-1 min-w-0">
-                <input id="msg-composer-input" type="text" maxlength="500" placeholder="Chat" autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-[#8e8e93] focus:outline-none py-1" />
+                <input id="msg-composer-input" type="text" maxlength="500" placeholder="Chat" autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-[#e6edf3] placeholder-[#7d8898] focus:outline-none py-1" />
                 <button id="msg-send-btn" type="submit" disabled aria-label="Send chat" class="imsg-send-btn shrink-0">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
                 </button>
@@ -1635,8 +1639,8 @@
 
   <!-- CHAT IMAGE LIGHTBOX -->
   <div id="chat-image-lightbox" class="hidden fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-4">
-    <button id="btn-close-chat-lightbox" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-white text-base font-bold flex items-center justify-center" aria-label="Close image">✕</button>
-    <img id="chat-lightbox-img" src="" alt="Chat photo" class="max-w-full max-h-[88vh] rounded-2xl border border-[#3a3a3c] shadow-2xl object-contain" />
+    <button id="btn-close-chat-lightbox" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#1a1f29] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] text-base font-bold flex items-center justify-center" aria-label="Close image">✕</button>
+    <img id="chat-lightbox-img" src="" alt="Chat photo" class="max-w-full max-h-[88vh] rounded-xl border-2 border-[#2b3240] shadow-2xl object-contain" />
   </div>
 
   <!-- PLAYER LEVELS MODAL (Geometry Dash ONLINE LEVELS Layout in SigmaScript Colors!) -->
@@ -9855,7 +9859,7 @@
         if (!isSelfAdminCard) {
           const btnMsg = document.createElement('button');
           btnMsg.type = 'button';
-          btnMsg.className = 'indie-btn px-2.5 py-1.5 bg-[#30D158] hover:bg-[#3ee067] text-[#0b0e14] font-extrabold';
+          btnMsg.className = 'indie-btn px-2.5 py-1.5 bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold';
           btnMsg.textContent = 'Chat';
           btnMsg.addEventListener('click', () => openAdminChatWithUser(u));
           actions.appendChild(btnMsg);
@@ -10789,7 +10793,7 @@
       wrap.appendChild(iconEl);
       if (isOnline) {
         const dot = document.createElement('span');
-        dot.className = 'absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#30D158] border-2 border-[#141416]';
+        dot.className = 'absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#141821]';
         dot.title = 'Online now';
         wrap.appendChild(dot);
       }
@@ -10852,8 +10856,8 @@
       pane.sidebarTab = tab;
       const tChats = document.getElementById('msg-tab-chats');
       const tSearch = document.getElementById('msg-tab-search');
-      if (tChats) tChats.className = tab === 'chats' ? 'py-1 rounded-md bg-[#48484a] text-white transition' : 'py-1 rounded-md text-[#aeaeb2] hover:text-white transition';
-      if (tSearch) tSearch.className = tab === 'search' ? 'py-1 rounded-md bg-[#48484a] text-white transition' : 'py-1 rounded-md text-[#aeaeb2] hover:text-white transition';
+      if (tChats) tChats.className = tab === 'chats' ? 'py-1 rounded-md bg-[#1ee3cf] text-[#0b0e14] font-bold transition' : 'py-1 rounded-md text-[#9aa4b2] hover:text-[#e6edf3] transition';
+      if (tSearch) tSearch.className = tab === 'search' ? 'py-1 rounded-md bg-[#1ee3cf] text-[#0b0e14] font-bold transition' : 'py-1 rounded-md text-[#9aa4b2] hover:text-[#e6edf3] transition';
       renderChatSidebar('account');
     }
 
@@ -10878,8 +10882,8 @@
             const empty = document.createElement('div');
             empty.className = 'p-4 text-center space-y-2.5';
             empty.innerHTML = `
-              <div class="text-xs text-[#8e8e93]">No conversations yet.</div>
-              <button type="button" class="imsg-go-search px-3.5 py-1.5 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-white text-xs font-semibold">Find Players to Chat</button>
+              <div class="text-xs text-[#9aa4b2]">No conversations yet.</div>
+              <button type="button" class="imsg-go-search px-3.5 py-1.5 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] text-xs font-bold">Find Players to Chat</button>
             `;
             empty.querySelector('.imsg-go-search')?.addEventListener('click', () => {
               setAccountMessagesSidebarTab('search');
@@ -10903,7 +10907,7 @@
             nameWrap.className = 'flex items-center gap-1.5 min-w-0';
             nameWrap.innerHTML = `<span class="text-[13px] font-semibold truncate">${escapeHtml(c.peerUser)}</span>${c.peerIsOwnerAdmin ? '<span class="px-1 py-0 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Owner</span>' : (c.peerIsAdmin ? '<span class="px-1 py-0 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Admin</span>' : '')}`;
             const timeEl = document.createElement('span');
-            timeEl.className = 'text-[11px] text-[#8e8e93] imsg-muted shrink-0';
+            timeEl.className = 'text-[11px] text-[#9aa4b2] imsg-muted shrink-0';
             timeEl.textContent = formatChatShortTime(c.lastAt, pane.serverTime);
             top.appendChild(nameWrap);
             top.appendChild(timeEl);
@@ -10911,13 +10915,13 @@
             const bottom = document.createElement('div');
             bottom.className = 'flex items-center justify-between gap-2 mt-0.5';
             const preview = document.createElement('div');
-            preview.className = 'text-xs text-[#8e8e93] imsg-muted truncate';
+            preview.className = 'text-xs text-[#9aa4b2] imsg-muted truncate';
             const prefix = normalizeNameKey(c.lastFromKey) === selfKey ? 'You: ' : '';
             preview.textContent = prefix + (c.lastText || '');
             bottom.appendChild(preview);
             if (c.unreadCount > 0 && !isAct) {
               const badge = document.createElement('span');
-              badge.className = 'px-1.5 py-0.5 rounded-full bg-[#0A84FF] text-white text-[10px] font-bold leading-none shrink-0';
+              badge.className = 'px-1.5 py-0.5 rounded-full bg-[#1ee3cf] text-[#0b0e14] text-[10px] font-bold leading-none shrink-0';
               badge.textContent = String(c.unreadCount);
               bottom.appendChild(badge);
             }
@@ -10950,13 +10954,13 @@
           return String(p.username || '').toLowerCase().includes(q) || String(p.nameKey || '').toLowerCase().includes(q);
         });
         if (dir.length === 0) {
-          listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#8e8e93]">No players found${q ? ` matching "${escapeHtml(q)}"` : ''}.</div>`;
+          listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#9aa4b2]">No players found${q ? ` matching "${escapeHtml(q)}"` : ''}.</div>`;
           return;
         }
         dir.forEach(p => {
           const isAct = activeKey && activeKey === normalizeNameKey(p.nameKey);
           const card = document.createElement('div');
-          card.className = `px-2.5 py-2.5 imsg-row flex items-center justify-between gap-2 cursor-pointer ${isAct ? 'active' : 'bg-[#1c1c1e]/60'}`;
+          card.className = `px-2.5 py-2.5 imsg-row flex items-center justify-between gap-2 cursor-pointer ${isAct ? 'active' : 'bg-[#1a1f29]/70'}`;
           const left = document.createElement('div');
           left.className = 'flex items-center gap-2.5 min-w-0';
           left.appendChild(createChatAvatarNode(p.shop, p.isOnline, 40));
@@ -10964,23 +10968,23 @@
           const info = document.createElement('div');
           info.className = 'min-w-0';
           const statusLine = p.isOnline
-            ? `<span class="text-[#30D158] font-semibold">Online now</span>`
+            ? `<span class="imsg-online text-emerald-400 font-semibold">Online now</span>`
             : `<span>Last online ${escapeHtml(formatLastOnline(p.lastSeenAt, pane.serverTime))}</span>`;
           info.innerHTML = `
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="text-[13px] font-semibold truncate">${escapeHtml(p.username)}</span>
               ${p.isOwnerAdmin ? '<span class="px-1 py-0 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Owner</span>' : (p.isAdmin ? '<span class="px-1 py-0 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Admin</span>' : '')}
             </div>
-            <div class="text-[11px] text-[#8e8e93] imsg-muted truncate">Lvl ${p.currentLevel || 1} · ${(Number(p.aura) || 0).toLocaleString()} Aura · ${p.levelsMadeCount || 0} lvls</div>
-            <div class="text-[10px] text-[#8e8e93] imsg-muted truncate">${statusLine}</div>
+            <div class="text-[11px] text-[#9aa4b2] imsg-muted truncate">Lvl ${p.currentLevel || 1} · ${(Number(p.aura) || 0).toLocaleString()} Aura · ${p.levelsMadeCount || 0} lvls</div>
+            <div class="text-[10px] text-[#9aa4b2] imsg-muted truncate">${statusLine}</div>
           `;
           left.appendChild(info);
 
           const msgBtn = document.createElement('button');
           msgBtn.type = 'button';
           msgBtn.className = isAct
-            ? 'px-2.5 py-1 rounded-full bg-white text-[#0A84FF] text-[11px] font-bold shrink-0'
-            : 'px-2.5 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-white text-[11px] font-bold shrink-0';
+            ? 'px-2.5 py-1 rounded-full bg-[#0b0e14] text-[#1ee3cf] text-[11px] font-bold shrink-0'
+            : 'px-2.5 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] text-[11px] font-bold shrink-0';
           msgBtn.textContent = 'Chat';
           card.appendChild(left);
           card.appendChild(msgBtn);
@@ -11035,7 +11039,7 @@
       });
 
       if (items.length === 0) {
-        listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#8e8e93]">No players match "${escapeHtml(q)}".</div>`;
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#9aa4b2]">No players match "${escapeHtml(q)}".</div>`;
         return;
       }
       items.forEach(it => {
@@ -11051,12 +11055,12 @@
         top.className = 'flex items-center justify-between gap-2';
         top.innerHTML = `
           <span class="text-[13px] font-semibold truncate">${escapeHtml(it.username)}</span>
-          <span class="text-[11px] text-[#8e8e93] imsg-muted shrink-0">${it.lastAt ? escapeHtml(formatChatShortTime(it.lastAt, pane.serverTime)) : (it.isOnline ? 'Online' : '')}</span>
+          <span class="text-[11px] text-[#9aa4b2] imsg-muted shrink-0">${it.lastAt ? escapeHtml(formatChatShortTime(it.lastAt, pane.serverTime)) : (it.isOnline ? 'Online' : '')}</span>
         `;
         const bottom = document.createElement('div');
         bottom.className = 'flex items-center justify-between gap-2 mt-0.5';
         const preview = document.createElement('div');
-        preview.className = 'text-xs text-[#8e8e93] imsg-muted truncate';
+        preview.className = 'text-xs text-[#9aa4b2] imsg-muted truncate';
         if (it.lastText) {
           const pref = normalizeNameKey(it.lastFromKey) === selfKey ? 'You: ' : '';
           preview.textContent = pref + it.lastText;
@@ -11066,7 +11070,7 @@
         bottom.appendChild(preview);
         if (it.unreadCount > 0 && !isAct) {
           const badge = document.createElement('span');
-          badge.className = 'px-1.5 py-0.5 rounded-full bg-[#0A84FF] text-white text-[10px] font-bold leading-none shrink-0';
+          badge.className = 'px-1.5 py-0.5 rounded-full bg-[#1ee3cf] text-[#0b0e14] text-[10px] font-bold leading-none shrink-0';
           badge.textContent = String(it.unreadCount);
           bottom.appendChild(badge);
         }
@@ -11119,13 +11123,13 @@
       }
       if (subEl) {
         subEl.innerHTML = peer.isOnline
-          ? `<span class="text-[#30D158] font-semibold">● Online right now</span>`
+          ? `<span class="text-emerald-400 font-semibold">● Online right now</span>`
           : `Last online ${escapeHtml(formatLastOnline(peer.lastSeenAt, pane.serverTime))}`;
       }
       if (statsEl) {
         statsEl.innerHTML = `
-          <span class="px-2 py-0.5 rounded-full bg-[#2c2c2e] text-[#1ee3cf] font-semibold">Lvl ${peer.currentLevel || 1}</span>
-          <span class="px-2 py-0.5 rounded-full bg-[#2c2c2e] text-[#facc15] font-semibold">${(Number(peer.aura) || 0).toLocaleString()} Aura</span>
+          <span class="px-2 py-0.5 rounded-full bg-[#0d1016] border border-[#2b3240] text-[#1ee3cf] font-semibold">Lvl ${peer.currentLevel || 1}</span>
+          <span class="px-2 py-0.5 rounded-full bg-[#0d1016] border border-[#2b3240] text-[#facc15] font-semibold">${(Number(peer.aura) || 0).toLocaleString()} Aura</span>
         `;
       }
       if (mode === 'admin') {
@@ -11177,9 +11181,9 @@
       listEl.innerHTML = '';
       if (msgs.length === 0) {
         listEl.innerHTML = `
-          <div class="h-full flex flex-col items-center justify-center text-center text-[#8e8e93] text-xs px-6 py-10">
-            <div class="text-[#d1d1d6] font-semibold text-sm">Start a chat with ${escapeHtml(peer.username)}</div>
-            <div class="mt-1">Your chat bubbles appear in blue on the right.</div>
+          <div class="h-full flex flex-col items-center justify-center text-center text-[#9aa4b2] text-xs px-6 py-10">
+            <div class="text-[#e6edf3] font-semibold text-sm">Start a chat with ${escapeHtml(peer.username)}</div>
+            <div class="mt-1">Your chat bubbles appear in teal on the right.</div>
           </div>
         `;
         return;
@@ -11192,7 +11196,7 @@
         const showDivider = !prev || ((Number(m.createdAt) || 0) - (Number(prev.createdAt) || 0)) > 600000;
         if (showDivider && m.createdAt) {
           const div = document.createElement('div');
-          div.className = 'text-center text-[11px] font-medium text-[#8e8e93] py-2 select-none';
+          div.className = 'text-center text-[11px] font-medium text-[#9aa4b2] py-2 select-none';
           div.textContent = formatChatDividerTime(m.createdAt, pane.serverTime);
           listEl.appendChild(div);
         }
@@ -11210,7 +11214,7 @@
           const img = document.createElement('img');
           img.src = media.dataUrl;
           img.alt = 'Chat photo';
-          img.className = 'rounded-2xl max-w-[235px] max-h-[250px] object-cover border border-white/15 cursor-pointer bg-[#141416] hover:opacity-95 transition';
+          img.className = 'rounded-2xl max-w-[235px] max-h-[250px] object-cover border border-[#2b3240] cursor-pointer bg-[#141821] hover:opacity-95 transition';
           img.addEventListener('click', () => openChatImageLightbox(media.dataUrl));
           wrap.appendChild(img);
           const cap = String(m.text || '').trim();
@@ -11228,8 +11232,8 @@
           const playBtn = document.createElement('button');
           playBtn.type = 'button';
           playBtn.className = isMe
-            ? 'w-8 h-8 rounded-full bg-white text-[#0A84FF] font-bold text-xs flex items-center justify-center shrink-0 hover:opacity-90'
-            : 'w-8 h-8 rounded-full bg-[#0A84FF] text-white font-bold text-xs flex items-center justify-center shrink-0 hover:opacity-90';
+            ? 'w-8 h-8 rounded-full bg-[#0b0e14] text-[#1ee3cf] font-bold text-xs flex items-center justify-center shrink-0 hover:opacity-90'
+            : 'w-8 h-8 rounded-full bg-[#1ee3cf] text-[#0b0e14] font-bold text-xs flex items-center justify-center shrink-0 hover:opacity-90';
           playBtn.textContent = '▶';
           playBtn.setAttribute('aria-label', 'Play voice message');
 
@@ -11237,14 +11241,14 @@
           wave.className = 'flex items-center gap-[3px] flex-1 h-5';
           [6, 12, 18, 10, 16, 20, 11, 15, 9, 13].forEach(h => {
             const bar = document.createElement('span');
-            bar.className = `w-[3px] rounded-full ${isMe ? 'bg-white/80' : 'bg-[#a1a1aa]'}`;
+            bar.className = `w-[3px] rounded-full ${isMe ? 'bg-[#0b0e14]/75' : 'bg-[#9aa4b2]'}`;
             bar.style.height = `${h}px`;
             wave.appendChild(bar);
           });
 
           const durSec = Math.max(0, Math.round(Number(media.durationSec) || 0));
           const durEl = document.createElement('span');
-          durEl.className = `text-[11px] font-semibold tabular-nums shrink-0 ${isMe ? 'text-white/90' : 'text-[#d1d1d6]'}`;
+          durEl.className = `text-[11px] font-semibold tabular-nums shrink-0 ${isMe ? 'text-[#0b0e14]' : 'text-[#e6edf3]'}`;
           durEl.textContent = durSec > 0 ? `0:${durSec < 10 ? '0' : ''}${durSec}` : 'Voice';
 
           const audioEl = document.createElement('audio');
@@ -11278,7 +11282,7 @@
       const lastMsg = msgs[msgs.length - 1];
       if (lastMsg && normalizeNameKey(lastMsg.fromKey) === selfKey) {
         const receipt = document.createElement('div');
-        receipt.className = 'text-right text-[10px] font-medium text-[#8e8e93] pr-1 pt-0.5 select-none';
+        receipt.className = 'text-right text-[10px] font-medium text-[#9aa4b2] pr-1 pt-0.5 select-none';
         if (lastMsg.pending) receipt.textContent = 'Sending...';
         else if (Number(lastMsg.readAt) > 0) receipt.textContent = `Read ${formatChatShortTime(lastMsg.readAt, pane.serverTime)}`;
         else receipt.textContent = 'Delivered';
@@ -11370,7 +11374,7 @@
 
       const listEl = document.getElementById(`${pane.prefix}-thread-list`);
       if (listEl && !cached) {
-        listEl.innerHTML = `<div class="py-10 text-center text-xs text-[#8e8e93]">Loading chat...</div>`;
+        listEl.innerHTML = `<div class="py-10 text-center text-xs text-[#9aa4b2]">Loading chat...</div>`;
       }
       await loadChatThread(mode, true, !pane.activePeer.shop);
     }
@@ -11610,7 +11614,7 @@
       if (hasCached) {
         setAccountMessagesSidebarTab(chatPanes.account.conversations.length > 0 ? (chatPanes.account.sidebarTab || 'chats') : 'search');
       } else if (listEl) {
-        listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#8e8e93]">Loading players &amp; chat...</div>`;
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#9aa4b2]">Loading players &amp; chat...</div>`;
       }
       await refreshChatPane('account', { loadDirectory: true, loadConversations: true, loadThread: !!chatPanes.account.activePeer });
       if ((chatPanes.account.conversations || []).length === 0) {
@@ -12020,7 +12024,7 @@
         list.forEach(em => {
           const b = document.createElement('button');
           b.type = 'button';
-          b.className = 'w-9 h-9 rounded-lg hover:bg-[#2c2c2e] text-xl flex items-center justify-center transition';
+          b.className = 'w-9 h-9 rounded-lg hover:bg-[#1f2634] text-xl flex items-center justify-center transition';
           b.textContent = em;
           b.addEventListener('click', () => {
             const inp = document.getElementById(`${p}-composer-input`);
@@ -12042,8 +12046,8 @@
         catsBar.querySelectorAll('[data-emoji-cat]').forEach(btn => {
           const isAct = btn.getAttribute('data-emoji-cat') === cat.id;
           btn.className = isAct
-            ? 'h-8 rounded-lg bg-[#0A84FF] text-base flex items-center justify-center transition'
-            : 'h-8 rounded-lg hover:bg-[#2c2c2e] text-base opacity-75 hover:opacity-100 flex items-center justify-center transition';
+            ? 'h-8 rounded-lg bg-[#1ee3cf] text-base flex items-center justify-center transition'
+            : 'h-8 rounded-lg hover:bg-[#1f2634] text-base opacity-75 hover:opacity-100 flex items-center justify-center transition';
         });
       }
     }
@@ -12193,7 +12197,7 @@
         bar.className = 'flex justify-end pointer-events-auto';
         const clearBtn = document.createElement('button');
         clearBtn.type = 'button';
-        clearBtn.className = 'px-3 py-1 rounded-full bg-[#1c1c1e]/95 hover:bg-[#2c2c2e] border border-[#3a3a3c] text-[11px] font-semibold text-[#d1d1d6] shadow-lg';
+        clearBtn.className = 'px-3 py-1 rounded-full bg-[#1a1f29]/95 hover:bg-[#2b3240] border border-[#2b3240] text-[11px] font-semibold text-[#e6edf3] shadow-lg';
         clearBtn.textContent = `Close All (${items.length})`;
         clearBtn.addEventListener('click', () => dismissChatNotification('ALL'));
         bar.appendChild(clearBtn);
@@ -12202,8 +12206,8 @@
 
       items.forEach(n => {
         const card = document.createElement('div');
-        card.className = 'pointer-events-auto imsg-shell rounded-2xl border border-[#3a3a3c] px-3.5 py-3 shadow-2xl';
-        card.style.background = 'rgba(28, 28, 30, 0.96)';
+        card.className = 'pointer-events-auto imsg-shell rounded-2xl border-2 border-[#1ee3cf]/70 px-3.5 py-3 shadow-2xl';
+        card.style.background = 'rgba(20, 24, 33, 0.96)';
         card.style.backdropFilter = 'blur(16px)';
         card.setAttribute('data-notif-id', n.msgId);
 
@@ -12211,20 +12215,20 @@
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="w-4 h-4 rounded bg-[#30D158] text-white inline-flex items-center justify-center shrink-0">
+              <span class="w-4 h-4 rounded bg-[#1ee3cf] text-[#0b0e14] inline-flex items-center justify-center shrink-0">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.81 2 11.5c0 2.13.93 4.08 2.47 5.56-.15 1.38-.73 2.75-1.55 3.63-.24.26-.05.69.31.66 1.82-.17 3.55-.88 4.82-1.82 1.21.31 2.54.47 3.95.47 5.52 0 10-3.81 10-8.5S17.52 3 12 3z"/></svg>
               </span>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-[#30D158] shrink-0">Chat</span>
-              <span class="text-[11px] text-[#8e8e93] truncate">· ${escapeHtml(timeLabel)}</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#1ee3cf] shrink-0">Chat</span>
+              <span class="text-[11px] text-[#9aa4b2] truncate">· ${escapeHtml(timeLabel)}</span>
             </div>
-            <button type="button" class="notif-close-btn w-6 h-6 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-[#d1d1d6] hover:text-white text-xs font-bold inline-flex items-center justify-center shrink-0" aria-label="Close notification" title="Close notification">✕</button>
+            <button type="button" class="notif-close-btn w-6 h-6 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] hover:text-white text-xs font-bold inline-flex items-center justify-center shrink-0" aria-label="Close notification" title="Close notification">✕</button>
           </div>
           <div class="mt-1.5">
-            <div class="text-sm font-bold text-white truncate">${escapeHtml(n.fromUser)}</div>
-            <div class="text-[13px] text-[#e5e5ea] leading-snug break-words whitespace-pre-wrap mt-0.5">${escapeHtml(n.text)}</div>
+            <div class="text-sm font-bold text-[#e6edf3] truncate">${escapeHtml(n.fromUser)}</div>
+            <div class="text-[13px] text-[#cbd5e1] leading-snug break-words whitespace-pre-wrap mt-0.5">${escapeHtml(n.text)}</div>
           </div>
           <div class="mt-2 flex items-center justify-between gap-2">
-            <button type="button" class="notif-reply-btn text-xs font-semibold text-[#0A84FF] hover:text-[#409CFF]">Reply in Chat</button>
+            <button type="button" class="notif-reply-btn text-xs font-semibold text-[#1ee3cf] hover:text-[#3bf0dd]">Reply in Chat</button>
           </div>
         `;
 
