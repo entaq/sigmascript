@@ -12,7 +12,7 @@
  *   AccountHistory:  ['nameKey', 'event', 'byAdmin', 'at', 'detail']
  *   AccountLocks:    ['nameKey', 'lockName', 'lockPin', 'lockedBy', 'lockedAt', 'chatBlocked']
  *   Presence:        ['nameKey', 'username', 'ownerToken', 'lastSeenAt']
- *   Messages:        ['msgId', 'convoKey', 'fromKey', 'fromUser', 'toKey', 'toUser', 'text', 'createdAt', 'readAt', 'notifDismissedAt']
+ *   Messages:        ['msgId', 'convoKey', 'fromKey', 'fromUser', 'toKey', 'toUser', 'text', 'createdAt', 'readAt', 'notifDismissedAt', 'mediaJson']
  */
 
 const MAX_CELL_CHARS_ = 49000;
@@ -220,7 +220,7 @@ function getMessagesSheet_() {
   let sh = ss.getSheetByName('Messages');
   if (!sh) {
     sh = ss.insertSheet('Messages');
-    sh.appendRow(['msgId', 'convoKey', 'fromKey', 'fromUser', 'toKey', 'toUser', 'text', 'createdAt', 'readAt', 'notifDismissedAt']);
+    sh.appendRow(['msgId', 'convoKey', 'fromKey', 'fromUser', 'toKey', 'toUser', 'text', 'createdAt', 'readAt', 'notifDismissedAt', 'mediaJson']);
   }
   return sh;
 }
@@ -229,8 +229,10 @@ function getMessagesRows_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName('Messages');
   if (!sh) return [];
-  const rows = sh.getDataRange().getValues();
-  return rows.length > 1 ? rows : [];
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return [];
+  const lastCol = Math.min(10, Math.max(9, sh.getLastColumn()));
+  return sh.getRange(1, 1, lastRow, lastCol).getValues();
 }
 
 function makeConvoKey_(keyA, keyB) {
@@ -1025,6 +1027,15 @@ function doPost(e) {
             if (readColVals) readColVals[i - 1][0] = now;
             needBatchReadWrite = true;
           }
+          let mediaObj = null;
+          if (rows[i][10]) {
+            try {
+              const parsedM = JSON.parse(String(rows[i][10]));
+              if (parsedM && (parsedM.type === 'image' || parsedM.type === 'audio') && typeof parsedM.dataUrl === 'string') {
+                mediaObj = parsedM;
+              }
+            } catch (_) {}
+          }
           messages.push({
             msgId: String(rows[i][0] || ''),
             convoKey: targetConvo,
@@ -1034,7 +1045,8 @@ function doPost(e) {
             toUser: String(rows[i][5] || tk).trim(),
             text: String(rows[i][6] || ''),
             createdAt: Number(rows[i][7]) || 0,
-            readAt: readAt
+            readAt: readAt,
+            media: mediaObj
           });
         }
         if (needBatchReadWrite && readColVals && readColVals.length > 0) {
@@ -1075,10 +1087,36 @@ function doPost(e) {
       const fromUser = String(body.fromUser || fromKey).trim().replace(/\s+/g, ' ');
       const toKey = normalizeName_(body.toKey || body.toUser);
       const toUser = String(body.toUser || toKey).trim().replace(/\s+/g, ' ');
-      const text = String(body.text || '').trim().slice(0, 500);
+      let text = String(body.text || '').trim().slice(0, 500);
+
+      let mediaObj = null;
+      let mediaJson = '';
+      if (body.media && typeof body.media === 'object') {
+        const mType = String(body.media.type || '').trim();
+        const mUrl = String(body.media.dataUrl || '').trim();
+        if (mType === 'image' && mUrl.indexOf('data:image/') === 0) {
+          mediaObj = { type: 'image', dataUrl: mUrl };
+        } else if (mType === 'audio' && mUrl.indexOf('data:audio/') === 0) {
+          mediaObj = { type: 'audio', dataUrl: mUrl, durationSec: Math.max(0, Math.min(30, Number(body.media.durationSec) || 0)) };
+        } else {
+          return jsonOut_({ ok: false, error: 'invalid_media' });
+        }
+        mediaJson = JSON.stringify(mediaObj);
+        if (mediaJson.length > MAX_CELL_CHARS_) {
+          return jsonOut_({ ok: false, error: 'media_too_large' });
+        }
+      }
+
       if (!fromKey) return jsonOut_({ ok: false, error: 'no_username' });
       if (!toKey || toKey === fromKey) return jsonOut_({ ok: false, error: 'invalid_peer' });
-      if (!text) return jsonOut_({ ok: false, error: 'empty_message' });
+      if (!text && !mediaObj) return jsonOut_({ ok: false, error: 'empty_message' });
+      if (!text && mediaObj) {
+        if (mediaObj.type === 'image') text = '📷 Photo';
+        else if (mediaObj.type === 'audio') {
+          const secs = Math.round(mediaObj.durationSec || 0);
+          text = secs > 0 ? ('🎤 Voice message (0:' + (secs < 10 ? '0' : '') + secs + ')') : '🎤 Voice message';
+        }
+      }
 
       const idCheck = verifyChatSender_(fromKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
       if (!idCheck.ok) return jsonOut_(idCheck);
@@ -1102,7 +1140,11 @@ function doPost(e) {
         return jsonOut_({ ok: false, error: 'busy' });
       }
       try {
-        getMessagesSheet_().appendRow([msgId, convoKey, fromKey, fromUser, toKey, toUser, text, createdAt, 0, 0]);
+        const msgSh = getMessagesSheet_();
+        if (mediaJson && msgSh.getLastColumn() < 11) {
+          msgSh.getRange(1, 11).setValue('mediaJson');
+        }
+        msgSh.appendRow([msgId, convoKey, fromKey, fromUser, toKey, toUser, text, createdAt, 0, 0, mediaJson]);
       } finally {
         try { sLock.releaseLock(); } catch (_) {}
       }
@@ -1119,7 +1161,8 @@ function doPost(e) {
           toUser: toUser,
           text: text,
           createdAt: createdAt,
-          readAt: 0
+          readAt: 0,
+          media: mediaObj
         }
       });
     }
