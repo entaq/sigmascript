@@ -11003,9 +11003,13 @@
       };
     }
 
-    async function chatApiCall(action, extra = {}, mode = 'account', retries = 1) {
+    async function chatApiCall(action, extra = {}, mode = 'account', retries = 3, attempt = 0) {
       if (!CLOUD_API_URL) return { ok: false, error: 'no_cloud' };
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return { ok: false, error: 'offline' };
+      }
       const ident = getChatIdentity(mode) || {};
+      const retryableErr = (err) => !err || err === 'busy' || err === 'server_error' || err === 'unknown_error' || err === 'network' || /^http_(429|5\d\d)$/.test(String(err));
       try {
         const res = await fetch(CLOUD_API_URL, {
           method: 'POST',
@@ -11021,14 +11025,28 @@
             ...extra
           })
         });
-        if (!res.ok) return { ok: false, error: 'http_' + res.status };
+        if (!res.ok) {
+          const httpErr = 'http_' + res.status;
+          if (retries > 0 && retryableErr(httpErr)) {
+            await new Promise(r => setTimeout(r, Math.min(2500, 400 * (attempt + 1))));
+            return chatApiCall(action, extra, mode, retries - 1, attempt + 1);
+          }
+          return { ok: false, error: httpErr };
+        }
         const data = await res.json();
-        if (data && data.ok === false && data.error === 'busy' && retries > 0) {
-          await new Promise(r => setTimeout(r, 650));
-          return chatApiCall(action, extra, mode, retries - 1);
+        if (data && data.ok === false && retries > 0 && retryableErr(data.error)) {
+          await new Promise(r => setTimeout(r, Math.min(2500, 400 * (attempt + 1))));
+          return chatApiCall(action, extra, mode, retries - 1, attempt + 1);
         }
         return data || { ok: false, error: 'unknown_error' };
       } catch (_) {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          return { ok: false, error: 'offline' };
+        }
+        if (retries > 0) {
+          await new Promise(r => setTimeout(r, Math.min(2500, 450 * (attempt + 1))));
+          return chatApiCall(action, extra, mode, retries - 1, attempt + 1);
+        }
         return { ok: false, error: 'network' };
       }
     }
@@ -11958,9 +11976,10 @@
             text
           };
           if (media) payload.media = media;
-          const res = await chatApiCall('sendMessage', payload, mode, 2);
+          const res = await chatApiCall('sendMessage', payload, mode, 5);
 
           if (res && res.ok && res.message) {
+            setChatPaneError(mode, '');
             pane.serverTime = Number(res.serverTime) || Date.now();
             if (!pane.threadCache) pane.threadCache = {};
             const cachedList = pane.threadCache[peerKey] || [];
@@ -11998,7 +12017,10 @@
             } else if (err === 'auth_required') {
               setChatPaneError(mode, 'Sign in with your PIN in Account to chat from this account.');
             } else {
-              setChatPaneError(mode, `Could not send chat (${err}). Try again.`);
+              const isOff = (typeof navigator !== 'undefined' && navigator.onLine === false) || err === 'offline' || err === 'network';
+              setChatPaneError(mode, isOff
+                ? 'No internet connection — check your Wi-Fi and try again.'
+                : 'Connection interrupted — check your internet and try again.');
               const inp = document.getElementById(`${pane.prefix}-composer-input`);
               if (inp && !inp.value) inp.value = text;
             }
@@ -12025,6 +12047,10 @@
       if (mode === 'account' && accountState.chatBlocked && (typeof isAdminActive !== 'function' || !isAdminActive())) {
         setChatPaneError(mode, '🔒 You have been blocked from sending chat messages by an Admin.');
         renderChatThread(mode, false);
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setChatPaneError(mode, 'No internet connection — connect to the internet to send chat messages.');
         return;
       }
       const inp = document.getElementById(`${pane.prefix}-composer-input`);

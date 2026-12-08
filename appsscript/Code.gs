@@ -810,7 +810,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.11',
+        version: '2.13',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
           'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminBan', 'adminUnbanAll',
@@ -1086,7 +1086,7 @@ function doPost(e) {
         if (needBatchReadWrite && readColVals && readColVals.length > 0) {
           const rLock = LockService.getScriptLock();
           try {
-            if (rLock.tryLock(3000)) {
+            if (rLock.tryLock(750)) {
               msgSh.getRange(2, 9, readColVals.length, 1).setValues(readColVals);
             }
           } catch (_) {
@@ -1167,20 +1167,24 @@ function doPost(e) {
       const msgId = 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
       const convoKey = makeConvoKey_(fromKey, toKey);
       const createdAt = Date.now();
-      const sLock = LockService.getScriptLock();
-      try {
-        sLock.waitLock(6000);
-      } catch (_) {
-        return jsonOut_({ ok: false, error: 'busy' });
-      }
-      try {
-        const msgSh = getMessagesSheet_();
-        if (mediaJson && msgSh.getLastColumn() < 11) {
-          msgSh.getRange(1, 11).setValue('mediaJson');
+      // Lock-free atomic appendRow with automatic transient retry (never returns 'busy')
+      let appendErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const msgSh = getMessagesSheet_();
+          if (mediaJson && msgSh.getLastColumn() < 11) {
+            msgSh.getRange(1, 11).setValue('mediaJson');
+          }
+          msgSh.appendRow([msgId, convoKey, fromKey, fromUser, toKey, toUser, text, createdAt, 0, 0, mediaJson]);
+          appendErr = null;
+          break;
+        } catch (eApp) {
+          appendErr = eApp;
+          Utilities.sleep(150 * (attempt + 1));
         }
-        msgSh.appendRow([msgId, convoKey, fromKey, fromUser, toKey, toUser, text, createdAt, 0, 0, mediaJson]);
-      } finally {
-        try { sLock.releaseLock(); } catch (_) {}
+      }
+      if (appendErr) {
+        return jsonOut_({ ok: false, error: 'server_error', message: String(appendErr && appendErr.message || appendErr) });
       }
 
       return jsonOut_({
@@ -1200,13 +1204,101 @@ function doPost(e) {
         }
       });
     }
+
+    if (body.action === 'heartbeat') {
+      const nKey = normalizeName_(body.nameKey || body.username);
+      const uname = String(body.username || '').trim();
+      const tok = String(body.ownerToken || '').trim();
+      const adminsMap = getAdminsMap_();
+      const locksMap = getAccountLocksMap_();
+      const hbBannedMap = getBannedMap_();
+
+      let resolvedKey = nKey;
+      let resolvedUser = uname;
+      if (tok && nKey) {
+        const savesRows = getSavesMetaRows_();
+        let foundByKey = false;
+        let foundByTok = null;
+        for (let i = 0; i < savesRows.length; i++) {
+          const rKey = normalizeName_(savesRows[i][0]);
+          const rTok = String(savesRows[i][3] || '').trim();
+          if (rKey === nKey) foundByKey = true;
+          if (rTok === tok && rKey) foundByTok = { key: rKey, user: String(savesRows[i][1] || rKey).trim() };
+        }
+        if (!foundByKey && foundByTok) {
+          resolvedKey = foundByTok.key;
+          resolvedUser = foundByTok.user;
+        }
+      }
+
+      if (resolvedKey) {
+        try { touchPresence_(resolvedKey, resolvedUser || resolvedKey, tok); } catch (_) {}
+      }
+      const ban = isBanned_(resolvedKey, tok, hbBannedMap);
+      const lk = (resolvedKey && locksMap[resolvedKey]) || { lockName: false, lockPin: false, chatBlocked: false };
+      const clientAdminSyncAt = Number(body.lastAdminSyncAt) || 0;
+      const pendingSync = resolvedKey ? readAdminSyncMeta_(resolvedKey) : null;
+      const adminSync = (pendingSync && Number(pendingSync.at) > clientAdminSyncAt) ? pendingSync : null;
+      return jsonOut_({
+        ok: true,
+        serverTime: Date.now(),
+        username: resolvedUser,
+        nameKey: resolvedKey,
+        isAdmin: !ban.banned && isAdminUserKey_(resolvedKey, adminsMap),
+        banned: !!ban.banned,
+        banReason: ban.reason || '',
+        lockName: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockName,
+        lockPin: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockPin,
+        chatBlocked: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+        adminSync: adminSync,
+        unreadMessages: resolvedKey ? countUnreadForUser_(resolvedKey) : 0,
+        notifications: resolvedKey ? getPendingNotificationsForUser_(resolvedKey) : []
+      });
+    }
+
+    if (body.action === 'dismissNotification') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const targetMsgId = String(body.msgId || '').trim();
+      if (!targetMsgId) return jsonOut_({ ok: false, error: 'invalid_msg_id' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const msgSh = ss.getSheetByName('Messages');
+      let dismissedCount = 0;
+      if (msgSh) {
+        const rows = msgSh.getDataRange().getValues();
+        const now = Date.now();
+        if (rows.length > 0 && String(rows[0][9] || '').trim() !== 'notifDismissedAt') {
+          msgSh.getRange(1, 10).setValue('notifDismissedAt');
+        }
+        if (rows.length > 1) {
+          const colVals = [];
+          for (let i = 1; i < rows.length; i++) {
+            const tk = normalizeName_(rows[i][4]);
+            const rowId = String(rows[i][0] || '').trim();
+            const already = Number(rows[i][9]) || 0;
+            if (tk === selfKey && !(already > 0) && (targetMsgId === 'ALL' || rowId === targetMsgId)) {
+              colVals.push([now]);
+              dismissedCount++;
+            } else {
+              colVals.push([rows[i][9] || '']);
+            }
+          }
+          if (dismissedCount > 0) {
+            msgSh.getRange(2, 10, colVals.length, 1).setValues(colVals);
+          }
+        }
+      }
+      return jsonOut_({ ok: true, dismissedId: targetMsgId, dismissedCount: dismissedCount });
+    }
   } catch (fastErr) {
     return jsonOut_({ ok: false, error: 'server_error', message: String(fastErr && fastErr.message || fastErr) });
   }
 
   const lock = LockService.getScriptLock();
   try {
-    lock.waitLock(10000);
+    lock.waitLock(25000);
   } catch (_) {
     return jsonOut_({ ok: false, error: 'busy' });
   }
@@ -2236,94 +2328,7 @@ function doPost(e) {
       return jsonOut_({ ok: true, lockName: lockName, lockPin: lockPin, chatBlocked: chatBlocked });
     }
 
-    if (body.action === 'heartbeat') {
-      const nKey = normalizeName_(body.nameKey || body.username);
-      const uname = String(body.username || '').trim();
-      const tok = String(body.ownerToken || '').trim();
-      const adminsMap = getAdminsMap_();
-      const locksMap = getAccountLocksMap_();
-
-      let resolvedKey = nKey;
-      let resolvedUser = uname;
-      // If an Admin renamed this account while the user was online, find their canonical name by ownerToken if old nameKey no longer exists
-      if (tok && nKey) {
-        const savesRows = getSavesMetaRows_();
-        let foundByKey = false;
-        let foundByTok = null;
-        for (let i = 0; i < savesRows.length; i++) {
-          const rKey = normalizeName_(savesRows[i][0]);
-          const rTok = String(savesRows[i][3] || '').trim();
-          if (rKey === nKey) foundByKey = true;
-          if (rTok === tok && rKey) foundByTok = { key: rKey, user: String(savesRows[i][1] || rKey).trim() };
-        }
-        if (!foundByKey && foundByTok) {
-          resolvedKey = foundByTok.key;
-          resolvedUser = foundByTok.user;
-        }
-      }
-
-      if (resolvedKey) {
-        touchPresence_(resolvedKey, resolvedUser || resolvedKey, tok);
-      }
-      const ban = isBanned_(resolvedKey, tok, bannedMap);
-      const lk = (resolvedKey && locksMap[resolvedKey]) || { lockName: false, lockPin: false, chatBlocked: false };
-      const clientAdminSyncAt = Number(body.lastAdminSyncAt) || 0;
-      const pendingSync = resolvedKey ? readAdminSyncMeta_(resolvedKey) : null;
-      const adminSync = (pendingSync && Number(pendingSync.at) > clientAdminSyncAt) ? pendingSync : null;
-      return jsonOut_({
-        ok: true,
-        serverTime: Date.now(),
-        username: resolvedUser,
-        nameKey: resolvedKey,
-        isAdmin: !ban.banned && isAdminUserKey_(resolvedKey, adminsMap),
-        banned: !!ban.banned,
-        banReason: ban.reason || '',
-        lockName: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockName,
-        lockPin: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockPin,
-        chatBlocked: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
-        adminSync: adminSync,
-        unreadMessages: resolvedKey ? countUnreadForUser_(resolvedKey) : 0,
-        notifications: resolvedKey ? getPendingNotificationsForUser_(resolvedKey) : []
-      });
-    }
-
-    // Note: searchPlayers, listConversations, getChatMessages, and sendMessage are handled in the fast path above.
-    if (body.action === 'dismissNotification') {
-      const selfKey = normalizeName_(body.nameKey || body.username);
-      const targetMsgId = String(body.msgId || '').trim();
-      if (!targetMsgId) return jsonOut_({ ok: false, error: 'invalid_msg_id' });
-      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
-      if (!idCheck.ok) return jsonOut_(idCheck);
-
-      const ss = SpreadsheetApp.getActiveSpreadsheet();
-      const msgSh = ss.getSheetByName('Messages');
-      let dismissedCount = 0;
-      if (msgSh) {
-        const rows = msgSh.getDataRange().getValues();
-        const now = Date.now();
-        if (rows.length > 0 && String(rows[0][9] || '').trim() !== 'notifDismissedAt') {
-          msgSh.getRange(1, 10).setValue('notifDismissedAt');
-        }
-        if (rows.length > 1) {
-          const colVals = [];
-          for (let i = 1; i < rows.length; i++) {
-            const tk = normalizeName_(rows[i][4]);
-            const rowId = String(rows[i][0] || '').trim();
-            const already = Number(rows[i][9]) || 0;
-            if (tk === selfKey && !(already > 0) && (targetMsgId === 'ALL' || rowId === targetMsgId)) {
-              colVals.push([now]);
-              dismissedCount++;
-            } else {
-              colVals.push([rows[i][9] || '']);
-            }
-          }
-          if (dismissedCount > 0) {
-            msgSh.getRange(2, 10, colVals.length, 1).setValues(colVals);
-          }
-        }
-      }
-      return jsonOut_({ ok: true, dismissedId: targetMsgId, dismissedCount: dismissedCount });
-    }
+    // Note: searchPlayers, listConversations, getChatMessages, sendMessage, heartbeat, and dismissNotification are handled lock-free in the fast path above.
 
     // =========================================================================
     // STANDARD PLAYER ENDPOINTS (With Ban Enforcement)
