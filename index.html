@@ -1501,13 +1501,20 @@
             <div class="font-mono-code text-xs font-extrabold text-[#1ee3cf] uppercase tracking-wide flex items-center gap-2">
               <span>Chat</span>
               <span id="acc-msg-unread-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-none">0</span>
+              <span id="acc-friends-count-badge" class="hidden px-1.5 py-0.5 rounded-full bg-[#facc15]/20 border border-[#facc15]/60 text-[#facc15] text-[10px] font-extrabold leading-none">★ 0 Friends</span>
             </div>
-            <p class="text-[11px] text-[#9aa4b2] mt-0.5">Search other SigmaScript players, view their accounts, and chat with them.</p>
+            <p class="text-[11px] text-[#9aa4b2] mt-0.5">Search players, star friends, and chat with them.</p>
           </div>
-          <button id="btn-open-messages-from-account" type="button" class="indie-btn px-3.5 py-2 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs shrink-0 inline-flex items-center gap-1.5">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.81 2 11.5c0 2.13.93 4.08 2.47 5.56-.15 1.38-.73 2.75-1.55 3.63-.24.26-.05.69.31.66 1.82-.17 3.55-.88 4.82-1.82 1.21.31 2.54.47 3.95.47 5.52 0 10-3.81 10-8.5S17.52 3 12 3z"/></svg>
-            <span>Find Players &amp; Chat</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="btn-open-friends-from-account" type="button" class="indie-btn px-3 py-2 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-xs shrink-0 inline-flex items-center gap-1.5">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              <span>Friends</span>
+            </button>
+            <button id="btn-open-messages-from-account" type="button" class="indie-btn px-3.5 py-2 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs shrink-0 inline-flex items-center gap-1.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.81 2 11.5c0 2.13.93 4.08 2.47 5.56-.15 1.38-.73 2.75-1.55 3.63-.24.26-.05.69.31.66 1.82-.17 3.55-.88 4.82-1.82 1.21.31 2.54.47 3.95.47 5.52 0 10-3.81 10-8.5S17.52 3 12 3z"/></svg>
+              <span>Find Players &amp; Chat</span>
+            </button>
+          </div>
         </div>
 
         <!-- Achievements Section -->
@@ -1551,8 +1558,9 @@
         <div id="msg-sidebar" class="w-full md:w-80 shrink-0 imsg-sidebar flex flex-col min-h-0">
           <div class="p-3 border-b border-[#2b3240] space-y-2.5">
             <!-- Segmented Switch -->
-            <div class="grid grid-cols-2 p-0.5 rounded-lg bg-[#0d1016] border border-[#2b3240] font-mono-code text-xs font-bold">
+            <div class="grid grid-cols-3 p-0.5 rounded-lg bg-[#0d1016] border border-[#2b3240] font-mono-code text-[11px] font-bold">
               <button id="msg-tab-chats" type="button" class="py-1 rounded-md bg-[#1ee3cf] text-[#0b0e14] transition">Chat</button>
+              <button id="msg-tab-friends" type="button" class="py-1 rounded-md text-[#9aa4b2] hover:text-[#e6edf3] transition">★ Friends</button>
               <button id="msg-tab-search" type="button" class="py-1 rounded-md text-[#9aa4b2] hover:text-[#e6edf3] transition">Find Players</button>
             </div>
             <input id="msg-search-input" type="text" placeholder="Search players by name..." autocomplete="off" class="w-full px-3 py-1.5 text-xs imsg-search" />
@@ -1573,7 +1581,10 @@
                 <div id="msg-peer-sub" class="text-[11px] text-[#9aa4b2] truncate">Search for a player or pick a chat on the left</div>
               </div>
             </div>
-            <div id="msg-peer-stats" class="hidden sm:flex items-center gap-1.5 text-[11px] shrink-0"></div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div id="msg-peer-stats" class="hidden sm:flex items-center gap-1.5 text-[11px] shrink-0"></div>
+              <button id="msg-peer-star-btn" type="button" class="hidden w-8 h-8 rounded-full bg-[#0d1016] hover:bg-[#242c3b] border border-[#2b3240] text-[#9aa4b2] hover:text-[#facc15] inline-flex items-center justify-center transition shrink-0" title="Add Friend" aria-label="Toggle Friend"></button>
+            </div>
           </div>
 
           <div id="msg-thread-list" class="flex-1 overflow-y-auto custom-scroll px-4 py-4 space-y-1">
@@ -7913,13 +7924,16 @@
       try {
         const raw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
         if (!raw) {
-          const fresh = { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false };
+          const fresh = { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false, friends: [] };
           localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(fresh));
           return fresh;
         }
         const p = JSON.parse(raw);
         const tok = (typeof p.ownerToken === 'string' && p.ownerToken) ? p.ownerToken : generateOwnerToken();
         const uname = typeof p.username === 'string' ? p.username : '';
+        const cleanFriends = Array.isArray(p.friends)
+          ? [...new Set(p.friends.map(f => String(f || '').trim().toLowerCase()).filter(Boolean))]
+          : [];
         const out = {
           username: uname,
           ownerToken: tok,
@@ -7927,12 +7941,13 @@
           isAdmin: !!p.isAdmin || String(uname).trim().toLowerCase() === 'therealdevan',
           lockName: !!p.lockName,
           lockPin: !!p.lockPin,
-          chatBlocked: !!p.chatBlocked
+          chatBlocked: !!p.chatBlocked,
+          friends: cleanFriends
         };
         if (!p.ownerToken) localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(out));
         return out;
       } catch (e) {
-        return { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false };
+        return { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false, friends: [] };
       }
     }
     const accountState = loadAccountState();
@@ -8032,6 +8047,13 @@
             });
           });
         }
+      }
+
+      const accFriendsBadge = document.getElementById('acc-friends-count-badge');
+      if (accFriendsBadge) {
+        const fCount = Array.isArray(accountState.friends) ? accountState.friends.length : 0;
+        accFriendsBadge.textContent = `★ ${fCount} ${fCount === 1 ? 'Friend' : 'Friends'}`;
+        accFriendsBadge.classList.toggle('hidden', fCount === 0);
       }
 
       // Render Achievements in Account
@@ -8541,6 +8563,9 @@
           if (typeof sd.account.ownerToken === 'string' && sd.account.ownerToken.trim()) {
             accountState.ownerToken = sd.account.ownerToken.trim();
           }
+          accountState.friends = Array.isArray(sd.account.friends)
+            ? [...new Set(sd.account.friends.map(f => normalizeNameKey(f)).filter(Boolean))]
+            : [];
         }
         changed = true;
       } else {
@@ -8613,6 +8638,16 @@
           }
           if (sd.account.pin && !accountState.pin) {
             accountState.pin = sd.account.pin;
+          }
+          if (Array.isArray(sd.account.friends) && sd.account.friends.length > 0) {
+            if (!Array.isArray(accountState.friends)) accountState.friends = [];
+            sd.account.friends.forEach(f => {
+              const fk = normalizeNameKey(f);
+              if (fk && !accountState.friends.includes(fk)) {
+                accountState.friends.push(fk);
+                changed = true;
+              }
+            });
           }
         }
       }
@@ -9086,6 +9121,7 @@
       accountState.lockName = false;
       accountState.lockPin = false;
       accountState.chatBlocked = false;
+      accountState.friends = [];
 
       // Clear previous account's cached chats & notifications
       if (typeof chatPanes !== 'undefined' && chatPanes.account) {
@@ -10851,13 +10887,97 @@
       }
     }
 
+    let friendsCloudSyncTimer = null;
+    function getAccountFriendKeys() {
+      if (!Array.isArray(accountState.friends)) accountState.friends = [];
+      return accountState.friends;
+    }
+
+    function isAccountFriend(nameKey) {
+      const k = normalizeNameKey(nameKey);
+      if (!k) return false;
+      return getAccountFriendKeys().includes(k);
+    }
+
+    function getFriendStarSvg(filled, size = 14) {
+      if (filled) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+    }
+
+    function createFriendStarButton(peerKey, peerName, isActiveRow = false) {
+      const key = normalizeNameKey(peerKey);
+      const starred = isAccountFriend(key);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-friend-star', key);
+      btn.title = starred ? `Remove ${peerName || 'player'} from Friends` : `Add ${peerName || 'player'} as Friend`;
+      btn.setAttribute('aria-label', btn.title);
+      btn.setAttribute('aria-pressed', starred ? 'true' : 'false');
+      if (isActiveRow) {
+        btn.className = starred
+          ? 'w-7 h-7 rounded-full bg-[#0b0e14] border border-[#0b0e14] text-[#facc15] inline-flex items-center justify-center shrink-0 hover:scale-105 transition'
+          : 'w-7 h-7 rounded-full bg-[#0b0e14]/20 hover:bg-[#0b0e14]/35 border border-[#0b0e14]/30 text-[#0b0e14] inline-flex items-center justify-center shrink-0 hover:scale-105 transition';
+      } else {
+        btn.className = starred
+          ? 'w-7 h-7 rounded-full bg-[#facc15]/20 hover:bg-[#facc15]/30 border border-[#facc15] text-[#facc15] inline-flex items-center justify-center shrink-0 hover:scale-105 transition'
+          : 'w-7 h-7 rounded-full bg-[#0d1016] hover:bg-[#242c3b] border border-[#2b3240] text-[#9aa4b2] hover:text-[#facc15] hover:border-[#facc15]/60 inline-flex items-center justify-center shrink-0 hover:scale-105 transition';
+      }
+      btn.innerHTML = getFriendStarSvg(starred, 13);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleAccountFriend(key);
+      });
+      return btn;
+    }
+
+    function updateFriendsTabLabel() {
+      const tFriends = document.getElementById('msg-tab-friends');
+      const count = getAccountFriendKeys().length;
+      if (tFriends) tFriends.textContent = count > 0 ? `★ Friends (${count})` : '★ Friends';
+      const accFriendsBadge = document.getElementById('acc-friends-count-badge');
+      if (accFriendsBadge) {
+        accFriendsBadge.textContent = `★ ${count} ${count === 1 ? 'Friend' : 'Friends'}`;
+        accFriendsBadge.classList.toggle('hidden', count === 0);
+      }
+    }
+
+    function toggleAccountFriend(peerKey) {
+      const k = normalizeNameKey(peerKey);
+      if (!k) return;
+      const list = getAccountFriendKeys();
+      const idx = list.indexOf(k);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(k);
+      saveAccountState();
+      flushAllSaves();
+      updateFriendsTabLabel();
+      renderChatSidebar('account');
+      renderChatThread('account', false);
+      if (CLOUD_API_URL && accountState.username && accountState.ownerToken) {
+        if (friendsCloudSyncTimer) clearTimeout(friendsCloudSyncTimer);
+        friendsCloudSyncTimer = setTimeout(() => {
+          friendsCloudSyncTimer = null;
+          if (typeof saveProgressToCloud === 'function') saveProgressToCloud();
+        }, 500);
+      }
+    }
+
     function setAccountMessagesSidebarTab(tab) {
       const pane = chatPanes.account;
       pane.sidebarTab = tab;
       const tChats = document.getElementById('msg-tab-chats');
+      const tFriends = document.getElementById('msg-tab-friends');
       const tSearch = document.getElementById('msg-tab-search');
       if (tChats) tChats.className = tab === 'chats' ? 'py-1 rounded-md bg-[#1ee3cf] text-[#0b0e14] font-bold transition' : 'py-1 rounded-md text-[#9aa4b2] hover:text-[#e6edf3] transition';
+      if (tFriends) tFriends.className = tab === 'friends' ? 'py-1 rounded-md bg-[#facc15] text-[#0b0e14] font-bold transition' : 'py-1 rounded-md text-[#9aa4b2] hover:text-[#facc15] transition';
       if (tSearch) tSearch.className = tab === 'search' ? 'py-1 rounded-md bg-[#1ee3cf] text-[#0b0e14] font-bold transition' : 'py-1 rounded-md text-[#9aa4b2] hover:text-[#e6edf3] transition';
+      updateFriendsTabLabel();
+      const searchEl = document.getElementById('msg-search-input');
+      if (searchEl) {
+        searchEl.placeholder = tab === 'friends' ? 'Search your friends...' : 'Search players by name...';
+      }
       renderChatSidebar('account');
     }
 
@@ -10875,6 +10995,119 @@
       listEl.innerHTML = '';
 
       if (mode === 'account') {
+        updateFriendsTabLabel();
+
+        // Friends Tab (Account modal)
+        if (pane.sidebarTab === 'friends') {
+          const friendKeys = getAccountFriendKeys().filter(k => k && k !== selfKey);
+          if (friendKeys.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'p-4 text-center space-y-2.5';
+            empty.innerHTML = `
+              <div class="text-2xl">⭐</div>
+              <div class="text-xs font-semibold text-[#e6edf3]">No friends yet!</div>
+              <div class="text-[11px] text-[#9aa4b2]">Go to <span class="text-[#1ee3cf] font-semibold">Find Players</span> and click the star next to anyone to add them as a friend.</div>
+              <button type="button" class="imsg-go-search px-3.5 py-1.5 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] text-xs font-bold">Find Players</button>
+            `;
+            empty.querySelector('.imsg-go-search')?.addEventListener('click', () => {
+              setAccountMessagesSidebarTab('search');
+              document.getElementById('msg-search-input')?.focus();
+            });
+            listEl.appendChild(empty);
+            return;
+          }
+
+          const dirByKey = {};
+          (pane.directory || []).forEach(p => {
+            if (p && p.nameKey) dirByKey[normalizeNameKey(p.nameKey)] = p;
+          });
+          const convoByKey = {};
+          (pane.conversations || []).forEach(c => {
+            if (c && c.peerKey) convoByKey[normalizeNameKey(c.peerKey)] = c;
+          });
+
+          let friendItems = friendKeys.map(fk => {
+            const d = dirByKey[fk];
+            const c = convoByKey[fk];
+            return {
+              nameKey: fk,
+              username: (d && d.username) || (c && c.peerUser) || fk,
+              shop: (d && d.shop) || (c && c.peerShop) || null,
+              isOnline: !!((d && d.isOnline) || (c && c.peerOnline)),
+              lastSeenAt: Number((d && d.lastSeenAt) || (c && c.peerLastSeenAt)) || 0,
+              isAdmin: !!((d && d.isAdmin) || (c && c.peerIsAdmin)),
+              isOwnerAdmin: !!((d && d.isOwnerAdmin) || (c && c.peerIsOwnerAdmin)),
+              aura: Number((d && d.aura) || (c && c.peerAura)) || 0,
+              currentLevel: Number((d && d.currentLevel) || (c && c.peerLevel)) || 1,
+              currentFloor: Number((d && d.currentFloor) || (c && c.peerFloor)) || 1,
+              levelsMadeCount: Number((d && d.levelsMadeCount) || (c && c.peerLevelsMade)) || 0,
+              unreadCount: c ? (Number(c.unreadCount) || 0) : 0
+            };
+          });
+
+          if (q) {
+            friendItems = friendItems.filter(p =>
+              String(p.username || '').toLowerCase().includes(q) || String(p.nameKey || '').toLowerCase().includes(q)
+            );
+          }
+          friendItems.sort((a, b) => {
+            if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+            return String(a.username || '').localeCompare(String(b.username || ''));
+          });
+
+          if (friendItems.length === 0) {
+            listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#9aa4b2]">No friends match "${escapeHtml(q)}".</div>`;
+            return;
+          }
+
+          friendItems.forEach(p => {
+            const isAct = activeKey && activeKey === normalizeNameKey(p.nameKey);
+            const card = document.createElement('div');
+            card.className = `px-2.5 py-2.5 imsg-row flex items-center justify-between gap-2 cursor-pointer ${isAct ? 'active' : 'bg-[#1a1f29]/70'}`;
+            const left = document.createElement('div');
+            left.className = 'flex items-center gap-2.5 min-w-0';
+            left.appendChild(createChatAvatarNode(p.shop, p.isOnline, 40));
+
+            const info = document.createElement('div');
+            info.className = 'min-w-0';
+            const statusLine = p.isOnline
+              ? `<span class="imsg-online text-emerald-400 font-semibold">Online now</span>`
+              : `<span>Last online ${escapeHtml(formatLastOnline(p.lastSeenAt, pane.serverTime))}</span>`;
+            info.innerHTML = `
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[13px] font-semibold truncate">${escapeHtml(p.username)}</span>
+                ${p.isOwnerAdmin ? '<span class="px-1 py-0 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Owner</span>' : (p.isAdmin ? '<span class="px-1 py-0 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Admin</span>' : '')}
+              </div>
+              <div class="text-[11px] text-[#9aa4b2] imsg-muted truncate">Lvl ${p.currentLevel || 1} · ${(Number(p.aura) || 0).toLocaleString()} Aura · ${p.levelsMadeCount || 0} lvls</div>
+              <div class="text-[10px] text-[#9aa4b2] imsg-muted truncate">${statusLine}</div>
+            `;
+            left.appendChild(info);
+
+            const rightActs = document.createElement('div');
+            rightActs.className = 'flex items-center gap-1.5 shrink-0';
+            if (p.unreadCount > 0 && !isAct) {
+              const badge = document.createElement('span');
+              badge.className = 'px-1.5 py-0.5 rounded-full bg-[#1ee3cf] text-[#0b0e14] text-[10px] font-bold leading-none shrink-0';
+              badge.textContent = String(p.unreadCount);
+              rightActs.appendChild(badge);
+            }
+            rightActs.appendChild(createFriendStarButton(p.nameKey, p.username, isAct));
+            const msgBtn = document.createElement('button');
+            msgBtn.type = 'button';
+            msgBtn.className = isAct
+              ? 'px-2.5 py-1 rounded-full bg-[#0b0e14] text-[#1ee3cf] text-[11px] font-bold shrink-0'
+              : 'px-2.5 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] text-[11px] font-bold shrink-0';
+            msgBtn.textContent = 'Chat';
+            rightActs.appendChild(msgBtn);
+
+            card.appendChild(left);
+            card.appendChild(rightActs);
+            card.addEventListener('click', () => openChatWithPeer('account', p));
+            listEl.appendChild(card);
+          });
+          return;
+        }
+
         const showingSearch = pane.sidebarTab === 'search' || q.length > 0;
         if (!showingSearch) {
           const convos = pane.conversations || [];
@@ -10893,10 +11126,11 @@
             return;
           }
           convos.forEach(c => {
-            const row = document.createElement('button');
-            row.type = 'button';
+            const row = document.createElement('div');
+            row.setAttribute('role', 'button');
+            row.tabIndex = 0;
             const isAct = activeKey && activeKey === normalizeNameKey(c.peerKey);
-            row.className = `w-full text-left px-2.5 py-2 imsg-row flex items-center gap-2.5 ${isAct ? 'active' : ''}`;
+            row.className = `w-full text-left px-2.5 py-2 imsg-row flex items-center gap-2 cursor-pointer ${isAct ? 'active' : ''}`;
             row.appendChild(createChatAvatarNode(c.peerShop, c.peerOnline, 40));
 
             const body = document.createElement('div');
@@ -10928,7 +11162,8 @@
             body.appendChild(top);
             body.appendChild(bottom);
             row.appendChild(body);
-            row.addEventListener('click', () => openChatWithPeer('account', {
+            row.appendChild(createFriendStarButton(c.peerKey, c.peerUser, isAct));
+            const openRow = () => openChatWithPeer('account', {
               nameKey: c.peerKey,
               username: c.peerUser,
               shop: c.peerShop,
@@ -10940,7 +11175,11 @@
               currentLevel: c.peerLevel,
               currentFloor: c.peerFloor,
               levelsMadeCount: c.peerLevelsMade
-            }));
+            });
+            row.addEventListener('click', openRow);
+            row.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRow(); }
+            });
             listEl.appendChild(row);
           });
           return;
@@ -10980,14 +11219,18 @@
           `;
           left.appendChild(info);
 
+          const rightActs = document.createElement('div');
+          rightActs.className = 'flex items-center gap-1.5 shrink-0';
+          rightActs.appendChild(createFriendStarButton(p.nameKey, p.username, isAct));
           const msgBtn = document.createElement('button');
           msgBtn.type = 'button';
           msgBtn.className = isAct
             ? 'px-2.5 py-1 rounded-full bg-[#0b0e14] text-[#1ee3cf] text-[11px] font-bold shrink-0'
             : 'px-2.5 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] text-[11px] font-bold shrink-0';
           msgBtn.textContent = 'Chat';
+          rightActs.appendChild(msgBtn);
           card.appendChild(left);
-          card.appendChild(msgBtn);
+          card.appendChild(rightActs);
           card.addEventListener('click', () => openChatWithPeer('account', p));
           listEl.appendChild(card);
         });
@@ -11105,6 +11348,7 @@
         if (subEl) subEl.textContent = mode === 'admin' ? 'Pick anyone on the left to start chatting' : 'Search for a player or pick a chat on the left';
         if (statsEl) statsEl.innerHTML = '';
         if (mode === 'admin') document.getElementById('adm-msg-block-btn')?.classList.add('hidden');
+        if (mode === 'account') document.getElementById('msg-peer-star-btn')?.classList.add('hidden');
         if (inputEl) { inputEl.disabled = true; inputEl.placeholder = 'Chat'; }
         if (sendBtn) sendBtn.disabled = true;
         [`${p}-img-btn`, `${p}-emoji-btn`, `${p}-voice-btn`].forEach(id => {
@@ -11131,6 +11375,21 @@
           <span class="px-2 py-0.5 rounded-full bg-[#0d1016] border border-[#2b3240] text-[#1ee3cf] font-semibold">Lvl ${peer.currentLevel || 1}</span>
           <span class="px-2 py-0.5 rounded-full bg-[#0d1016] border border-[#2b3240] text-[#facc15] font-semibold">${(Number(peer.aura) || 0).toLocaleString()} Aura</span>
         `;
+      }
+      if (mode === 'account') {
+        const starBtn = document.getElementById('msg-peer-star-btn');
+        if (starBtn) {
+          const pKey = normalizeNameKey(peer.nameKey || peer.username);
+          const starred = isAccountFriend(pKey);
+          starBtn.classList.remove('hidden');
+          starBtn.title = starred ? `Remove ${peer.username} from Friends` : `Add ${peer.username} as Friend`;
+          starBtn.setAttribute('aria-label', starBtn.title);
+          starBtn.setAttribute('aria-pressed', starred ? 'true' : 'false');
+          starBtn.className = starred
+            ? 'w-8 h-8 rounded-full bg-[#facc15]/20 hover:bg-[#facc15]/30 border border-[#facc15] text-[#facc15] inline-flex items-center justify-center transition shrink-0'
+            : 'w-8 h-8 rounded-full bg-[#0d1016] hover:bg-[#242c3b] border border-[#2b3240] text-[#9aa4b2] hover:text-[#facc15] hover:border-[#facc15]/60 inline-flex items-center justify-center transition shrink-0';
+          starBtn.innerHTML = getFriendStarSvg(starred, 15);
+        }
       }
       if (mode === 'admin') {
         const admBlkBtn = document.getElementById('adm-msg-block-btn');
@@ -11603,7 +11862,7 @@
       inp?.focus();
     }
 
-    async function openMessagesModalFromAccount() {
+    async function openMessagesModalFromAccount(initialTab = null) {
       accountModalEl?.classList.add('hidden');
       const modal = document.getElementById('messages-modal');
       if (!modal) return;
@@ -11611,13 +11870,16 @@
       setMobileChatView('account', false);
       const listEl = document.getElementById('msg-sidebar-list');
       const hasCached = chatPanes.account.directory.length > 0 || chatPanes.account.conversations.length > 0;
-      if (hasCached) {
-        setAccountMessagesSidebarTab(chatPanes.account.conversations.length > 0 ? (chatPanes.account.sidebarTab || 'chats') : 'search');
+      const desiredTab = initialTab || (chatPanes.account.conversations.length > 0 ? (chatPanes.account.sidebarTab || 'chats') : 'search');
+      if (hasCached || initialTab === 'friends') {
+        setAccountMessagesSidebarTab(desiredTab);
       } else if (listEl) {
         listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#9aa4b2]">Loading players &amp; chat...</div>`;
       }
       await refreshChatPane('account', { loadDirectory: true, loadConversations: true, loadThread: !!chatPanes.account.activePeer });
-      if ((chatPanes.account.conversations || []).length === 0) {
+      if (initialTab) {
+        setAccountMessagesSidebarTab(initialTab);
+      } else if ((chatPanes.account.conversations || []).length === 0) {
         setAccountMessagesSidebarTab('search');
       } else {
         setAccountMessagesSidebarTab(chatPanes.account.sidebarTab || 'chats');
@@ -11631,7 +11893,8 @@
     }
 
     // Wire Account Messages Modal controls
-    document.getElementById('btn-open-messages-from-account')?.addEventListener('click', openMessagesModalFromAccount);
+    document.getElementById('btn-open-messages-from-account')?.addEventListener('click', () => openMessagesModalFromAccount(null));
+    document.getElementById('btn-open-friends-from-account')?.addEventListener('click', () => openMessagesModalFromAccount('friends'));
     document.getElementById('btn-close-messages')?.addEventListener('click', () => {
       document.getElementById('messages-modal')?.classList.add('hidden');
     });
@@ -11641,7 +11904,12 @@
       }
     });
     document.getElementById('msg-tab-chats')?.addEventListener('click', () => setAccountMessagesSidebarTab('chats'));
+    document.getElementById('msg-tab-friends')?.addEventListener('click', () => setAccountMessagesSidebarTab('friends'));
     document.getElementById('msg-tab-search')?.addEventListener('click', () => setAccountMessagesSidebarTab('search'));
+    document.getElementById('msg-peer-star-btn')?.addEventListener('click', () => {
+      const peer = chatPanes.account && chatPanes.account.activePeer;
+      if (peer) toggleAccountFriend(peer.nameKey || peer.username);
+    });
     document.getElementById('msg-search-input')?.addEventListener('input', () => renderChatSidebar('account'));
     document.getElementById('msg-refresh-btn')?.addEventListener('click', () => refreshChatPane('account', { loadDirectory: true, loadConversations: true, loadThread: true }));
     document.getElementById('msg-mobile-back')?.addEventListener('click', () => setMobileChatView('account', false));
