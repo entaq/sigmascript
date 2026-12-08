@@ -1308,9 +1308,13 @@
 
             <!-- Admin Chat Composer Area (Image Preview, Emoji Picker, Voice Recorder, Circular Action Buttons) -->
             <div class="relative bg-[#0c0c0e] border-t border-[#2c2c2e] shrink-0">
-              <div id="adm-msg-emoji-popover" class="hidden absolute bottom-full left-3 mb-2 z-20 w-72 p-2.5 rounded-2xl bg-[#1c1c1e] border border-[#3a3a3c] shadow-2xl">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-[#8e8e93] px-1 mb-1.5">Emojis</div>
-                <div id="adm-msg-emoji-grid" class="grid grid-cols-8 gap-1"></div>
+              <div id="adm-msg-emoji-popover" class="hidden absolute bottom-full left-3 mb-2 z-20 w-[320px] sm:w-[348px] rounded-2xl bg-[#1c1c1e] border border-[#3a3a3c] shadow-2xl overflow-hidden">
+                <div class="px-3 pt-2.5 pb-1.5 border-b border-[#2c2c2e] flex items-center justify-between gap-2">
+                  <span id="adm-msg-emoji-cat-title" class="text-[11px] font-bold uppercase tracking-wider text-[#aeaeb2]">Smileys &amp; People</span>
+                  <span id="adm-msg-emoji-count" class="text-[10px] text-[#8e8e93]"></span>
+                </div>
+                <div id="adm-msg-emoji-grid" class="grid grid-cols-8 gap-0.5 p-2 max-h-[215px] overflow-y-auto custom-scroll" style="font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;"></div>
+                <div id="adm-msg-emoji-cats" class="grid grid-cols-9 gap-0.5 px-1.5 py-1.5 bg-[#141416] border-t border-[#2c2c2e]" style="font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;"></div>
               </div>
               <div id="adm-msg-media-preview" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -1320,13 +1324,13 @@
                 <button id="adm-msg-media-clear" type="button" class="w-6 h-6 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-bold text-[#d1d1d6] shrink-0" aria-label="Remove image">✕</button>
               </div>
               <div id="adm-msg-rec-bar" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 text-xs font-semibold text-rose-400">
-                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block"></span>
-                  <span id="adm-msg-rec-timer">Recording 0:00 / 0:15</span>
+                <div class="flex items-center gap-2 text-xs font-semibold text-rose-400 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block shrink-0"></span>
+                  <span id="adm-msg-rec-timer" class="truncate">Listening... Speak now</span>
                 </div>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 shrink-0">
                   <button id="adm-msg-rec-cancel" type="button" class="px-2.5 py-1 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-semibold text-[#d1d1d6]">Cancel</button>
-                  <button id="adm-msg-rec-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send Voice</button>
+                  <button id="adm-msg-rec-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send</button>
                 </div>
               </div>
               <form id="adm-msg-composer-form" class="px-3 py-2.5 flex items-center gap-1.5">
@@ -1334,10 +1338,10 @@
                 <button id="adm-msg-img-btn" type="button" disabled title="Upload Image" aria-label="Upload Image" class="imsg-circle-btn">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
                 </button>
-                <button id="adm-msg-emoji-btn" type="button" disabled title="Emojis" aria-label="Emojis" class="imsg-circle-btn">
+                <button id="adm-msg-emoji-btn" type="button" disabled title="Apple Emojis" aria-label="Emojis" class="imsg-circle-btn">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
                 </button>
-                <button id="adm-msg-talk-btn" type="button" disabled title="Talk (Voice Message)" aria-label="Talk" class="imsg-circle-btn">
+                <button id="adm-msg-talk-btn" type="button" disabled title="Talk to Text" aria-label="Talk to Text" class="imsg-circle-btn">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
                 </button>
                 <div class="imsg-composer-pill flex-1 flex items-center gap-2 pl-4 pr-1.5 py-1 min-w-0">
@@ -1580,9 +1584,13 @@
 
           <!-- Player Chat Composer Area (Image Preview, Emoji Picker, Voice Recorder, Circular Action Buttons) -->
           <div class="relative bg-[#0c0c0e] border-t border-[#2c2c2e] shrink-0">
-            <div id="msg-emoji-popover" class="hidden absolute bottom-full left-3 mb-2 z-20 w-72 p-2.5 rounded-2xl bg-[#1c1c1e] border border-[#3a3a3c] shadow-2xl">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-[#8e8e93] px-1 mb-1.5">Emojis</div>
-              <div id="msg-emoji-grid" class="grid grid-cols-8 gap-1"></div>
+            <div id="msg-emoji-popover" class="hidden absolute bottom-full left-3 mb-2 z-20 w-[320px] sm:w-[348px] rounded-2xl bg-[#1c1c1e] border border-[#3a3a3c] shadow-2xl overflow-hidden">
+              <div class="px-3 pt-2.5 pb-1.5 border-b border-[#2c2c2e] flex items-center justify-between gap-2">
+                <span id="msg-emoji-cat-title" class="text-[11px] font-bold uppercase tracking-wider text-[#aeaeb2]">Smileys &amp; People</span>
+                <span id="msg-emoji-count" class="text-[10px] text-[#8e8e93]"></span>
+              </div>
+              <div id="msg-emoji-grid" class="grid grid-cols-8 gap-0.5 p-2 max-h-[215px] overflow-y-auto custom-scroll" style="font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;"></div>
+              <div id="msg-emoji-cats" class="grid grid-cols-9 gap-0.5 px-1.5 py-1.5 bg-[#141416] border-t border-[#2c2c2e]" style="font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;"></div>
             </div>
             <div id="msg-media-preview" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -1592,13 +1600,13 @@
               <button id="msg-media-clear" type="button" class="w-6 h-6 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-bold text-[#d1d1d6] shrink-0" aria-label="Remove image">✕</button>
             </div>
             <div id="msg-rec-bar" class="hidden px-3.5 pt-2.5 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-xs font-semibold text-rose-400">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block"></span>
-                <span id="msg-rec-timer">Recording 0:00 / 0:15</span>
+              <div class="flex items-center gap-2 text-xs font-semibold text-rose-400 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block shrink-0"></span>
+                <span id="msg-rec-timer" class="truncate">Listening... Speak now</span>
               </div>
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 shrink-0">
                 <button id="msg-rec-cancel" type="button" class="px-2.5 py-1 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] text-xs font-semibold text-[#d1d1d6]">Cancel</button>
-                <button id="msg-rec-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send Voice</button>
+                <button id="msg-rec-send" type="button" class="px-3 py-1 rounded-full bg-[#0A84FF] hover:bg-[#3399ff] text-xs font-bold text-white">Send</button>
               </div>
             </div>
             <form id="msg-composer-form" class="px-3 py-2.5 flex items-center gap-1.5">
@@ -1606,10 +1614,10 @@
               <button id="msg-img-btn" type="button" disabled title="Upload Image" aria-label="Upload Image" class="imsg-circle-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
               </button>
-              <button id="msg-emoji-btn" type="button" disabled title="Emojis" aria-label="Emojis" class="imsg-circle-btn">
+              <button id="msg-emoji-btn" type="button" disabled title="Apple Emojis" aria-label="Emojis" class="imsg-circle-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
               </button>
-              <button id="msg-talk-btn" type="button" disabled title="Talk (Voice Message)" aria-label="Talk" class="imsg-circle-btn">
+              <button id="msg-talk-btn" type="button" disabled title="Talk to Text" aria-label="Talk to Text" class="imsg-circle-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
               </button>
               <div class="imsg-composer-pill flex-1 flex items-center gap-2 pl-4 pr-1.5 py-1 min-w-0">
@@ -11653,15 +11661,149 @@
       sendChatMessage('admin');
     });
 
-    // --- Chat Circular Controls: Upload Image, Emoji Picker, and Talk (Voice Message) ---
-    const CHAT_EMOJI_LIST = [
-      '😀','😂','🤣','😭','😎','🥳','🤩','🤯',
-      '🔥','💀','🗿','⚡','✨','💯','🎉','🏆',
-      '👍','👎','🙌','🤝','🙏','🫶','🫡','👀',
-      '❤️','💜','💙','💚','💛','🧡','💔','💎',
-      '🎮','👾','🤖','👑','🚀','🎯','🎵','🎧',
-      '😡','😱','🤔','😴','🥶','🥵','😈','🍕'
+    // --- Chat Circular Controls: Upload Image, Full Apple Emoji Picker with Categories, & Talk-to-Text ---
+    const RECENT_EMOJIS_KEY = 'sigmascript_recent_emojis_v1';
+    const APPLE_EMOJI_CATEGORIES = [
+      {
+        id: 'recent',
+        icon: '🕒',
+        label: 'Frequently Used',
+        emojis: []
+      },
+      {
+        id: 'smileys',
+        icon: '😀',
+        label: 'Smileys & People',
+        emojis: [
+          '😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','🫠','😉','😊','😇','🥰','😍','🤩','😘','😗','☺️','😚','😙','🥲',
+          '😋','😛','😜','🤪','😝','🤑','🤗','🤭','🫢','🫣','🤫','🤔','🫡','🤐','🤨','😐','😑','😶','🫥','😏','😒','🙄','😬',
+          '😮‍💨','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','😵‍💫','🤯','🤠','🥳','🥸','😎',
+          '🤓','🧐','😕','🫤','😟','🙁','☹️','😮','😯','😲','😳','🥺','🥹','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞',
+          '😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👹','👺','👻','👽','👾','🤖','😺','😸','😹','😻',
+          '😼','😽','🙀','😿','😾','👋','🤚','🖐️','✋','🖖','🫱','🫲','🫳','🫴','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈',
+          '👉','👆','🖕','👇','☝️','🫵','👍','👎','✊','👊','🤛','🤜','👏','🙌','🫶','👐','🤲','🤝','🙏','✍️','💅','🤳','💪','🦾',
+          '🦵','🦶','👂','🦻','👃','🧠','🫀','🫁','🦷','🦴','👀','👁️','👅','👄','🫦','💋','🩸','👶','🧒','👦','👧','🧑','👱','👨',
+          '🧔','👩','🧓','👴','👵','🙍','🙎','🙅','🙆','💁','🙋','🧏','🙇','🤦','🤷','👮','🕵️','💂','🥷','👷','🫅','🤴','👸','👳',
+          '👲','🧕','🤵','👰','🤰','🤱','👼','🎅','🤶','🦸','🦹','🧙','🧚','🧛','🧜','🧝','🧞','🧟','🧌','💆','💇','🚶','🧍','🧎',
+          '🏃','💃','🕺','👯','🧖','🧗','🤺','🏇','⛷️','🏂','🏌️','🏄','🚣','🏊','⛹️','🏋️','🚴','🚵','🤸','🤼','🤽','🤾','🤹','🧘',
+          '🛀','🛌','👥','🫂','👣'
+        ]
+      },
+      {
+        id: 'animals',
+        icon: '🐶',
+        label: 'Animals & Nature',
+        emojis: [
+          '🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐻‍❄️','🐨','🐯','🦁','🐮','🐷','🐽','🐸','🐵','🙈','🙉','🙊','🐒','🐔','🐧','🐦',
+          '🐤','🐣','🐥','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🪱','🐛','🦋','🐌','🐞','🐜','🪰','🪲','🪳','🦟','🦗','🕷️',
+          '🕸️','🦂','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🪸','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓',
+          '🦍','🦧','🦣','🐘','🦛','🦏','🐪','🐫','🦒','🦘','🦬','🐃','🐂','🐄','🐎','🐖','🐏','🐑','🦙','🐐','🦌','🐕','🐩','🦮',
+          '🐕‍🦺','🐈','🐈‍⬛','🪶','🐓','🦃','🦤','🦚','🦜','🦢','🦩','🕊️','🐇','🦝','🦨','🦡','🦫','🦦','🦥','🐁','🐀','🐿️','🦔','🐾',
+          '🐉','🐲','🌵','🎄','🌲','🌳','🌴','🪵','🌱','🌿','☘️','🍀','🎍','🪴','🎋','🍃','🍂','🍁','🪺','🪹','🍄','🐚','🪨','🌾',
+          '💐','🌷','🌹','🥀','🪷','🌺','🌸','🌼','🌻','🌞','🌝','🌛','🌜','🌚','🌕','🌖','🌗','🌘','🌑','🌒','🌓','🌔','🌙','🌎',
+          '🌍','🌏','🪐','💫','⭐','🌟','✨','⚡','☄️','💥','🔥','🌪️','🌈','☀️','🌤️','⛅','🌥️','☁️','🌦️','🌧️','⛈️','🌩️','🌨️','❄️',
+          '☃️','⛄','🌬️','💨','💧','💦','🫧','☔','☂️','🌊','🌫️'
+        ]
+      },
+      {
+        id: 'food',
+        icon: '🍔',
+        label: 'Food & Drink',
+        emojis: [
+          '🍏','🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍈','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🍆','🥑','🥦','🥬','🥒','🌶️',
+          '🫑','🌽','🥕','🫒','🧄','🧅','🥔','🍠','🥐','🥯','🍞','🥖','🥨','🧀','🥚','🍳','🧈','🥞','🧇','🥓','🥩','🍗','🍖','🦴',
+          '🌭','🍔','🍟','🍕','🫓','🥪','🥙','🧆','🌮','🌯','🫔','🥗','🥘','🫕','🥫','🍝','🍜','🍲','🍛','🍣','🍱','🥟','🦪','🍤',
+          '🍙','🍚','🍘','🍥','🥠','🥮','🍢','🍡','🍧','🍨','🍦','🥧','🧁','🍰','🎂','🍮','🍭','🍬','🍫','🍿','🍩','🍪','🌰','🥜',
+          '🫘','🍯','🥛','🍼','🫖','☕','🍵','🧃','🥤','🧋','🫙','🍶','🍺','🍻','🥂','🍷','🥃','🍸','🍹','🧉','🍾','🧊','🥄','🍴',
+          '🍽️','🥣','🥡','🥢','🧂'
+        ]
+      },
+      {
+        id: 'activity',
+        icon: '⚽',
+        label: 'Activity',
+        emojis: [
+          '⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🪀','🏓','🏸','🏒','🏑','🥍','🏏','🪃','🥅','⛳','🪁','🏹','🎣','🤿',
+          '🥊','🥋','🎽','🛹','🛼','🛷','⛸️','🥌','🎿','⛷️','🏂','🪂','🏋️','🤼','🤸','⛹️','🤺','🤾','🏌️','🏇','🧘','🏄','🏊','🤽',
+          '🚣','🧗','🚵','🚴','🏆','🥇','🥈','🥉','🏅','🎖️','🏵️','🎗️','🎫','🎟️','🎪','🤹','🎭','🩰','🎨','🎬','🎤','🎧','🎼','🎹',
+          '🥁','🪘','🎷','🎺','🪗','🎸','🪕','🎻','🎲','♟️','🎯','🎳','🎮','🎰','🧩'
+        ]
+      },
+      {
+        id: 'travel',
+        icon: '🚀',
+        label: 'Travel & Places',
+        emojis: [
+          '🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🦯','🦽','🦼','🛴','🚲','🛵','🏍️','🛺','🚨','🚔',
+          '🚍','🚘','🚖','🚡','🚠','🚟','🚃','🚋','🚞','🚝','🚄','🚅','🚈','🚂','🚆','🚇','🚊','🚉','✈️','🛫','🛬','🛩️','💺','🛰️',
+          '🚀','🛸','🚁','🛶','⛵','🚤','🛥️','🛳️','⛴️','🚢','⚓','🪝','⛽','🚧','🚦','🚥','🚏','🗺️','🗿','🗽','🗼','🏰','🏯','🏟️',
+          '🎡','🎢','🎠','⛲','⛱️','🏖️','🏝️','🏜️','🌋','⛰️','🏔️','🗻','🏕️','⛺','🏠','🏡','🏘️','🏚️','🏗️','🏭','🏢','🏬','🏣','🏤',
+          '🏥','🏦','🏨','🏪','🏫','🏩','💒','🏛️','⛪','🕌','🕍','🛕','🕋','⛩️','🛤️','🛣️','🗾','🎑','🏞️','🌅','🌄','🌠','🎇','🎆',
+          '🌇','🌆','🏙️','🌃','🌌','🌉','🌁'
+        ]
+      },
+      {
+        id: 'objects',
+        icon: '💡',
+        label: 'Objects',
+        emojis: [
+          '⌚','📱','📲','💻','⌨️','🖥️','🖨️','🖱️','🖲️','🕹️','🗜️','💽','💾','💿','📀','📼','📷','📸','📹','🎥','📽️','🎞️','📞','☎️',
+          '📟','📠','📺','📻','🎙️','🎚️','🎛️','🧭','⏱️','⏲️','⏰','🕰️','⌛','⏳','📡','🔋','🪫','🔌','💡','🔦','🕯️','🪔','🧯','🛢️',
+          '💸','💵','💴','💶','💷','🪙','💰','💳','💎','⚖️','🪜','🧰','🪛','🔧','🔨','⚒️','🛠️','⛏️','🪚','🔩','⚙️','🪤','🧱','⛓️',
+          '🧲','🔫','💣','🧨','🪓','🔪','🗡️','⚔️','🛡️','🚬','⚰️','🪦','⚱️','🏺','🔮','📿','🧿','💈','⚗️','🔭','🔬','🕳️','🩻','🩹',
+          '🩺','💊','💉','🩸','🧬','🦠','🧫','🧪','🌡️','🧹','🪠','🧺','🧻','🚽','🚰','🚿','🛁','🛀','🧼','🫧','🪥','🪒','🧽','🪣',
+          '🧴','🛎️','🔑','🗝️','🚪','🪑','🛋️','🛏️','🛌','🧸','🪆','🖼️','🪞','🪟','🛍️','🛒','🎁','🎈','🎏','🎀','🪄','🪅','🎊','🎉',
+          '🎎','🏮','🎐','🧧','✉️','📩','📨','📧','💌','📥','📤','📦','🏷️','🪧','📪','📫','📬','📭','📮','📯','📜','📃','📄','📑',
+          '🧾','📊','📈','📉','🗒️','🗓️','📆','📅','🪪','🗑️','📇','🗃️','🗳️','🗄️','📋','📁','📂','🗂️','🗞️','📰','📓','📔','📒','📕',
+          '📗','📘','📙','📚','📖','🔖','🧷','🔗','📎','🖇️','📐','📏','🧮','📌','📍','✂️','🖊️','🖋️','✒️','🖌️','🖍️','📝','✏️','🔍',
+          '🔎','🔏','🔐','🔒','🔓'
+        ]
+      },
+      {
+        id: 'symbols',
+        icon: '❤️',
+        label: 'Symbols',
+        emojis: [
+          '❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❤️‍🔥','❤️‍🩹','❣️','💕','💞','💓','💗','💖','💘','💝','💟','☮️','✝️','☪️',
+          '🕉️','☸️','✡️','🔯','🕎','☯️','☦️','🛐','⛎','♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓','🆔','⚛️','🉑','☢️','☣️',
+          '📴','📳','🈶','🈚','🈸','🈺','🈷️','✴️','🆚','💮','🉐','㊙️','㊗️','🈴','🈵','🈹','🈲','🅰️','🅱️','🆎','🆑','🅾️','🆘','❌','⭕',
+          '🛑','⛔','📛','🚫','💯','💢','♨️','🚷','🚯','🚳','🚱','🔞','📵','🚭','❗','❕','❓','❔','‼️','⁉️','🔅','🔆','〽️','⚠️','🚸',
+          '🔱','⚜️','🔰','♻️','✅','🈯','💹','❇️','✳️','❎','🌐','💠','Ⓜ️','🌀','💤','🏧','🚾','♿','🅿️','🛗','🈳','🈂️','🛂','🛃','🛄',
+          '🛅','🚹','🚺','🚼','⚧️','🚻','🚮','🎦','📶','🈁','🔣','ℹ️','🔤','🔡','🔠','🆖','🆗','🆙','🆒','🆕','🆓','0️⃣','1️⃣','2️⃣','3️⃣',
+          '4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟','🔢','#️⃣','*️⃣','⏏️','▶️','⏸️','⏯️','⏹️','⏺️','⏭️','⏮️','⏩','⏪','⏫','⏬','◀️','🔼','🔽',
+          '➡️','⬅️','⬆️','⬇️','↗️','↘️','↙️','↖️','↕️','↔️','↪️','↩️','⤴️','⤵️','🔀','🔁','🔂','🔄','🔃','🎵','🎶','➕','➖','➗','✖️','🟰',
+          '♾️','💲','💱','™️','©️','®️','👁️‍🗨️','🔚','🔙','🔛','🔝','🔜','〰️','➰','➿','✔️','☑️','🔘','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪',
+          '🟤','🔺','🔻','🔸','🔹','🔶','🔷','🔳','🔲','▪️','▫️','◾','◽','◼️','◻️','🟥','🟧','🟨','🟩','🟦','🟪','⬛','⬜','🟫','🔈','🔇',
+          '🔉','🔊','🔔','🔕','📣','📢','💬','💭','🗯️','♠️','♣️','♥️','♦️','🃏','🎴','🀄','🕐','🕑','🕒','🕓','🕔','🕕','🕖','🕗','🕘','🕙','🕚','🕛'
+        ]
+      },
+      {
+        id: 'flags',
+        icon: '🏁',
+        label: 'Flags',
+        emojis: [
+          '🏁','🚩','🎌','🏴','🏳️','🏳️‍🌈','🏳️‍⚧️','🏴‍☠️','🇺🇸','🇨🇦','🇲🇽','🇬🇧','🇫🇷','🇩🇪','🇮🇹','🇪🇸','🇵🇹','🇳🇱','🇧🇪','🇨🇭','🇦🇹','🇸🇪','🇳🇴','🇩🇰',
+          '🇫🇮','🇮🇪','🇵🇱','🇺🇦','🇬🇷','🇹🇷','🇷🇺','🇯🇵','🇰🇷','🇨🇳','🇹🇼','🇭🇰','🇮🇳','🇵🇰','🇧🇩','🇦🇺','🇳🇿','🇧🇷','🇦🇷','🇨🇴','🇨🇱','🇵🇪','🇻🇪','🇯🇲',
+          '🇵🇷','🇩🇴','🇨🇺','🇵🇭','🇻🇳','🇹🇭','🇮🇩','🇲🇾','🇸🇬','🇿🇦','🇪🇬','🇳🇬','🇰🇪','🇲🇦','🇸🇦','🇦🇪','🇮🇱','🇮🇷','🇮🇶','🇨🇿','🇭🇺','🇷🇴','🇧🇬','🇭🇷',
+          '🇷🇸','🇸🇰','🇸🇮','🇮🇸','🇱🇺','🇲🇹','🇨🇾','🇪🇪','🇱🇻','🇱🇹'
+        ]
+      }
     ];
+
+    function loadRecentEmojis() {
+      try {
+        const raw = localStorage.getItem(RECENT_EMOJIS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(arr) && arr.length > 0) return arr.slice(0, 32);
+      } catch (_) {}
+      return ['😂','🔥','💀','🗿','😭','😎','👍','❤️','🎉','👀','⚡','🚀','💯','🎮','🏆','👑'];
+    }
+
+    function recordRecentEmoji(em) {
+      const list = loadRecentEmojis().filter(x => x !== em);
+      list.unshift(em);
+      try { localStorage.setItem(RECENT_EMOJIS_KEY, JSON.stringify(list.slice(0, 32))); } catch (_) {}
+    }
 
     function openChatImageLightbox(dataUrl) {
       const lb = document.getElementById('chat-image-lightbox');
@@ -11728,146 +11870,175 @@
       reader.readAsDataURL(file);
     }
 
-    const chatVoiceRec = {
+    // --- Talk-to-Text (Speech Recognition -> sends as normal text message) ---
+    const chatSpeech = {
       activeMode: null,
-      recorder: null,
-      stream: null,
-      chunks: [],
-      startedAt: 0,
-      timerId: null,
-      discardOnStop: false
+      recognition: null,
+      baseText: '',
+      finalTranscript: '',
+      interimTranscript: '',
+      cancelled: false,
+      autoSendOnEnd: true
     };
 
-    function resetChatVoiceUi(mode) {
+    function resetChatSpeechUi(mode) {
       if (!mode || !chatPanes[mode]) return;
       const p = chatPanes[mode].prefix;
       document.getElementById(`${p}-rec-bar`)?.classList.add('hidden');
       document.getElementById(`${p}-talk-btn`)?.classList.remove('recording');
       const tEl = document.getElementById(`${p}-rec-timer`);
-      if (tEl) tEl.textContent = 'Recording 0:00 / 0:15';
+      if (tEl) tEl.textContent = 'Listening... Speak now';
     }
 
-    function stopChatVoiceRecording(discard = false) {
-      if (chatVoiceRec.timerId) {
-        clearInterval(chatVoiceRec.timerId);
-        chatVoiceRec.timerId = null;
+    function stopChatTalkToText(cancel = false) {
+      const mode = chatSpeech.activeMode;
+      chatSpeech.cancelled = !!cancel;
+      if (cancel && mode && chatPanes[mode]) {
+        const inp = document.getElementById(`${chatPanes[mode].prefix}-composer-input`);
+        if (inp) inp.value = chatSpeech.baseText || '';
       }
-      chatVoiceRec.discardOnStop = !!discard;
-      const mode = chatVoiceRec.activeMode;
-      if (chatVoiceRec.recorder && chatVoiceRec.recorder.state !== 'inactive') {
-        try { chatVoiceRec.recorder.stop(); } catch (_) {}
+      if (chatSpeech.recognition) {
+        try {
+          if (cancel) chatSpeech.recognition.abort();
+          else chatSpeech.recognition.stop();
+        } catch (_) {}
       } else {
-        if (chatVoiceRec.stream) {
-          chatVoiceRec.stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
-          chatVoiceRec.stream = null;
-        }
-        resetChatVoiceUi(mode);
-        chatVoiceRec.activeMode = null;
+        resetChatSpeechUi(mode);
+        chatSpeech.activeMode = null;
       }
     }
 
-    async function toggleChatVoiceRecording(mode) {
+    function toggleChatTalkToText(mode) {
       const pane = chatPanes[mode];
       if (!pane || !pane.activePeer) return;
-      if (chatVoiceRec.activeMode === mode) {
-        stopChatVoiceRecording(false);
+      if (chatSpeech.activeMode === mode) {
+        stopChatTalkToText(false);
         return;
       }
-      if (chatVoiceRec.activeMode) {
-        stopChatVoiceRecording(true);
+      if (chatSpeech.activeMode) {
+        stopChatTalkToText(true);
       }
       document.getElementById(`${pane.prefix}-emoji-popover`)?.classList.add('hidden');
 
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-        setChatPaneError(mode, 'Voice recording is not supported in this browser.');
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        setChatPaneError(mode, 'Talk-to-Text requires Chrome, Safari, or Edge.');
         return;
       }
 
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        let mimeType = '';
-        ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].forEach(mt => {
-          if (!mimeType && typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(mt)) {
-            mimeType = mt;
-          }
-        });
-        const opts = { audioBitsPerSecond: 14000 };
-        if (mimeType) opts.mimeType = mimeType;
-        const recorder = new MediaRecorder(stream, opts);
+      const p = pane.prefix;
+      const inp = document.getElementById(`${p}-composer-input`);
+      const rec = new SpeechRec();
+      rec.lang = (navigator.language || 'en-US');
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
 
-        chatVoiceRec.activeMode = mode;
-        chatVoiceRec.recorder = recorder;
-        chatVoiceRec.stream = stream;
-        chatVoiceRec.chunks = [];
-        chatVoiceRec.startedAt = Date.now();
-        chatVoiceRec.discardOnStop = false;
+      chatSpeech.activeMode = mode;
+      chatSpeech.recognition = rec;
+      chatSpeech.baseText = inp ? inp.value.trim() : '';
+      chatSpeech.finalTranscript = '';
+      chatSpeech.interimTranscript = '';
+      chatSpeech.cancelled = false;
+      chatSpeech.autoSendOnEnd = true;
 
-        recorder.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) chatVoiceRec.chunks.push(ev.data);
-        };
-        recorder.onstop = () => {
-          const recMode = chatVoiceRec.activeMode;
-          const discard = chatVoiceRec.discardOnStop;
-          const durSec = Math.max(1, Math.min(15, Math.round((Date.now() - chatVoiceRec.startedAt) / 1000)));
-          const chunks = chatVoiceRec.chunks.slice();
-          const finalMime = recorder.mimeType || mimeType || 'audio/webm';
-          if (chatVoiceRec.stream) {
-            chatVoiceRec.stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
-            chatVoiceRec.stream = null;
-          }
-          chatVoiceRec.recorder = null;
-          chatVoiceRec.activeMode = null;
-          chatVoiceRec.chunks = [];
-          resetChatVoiceUi(recMode);
+      const updateLiveText = () => {
+        const spoken = (chatSpeech.finalTranscript + ' ' + chatSpeech.interimTranscript).trim().replace(/\s+/g, ' ');
+        const combined = [chatSpeech.baseText, spoken].filter(Boolean).join(' ').trim();
+        if (inp) inp.value = combined.slice(0, 500);
+        const tEl = document.getElementById(`${p}-rec-timer`);
+        if (tEl) tEl.textContent = spoken ? `Heard: "${spoken}"` : 'Listening... Speak now';
+      };
 
-          if (discard || !recMode || chunks.length === 0) return;
-          const blob = new Blob(chunks, { type: finalMime });
-          const reader = new FileReader();
-          reader.onload = () => {
-            const dataUrl = String(reader.result || '');
-            if (!dataUrl || !dataUrl.startsWith('data:audio/')) {
-              setChatPaneError(recMode, 'Could not encode voice message. Try again.');
-              return;
-            }
-            if (dataUrl.length > 42000) {
-              setChatPaneError(recMode, 'Voice message was a bit too long — try a shorter clip (under 10s).');
-              return;
-            }
-            sendChatMessage(recMode, { type: 'audio', dataUrl, durationSec: durSec });
-          };
-          reader.readAsDataURL(blob);
-        };
-
+      rec.onstart = () => {
         setChatPaneError(mode, '');
-        const p = pane.prefix;
         document.getElementById(`${p}-rec-bar`)?.classList.remove('hidden');
         document.getElementById(`${p}-talk-btn`)?.classList.add('recording');
-        const updateTimer = () => {
-          const sec = Math.min(15, Math.floor((Date.now() - chatVoiceRec.startedAt) / 1000));
-          const tEl = document.getElementById(`${p}-rec-timer`);
-          if (tEl) tEl.textContent = `Recording 0:${sec < 10 ? '0' : ''}${sec} / 0:15`;
-          if (sec >= 15) stopChatVoiceRecording(false);
-        };
-        updateTimer();
-        chatVoiceRec.timerId = setInterval(updateTimer, 500);
-        recorder.start(250);
+        const tEl = document.getElementById(`${p}-rec-timer`);
+        if (tEl) tEl.textContent = 'Listening... Speak now';
+      };
+
+      rec.onresult = (event) => {
+        let fin = '';
+        let inter = '';
+        for (let i = 0; i < event.results.length; i++) {
+          const r = event.results[i];
+          const txt = (r[0] && r[0].transcript) ? r[0].transcript : '';
+          if (r.isFinal) fin += txt + ' ';
+          else inter += txt + ' ';
+        }
+        chatSpeech.finalTranscript = fin.trim();
+        chatSpeech.interimTranscript = inter.trim();
+        updateLiveText();
+      };
+
+      rec.onerror = (ev) => {
+        const err = (ev && ev.error) || 'error';
+        if (err === 'aborted') return;
+        chatSpeech.autoSendOnEnd = false;
+        if (err === 'not-allowed' || err === 'service-not-allowed') {
+          setChatPaneError(mode, 'Microphone permission is needed for Talk-to-Text — allow mic access in your browser.');
+        } else if (err === 'no-speech') {
+          setChatPaneError(mode, 'Didn\'t hear any speech — tap the mic circle and try speaking again.');
+        } else if (err === 'network') {
+          setChatPaneError(mode, 'Speech recognition network error — check your connection and try again.');
+        } else {
+          setChatPaneError(mode, `Talk-to-Text stopped (${err}). Try again.`);
+        }
+      };
+
+      rec.onend = () => {
+        const recMode = chatSpeech.activeMode;
+        const wasCancelled = chatSpeech.cancelled;
+        const shouldSend = chatSpeech.autoSendOnEnd && !wasCancelled;
+        const spoken = (chatSpeech.finalTranscript + ' ' + chatSpeech.interimTranscript).trim().replace(/\s+/g, ' ');
+        const combined = [chatSpeech.baseText, spoken].filter(Boolean).join(' ').trim().slice(0, 500);
+
+        chatSpeech.recognition = null;
+        chatSpeech.activeMode = null;
+        resetChatSpeechUi(recMode);
+
+        if (recMode && !wasCancelled && combined) {
+          const cInp = document.getElementById(`${chatPanes[recMode].prefix}-composer-input`);
+          if (cInp) cInp.value = combined;
+          if (shouldSend) {
+            sendChatMessage(recMode);
+          }
+        }
+      };
+
+      try {
+        rec.start();
       } catch (_) {
-        setChatPaneError(mode, 'Microphone permission is needed for the Talk button — allow mic access in your browser.');
+        chatSpeech.recognition = null;
+        chatSpeech.activeMode = null;
+        resetChatSpeechUi(mode);
+        setChatPaneError(mode, 'Could not start Talk-to-Text. Check microphone permissions and try again.');
       }
     }
 
-    function initChatMediaControls(mode) {
+    function renderAppleEmojiCategory(mode, catId) {
       const pane = chatPanes[mode];
       if (!pane) return;
       const p = pane.prefix;
+      pane.emojiCat = catId || 'smileys';
+      const cat = APPLE_EMOJI_CATEGORIES.find(c => c.id === pane.emojiCat) || APPLE_EMOJI_CATEGORIES[1];
+      const list = cat.id === 'recent' ? loadRecentEmojis() : cat.emojis;
 
-      // Populate Emoji Picker Grid
+      const titleEl = document.getElementById(`${p}-emoji-cat-title`);
+      const cntEl = document.getElementById(`${p}-emoji-count`);
       const grid = document.getElementById(`${p}-emoji-grid`);
-      if (grid && grid.children.length === 0) {
-        CHAT_EMOJI_LIST.forEach(em => {
+      const catsBar = document.getElementById(`${p}-emoji-cats`);
+
+      if (titleEl) titleEl.textContent = cat.label;
+      if (cntEl) cntEl.textContent = `${list.length}`;
+
+      if (grid) {
+        grid.innerHTML = '';
+        list.forEach(em => {
           const b = document.createElement('button');
           b.type = 'button';
-          b.className = 'w-8 h-8 rounded-lg hover:bg-[#2c2c2e] text-lg flex items-center justify-center transition';
+          b.className = 'w-9 h-9 rounded-lg hover:bg-[#2c2c2e] text-xl flex items-center justify-center transition';
           b.textContent = em;
           b.addEventListener('click', () => {
             const inp = document.getElementById(`${p}-composer-input`);
@@ -11876,17 +12047,57 @@
             const end = typeof inp.selectionEnd === 'number' ? inp.selectionEnd : inp.value.length;
             inp.value = inp.value.slice(0, start) + em + inp.value.slice(end);
             const nextPos = start + em.length;
+            recordRecentEmoji(em);
             inp.focus();
             try { inp.setSelectionRange(nextPos, nextPos); } catch (_) {}
           });
           grid.appendChild(b);
         });
+        grid.scrollTop = 0;
+      }
+
+      if (catsBar) {
+        catsBar.querySelectorAll('[data-emoji-cat]').forEach(btn => {
+          const isAct = btn.getAttribute('data-emoji-cat') === cat.id;
+          btn.className = isAct
+            ? 'h-8 rounded-lg bg-[#0A84FF] text-base flex items-center justify-center transition'
+            : 'h-8 rounded-lg hover:bg-[#2c2c2e] text-base opacity-75 hover:opacity-100 flex items-center justify-center transition';
+        });
+      }
+    }
+
+    function initChatMediaControls(mode) {
+      const pane = chatPanes[mode];
+      if (!pane) return;
+      const p = pane.prefix;
+
+      // Populate Apple Emoji Category Tabs
+      const catsBar = document.getElementById(`${p}-emoji-cats`);
+      if (catsBar && catsBar.children.length === 0) {
+        APPLE_EMOJI_CATEGORIES.forEach(cat => {
+          const tabBtn = document.createElement('button');
+          tabBtn.type = 'button';
+          tabBtn.setAttribute('data-emoji-cat', cat.id);
+          tabBtn.title = cat.label;
+          tabBtn.setAttribute('aria-label', cat.label);
+          tabBtn.textContent = cat.icon;
+          tabBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            renderAppleEmojiCategory(mode, cat.id);
+          });
+          catsBar.appendChild(tabBtn);
+        });
+        renderAppleEmojiCategory(mode, 'smileys');
       }
 
       // Emoji Circle Button
       document.getElementById(`${p}-emoji-btn`)?.addEventListener('click', (e) => {
         e.stopPropagation();
-        document.getElementById(`${p}-emoji-popover`)?.classList.toggle('hidden');
+        const pop = document.getElementById(`${p}-emoji-popover`);
+        if (!pop) return;
+        const opening = pop.classList.contains('hidden');
+        pop.classList.toggle('hidden', !opening);
+        if (opening) renderAppleEmojiCategory(mode, pane.emojiCat || 'smileys');
       });
 
       // Image Upload Circle Button
@@ -11913,10 +12124,10 @@
       });
       document.getElementById(`${p}-media-clear`)?.addEventListener('click', () => clearPendingChatMedia(mode));
 
-      // Talk (Voice Message) Circle Button + Recording Bar Controls
-      document.getElementById(`${p}-talk-btn`)?.addEventListener('click', () => toggleChatVoiceRecording(mode));
-      document.getElementById(`${p}-rec-cancel`)?.addEventListener('click', () => stopChatVoiceRecording(true));
-      document.getElementById(`${p}-rec-send`)?.addEventListener('click', () => stopChatVoiceRecording(false));
+      // Talk-to-Text Circle Button + Listening Bar Controls
+      document.getElementById(`${p}-talk-btn`)?.addEventListener('click', () => toggleChatTalkToText(mode));
+      document.getElementById(`${p}-rec-cancel`)?.addEventListener('click', () => stopChatTalkToText(true));
+      document.getElementById(`${p}-rec-send`)?.addEventListener('click', () => stopChatTalkToText(false));
     }
 
     initChatMediaControls('account');
