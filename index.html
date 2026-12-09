@@ -1850,7 +1850,7 @@
     </div>
   </div>
 
-  <!-- DRAW YOUR OWN ICON MODAL (90,000 Aura Shop Item) -->
+  <!-- DRAW YOUR OWN ICON MODAL (100,000 Aura Shop Item) -->
   <div id="draw-icon-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-3 sm:p-5">
     <div class="w-full max-w-xl max-h-[92vh] bg-[#141821] border-2 border-[#1ee3cf] rounded-md flex flex-col overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
       <div class="px-4 sm:px-5 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-3">
@@ -2525,7 +2525,7 @@
       { id: 'img4', name: '3D Rage Face', price: 35000, desc: 'Ultimate high-Aura boss energy.', img: SHOP_IMG_4 },
       { id: 'meme_table', name: 'Periodic Table of Memes (120 Skins)', price: 55000, desc: 'Unlock all 120 separate memes from the Periodic Table of Memes and pick any one as your character!' },
       { id: 'the_leon', name: 'The Leon', price: 80000, desc: 'Legendary Sigma Citadel unlock — play as The Leon!', img: SHOP_IMG_LEON },
-      { id: 'custom_draw', name: 'Draw Your Own Icon', price: 90000, desc: 'Draw anything you want on a canvas and play as your own custom icon!' },
+      { id: 'custom_draw', name: 'Draw Your Own Icon', price: 100000, desc: 'Draw anything you want on a canvas and play as your own custom icon!' },
       { id: 'custom_upload', name: 'Custom Image Upload', price: 150000, desc: 'Upload ANY image from your device and play as it inside the Sigma Citadel!' }
     ];
 
@@ -2816,7 +2816,7 @@
     }
 
     // =========================================================================
-    // DRAW YOUR OWN ICON STUDIO (90,000 Aura Shop Unlock)
+    // DRAW YOUR OWN ICON STUDIO (100,000 Aura Shop Unlock)
     // =========================================================================
     const DRAW_ICON_SWATCHES = ['#1ee3cf', '#facc15', '#ffffff', '#0b0e14', '#ef4444', '#f97316', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#92400e', '#94a3b8'];
     const drawIconState = {
@@ -2893,18 +2893,18 @@
           saveBtn.textContent = 'Save & Equip Icon';
           saveBtn.disabled = false;
           saveBtn.className = 'indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs';
-        } else if (shopState.totalAura >= 90000) {
-          saveBtn.textContent = 'Buy (90,000 Aura) & Equip';
+        } else if (shopState.totalAura >= 100000) {
+          saveBtn.textContent = 'Buy (100,000 Aura) & Equip';
           saveBtn.disabled = false;
           saveBtn.className = 'indie-btn px-4 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs';
         } else {
-          saveBtn.textContent = 'Need 90,000 Aura to Equip';
+          saveBtn.textContent = 'Need 100,000 Aura to Equip';
           saveBtn.disabled = true;
           saveBtn.className = 'indie-btn px-4 py-1.5 bg-[#12151c] text-[#64748b] opacity-60 cursor-not-allowed font-bold text-xs';
         }
       }
       if (st) {
-        st.textContent = owned ? 'Draw on the canvas, then click Save & Equip Icon!' : 'Preview mode — buy Draw Your Own Icon (90,000 Aura) to equip your drawing!';
+        st.textContent = owned ? 'Draw on the canvas, then click Save & Equip Icon!' : 'Preview mode — buy Draw Your Own Icon (100,000 Aura) to equip your drawing!';
         st.className = 'text-[11px] font-bold text-[#9aa4b2] min-h-[16px]';
       }
 
@@ -3019,10 +3019,10 @@
       });
       document.getElementById('btn-save-draw-icon')?.addEventListener('click', () => {
         if (!shopState.owned.includes('custom_draw')) {
-          if (shopState.totalAura < 90000) return;
-          shopState.totalAura -= 90000;
+          if (shopState.totalAura < 100000) return;
+          shopState.totalAura -= 100000;
           shopState.owned.push('custom_draw');
-          window.trackEvent('shop_purchase', { item_id: 'custom_draw', item_name: 'Draw Your Own Icon', price_aura: 90000 });
+          window.trackEvent('shop_purchase', { item_id: 'custom_draw', item_name: 'Draw Your Own Icon', price_aura: 100000 });
         }
         const out = document.createElement('canvas');
         out.width = 96;
