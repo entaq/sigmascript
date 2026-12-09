@@ -826,11 +826,11 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.15',
+        version: '2.16',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
           'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminBan', 'adminUnbanAll',
-          'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty',
+          'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
           'adminRenameUser', 'adminSetLocks'
         ]
       });
@@ -2229,6 +2229,36 @@ function doPost(e) {
         adminRated: isRated,
         adminRatedBy: isRated ? (auth.adminKey || normalizeName_(body.adminUser)) : ''
       });
+    }
+
+    if (body.action === 'adminRenameLevel' && body.uid) {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetUid = String(body.uid).trim();
+      const newTitle = String(body.newTitle || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+      if (!targetUid || !newTitle) {
+        return jsonOut_({ ok: false, error: 'invalid_title' });
+      }
+      const levelsSh = getLevelsSheet_();
+      const rows = levelsSh.getDataRange().getValues();
+      let updatedAny = false;
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === targetUid) {
+          let obj = {};
+          try { obj = JSON.parse(rows[i][8] || '{}') || {}; } catch (_) { obj = {}; }
+          obj.title = newTitle;
+          const updatedJson = JSON.stringify(obj);
+          if (updatedJson.length > MAX_CELL_CHARS_) {
+            return jsonOut_({ ok: false, error: 'payload_too_large' });
+          }
+          levelsSh.getRange(i + 1, 2).setValue(newTitle);
+          levelsSh.getRange(i + 1, 9).setValue(updatedJson);
+          updatedAny = true;
+        }
+      }
+      if (!updatedAny) return jsonOut_({ ok: false, error: 'not_found' });
+      return jsonOut_({ ok: true, uid: targetUid, title: newTitle });
     }
 
     if (body.action === 'adminRenameUser') {

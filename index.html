@@ -2017,6 +2017,25 @@
     </div>
   </div>
 
+  <!-- ADMIN RENAME LEVEL MODAL -->
+  <div id="admin-rename-level-modal" class="hidden fixed inset-0 z-[72] bg-black/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-md bg-[#141821] border-2 border-[#38bdf8] rounded-md overflow-hidden font-mono-code" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-5 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-[#38bdf8]">RENAME LEVEL</h3>
+        <button id="btn-close-admin-rename-level" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Close</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-[#9aa4b2]">Change level name for <strong id="admin-rename-level-target" class="text-[#38bdf8]">Level</strong> (updates globally for all players):</p>
+        <input id="admin-rename-level-input" type="text" maxlength="60" placeholder="Enter new level name..." class="w-full px-3 py-2 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#38bdf8] text-[#e6edf3] font-mono-code text-sm focus:outline-none" />
+        <div id="admin-rename-level-status" class="text-[11px] font-bold text-[#9aa4b2] min-h-[16px]"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancel-admin-rename-level" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Cancel</button>
+          <button id="btn-save-admin-rename-level" type="button" class="indie-btn px-4 py-1.5 bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold text-xs">Save Level Name</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ADMIN BAN MODAL -->
   <div id="admin-ban-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-3 sm:p-5">
     <div class="w-full max-w-md bg-[#141821] border-2 border-rose-500 rounded-md overflow-hidden font-mono-code" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
@@ -7572,6 +7591,7 @@
                   <select data-adm-diff-sel="${item.origIdx}" title="Admin Rate Difficulty (Creator suggested: ${escapeHtml(item.requestedDifficulty || 'Medium')})" class="px-1.5 py-1 rounded border-2 border-[#facc15] bg-[#141821] text-[#facc15] font-mono-code font-bold text-[10px] cursor-pointer">
                     ${['Unrated', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible'].map(d => `<option value="${d}" ${item.difficulty === d ? 'selected' : ''}>${d}</option>`).join('')}
                   </select>
+                  <button type="button" data-adm-rename-lv="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#facc15] font-mono-code font-bold text-[10px]">Rename</button>
                 ` : ''}
                 <button type="button" data-chat-send-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#38bdf8] font-mono-code font-bold text-[10px]">Send</button>
                 <button type="button" data-share-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#1ee3cf] font-mono-code font-bold text-[10px]">Share</button>
@@ -7583,7 +7603,7 @@
 
         // Clicking anywhere on an unlocked row plays that level!
         row.addEventListener('click', (e) => {
-          if (e.target.closest('[data-chat-send-cl]') || e.target.closest('[data-share-cl]') || e.target.closest('[data-del-cl]') || e.target.closest('[data-rate-cl]') || e.target.closest('[data-adm-diff-sel]')) return;
+          if (e.target.closest('[data-chat-send-cl]') || e.target.closest('[data-share-cl]') || e.target.closest('[data-del-cl]') || e.target.closest('[data-rate-cl]') || e.target.closest('[data-adm-diff-sel]') || e.target.closest('[data-adm-rename-lv]')) return;
           if (!item.unlocked) return;
           document.getElementById('player-levels-modal')?.classList.add('hidden');
           syncCommunityLevelsIntoGame();
@@ -7637,6 +7657,16 @@
           if (cl && cl.uid && cl.uid !== 'ed_temp_test' && !cl.imported) {
             rateLevelInCloud(cl.uid, getCurrentVoterKey(), val);
           }
+        });
+      });
+
+      gridEl.querySelectorAll('[data-adm-rename-lv]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const i = Number(btn.getAttribute('data-adm-rename-lv'));
+          const cl = communityLevels[i];
+          if (!cl || !cl.uid || typeof openAdminRenameLevelModal !== 'function') return;
+          openAdminRenameLevelModal(cl.uid, cl.title);
         });
       });
 
@@ -10474,6 +10504,7 @@
               <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                 <select class="adm-user-lv-diff px-1.5 py-1 rounded bg-[#0d1016] border border-[#2b3240] text-[#facc15] font-mono-code font-bold text-[10px]">${diffOpts}</select>
                 <button type="button" class="adm-user-lv-rate px-2.5 py-1 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px]">Rate</button>
+                <button type="button" class="adm-user-lv-rename px-2.5 py-1 rounded bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold text-[10px]">Rename</button>
                 <button type="button" data-adm-play="${escapeHtml(lv.uid)}" class="px-2.5 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-bold text-[10px]">Play</button>
                 <button type="button" data-adm-del="${escapeHtml(lv.uid)}" data-adm-title="${escapeHtml(lv.title)}" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold text-[10px]">Delete</button>
               </div>
@@ -10482,6 +10513,7 @@
               const sel = row.querySelector('.adm-user-lv-diff');
               if (sel) adminRateLevelDifficulty(lv.uid, lv.title, sel.value);
             });
+            row.querySelector('.adm-user-lv-rename')?.addEventListener('click', () => openAdminRenameLevelModal(lv.uid, lv.title));
             row.querySelector('[data-adm-play]')?.addEventListener('click', () => playLevelByUidFromAdmin(lv.uid));
             row.querySelector('[data-adm-del]')?.addEventListener('click', () => adminDeleteLevel(lv.uid, lv.title));
             lvBox.appendChild(row);
@@ -10523,6 +10555,73 @@
       setAdminStatus(`Could not rate "${title}" (${(res && res.error) || 'error'}).`, 'error');
       return false;
     }
+
+    function openAdminRenameLevelModal(uid, currentTitle) {
+      if (!uid) return;
+      adminState.renameLevelTarget = { uid: String(uid), title: String(currentTitle || 'Level') };
+      const targetEl = document.getElementById('admin-rename-level-target');
+      const inp = document.getElementById('admin-rename-level-input');
+      const st = document.getElementById('admin-rename-level-status');
+      if (targetEl) targetEl.textContent = adminState.renameLevelTarget.title;
+      if (inp) inp.value = adminState.renameLevelTarget.title;
+      if (st) { st.textContent = ''; st.className = 'text-[11px] font-bold text-[#9aa4b2] min-h-[16px]'; }
+      document.getElementById('admin-rename-level-modal')?.classList.remove('hidden');
+      setTimeout(() => { inp?.focus(); inp?.select(); }, 30);
+    }
+
+    ['btn-close-admin-rename-level', 'btn-cancel-admin-rename-level'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        document.getElementById('admin-rename-level-modal')?.classList.add('hidden');
+      });
+    });
+
+    async function submitAdminRenameLevel() {
+      const target = adminState.renameLevelTarget;
+      if (!target || !target.uid) return;
+      const inp = document.getElementById('admin-rename-level-input');
+      const st = document.getElementById('admin-rename-level-status');
+      const btn = document.getElementById('btn-save-admin-rename-level');
+      const newTitle = (inp ? inp.value : '').trim().replace(/\s+/g, ' ').slice(0, 60);
+      if (!newTitle) {
+        if (st) { st.textContent = 'Enter a new level name first.'; st.className = 'text-[11px] font-bold text-rose-400 min-h-[16px]'; }
+        inp?.focus();
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      if (st) { st.textContent = `Renaming level to "${newTitle}"...`; st.className = 'text-[11px] font-bold text-[#38bdf8] min-h-[16px]'; }
+      const res = await adminApiCall('adminRenameLevel', { uid: target.uid, newTitle });
+      if (btn) { btn.disabled = false; btn.textContent = 'Save Level Name'; }
+      if (res && res.ok) {
+        const finalTitle = String(res.title || newTitle).trim();
+        const applyRename = (lv) => {
+          if (lv && String(lv.uid) === String(target.uid)) {
+            lv.title = finalTitle;
+            if (lv.name && !lv.id) lv.name = finalTitle;
+          }
+        };
+        (adminState.levels || []).forEach(applyRename);
+        (adminState.users || []).forEach(u => (u.levelsMade || []).forEach(applyRename));
+        communityLevels.forEach(applyRename);
+        saveCommunityLevels();
+        syncCommunityLevelsIntoGame();
+        renderAdminDashboard();
+        renderCommunityLevels();
+        if (accountModalEl && !accountModalEl.classList.contains('hidden')) renderAccountModal();
+        const plSt = document.getElementById('pl-status');
+        if (plSt) plSt.textContent = `Renamed level to "${finalTitle}"!`;
+        setAdminStatus(`Renamed "${target.title}" to "${finalTitle}".`, 'success');
+        document.getElementById('admin-rename-level-modal')?.classList.add('hidden');
+      } else {
+        const err = (res && res.error) || 'error';
+        if (st) { st.textContent = `Could not rename level (${err}).`; st.className = 'text-[11px] font-bold text-rose-400 min-h-[16px]'; }
+        setAdminStatus(`Could not rename "${target.title}" (${err}).`, 'error');
+      }
+    }
+
+    document.getElementById('btn-save-admin-rename-level')?.addEventListener('click', submitAdminRenameLevel);
+    document.getElementById('admin-rename-level-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submitAdminRenameLevel(); }
+    });
 
     function renderAdminLevels() {
       const listEl = document.getElementById('admin-levels-list');
@@ -10567,6 +10666,7 @@
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <select class="adm-lv-diff px-2 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] text-[#facc15] font-mono-code font-bold text-xs">${diffOpts}</select>
             <button type="button" class="adm-lv-rate indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs">Rate</button>
+            <button type="button" class="adm-lv-rename indie-btn px-3 py-1.5 bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold text-xs">Rename</button>
             <button type="button" class="adm-lv-play indie-btn px-3 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs">Play</button>
             <button type="button" class="adm-lv-del indie-btn px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">Delete Level</button>
           </div>
@@ -10575,6 +10675,7 @@
           const sel = row.querySelector('.adm-lv-diff');
           if (sel) adminRateLevelDifficulty(lv.uid, lv.title, sel.value);
         });
+        row.querySelector('.adm-lv-rename')?.addEventListener('click', () => openAdminRenameLevelModal(lv.uid, lv.title));
         row.querySelector('.adm-lv-play')?.addEventListener('click', () => playLevelByUidFromAdmin(lv.uid));
         row.querySelector('.adm-lv-del')?.addEventListener('click', () => adminDeleteLevel(lv.uid, lv.title));
         listEl.appendChild(row);
