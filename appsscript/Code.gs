@@ -371,6 +371,22 @@ function readAdminSyncMeta_(targetKey) {
   }
 }
 
+function isGlobalChatEnabled_() {
+  try {
+    return PropertiesService.getScriptProperties().getProperty('GLOBAL_CHAT_ENABLED') !== 'false';
+  } catch (_) {
+    return true;
+  }
+}
+
+function setGlobalChatEnabled_(enabled) {
+  const val = !!enabled;
+  try {
+    PropertiesService.getScriptProperties().setProperty('GLOBAL_CHAT_ENABLED', val ? 'true' : 'false');
+  } catch (_) {}
+  return val;
+}
+
 function buildPublicPlayersMap_() {
   const saveRows = getSavesSheet_().getDataRange().getValues();
   const userRows = getUsersSheet_().getDataRange().getValues();
@@ -810,10 +826,10 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.13',
+        version: '2.14',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
-          'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminBan', 'adminUnbanAll',
+          'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty',
           'adminRenameUser', 'adminSetLocks'
         ]
@@ -876,6 +892,7 @@ function doGet(e) {
               lockName: !!lk.lockName,
               lockPin: !!lk.lockPin,
               chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+              chatEnabled: isGlobalChatEnabled_(),
               serverTime: Date.now(),
               unreadMessages: countUnreadForUser_(rKey),
               notifications: getPendingNotificationsForUser_(rKey),
@@ -900,6 +917,7 @@ function doGet(e) {
               lockName: !!lk.lockName,
               lockPin: !!lk.lockPin,
               chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+              chatEnabled: isGlobalChatEnabled_(),
               serverTime: Date.now(),
               unreadMessages: countUnreadForUser_(rKey),
               notifications: getPendingNotificationsForUser_(rKey),
@@ -1023,6 +1041,7 @@ function doPost(e) {
       return jsonOut_({
         ok: true,
         serverTime: Date.now(),
+        chatEnabled: isGlobalChatEnabled_(),
         totalUnread: totalUnread,
         conversations: convos
       });
@@ -1109,6 +1128,7 @@ function doPost(e) {
         ok: true,
         serverTime: Date.now(),
         convoKey: targetConvo,
+        chatEnabled: isGlobalChatEnabled_(),
         selfChatBlocked: selfKey !== ADMIN_NAME_KEY_ && !!selfLock.chatBlocked,
         peerChatBlocked: peerKey !== ADMIN_NAME_KEY_ && !!peerLock.chatBlocked,
         peer: peer,
@@ -1156,6 +1176,9 @@ function doPost(e) {
       if (!idCheck.ok) return jsonOut_(idCheck);
 
       if (!idCheck.isAdmin) {
+        if (!isGlobalChatEnabled_()) {
+          return jsonOut_({ ok: false, error: 'chat_disabled' });
+        }
         const ban = isBanned_(fromKey, body.ownerToken);
         if (ban.banned) return jsonOut_({ ok: false, error: 'banned', reason: ban.reason });
         const lkMap = getAccountLocksMap_();
@@ -1250,6 +1273,7 @@ function doPost(e) {
         lockName: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockName,
         lockPin: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockPin,
         chatBlocked: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+        chatEnabled: isGlobalChatEnabled_(),
         adminSync: adminSync,
         unreadMessages: resolvedKey ? countUnreadForUser_(resolvedKey) : 0,
         notifications: resolvedKey ? getPendingNotificationsForUser_(resolvedKey) : []
@@ -1291,6 +1315,13 @@ function doPost(e) {
         }
       }
       return jsonOut_({ ok: true, dismissedId: targetMsgId, dismissedCount: dismissedCount });
+    }
+
+    if (body.action === 'adminSetGlobalChat') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+      const nextEnabled = setGlobalChatEnabled_(!!body.enabled);
+      return jsonOut_({ ok: true, chatEnabled: nextEnabled });
     }
   } catch (fastErr) {
     return jsonOut_({ ok: false, error: 'server_error', message: String(fastErr && fastErr.message || fastErr) });
@@ -1552,7 +1583,7 @@ function doPost(e) {
       levelSummaries.sort(function (a, b) { return (b.postedAt || 0) - (a.postedAt || 0); });
       const deletedLevels = getDeletedLevelsSummaries_();
 
-      return jsonOut_({ ok: true, serverTime: nowTs, users: usersList, levels: levelSummaries, deletedLevels: deletedLevels });
+      return jsonOut_({ ok: true, serverTime: nowTs, chatEnabled: isGlobalChatEnabled_(), users: usersList, levels: levelSummaries, deletedLevels: deletedLevels });
     }
 
     if (body.action === 'adminLoginAs') {

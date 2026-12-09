@@ -1158,6 +1158,13 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-admin-chat-switch" type="button" role="switch" aria-checked="true" class="px-3 py-1.5 rounded-md bg-[#0d1016] border-2 border-[#1ee3cf] hover:border-[#3bf0dd] font-mono-code text-xs font-extrabold inline-flex items-center gap-2.5 transition" title="Turn Messages ON or OFF for players">
+            <span class="text-[#e6edf3]">Messages:</span>
+            <span id="admin-chat-switch-track" class="relative w-10 h-5 rounded-full bg-[#1ee3cf] transition-colors inline-flex items-center px-0.5">
+              <span id="admin-chat-switch-knob" class="w-4 h-4 rounded-full bg-[#0b0e14] shadow transition-transform translate-x-5"></span>
+            </span>
+            <span id="admin-chat-switch-label" class="text-[#1ee3cf] min-w-[26px] text-left">ON</span>
+          </button>
           <button id="btn-admin-refresh" type="button" class="indie-btn px-3.5 py-2 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs uppercase">
             Refresh Data
           </button>
@@ -1397,7 +1404,7 @@
     <div class="w-full max-w-xl max-h-[90vh] bg-[#141821] border-2 border-[#2b3240] rounded-md flex flex-col overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.65);">
       <div class="px-5 py-3.5 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-3">
         <div>
-          <h2 class="font-mono-code text-lg sm:text-xl font-bold text-[#facc15] tracking-wide">ACCOUNT</h2>
+          <h2 id="acc-modal-title" class="font-mono-code text-lg sm:text-xl font-bold text-[#facc15] tracking-wide">ACCOUNT</h2>
           <p id="acc-welcome-msg" class="text-xs text-[#9aa4b2]">Click your name below to create or change it anytime.</p>
         </div>
         <button id="btn-close-account" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">
@@ -1510,6 +1517,7 @@
             <div class="font-mono-code text-xs font-extrabold text-[#1ee3cf] uppercase tracking-wide flex items-center gap-2">
               <span>Chat</span>
               <span id="acc-msg-unread-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-none">0</span>
+              <span id="acc-msg-off-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold leading-none uppercase">Messages OFF</span>
               <span id="acc-friends-count-badge" class="hidden px-1.5 py-0.5 rounded-full bg-[#facc15]/20 border border-[#facc15]/60 text-[#facc15] text-[10px] font-extrabold leading-none">★ 0 Friends</span>
             </div>
             <p class="text-[11px] text-[#9aa4b2] mt-0.5">Search players, star friends, and chat with them.</p>
@@ -7989,14 +7997,24 @@
         document.getElementById('acc-name-edit-row')?.classList.add('hidden');
       }
 
+      const titleEl = document.getElementById('acc-modal-title');
       const welcomeEl = document.getElementById('acc-welcome-msg');
+      if (titleEl) {
+        if (accountState.username) {
+          titleEl.textContent = 'ACCOUNT';
+          titleEl.className = 'font-mono-code text-lg sm:text-xl font-bold text-[#facc15] tracking-wide';
+        } else {
+          titleEl.textContent = 'Welcome to SigmaScript';
+          titleEl.className = 'font-mono-code text-lg sm:text-xl font-extrabold text-[#24e5f0] tracking-wide';
+        }
+      }
       if (welcomeEl) {
         if (accountState.username) {
           welcomeEl.textContent = `Welcome back, ${accountState.username}!`;
           welcomeEl.className = 'font-mono-code text-xs sm:text-sm font-bold text-[#1ee3cf] mt-0.5';
         } else {
-          welcomeEl.textContent = 'Click your name below to create or sign into your account.';
-          welcomeEl.className = 'text-xs text-[#9aa4b2]';
+          welcomeEl.textContent = 'Make an account below (or log in) to save your progress, collect Aura, and chat with players!';
+          welcomeEl.className = 'font-mono-code text-xs text-[#facc15] mt-0.5';
         }
       }
       const pinInp = document.getElementById('acc-pin-input');
@@ -8786,6 +8804,9 @@
           accountState.lockName = !!data.lockName;
           accountState.lockPin = !!data.lockPin;
           accountState.chatBlocked = !!data.chatBlocked;
+          if (typeof data.chatEnabled === 'boolean' && typeof applyGlobalChatEnabled === 'function') {
+            applyGlobalChatEnabled(data.chatEnabled);
+          }
           if (data.ownerToken) accountState.ownerToken = data.ownerToken;
           applySaveSnapshot(data.saveData, true);
           flushAllSaves();
@@ -8840,6 +8861,9 @@
           accountState.lockName = newLockName;
           accountState.lockPin = newLockPin;
           accountState.chatBlocked = newChatBlocked;
+          if (typeof data.chatEnabled === 'boolean' && typeof applyGlobalChatEnabled === 'function') {
+            applyGlobalChatEnabled(data.chatEnabled);
+          }
           if (applySaveSnapshot(data.saveData, false) || metaChanged) flushAllSaves();
           if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
           if (typeof data.unreadMessages === 'number' && typeof updateUnreadMessagesBadges === 'function') {
@@ -9306,6 +9330,9 @@
               renderChatThread('account', false);
             }
           }
+          if (typeof data.chatEnabled === 'boolean' && typeof applyGlobalChatEnabled === 'function') {
+            applyGlobalChatEnabled(data.chatEnabled);
+          }
           if (typeof data.unreadMessages === 'number' && typeof updateUnreadMessagesBadges === 'function') {
             updateUnreadMessagesBadges(data.unreadMessages);
           }
@@ -9633,6 +9660,9 @@
       adminState.levels = Array.isArray(res.levels) ? res.levels : [];
       adminState.deletedLevels = Array.isArray(res.deletedLevels) ? res.deletedLevels : [];
       adminState.serverTime = Number(res.serverTime) || Date.now();
+      if (typeof res.chatEnabled === 'boolean' && typeof applyGlobalChatEnabled === 'function') {
+        applyGlobalChatEnabled(res.chatEnabled);
+      }
       const activeUsers = adminState.users.filter(u => !u.deleted);
       const onlineCnt = activeUsers.filter(u => u.isOnline).length;
       setAdminStatus(`Loaded ${activeUsers.length} active user${activeUsers.length === 1 ? '' : 's'} (${onlineCnt} online now), ${adminState.levels.length} online level${adminState.levels.length === 1 ? '' : 's'}, and ${adminState.deletedLevels.length} deleted level${adminState.deletedLevels.length === 1 ? '' : 's'}.`, 'success');
@@ -11561,6 +11591,60 @@
       });
     }
 
+    var globalChatEnabled = true;
+    function applyGlobalChatEnabled(enabled) {
+      globalChatEnabled = enabled !== false;
+      if (typeof adminState !== 'undefined') adminState.chatEnabled = globalChatEnabled;
+      const btn = document.getElementById('btn-admin-chat-switch');
+      const track = document.getElementById('admin-chat-switch-track');
+      const knob = document.getElementById('admin-chat-switch-knob');
+      const lbl = document.getElementById('admin-chat-switch-label');
+      if (btn) {
+        btn.setAttribute('aria-checked', globalChatEnabled ? 'true' : 'false');
+        btn.className = globalChatEnabled
+          ? 'px-3 py-1.5 rounded-md bg-[#0d1016] border-2 border-[#1ee3cf] hover:border-[#3bf0dd] font-mono-code text-xs font-extrabold inline-flex items-center gap-2.5 transition'
+          : 'px-3 py-1.5 rounded-md bg-[#0d1016] border-2 border-rose-500 hover:border-rose-400 font-mono-code text-xs font-extrabold inline-flex items-center gap-2.5 transition';
+      }
+      if (track) {
+        track.className = globalChatEnabled
+          ? 'relative w-10 h-5 rounded-full bg-[#1ee3cf] transition-colors inline-flex items-center px-0.5'
+          : 'relative w-10 h-5 rounded-full bg-[#2b3240] transition-colors inline-flex items-center px-0.5';
+      }
+      if (knob) {
+        knob.className = globalChatEnabled
+          ? 'w-4 h-4 rounded-full bg-[#0b0e14] shadow transition-transform translate-x-5'
+          : 'w-4 h-4 rounded-full bg-rose-400 shadow transition-transform translate-x-0';
+      }
+      if (lbl) {
+        lbl.textContent = globalChatEnabled ? 'ON' : 'OFF';
+        lbl.className = globalChatEnabled
+          ? 'text-[#1ee3cf] min-w-[26px] text-left'
+          : 'text-rose-400 min-w-[26px] text-left';
+      }
+      document.getElementById('acc-msg-off-badge')?.classList.toggle('hidden', globalChatEnabled);
+      if (!document.getElementById('messages-modal')?.classList.contains('hidden') && typeof renderChatThread === 'function') {
+        renderChatThread('account', false);
+      }
+    }
+
+    document.getElementById('btn-admin-chat-switch')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-admin-chat-switch');
+      if (!btn || btn.disabled) return;
+      const nextEnabled = !globalChatEnabled;
+      btn.disabled = true;
+      applyGlobalChatEnabled(nextEnabled);
+      setAdminStatus(`${nextEnabled ? 'Turning Messages ON' : 'Turning Messages OFF'} for all players...`, 'info');
+      const res = await adminApiCall('adminSetGlobalChat', { enabled: nextEnabled });
+      btn.disabled = false;
+      if (res && res.ok) {
+        applyGlobalChatEnabled(!!res.chatEnabled);
+        setAdminStatus(res.chatEnabled ? 'Messages turned ON for all players.' : 'Messages turned OFF for all players.', 'success');
+      } else {
+        applyGlobalChatEnabled(!nextEnabled);
+        setAdminStatus(`Could not update Messages switch (${(res && res.error) || 'error'}).`, 'error');
+      }
+    });
+
     function renderChatThread(mode, forceScroll = false) {
       const pane = chatPanes[mode];
       if (!pane) return;
@@ -11644,11 +11728,13 @@
         }
       }
 
+      const isGlobalOffForPlayer = mode === 'account' && !globalChatEnabled && (typeof isAdminActive !== 'function' || !isAdminActive());
       const isChatBlocked = mode === 'account' && !!accountState.chatBlocked && (typeof isAdminActive !== 'function' || !isAdminActive());
-      const canSend = !!(ident && ident.nameKey) && !isChatBlocked;
+      const canSend = !!(ident && ident.nameKey) && !isChatBlocked && !isGlobalOffForPlayer;
       if (inputEl) {
         inputEl.disabled = !canSend;
-        if (isChatBlocked) inputEl.placeholder = 'Chat blocked by Admin';
+        if (isGlobalOffForPlayer) inputEl.placeholder = 'Messages are currently turned off by an Admin';
+        else if (isChatBlocked) inputEl.placeholder = 'Chat blocked by Admin';
         else inputEl.placeholder = canSend ? `Chat with ${peer.username}...` : 'Set your Player Name in Account to chat...';
       }
       if (sendBtn) sendBtn.disabled = !canSend;
@@ -11659,10 +11745,14 @@
       if (!canSend) {
         document.getElementById(`${p}-emoji-popover`)?.classList.add('hidden');
       }
-      if (isChatBlocked) {
+      if (isGlobalOffForPlayer) {
+        setChatPaneError(mode, '🔒 Messages are currently turned off by an Admin.');
+      } else if (isChatBlocked) {
         setChatPaneError(mode, '🔒 You have been blocked from sending chat messages by an Admin.');
       } else if (!canSend) {
         setChatPaneError(mode, 'Set your Player Name in Account first so you can chat!', { showSetNameBtn: true });
+      } else if (!globalChatEnabled && typeof isAdminActive === 'function' && isAdminActive()) {
+        setChatPaneError(mode, 'ℹ️ Messages are currently turned OFF for players (Admins can still chat).');
       } else {
         setChatPaneError(mode, '');
       }
@@ -11895,6 +11985,9 @@
       if (res && res.ok) {
         pane.serverTime = Number(res.serverTime) || Date.now();
         if (res.peer) pane.activePeer = { ...pane.activePeer, ...res.peer };
+        if (typeof res.chatEnabled === 'boolean' && typeof applyGlobalChatEnabled === 'function') {
+          applyGlobalChatEnabled(res.chatEnabled);
+        }
         if (typeof res.peerChatBlocked === 'boolean') pane.activePeer.chatBlocked = !!res.peerChatBlocked;
         if (mode === 'account' && typeof res.selfChatBlocked === 'boolean') {
           if (!!accountState.chatBlocked !== !!res.selfChatBlocked) {
@@ -11946,6 +12039,9 @@
             if (res && res.ok && Array.isArray(res.conversations)) {
               pane.conversations = res.conversations;
               pane.serverTime = Number(res.serverTime) || Date.now();
+              if (typeof res.chatEnabled === 'boolean' && typeof applyGlobalChatEnabled === 'function') {
+                applyGlobalChatEnabled(res.chatEnabled);
+              }
               updateUnreadMessagesBadges(res.totalUnread || 0);
               renderChatSidebar(mode);
             }
@@ -12009,6 +12105,9 @@
             if (err === 'banned') {
               if (typeof showBannedModal === 'function') showBannedModal(res.reason);
               setChatPaneError(mode, `Account banned: ${res.reason || 'Banned by Admin'}`);
+            } else if (err === 'chat_disabled') {
+              if (typeof applyGlobalChatEnabled === 'function') applyGlobalChatEnabled(false);
+              setChatPaneError(mode, '🔒 Messages are currently turned off by an Admin.');
             } else if (err === 'chat_blocked') {
               accountState.chatBlocked = true;
               saveAccountState();
@@ -12042,6 +12141,11 @@
       const ident = getChatIdentity(mode);
       if (!ident || !ident.nameKey) {
         setChatPaneError(mode, 'Set your Player Name in Account first so you can chat!', { showSetNameBtn: true });
+        return;
+      }
+      if (mode === 'account' && !globalChatEnabled && (typeof isAdminActive !== 'function' || !isAdminActive())) {
+        setChatPaneError(mode, '🔒 Messages are currently turned off by an Admin.');
+        renderChatThread(mode, false);
         return;
       }
       if (mode === 'account' && accountState.chatBlocked && (typeof isAdminActive !== 'function' || !isAdminActive())) {
@@ -12813,6 +12917,10 @@
     renderCommunityLevels();
     fetchCloudLevels(false);
     restoreProgressFromCloud();
+    // Auto-open the Welcome Account popup when visiting SigmaScript without an account
+    if (!accountState.username || !accountState.username.trim()) {
+      openAccountModal(true);
+    }
 
   </script>
 </body>
