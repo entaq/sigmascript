@@ -734,10 +734,18 @@
           <button id="ed-btn-test" type="button" class="indie-btn px-3.5 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-bold text-xs">
             Test in Coder
           </button>
+          <button id="ed-btn-send-verify" type="button" class="indie-btn px-3.5 py-1.5 bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-mono-code font-extrabold text-xs">
+            Send to Verify
+          </button>
           <button id="ed-btn-post" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-xs sm:text-sm">
             Post Level
           </button>
         </div>
+      </div>
+
+      <div id="ed-verify-bar" class="px-4 py-2 rounded border border-amber-500/50 bg-[#1f1a10] font-mono-code text-xs flex flex-wrap items-center justify-between gap-2">
+        <div id="ed-verify-badge" class="font-bold text-amber-300">⚠ Unverified — Beat this level in "Test in Coder" before posting (or click "Send to Verify").</div>
+        <div id="ed-verify-request-note" class="hidden text-[#38bdf8] font-bold text-[11px]"></div>
       </div>
 
       <div id="ed-status-bar" class="hidden px-4 py-2 rounded border font-mono-code text-xs font-bold"></div>
@@ -1669,6 +1677,31 @@
   <div id="chat-image-lightbox" class="hidden fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-4">
     <button id="btn-close-chat-lightbox" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#1a1f29] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] text-base font-bold flex items-center justify-center" aria-label="Close image">✕</button>
     <img id="chat-lightbox-img" src="" alt="Chat photo" class="max-w-full max-h-[88vh] rounded-xl border-2 border-[#2b3240] shadow-2xl object-contain" />
+  </div>
+
+  <!-- SEND LEVEL IN CHAT MODAL (Send to Verify or Share Any Level) -->
+  <div id="send-level-modal" class="hidden fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-lg max-h-[86vh] bg-[#141821] border-2 border-[#38bdf8] rounded-xl flex flex-col overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-4 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 id="send-lv-modal-title" class="font-mono-code text-sm sm:text-base font-extrabold text-[#38bdf8] uppercase tracking-wide truncate">Send Level to Verify</h2>
+          <p id="send-lv-modal-sub" class="text-[11px] text-[#9aa4b2] truncate">Pick a player to send this level to in Chat — clicking it opens it in The Editor!</p>
+        </div>
+        <button id="btn-close-send-level" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs shrink-0">Close</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto custom-scroll flex-1">
+        <div id="send-lv-preview" class="p-3 rounded-lg bg-[#0d1016] border border-[#2b3240] font-mono-code text-xs space-y-1"></div>
+        <div>
+          <label for="send-lv-note" class="block font-mono-code text-[10px] uppercase tracking-wider text-[#9aa4b2] font-bold mb-1">Optional Chat Note</label>
+          <input id="send-lv-note" type="text" maxlength="160" placeholder="Can you verify my level?" class="w-full px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#38bdf8] text-[#e6edf3] text-xs focus:outline-none" />
+        </div>
+        <div id="send-lv-status" class="hidden px-3 py-2 rounded border font-mono-code text-xs font-bold"></div>
+        <div class="space-y-2">
+          <input id="send-lv-search" type="text" placeholder="Search friends or players..." autocomplete="off" class="w-full px-3 py-1.5 text-xs imsg-search" />
+          <div id="send-lv-players-list" class="max-h-[270px] overflow-y-auto custom-scroll space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- PLAYER LEVELS MODAL (Geometry Dash ONLINE LEVELS Layout in SigmaScript Colors!) -->
@@ -4829,30 +4862,39 @@
           }
           updateHUD();
           appendLog(lvl.isTheEnd ? `[VICTORY] YOU BEAT THE SIGMA CITADAL! Total Aura: ${shopState.totalAura.toLocaleString()}` : `[JS] LEVEL CLEARED in ${state.steps} steps! Final Aura: ${state.aura}`, 'success');
+          const isEditorTestWin = lvl.uid === 'ed_temp_test';
+          let editorVerifyMsg = '';
+          if (isEditorTestWin && typeof handleEditorTestVictory === 'function') {
+            editorVerifyMsg = handleEditorTestVictory(lvl) || '';
+          }
           const hasNext = !lvl.isCommunity && state.levelIdx < coreCount - 1 && isLevelUnlocked(state.levelIdx + 1);
           const communityTitle = (lvl.title || lvl.name || 'Player Level').trim();
           const victoryTitle = lvl.isTheEnd
             ? 'YOU BEAT THE SIGMA CITADAL'
-            : (lvl.isCommunity
-                ? `You beat ${communityTitle}`
-                : (advancedFloor
-                    ? `Floor ${advancedFloor} Unlocked!`
-                    : (hasNext ? 'Level Cleared!' : 'Sigma Citadel Conquered!')));
+            : (isEditorTestWin
+                ? '✓ Level Verified!'
+                : (lvl.isCommunity
+                    ? `You beat ${communityTitle}`
+                    : (advancedFloor
+                        ? `Floor ${advancedFloor} Unlocked!`
+                        : (hasNext ? 'Level Cleared!' : 'Sigma Citadel Conquered!'))));
           const victoryMsg = lvl.isTheEnd
             ? 'You escaped the Sigma Citadal and proved you are sigma worthy!'
-            : (lvl.isCommunity
-                ? `You cleared "${communityTitle}"${lvl.author ? ` by ${lvl.author}` : ''} in ${state.steps} steps with ${state.aura} Aura!`
-                : (advancedFloor
-                    ? `${state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — ` : ''}You beat the Floor ${advancedFloor - 1} Boss and unlocked Floor ${advancedFloor}! +2,500 FREE Aura added to your Total Aura!`
-                    : (hasNext
-                        ? (lvl.id === 67 ? `You defeated The 67 Master and claimed his MASTER KEY! Carry it into THE ULTIMATE EXIT (Level 68) to unlock the Golden Treasure Chest for +100,000 AURA!` : (state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — You saved ${state.boss.name} in ${state.steps} steps!` : `You cleared ${lvl.name} in ${state.steps} steps with ${state.aura} Aura.`))
-                        : `You conquered The Sigma Citadel with ${state.aura} Aura!`)));
+            : (isEditorTestWin
+                ? (editorVerifyMsg || `You beat "${communityTitle.replace(/^\[TEST\]\s*/, '')}" in ${state.steps} steps! Go back to The Editor to post it or send it in Chat.`)
+                : (lvl.isCommunity
+                    ? `You cleared "${communityTitle}"${lvl.author ? ` by ${lvl.author}` : ''} in ${state.steps} steps with ${state.aura} Aura!`
+                    : (advancedFloor
+                        ? `${state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — ` : ''}You beat the Floor ${advancedFloor - 1} Boss and unlocked Floor ${advancedFloor}! +2,500 FREE Aura added to your Total Aura!`
+                        : (hasNext
+                            ? (lvl.id === 67 ? `You defeated The 67 Master and claimed his MASTER KEY! Carry it into THE ULTIMATE EXIT (Level 68) to unlock the Golden Treasure Chest for +100,000 AURA!` : (state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — You saved ${state.boss.name} in ${state.steps} steps!` : `You cleared ${lvl.name} in ${state.steps} steps with ${state.aura} Aura.`))
+                            : `You conquered The Sigma Citadel with ${state.aura} Aura!`))));
           showOverlay({
             title: victoryTitle,
             msg: victoryMsg,
             isGrandVictory: !!lvl.isTheEnd,
-            primaryText: advancedFloor ? `Enter Floor ${advancedFloor} →` : (hasNext ? 'Next Level →' : 'Play Level 1 Again'),
-            onPrimary: () => loadLevel(hasNext ? state.levelIdx + 1 : 0, true),
+            primaryText: isEditorTestWin ? 'Back to Editor →' : (advancedFloor ? `Enter Floor ${advancedFloor} →` : (hasNext ? 'Next Level →' : 'Play Level 1 Again')),
+            onPrimary: isEditorTestWin ? () => { hideOverlay(); switchView('editor'); } : () => loadLevel(hasNext ? state.levelIdx + 1 : 0, true),
             secondaryText: lvl.isTheEnd ? '' : 'Replay Level',
             onSecondary: lvl.isTheEnd ? null : () => resetLevelState()
           });
@@ -6780,7 +6822,10 @@
       viewCols: 18,
       viewRows: 11,
       isPainting: false,
-      isErasing: false
+      isErasing: false,
+      verifiedSig: '',
+      verifiedBy: '',
+      verifyRequest: null
     };
 
     function initEditorWorld() {
@@ -6798,6 +6843,9 @@
       edState.sigmaTexts = [];
       edState.killerKeys = [];
       edState.immPotions = [];
+      edState.verifiedSig = '';
+      edState.verifiedBy = '';
+      edState.verifyRequest = null;
       edState.camX = -1;
       edState.camY = -1;
       edState.zoom = 1.0;
@@ -6839,6 +6887,7 @@
       if (camEl) camEl.textContent = `Camera: (${edState.camX}, ${edState.camY}) · Zoom: ${Math.round(edState.zoom * 100)}% · Right-click to erase`;
       const zBtn = document.getElementById('ed-zoom-reset');
       if (zBtn) zBtn.textContent = `${Math.round(edState.zoom * 100)}%`;
+      if (typeof updateEditorVerifyBadge === 'function') updateEditorVerifyBadge();
       if (typeof saveEditorDraft === 'function') saveEditorDraft();
     }
 
@@ -7524,6 +7573,7 @@
                     ${['Unrated', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible'].map(d => `<option value="${d}" ${item.difficulty === d ? 'selected' : ''}>${d}</option>`).join('')}
                   </select>
                 ` : ''}
+                <button type="button" data-chat-send-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#38bdf8] font-mono-code font-bold text-[10px]">Send</button>
                 <button type="button" data-share-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#1ee3cf] font-mono-code font-bold text-[10px]">Share</button>
                 ${canCurrentPlayerDeleteLevel(item) ? `<button type="button" data-del-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-rose-950 text-rose-400 font-mono-code font-bold text-[10px]">Del</button>` : ''}
               </div>
@@ -7533,7 +7583,7 @@
 
         // Clicking anywhere on an unlocked row plays that level!
         row.addEventListener('click', (e) => {
-          if (e.target.closest('[data-share-cl]') || e.target.closest('[data-del-cl]') || e.target.closest('[data-rate-cl]') || e.target.closest('[data-adm-diff-sel]')) return;
+          if (e.target.closest('[data-chat-send-cl]') || e.target.closest('[data-share-cl]') || e.target.closest('[data-del-cl]') || e.target.closest('[data-rate-cl]') || e.target.closest('[data-adm-diff-sel]')) return;
           if (!item.unlocked) return;
           document.getElementById('player-levels-modal')?.classList.add('hidden');
           syncCommunityLevelsIntoGame();
@@ -7542,6 +7592,17 @@
         });
 
         gridEl.appendChild(row);
+      });
+
+      gridEl.querySelectorAll('[data-chat-send-cl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const i = Number(btn.getAttribute('data-chat-send-cl'));
+          const cl = communityLevels[i];
+          if (!cl || typeof openSendLevelModal !== 'function') return;
+          document.getElementById('player-levels-modal')?.classList.add('hidden');
+          openSendLevelModal(cl, 'share');
+        });
       });
 
       gridEl.querySelectorAll('[data-share-cl]').forEach(btn => {
@@ -8058,9 +8119,21 @@
                 <span class="font-bold text-[#e6edf3]">${safeT}</span>
                 <span class="ml-2 px-1.5 py-0.5 rounded border text-[10px] ${getDiffBadgeClass(diff)}">${diff}</span>
               </div>
-              <button type="button" data-acc-play="${origIdx}" class="px-2.5 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-bold text-[11px] shrink-0">Play</button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-acc-send="${origIdx}" class="px-2.5 py-1 rounded bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-bold text-[11px] shrink-0">Send</button>
+                <button type="button" data-acc-play="${origIdx}" class="px-2.5 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-bold text-[11px] shrink-0">Play</button>
+              </div>
             `;
             listEl.appendChild(row);
+          });
+          listEl.querySelectorAll('[data-acc-send]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const i = Number(btn.getAttribute('data-acc-send'));
+              const cl = communityLevels[i];
+              if (!cl || typeof openSendLevelModal !== 'function') return;
+              document.getElementById('account-modal')?.classList.add('hidden');
+              openSendLevelModal(cl, 'share');
+            });
           });
           listEl.querySelectorAll('[data-acc-play]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -8351,14 +8424,207 @@
       if (e.key === 'Enter') commitAccountName();
     });
 
+    // --- Level Verification & Send-to-Verify Helpers ---
+    function computeLevelVerifySig(levelObj) {
+      if (!levelObj || !Array.isArray(levelObj.grid)) return '';
+      const stripBossImg = (b) => {
+        if (!b || typeof b !== 'object') return null;
+        const copy = { ...b };
+        delete copy.customImage;
+        delete copy.customImageIdx;
+        return copy;
+      };
+      const canonical = {
+        grid: levelObj.grid,
+        guards: (levelObj.guards || []).map(g => ({ x: g.x, y: g.y, dir: g.dir, holdsKey: !!g.holdsKey })),
+        goblins: (levelObj.goblins || []).map(g => ({ x: g.x, y: g.y })),
+        strongPotion: levelObj.strongPotion ? { x: levelObj.strongPotion.x, y: levelObj.strongPotion.y } : null,
+        boss: stripBossImg(levelObj.boss),
+        spellTrack: (levelObj.spellTrack || []).map(p => ({ x: p.x, y: p.y })),
+        killerKeys: (levelObj.killerKeys || []).map(p => ({ x: p.x, y: p.y })),
+        immunityPotions: (levelObj.immunityPotions || []).map(p => ({ x: p.x, y: p.y }))
+      };
+      const str = JSON.stringify(canonical);
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+        h2 = Math.imul(h2 ^ (c + i), 2654435761) >>> 0;
+      }
+      return 'v1_' + h1.toString(36) + '_' + h2.toString(36) + '_' + str.length;
+    }
+
+    function getCurrentEditorVerifySig() {
+      const built = buildLevelObjectFromEditor('sig', 'sig', 'Medium');
+      if (built.error || !built.level) return '';
+      return computeLevelVerifySig(built.level);
+    }
+
+    function isCurrentEditorVerified() {
+      const curSig = getCurrentEditorVerifySig();
+      return !!(curSig && edState.verifiedSig && edState.verifiedSig === curSig);
+    }
+
+    function updateEditorVerifyBadge() {
+      const bar = document.getElementById('ed-verify-bar');
+      const badge = document.getElementById('ed-verify-badge');
+      const reqNote = document.getElementById('ed-verify-request-note');
+      const curSig = getCurrentEditorVerifySig();
+      const verified = !!(curSig && edState.verifiedSig && edState.verifiedSig === curSig);
+      if (bar && badge) {
+        if (verified) {
+          bar.className = 'px-4 py-2 rounded border border-emerald-500/60 bg-emerald-950/50 font-mono-code text-xs flex flex-wrap items-center justify-between gap-2';
+          badge.className = 'font-bold text-emerald-300';
+          badge.textContent = `✓ Verified${edState.verifiedBy ? ` by ${edState.verifiedBy}` : ''} — Ready to Post or Send in Chat!`;
+        } else {
+          bar.className = 'px-4 py-2 rounded border border-amber-500/50 bg-[#1f1a10] font-mono-code text-xs flex flex-wrap items-center justify-between gap-2';
+          badge.className = 'font-bold text-amber-300';
+          badge.textContent = '⚠ Unverified — Beat this level in "Test in Coder" before posting (or click "Send to Verify").';
+        }
+      }
+      if (reqNote) {
+        if (edState.verifyRequest && edState.verifyRequest.fromUser && (!curSig || edState.verifyRequest.levelSig === curSig)) {
+          reqNote.classList.remove('hidden');
+          reqNote.textContent = `Verifying for ${edState.verifyRequest.fromUser} — beat in Test in Coder to auto-send back!`;
+        } else {
+          reqNote.classList.add('hidden');
+          reqNote.textContent = '';
+        }
+      }
+    }
+
+    function handleEditorTestVictory(lvl) {
+      const wonSig = (lvl && lvl.verifySig) || getCurrentEditorVerifySig();
+      const verifierName = (accountState.username || '').trim() || 'You';
+      const cleanTitle = String((lvl && lvl.title) || document.getElementById('ed-level-name')?.value || 'Custom Level').replace(/^\[TEST\]\s*/, '').trim();
+      if (wonSig) {
+        edState.verifiedSig = wonSig;
+        edState.verifiedBy = verifierName;
+        updateEditorVerifyBadge();
+        saveEditorDraft();
+      }
+      // If verifying someone else's level received from Chat, automatically send the verified card back!
+      const req = edState.verifyRequest;
+      if (req && req.fromKey && req.levelSig === wonSig) {
+        const built = buildLevelObjectFromEditor(cleanTitle, req.fromUser || verifierName, document.getElementById('ed-difficulty')?.value || 'Medium');
+        const levelData = (!built.error && built.level) ? built.level : null;
+        const myIdent = (typeof getChatIdentity === 'function') ? getChatIdentity('account') : null;
+        if (levelData && myIdent && myIdent.nameKey && normalizeNameKey(req.fromKey) !== myIdent.nameKey && typeof chatApiCall === 'function') {
+          chatApiCall('sendMessage', {
+            fromKey: myIdent.nameKey,
+            fromUser: myIdent.username,
+            toKey: normalizeNameKey(req.fromKey),
+            toUser: req.fromUser || req.fromKey,
+            text: `✅ I verified "${cleanTitle}" for you! Click below to open it verified in The Editor and post it!`,
+            media: {
+              type: 'level',
+              mode: 'verified',
+              levelData,
+              verifySig: wonSig,
+              verifiedBy: myIdent.username
+            }
+          }, 'account', 5);
+          edState.verifyRequest = null;
+          updateEditorVerifyBadge();
+          setEditorStatus(`✓ Verified "${cleanTitle}" and sent it back to ${req.fromUser} in Chat!`, 'success');
+          return `✓ You verified "${cleanTitle}" for ${req.fromUser}! A verified level card was sent right back to ${req.fromUser} in Chat so they can post it!`;
+        }
+      }
+      setEditorStatus(`✓ Level "${cleanTitle}" Verified by ${verifierName}! You can now click "Post Level" or send it in Chat.`, 'success');
+      return `✓ You verified "${cleanTitle}"! Go back to The Editor to post it or send it in Chat.`;
+    }
+
+    function loadLevelDataIntoEditor(levelObj, opts = {}) {
+      if (!levelObj || !Array.isArray(levelObj.grid) || levelObj.grid.length === 0) return false;
+      const grid = levelObj.grid;
+      const H = grid.length;
+      const W = (grid[0] || '').length;
+      // Check if wrapped in a 1-tile stone border (standard buildLevelObjectFromEditor output)
+      let hasBorder = W >= 3 && H >= 3;
+      if (hasBorder) {
+        for (let rx = 0; rx < W; rx++) {
+          if (grid[0][rx] !== '#' || grid[H - 1][rx] !== '#') { hasBorder = false; break; }
+        }
+        if (hasBorder) {
+          for (let ry = 0; ry < H; ry++) {
+            if (grid[ry][0] !== '#' || grid[ry][W - 1] !== '#') { hasBorder = false; break; }
+          }
+        }
+      }
+      const off = hasBorder ? 1 : 0;
+      const unshiftPt = (p) => ({ ...p, x: (Number(p.x) || 0) - off, y: (Number(p.y) || 0) - off });
+
+      edState.cells = new Map();
+      for (let ry = off; ry < H - off; ry++) {
+        const rowStr = grid[ry] || '';
+        for (let rx = off; rx < W - off; rx++) {
+          edState.cells.set(`${rx - off},${ry - off}`, rowStr[rx] || '.');
+        }
+      }
+      edState.guards = Array.isArray(levelObj.guards) ? levelObj.guards.map(unshiftPt) : [];
+      edState.goblins = Array.isArray(levelObj.goblins) ? levelObj.goblins.map(unshiftPt) : [];
+      edState.strongPotion = levelObj.strongPotion ? unshiftPt(levelObj.strongPotion) : null;
+      if (levelObj.boss && typeof levelObj.boss === 'object') {
+        const bCopy = unshiftPt(levelObj.boss);
+        const bossImg = resolveLevelBossImg(levelObj, bCopy);
+        if (bossImg) bCopy.customImage = bossImg;
+        delete bCopy.customImageIdx;
+        if (Array.isArray(bCopy.potionSpots)) bCopy.potionSpots = bCopy.potionSpots.map(unshiftPt);
+        if (Array.isArray(bCopy.customPath)) bCopy.customPath = bCopy.customPath.map(unshiftPt);
+        if (Array.isArray(bCopy.dropSpots)) bCopy.dropSpots = bCopy.dropSpots.map(unshiftPt);
+        edState.boss = bCopy;
+        edState.bossPath = Array.isArray(bCopy.customPath) ? bCopy.customPath.slice() : [];
+        edState.spellDrops = Array.isArray(bCopy.dropSpots) ? bCopy.dropSpots.slice() : [];
+      } else {
+        edState.boss = null;
+        edState.bossPath = [];
+        edState.spellDrops = [];
+      }
+      edState.spellTrack = Array.isArray(levelObj.spellTrack) ? levelObj.spellTrack.map(unshiftPt) : [];
+      edState.customDecals = Array.isArray(levelObj.customDecals)
+        ? levelObj.customDecals.map(dc => ({ ...unshiftPt(dc), img: resolveLevelDecalImg(levelObj, dc) })).filter(dc => dc.img)
+        : [];
+      edState.sigmaTexts = Array.isArray(levelObj.sigmaTexts) ? levelObj.sigmaTexts.map(unshiftPt) : [];
+      edState.killerKeys = Array.isArray(levelObj.killerKeys) ? levelObj.killerKeys.map(unshiftPt) : [];
+      edState.immPotions = Array.isArray(levelObj.immunityPotions) ? levelObj.immunityPotions.map(unshiftPt) : [];
+
+      const ln = document.getElementById('ed-level-name');
+      if (ln) ln.value = String(levelObj.title || 'Shared Level').trim();
+      const df = document.getElementById('ed-difficulty');
+      if (df) {
+        const wantDiff = levelObj.requestedDifficulty || (levelObj.difficulty && levelObj.difficulty !== 'Unrated' ? levelObj.difficulty : 'Medium');
+        if ([...df.options].some(o => o.value === wantDiff)) df.value = wantDiff;
+      }
+      const sn = document.getElementById('ed-spell-name');
+      if (sn && levelObj.spellName) sn.value = String(levelObj.spellName).toUpperCase();
+
+      const computedSig = computeLevelVerifySig(levelObj);
+      if (opts.markVerified && (!opts.verifySig || opts.verifySig === computedSig)) {
+        edState.verifiedSig = computedSig;
+        edState.verifiedBy = opts.verifiedBy || levelObj.verifiedBy || levelObj.author || 'Verified';
+      } else {
+        edState.verifiedSig = '';
+        edState.verifiedBy = '';
+      }
+      edState.verifyRequest = opts.verifyRequest || null;
+      edState.camX = -1;
+      edState.camY = -1;
+      edState.zoom = 1.0;
+      updateEditorCounts();
+      drawEditorCanvas();
+      return true;
+    }
+
     document.getElementById('ed-btn-test')?.addEventListener('click', () => {
       const title = (document.getElementById('ed-level-name')?.value || '').trim() || 'Untitled Test';
       const author = accountState.username || 'Anonymous';
       const diff = document.getElementById('ed-difficulty')?.value || 'Medium';
       const built = buildLevelObjectFromEditor(title, author, diff);
       if (built.error) { setEditorStatus(built.error, 'error'); return; }
+      const verifySig = computeLevelVerifySig(built.level);
       const testIdx = communityLevels.findIndex(c => c.uid === 'ed_temp_test');
-      const testObj = { ...built.level, uid: 'ed_temp_test', title: `[TEST] ${title}` };
+      const testObj = { ...built.level, uid: 'ed_temp_test', title: `[TEST] ${title}`, verifySig };
       if (testIdx >= 0) communityLevels[testIdx] = testObj;
       else communityLevels.unshift(testObj);
       syncCommunityLevelsIntoGame();
@@ -8366,6 +8632,23 @@
       window.trackEvent('editor_test_level', { difficulty: diff });
       switchView('coder');
       loadLevel(CORE_LEVEL_COUNT + idx, true);
+    });
+
+    document.getElementById('ed-btn-send-verify')?.addEventListener('click', () => {
+      const title = (document.getElementById('ed-level-name')?.value || '').trim() || 'Untitled Level';
+      const author = (accountState.username || '').trim();
+      const diff = document.getElementById('ed-difficulty')?.value || 'Medium';
+      if (!author) {
+        setEditorStatus('Set your Player Name in Account first so you can send levels in Chat!', 'error');
+        openAccountModal(true);
+        return;
+      }
+      const built = buildLevelObjectFromEditor(title, author, diff);
+      if (built.error) { setEditorStatus(built.error, 'error'); return; }
+      const sig = computeLevelVerifySig(built.level);
+      const isVer = !!(edState.verifiedSig && edState.verifiedSig === sig);
+      if (isVer) built.level.verifiedBy = edState.verifiedBy || author;
+      openSendLevelModal(built.level, isVer ? 'verified' : 'verify', { verifySig: sig, verifiedBy: isVer ? (edState.verifiedBy || author) : '' });
     });
 
     document.getElementById('ed-btn-post')?.addEventListener('click', () => {
@@ -8380,6 +8663,12 @@
       }
       const built = buildLevelObjectFromEditor(title, author, diff);
       if (built.error) { setEditorStatus(built.error, 'error'); return; }
+      const sig = computeLevelVerifySig(built.level);
+      if (!edState.verifiedSig || edState.verifiedSig !== sig) {
+        setEditorStatus('You must beat (verify) this level in "Test in Coder" before posting it so no impossible levels can be posted! Or click "Send to Verify" to let another player beat it for you.', 'error');
+        return;
+      }
+      built.level.verifiedBy = edState.verifiedBy || author;
       communityLevels = communityLevels.filter(c => c.uid !== 'ed_temp_test');
       communityLevels.unshift(built.level);
       achState.levelsMadeTotal = (achState.levelsMadeTotal || 0) + 1;
@@ -8466,7 +8755,9 @@
           difficulty: document.getElementById('ed-difficulty')?.value || 'Medium',
           spellName: document.getElementById('ed-spell-name')?.value || 'SKIBIDI',
           sigmaTextDraft: document.getElementById('ed-sigma-text-input')?.value || 'SIGMA',
-          sigmaTextSize: document.getElementById('ed-sigma-text-size')?.value || 'md'
+          sigmaTextSize: document.getElementById('ed-sigma-text-size')?.value || 'md',
+          verifiedSig: edState.verifiedSig || '',
+          verifiedBy: edState.verifiedBy || ''
         };
         localStorage.setItem(EDITOR_DRAFT_KEY, JSON.stringify(payload));
       } catch (e) {}
@@ -8503,6 +8794,9 @@
         edState.camX = typeof d.camX === 'number' ? d.camX : -1;
         edState.camY = typeof d.camY === 'number' ? d.camY : -1;
         edState.zoom = typeof d.zoom === 'number' ? d.zoom : 1.0;
+        edState.verifiedSig = typeof d.verifiedSig === 'string' ? d.verifiedSig : '';
+        edState.verifiedBy = typeof d.verifiedBy === 'string' ? d.verifiedBy : '';
+        edState.verifyRequest = null;
         const ln = document.getElementById('ed-level-name'); if (ln && d.levelName) ln.value = d.levelName;
         const df = document.getElementById('ed-difficulty'); if (df && d.difficulty) df.value = d.difficulty;
         const sn = document.getElementById('ed-spell-name'); if (sn && d.spellName) sn.value = d.spellName;
@@ -11855,6 +12149,58 @@
           bubble.appendChild(wave);
           bubble.appendChild(durEl);
           row.appendChild(bubble);
+        } else if (media && media.type === 'level' && media.levelData && Array.isArray(media.levelData.grid)) {
+          const lv = media.levelData;
+          const lvMode = media.mode || 'share';
+          const isVerifyReq = lvMode === 'verify';
+          const isVerifiedCard = lvMode === 'verified';
+          const wrap = document.createElement('div');
+          wrap.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'} gap-1 max-w-[82%] ${m.pending ? 'opacity-75' : ''}`;
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `w-full max-w-[270px] text-left rounded-2xl p-3 border-2 transition hover:brightness-110 cursor-pointer ${
+            isVerifiedCard
+              ? 'bg-[#0e221b] border-emerald-400/80'
+              : (isVerifyReq ? 'bg-[#1f1a10] border-[#facc15]/80' : 'bg-[#141821] border-[#1ee3cf]/75')
+          }`;
+          const badgeHtml = isVerifiedCard
+            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-400 text-[#0b0e14] font-mono-code font-extrabold text-[9px] uppercase">✓ Verified${media.verifiedBy ? ` by ${escapeHtml(media.verifiedBy)}` : ''}</span>`
+            : (isVerifyReq
+                ? `<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-mono-code font-extrabold text-[9px] uppercase">Needs Verification</span>`
+                : `<span class="px-1.5 py-0.5 rounded bg-[#1ee3cf] text-[#0b0e14] font-mono-code font-extrabold text-[9px] uppercase">Custom Level</span>`);
+          const dims = `${(lv.grid[0] || '').length}×${lv.grid.length}`;
+          const ctaText = isVerifyReq && !isMe
+            ? 'Open in Editor & Verify →'
+            : (isVerifiedCard && !isMe ? 'Open Verified Level in Editor →' : 'Open in Editor →');
+          const ctaCls = isVerifiedCard
+            ? 'bg-emerald-400 text-[#0b0e14]'
+            : (isVerifyReq ? 'bg-[#facc15] text-[#0b0e14]' : 'bg-[#1ee3cf] text-[#0b0e14]');
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              ${badgeHtml}
+              <span class="font-mono-code text-[10px] text-[#9aa4b2] shrink-0">${escapeHtml(dims)}</span>
+            </div>
+            <div class="font-mono-code text-sm font-extrabold text-[#e6edf3] truncate">${escapeHtml(lv.title || 'Custom Level')}</div>
+            <div class="font-mono-code text-[11px] text-[#9aa4b2] truncate mt-0.5">By ${escapeHtml(lv.author || m.fromUser || 'Player')} · ${escapeHtml(lv.requestedDifficulty || lv.difficulty || 'Medium')}</div>
+            ${lv.summary ? `<div class="text-[10px] text-[#9aa4b2] truncate mt-0.5">${escapeHtml(lv.summary)}</div>` : ''}
+            <div class="mt-2.5 w-full py-1.5 px-2.5 rounded-lg ${ctaCls} font-mono-code font-extrabold text-[11px] text-center">${ctaText}</div>
+          `;
+          card.addEventListener('click', () => openLevelCardInEditor(media, m));
+          wrap.appendChild(card);
+
+          const cap = String(m.text || '').trim();
+          const defaultAuto = isVerifyReq
+            ? `🎮 Verify my level: ${lv.title || 'Custom Level'}`
+            : (isVerifiedCard ? `✅ Verified level: ${lv.title || 'Custom Level'}` : `🗺️ Level: ${lv.title || 'Custom Level'}`);
+          if (cap && cap !== defaultAuto) {
+            const capBubble = document.createElement('div');
+            capBubble.className = `imsg-bubble ${isMe ? 'imsg-bubble-me' : 'imsg-bubble-them'} ${!sameNext ? 'imsg-tail' : ''}`;
+            capBubble.style.maxWidth = '100%';
+            capBubble.textContent = cap;
+            wrap.appendChild(capBubble);
+          }
+          row.appendChild(wrap);
         } else {
           const bubble = document.createElement('div');
           bubble.className = `imsg-bubble ${isMe ? 'imsg-bubble-me' : 'imsg-bubble-them'} ${!sameNext ? 'imsg-tail' : ''} ${m.pending ? 'opacity-75' : ''}`;
@@ -12208,6 +12554,272 @@
       drainChatSendQueue(mode);
       inp?.focus();
     }
+
+    // --- Open Level Card from Chat directly into The Editor ---
+    function openLevelCardInEditor(media, msg) {
+      if (!media || !media.levelData) return;
+      const lv = media.levelData;
+      const lvMode = media.mode || 'share';
+      const selfKey = normalizeNameKey(accountState.username || '');
+      const senderKey = normalizeNameKey((msg && msg.fromKey) || '');
+      const senderUser = (msg && msg.fromUser) || lv.author || senderKey;
+      const isFromOther = !!(senderKey && senderKey !== selfKey);
+      const computedSig = computeLevelVerifySig(lv);
+
+      const opts = {};
+      if (lvMode === 'verified') {
+        opts.markVerified = true;
+        opts.verifySig = media.verifySig || computedSig;
+        opts.verifiedBy = media.verifiedBy || senderUser || 'Verified';
+      } else if (lvMode === 'verify' && isFromOther) {
+        opts.markVerified = false;
+        opts.verifyRequest = {
+          fromKey: senderKey,
+          fromUser: senderUser,
+          levelSig: media.verifySig || computedSig,
+          title: lv.title || 'Custom Level'
+        };
+      } else if (lvMode === 'share') {
+        // Shared completed levels open cleanly in Editor; if already verifiedBy and matching sig, preserve verification
+        if (media.verifiedBy && (!media.verifySig || media.verifySig === computedSig)) {
+          opts.markVerified = true;
+          opts.verifySig = computedSig;
+          opts.verifiedBy = media.verifiedBy;
+        }
+      }
+
+      loadLevelDataIntoEditor(lv, opts);
+      document.getElementById('messages-modal')?.classList.add('hidden');
+      document.getElementById('account-modal')?.classList.add('hidden');
+      document.getElementById('send-level-modal')?.classList.add('hidden');
+      switchView('editor');
+
+      if (lvMode === 'verify' && isFromOther) {
+        setEditorStatus(`Opened "${lv.title || 'Custom Level'}" from ${senderUser} — click "Test in Coder" and beat it to verify & auto-send it back!`, 'info');
+      } else if (lvMode === 'verified') {
+        setEditorStatus(`✓ Loaded verified "${lv.title || 'Custom Level'}" (verified by ${opts.verifiedBy}) — ready to click "Post Level"!`, 'success');
+      } else {
+        setEditorStatus(`Opened "${lv.title || 'Custom Level'}" in The Editor!`, 'info');
+      }
+    }
+
+    // --- Send Level in Chat Modal (Send to Verify OR Send Any Finished Level) ---
+    const sendLevelState = {
+      levelData: null,
+      mode: 'verify',
+      verifySig: '',
+      verifiedBy: ''
+    };
+
+    function setSendLevelStatus(msg, kind = 'info') {
+      const el = document.getElementById('send-lv-status');
+      if (!el) return;
+      if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+      el.classList.remove('hidden');
+      el.textContent = msg;
+      el.className = 'px-3 py-2 rounded border font-mono-code text-xs font-bold ' + (
+        kind === 'error' ? 'bg-rose-950/80 border-rose-500 text-rose-200' :
+        kind === 'success' ? 'bg-emerald-950/80 border-emerald-500 text-emerald-200' :
+        'bg-[#1a1f29] border-[#38bdf8] text-[#38bdf8]'
+      );
+    }
+
+    function renderSendLevelPlayersList() {
+      const listEl = document.getElementById('send-lv-players-list');
+      if (!listEl) return;
+      const q = (document.getElementById('send-lv-search')?.value || '').trim().toLowerCase();
+      const selfKey = normalizeNameKey(accountState.username || '');
+      const friendSet = new Set(typeof getAccountFriendKeys === 'function' ? getAccountFriendKeys() : []);
+
+      let players = (chatPanes.account.directory || []).filter(p => {
+        if (!p || !p.nameKey) return false;
+        if (selfKey && normalizeNameKey(p.nameKey) === selfKey) return false;
+        if (!q) return true;
+        return String(p.username || '').toLowerCase().includes(q) || String(p.nameKey || '').toLowerCase().includes(q);
+      });
+
+      players.sort((a, b) => {
+        const af = friendSet.has(normalizeNameKey(a.nameKey)) ? 1 : 0;
+        const bf = friendSet.has(normalizeNameKey(b.nameKey)) ? 1 : 0;
+        if (bf !== af) return bf - af;
+        if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+        return String(a.username || '').localeCompare(String(b.username || ''));
+      });
+
+      listEl.innerHTML = '';
+      if (players.length === 0) {
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#9aa4b2]">${q ? `No players match "${escapeHtml(q)}".` : 'Loading players...'}</div>`;
+        return;
+      }
+
+      players.forEach(p => {
+        const isFriend = friendSet.has(normalizeNameKey(p.nameKey));
+        const row = document.createElement('div');
+        row.className = 'px-3 py-2 rounded-lg bg-[#0d1016] border border-[#2b3240] hover:border-[#38bdf8]/70 flex items-center justify-between gap-2 transition';
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2.5 min-w-0';
+        left.appendChild(createChatAvatarNode(p.shop, p.isOnline, 34));
+        const info = document.createElement('div');
+        info.className = 'min-w-0';
+        info.innerHTML = `
+          <div class="flex items-center gap-1.5 min-w-0">
+            ${isFriend ? '<span class="text-[#facc15] text-xs shrink-0" title="Friend">★</span>' : ''}
+            <span class="text-xs font-bold text-[#e6edf3] truncate">${escapeHtml(p.username)}</span>
+            ${p.isOwnerAdmin ? '<span class="px-1 py-0 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Owner</span>' : (p.isAdmin ? '<span class="px-1 py-0 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Admin</span>' : '')}
+          </div>
+          <div class="text-[10px] text-[#9aa4b2] truncate">${p.isOnline ? '<span class="text-emerald-400 font-semibold">Online now</span>' : `Last online ${escapeHtml(formatLastOnline(p.lastSeenAt, chatPanes.account.serverTime))}`}</div>
+        `;
+        left.appendChild(info);
+
+        const sendBtn = document.createElement('button');
+        sendBtn.type = 'button';
+        sendBtn.className = 'px-3 py-1 rounded-full bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-mono-code font-extrabold text-[11px] shrink-0';
+        sendBtn.textContent = sendLevelState.mode === 'verify' ? 'Send to Verify' : 'Send';
+        sendBtn.addEventListener('click', () => sendLevelToPeerInChat(p, sendBtn));
+
+        row.appendChild(left);
+        row.appendChild(sendBtn);
+        listEl.appendChild(row);
+      });
+    }
+
+    async function sendLevelToPeerInChat(peer, btnEl) {
+      if (!peer || !sendLevelState.levelData) return;
+      const ident = getChatIdentity('account');
+      if (!ident || !ident.nameKey) {
+        setSendLevelStatus('Set your Player Name in Account first so you can send levels in Chat!', 'error');
+        return;
+      }
+      if (!globalChatEnabled && (typeof isAdminActive !== 'function' || !isAdminActive())) {
+        setSendLevelStatus('Messages are currently turned off by an Admin.', 'error');
+        return;
+      }
+      if (accountState.chatBlocked && (typeof isAdminActive !== 'function' || !isAdminActive())) {
+        setSendLevelStatus('You have been blocked from sending chat messages by an Admin.', 'error');
+        return;
+      }
+      const lv = sendLevelState.levelData;
+      const note = (document.getElementById('send-lv-note')?.value || '').trim();
+      const modeLabel = sendLevelState.mode === 'verify'
+        ? `🎮 Verify my level: ${lv.title || 'Custom Level'}`
+        : (sendLevelState.mode === 'verified' ? `✅ Verified level: ${lv.title || 'Custom Level'}` : `🗺️ Level: ${lv.title || 'Custom Level'}`);
+      const text = note || modeLabel;
+
+      const origText = btnEl ? btnEl.textContent : 'Send';
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Sending...'; }
+      setSendLevelStatus(`Sending "${lv.title || 'Custom Level'}" to ${peer.username} in Chat...`, 'info');
+
+      const res = await chatApiCall('sendMessage', {
+        fromKey: ident.nameKey,
+        fromUser: ident.username,
+        toKey: normalizeNameKey(peer.nameKey),
+        toUser: peer.username,
+        text,
+        media: {
+          type: 'level',
+          mode: sendLevelState.mode,
+          levelData: lv,
+          verifySig: sendLevelState.verifySig || computeLevelVerifySig(lv),
+          verifiedBy: sendLevelState.verifiedBy || lv.verifiedBy || ''
+        }
+      }, 'account', 5);
+
+      if (res && res.ok && res.message) {
+        if (btnEl) {
+          btnEl.textContent = '✓ Sent!';
+          btnEl.className = 'px-3 py-1 rounded-full bg-emerald-400 text-[#0b0e14] font-mono-code font-extrabold text-[11px] shrink-0';
+        }
+        upsertLocalChatPreview('account', peer, text, ident.nameKey, res.message.createdAt || Date.now());
+        if (!chatPanes.account.threadCache) chatPanes.account.threadCache = {};
+        const pk = normalizeNameKey(peer.nameKey);
+        const list = chatPanes.account.threadCache[pk] || [];
+        if (!list.some(m => m.msgId === res.message.msgId)) {
+          list.push(res.message);
+          chatPanes.account.threadCache[pk] = list;
+        }
+        setSendLevelStatus(`✓ Sent "${lv.title || 'Custom Level'}" to ${peer.username} in Chat! When they click it, it opens right in The Editor.`, 'success');
+      } else {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
+        const err = (res && res.error) || 'network';
+        if (err === 'media_too_large') {
+          setSendLevelStatus('This level has too many large custom images to send in Chat. Try removing a custom image first.', 'error');
+        } else if (err === 'chat_disabled') {
+          if (typeof applyGlobalChatEnabled === 'function') applyGlobalChatEnabled(false);
+          setSendLevelStatus('Messages are currently turned off by an Admin.', 'error');
+        } else if (err === 'chat_blocked') {
+          setSendLevelStatus('You have been blocked from sending chat messages by an Admin.', 'error');
+        } else {
+          const isOff = (typeof navigator !== 'undefined' && navigator.onLine === false) || err === 'offline' || err === 'network';
+          setSendLevelStatus(isOff ? 'No internet connection — check your Wi-Fi and try again.' : `Could not send level (${err}). Try again.`, 'error');
+        }
+      }
+    }
+
+    async function openSendLevelModal(levelObj, mode = 'verify', extra = {}) {
+      if (!levelObj || !Array.isArray(levelObj.grid)) return;
+      if (!(accountState.username || '').trim()) {
+        openAccountModal(true);
+        return;
+      }
+      const packed = packLevelImages({ ...levelObj });
+      sendLevelState.levelData = packed;
+      sendLevelState.mode = mode;
+      sendLevelState.verifySig = extra.verifySig || computeLevelVerifySig(packed);
+      sendLevelState.verifiedBy = extra.verifiedBy || packed.verifiedBy || '';
+
+      const titleEl = document.getElementById('send-lv-modal-title');
+      const subEl = document.getElementById('send-lv-modal-sub');
+      const noteEl = document.getElementById('send-lv-note');
+      const prevEl = document.getElementById('send-lv-preview');
+      const searchEl = document.getElementById('send-lv-search');
+      if (titleEl) {
+        titleEl.textContent = mode === 'verify' ? 'Send Level to Verify' : 'Send Level in Chat';
+      }
+      if (subEl) {
+        subEl.textContent = mode === 'verify'
+          ? 'Send to another player so they can beat & verify it for you in The Editor!'
+          : 'Send this finished level to anyone in Chat — clicking it opens it in The Editor!';
+      }
+      if (noteEl) {
+        noteEl.value = '';
+        noteEl.placeholder = mode === 'verify' ? 'Can you verify my level for me?' : 'Check out this level!';
+      }
+      if (searchEl) searchEl.value = '';
+      if (prevEl) {
+        const dims = `${(packed.grid[0] || '').length}×${packed.grid.length}`;
+        const badge = mode === 'verify'
+          ? '<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase">Needs Verification</span>'
+          : (mode === 'verified'
+              ? '<span class="px-1.5 py-0.5 rounded bg-emerald-400 text-[#0b0e14] font-extrabold text-[10px] uppercase">✓ Verified Level</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-[#1ee3cf] text-[#0b0e14] font-extrabold text-[10px] uppercase">Finished Level</span>');
+        prevEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-[#e6edf3] truncate">${escapeHtml(packed.title || 'Custom Level')}</span>
+            ${badge}
+          </div>
+          <div class="text-[11px] text-[#9aa4b2]">Size ${escapeHtml(dims)} · ${escapeHtml(packed.requestedDifficulty || packed.difficulty || 'Medium')}${packed.summary ? ` · ${escapeHtml(packed.summary)}` : ''}</div>
+        `;
+      }
+      setSendLevelStatus('');
+      document.getElementById('send-level-modal')?.classList.remove('hidden');
+      renderSendLevelPlayersList();
+      if (!chatPanes.account.directory || chatPanes.account.directory.length === 0) {
+        await refreshChatPane('account', { loadDirectory: true, silent: false });
+        renderSendLevelPlayersList();
+      } else {
+        refreshChatPane('account', { loadDirectory: true, silent: true }).then(() => renderSendLevelPlayersList());
+      }
+    }
+
+    document.getElementById('btn-close-send-level')?.addEventListener('click', () => {
+      document.getElementById('send-level-modal')?.classList.add('hidden');
+    });
+    document.getElementById('send-level-modal')?.addEventListener('click', (e) => {
+      if (e.target === document.getElementById('send-level-modal')) {
+        document.getElementById('send-level-modal')?.classList.add('hidden');
+      }
+    });
+    document.getElementById('send-lv-search')?.addEventListener('input', renderSendLevelPlayersList);
 
     async function openMessagesModalFromAccount(initialTab = null) {
       accountModalEl?.classList.add('hidden');

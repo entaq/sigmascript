@@ -826,7 +826,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.14',
+        version: '2.15',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
           'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminBan', 'adminUnbanAll',
@@ -1084,7 +1084,7 @@ function doPost(e) {
           if (rows[i][10]) {
             try {
               const parsedM = JSON.parse(String(rows[i][10]));
-              if (parsedM && (parsedM.type === 'image' || parsedM.type === 'audio') && typeof parsedM.dataUrl === 'string') {
+              if (parsedM && (((parsedM.type === 'image' || parsedM.type === 'audio') && typeof parsedM.dataUrl === 'string') || (parsedM.type === 'level' && parsedM.levelData && typeof parsedM.levelData === 'object'))) {
                 mediaObj = parsedM;
               }
             } catch (_) {}
@@ -1152,6 +1152,15 @@ function doPost(e) {
           mediaObj = { type: 'image', dataUrl: mUrl };
         } else if (mType === 'audio' && mUrl.indexOf('data:audio/') === 0) {
           mediaObj = { type: 'audio', dataUrl: mUrl, durationSec: Math.max(0, Math.min(30, Number(body.media.durationSec) || 0)) };
+        } else if (mType === 'level' && body.media.levelData && typeof body.media.levelData === 'object' && Array.isArray(body.media.levelData.grid)) {
+          const lvMode = String(body.media.mode || 'share').trim();
+          mediaObj = {
+            type: 'level',
+            mode: (lvMode === 'verify' || lvMode === 'verified') ? lvMode : 'share',
+            levelData: body.media.levelData,
+            verifySig: String(body.media.verifySig || '').trim(),
+            verifiedBy: String(body.media.verifiedBy || '').trim()
+          };
         } else {
           return jsonOut_({ ok: false, error: 'invalid_media' });
         }
@@ -1169,6 +1178,11 @@ function doPost(e) {
         else if (mediaObj.type === 'audio') {
           const secs = Math.round(mediaObj.durationSec || 0);
           text = secs > 0 ? ('🎤 Voice message (0:' + (secs < 10 ? '0' : '') + secs + ')') : '🎤 Voice message';
+        } else if (mediaObj.type === 'level') {
+          const lvTitle = String((mediaObj.levelData && mediaObj.levelData.title) || 'Custom Level').trim();
+          if (mediaObj.mode === 'verify') text = '🎮 Verify my level: ' + lvTitle;
+          else if (mediaObj.mode === 'verified') text = '✅ Verified level: ' + lvTitle;
+          else text = '🗺️ Level: ' + lvTitle;
         }
       }
 
