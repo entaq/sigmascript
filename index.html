@@ -6702,6 +6702,35 @@
       }
     }
 
+    async function renameLevelInCloud(uid, newTitle) {
+      if (!CLOUD_API_URL || !uid) return { ok: false, error: 'no_cloud' };
+      try {
+        const payload = {
+          action: 'renameLevel',
+          uid,
+          newTitle,
+          author: (accountState && accountState.username) || '',
+          ownerToken: (accountState && accountState.ownerToken) || '',
+          pin: (accountState && accountState.pin) || ''
+        };
+        const adminCreds = (typeof getAdminCredentials === 'function') ? getAdminCredentials() : null;
+        if (adminCreds && adminCreds.adminPin) {
+          payload.adminUser = adminCreds.adminUser;
+          payload.adminPin = adminCreds.adminPin;
+        }
+        const res = await fetch(CLOUD_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) return { ok: false, error: 'http_' + res.status };
+        const data = await res.json();
+        return data || { ok: false, error: 'unknown_error' };
+      } catch (err) {
+        return { ok: false, error: 'network' };
+      }
+    }
+
     function syncCommunityLevelsIntoGame() {
       LEVELS.length = CORE_LEVEL_COUNT;
       communityLevels.forEach((cl, i) => {
@@ -7591,8 +7620,8 @@
                   <select data-adm-diff-sel="${item.origIdx}" title="Admin Rate Difficulty (Creator suggested: ${escapeHtml(item.requestedDifficulty || 'Medium')})" class="px-1.5 py-1 rounded border-2 border-[#facc15] bg-[#141821] text-[#facc15] font-mono-code font-bold text-[10px] cursor-pointer">
                     ${['Unrated', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible'].map(d => `<option value="${d}" ${item.difficulty === d ? 'selected' : ''}>${d}</option>`).join('')}
                   </select>
-                  <button type="button" data-adm-rename-lv="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#facc15] font-mono-code font-bold text-[10px]">Rename</button>
                 ` : ''}
+                ${canCurrentPlayerDeleteLevel(item) ? `<button type="button" data-rename-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#facc15] font-mono-code font-bold text-[10px]">Rename</button>` : ''}
                 <button type="button" data-chat-send-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#38bdf8] font-mono-code font-bold text-[10px]">Send</button>
                 <button type="button" data-share-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#1ee3cf] font-mono-code font-bold text-[10px]">Share</button>
                 ${canCurrentPlayerDeleteLevel(item) ? `<button type="button" data-del-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-rose-950 text-rose-400 font-mono-code font-bold text-[10px]">Del</button>` : ''}
@@ -7603,7 +7632,7 @@
 
         // Clicking anywhere on an unlocked row plays that level!
         row.addEventListener('click', (e) => {
-          if (e.target.closest('[data-chat-send-cl]') || e.target.closest('[data-share-cl]') || e.target.closest('[data-del-cl]') || e.target.closest('[data-rate-cl]') || e.target.closest('[data-adm-diff-sel]') || e.target.closest('[data-adm-rename-lv]')) return;
+          if (e.target.closest('[data-chat-send-cl]') || e.target.closest('[data-share-cl]') || e.target.closest('[data-del-cl]') || e.target.closest('[data-rate-cl]') || e.target.closest('[data-adm-diff-sel]') || e.target.closest('[data-rename-cl]')) return;
           if (!item.unlocked) return;
           document.getElementById('player-levels-modal')?.classList.add('hidden');
           syncCommunityLevelsIntoGame();
@@ -7660,13 +7689,13 @@
         });
       });
 
-      gridEl.querySelectorAll('[data-adm-rename-lv]').forEach(btn => {
+      gridEl.querySelectorAll('[data-rename-cl]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const i = Number(btn.getAttribute('data-adm-rename-lv'));
+          const i = Number(btn.getAttribute('data-rename-cl'));
           const cl = communityLevels[i];
-          if (!cl || !cl.uid || typeof openAdminRenameLevelModal !== 'function') return;
-          openAdminRenameLevelModal(cl.uid, cl.title);
+          if (!cl || !canCurrentPlayerDeleteLevel(cl) || typeof openAdminRenameLevelModal !== 'function') return;
+          openAdminRenameLevelModal(cl.uid || '', cl.title, { origIdx: i, imported: !!cl.imported, isOwnerRename: isCurrentPlayerLevelOwner(cl) });
         });
       });
 
@@ -8150,11 +8179,20 @@
                 <span class="ml-2 px-1.5 py-0.5 rounded border text-[10px] ${getDiffBadgeClass(diff)}">${diff}</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-acc-rename="${origIdx}" class="px-2.5 py-1 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-bold text-[11px] shrink-0">Rename</button>
                 <button type="button" data-acc-send="${origIdx}" class="px-2.5 py-1 rounded bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-bold text-[11px] shrink-0">Send</button>
                 <button type="button" data-acc-play="${origIdx}" class="px-2.5 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-bold text-[11px] shrink-0">Play</button>
               </div>
             `;
             listEl.appendChild(row);
+          });
+          listEl.querySelectorAll('[data-acc-rename]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const i = Number(btn.getAttribute('data-acc-rename'));
+              const cl = communityLevels[i];
+              if (!cl || typeof openAdminRenameLevelModal !== 'function') return;
+              openAdminRenameLevelModal(cl.uid || '', cl.title, { origIdx: i, imported: !!cl.imported, isOwnerRename: true });
+            });
           });
           listEl.querySelectorAll('[data-acc-send]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -10556,9 +10594,15 @@
       return false;
     }
 
-    function openAdminRenameLevelModal(uid, currentTitle) {
-      if (!uid) return;
-      adminState.renameLevelTarget = { uid: String(uid), title: String(currentTitle || 'Level') };
+    function openAdminRenameLevelModal(uid, currentTitle, opts = {}) {
+      if (!uid && typeof opts.origIdx !== 'number') return;
+      adminState.renameLevelTarget = {
+        uid: String(uid || ''),
+        title: String(currentTitle || 'Level'),
+        origIdx: typeof opts.origIdx === 'number' ? opts.origIdx : -1,
+        imported: !!opts.imported,
+        isOwnerRename: !!opts.isOwnerRename
+      };
       const targetEl = document.getElementById('admin-rename-level-target');
       const inp = document.getElementById('admin-rename-level-input');
       const st = document.getElementById('admin-rename-level-status');
@@ -10577,7 +10621,7 @@
 
     async function submitAdminRenameLevel() {
       const target = adminState.renameLevelTarget;
-      if (!target || !target.uid) return;
+      if (!target || (!target.uid && target.origIdx < 0)) return;
       const inp = document.getElementById('admin-rename-level-input');
       const st = document.getElementById('admin-rename-level-status');
       const btn = document.getElementById('btn-save-admin-rename-level');
@@ -10589,32 +10633,57 @@
       }
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
       if (st) { st.textContent = `Renaming level to "${newTitle}"...`; st.className = 'text-[11px] font-bold text-[#38bdf8] min-h-[16px]'; }
-      const res = await adminApiCall('adminRenameLevel', { uid: target.uid, newTitle });
+
+      let res = null;
+      const useAdminApi = (typeof isAdminActive === 'function' && isAdminActive()) && !target.imported;
+      if (target.imported || !target.uid || !CLOUD_API_URL) {
+        res = { ok: true, title: newTitle };
+      } else if (useAdminApi) {
+        res = await adminApiCall('adminRenameLevel', { uid: target.uid, newTitle });
+      } else {
+        res = await renameLevelInCloud(target.uid, newTitle);
+      }
       if (btn) { btn.disabled = false; btn.textContent = 'Save Level Name'; }
+      // If a level exists locally in communityLevels but was never synced to Cloud (not_found), still rename it locally!
+      const localMatch = (target.origIdx >= 0 && communityLevels[target.origIdx])
+        || communityLevels.find(c => c && target.uid && String(c.uid) === String(target.uid));
+      if (res && res.error === 'not_found' && localMatch && !localMatch.isCloud) {
+        res = { ok: true, title: newTitle };
+      }
       if (res && res.ok) {
         const finalTitle = String(res.title || newTitle).trim();
         const applyRename = (lv) => {
-          if (lv && String(lv.uid) === String(target.uid)) {
+          if (lv && target.uid && String(lv.uid) === String(target.uid)) {
             lv.title = finalTitle;
             if (lv.name && !lv.id) lv.name = finalTitle;
           }
         };
+        if (target.origIdx >= 0 && communityLevels[target.origIdx]) {
+          communityLevels[target.origIdx].title = finalTitle;
+        }
         (adminState.levels || []).forEach(applyRename);
         (adminState.users || []).forEach(u => (u.levelsMade || []).forEach(applyRename));
         communityLevels.forEach(applyRename);
         saveCommunityLevels();
         syncCommunityLevelsIntoGame();
-        renderAdminDashboard();
+        if (typeof isAdminActive === 'function' && isAdminActive()) renderAdminDashboard();
         renderCommunityLevels();
         if (accountModalEl && !accountModalEl.classList.contains('hidden')) renderAccountModal();
         const plSt = document.getElementById('pl-status');
-        if (plSt) plSt.textContent = `Renamed level to "${finalTitle}"!`;
-        setAdminStatus(`Renamed "${target.title}" to "${finalTitle}".`, 'success');
+        if (plSt) plSt.textContent = `Renamed "${target.title}" to "${finalTitle}"!`;
+        if (typeof isAdminActive === 'function' && isAdminActive()) {
+          setAdminStatus(`Renamed "${target.title}" to "${finalTitle}".`, 'success');
+        }
         document.getElementById('admin-rename-level-modal')?.classList.add('hidden');
       } else {
         const err = (res && res.error) || 'error';
-        if (st) { st.textContent = `Could not rename level (${err}).`; st.className = 'text-[11px] font-bold text-rose-400 min-h-[16px]'; }
-        setAdminStatus(`Could not rename "${target.title}" (${err}).`, 'error');
+        const friendly = err === 'forbidden'
+          ? 'You can only rename levels you created.'
+          : (err === 'auth_required' ? 'Sign in with your PIN in Account first to rename your cloud level.' : `Could not rename level (${err}).`);
+        if (st) { st.textContent = friendly; st.className = 'text-[11px] font-bold text-rose-400 min-h-[16px]'; }
+        if (typeof isAdminActive === 'function' && isAdminActive()) {
+          setAdminStatus(`Could not rename "${target.title}" (${err}).`, 'error');
+        }
       }
     }
 

@@ -826,9 +826,9 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.16',
+        version: '2.17',
         actions: [
-          'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
+          'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
           'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
           'adminRenameUser', 'adminSetLocks'
@@ -2677,6 +2677,46 @@ function doPost(e) {
       }
       if (deletedAny) return jsonOut_({ ok: true });
       return jsonOut_({ ok: false, error: 'not_found' });
+    }
+
+    if (body.action === 'renameLevel' && body.uid) {
+      const targetUid = String(body.uid).trim();
+      const newTitle = String(body.newTitle || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+      if (!targetUid || !newTitle) return jsonOut_({ ok: false, error: 'invalid_title' });
+
+      const reqAuthor = normalizeName_(body.author || body.username || body.nameKey);
+      const tok = String(body.ownerToken || '').trim();
+      const isAdmin = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin).ok);
+      if (!isAdmin) {
+        if (!reqAuthor) return jsonOut_({ ok: false, error: 'forbidden' });
+        const banCheck = isBanned_(reqAuthor, tok, bannedMap);
+        if (banCheck.banned) return jsonOut_({ ok: false, error: 'banned', reason: banCheck.reason });
+        const idCheck = verifyChatSender_(reqAuthor, tok, body.pin, body.adminUser, body.adminPin);
+        if (!idCheck.ok) return jsonOut_(idCheck);
+      }
+
+      const rows = sh.getDataRange().getValues();
+      let updatedAny = false;
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === targetUid) {
+          const rowAuthor = normalizeName_(rows[i][2]);
+          if (!isAdmin && rowAuthor && reqAuthor !== rowAuthor) {
+            return jsonOut_({ ok: false, error: 'forbidden' });
+          }
+          let obj = {};
+          try { obj = JSON.parse(rows[i][8] || '{}') || {}; } catch (_) { obj = {}; }
+          obj.title = newTitle;
+          const updatedJson = JSON.stringify(obj);
+          if (updatedJson.length > MAX_CELL_CHARS_) {
+            return jsonOut_({ ok: false, error: 'payload_too_large' });
+          }
+          sh.getRange(i + 1, 2).setValue(newTitle);
+          sh.getRange(i + 1, 9).setValue(updatedJson);
+          updatedAny = true;
+        }
+      }
+      if (!updatedAny) return jsonOut_({ ok: false, error: 'not_found' });
+      return jsonOut_({ ok: true, uid: targetUid, title: newTitle });
     }
 
     return jsonOut_({ ok: false, error: 'unknown_action' });
