@@ -1429,12 +1429,32 @@
           <h2 id="acc-modal-title" class="font-mono-code text-lg sm:text-xl font-bold text-[#facc15] tracking-wide">ACCOUNT</h2>
           <p id="acc-welcome-msg" class="text-xs text-[#9aa4b2]">Click your name below to create or change it anytime.</p>
         </div>
-        <button id="btn-close-account" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">
-          Close
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="acc-required-pill" class="hidden px-2.5 py-1 rounded bg-[#facc15]/20 border border-[#facc15] text-[#facc15] font-mono-code font-extrabold text-[11px] uppercase">Account Required</span>
+          <button id="btn-close-account" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">
+            Close
+          </button>
+        </div>
       </div>
 
       <div class="p-5 overflow-y-auto space-y-4">
+        <!-- First-Time Welcome Message (Shown until visitor creates or signs into an account) -->
+        <div id="acc-welcome-story" class="hidden p-4 rounded-md bg-[#0f1722] border-2 border-[#1ee3cf] space-y-2.5">
+          <div class="font-mono-code text-sm font-extrabold text-[#24e5f0] tracking-wide">Welcome to SigmaScript</div>
+          <p class="text-xs sm:text-[13px] text-[#e6edf3] leading-relaxed">
+            Welcome to SigmaScript. This website was made by Devan, a 10-year-old who wanted to make his own coding language, and you should try it out. Make an account by entering your name, a password, and then clicking <strong class="text-[#1ee3cf]">Save to Cloud</strong>. When you want to come back or sign in to a different device you can put your password and name and it will keep all your progress. You can make levels, play already made ones, play the user ones, chat with people, earn achievements, and collect aura so you can buy different characters. When you are done making an account, click the <strong class="text-[#facc15]">How to code</strong> button to tell you the commands and how to play. Have fun!
+          </p>
+          <div class="font-mono-code text-[11px] font-bold text-[#facc15]">★ You must make an account (or log in below) to start playing!</div>
+        </div>
+
+        <!-- Ready to Play Bar (Shown right after creating a new account) -->
+        <div id="acc-ready-bar" class="hidden p-3.5 rounded-md bg-emerald-950/70 border-2 border-emerald-400 flex flex-wrap items-center justify-between gap-2.5 font-mono-code text-xs">
+          <div class="font-bold text-emerald-300">✓ Account ready! Click "How to code" to learn the commands and how to play.</div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-acc-go-howto" type="button" class="indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs">How to code</button>
+            <button id="btn-acc-start-playing" type="button" class="indie-btn px-3 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs">Start Playing</button>
+          </div>
+        </div>
         <!-- Clickable Name Display & Inline Editor -->
         <div class="p-4 rounded-md bg-[#1a1f29] border-2 border-[#2b3240]">
           <div class="font-mono-code text-[11px] uppercase tracking-wider text-[#9aa4b2] font-bold mb-1">Player Name (Click to Change)</div>
@@ -6136,6 +6156,10 @@
 
     function switchView(viewName, preserveScroll = false) {
       if (!VALID_VIEWS.includes(viewName)) viewName = 'home';
+      if (viewName !== 'home' && typeof hasSignedInAccount === 'function' && !hasSignedInAccount()) {
+        viewName = 'home';
+        if (typeof openAccountModal === 'function') openAccountModal(true);
+      }
       if (viewName === 'admin') {
         let allowed = false;
         try { allowed = (typeof isAdminActive === 'function' && isAdminActive()); } catch (_) { allowed = false; }
@@ -8009,6 +8033,10 @@
     // Player Levels Modal listeners
     const plModalEl = document.getElementById('player-levels-modal');
     function openPlayerLevelsModal() {
+      if (typeof hasSignedInAccount === 'function' && !hasSignedInAccount()) {
+        if (typeof openAccountModal === 'function') openAccountModal(true);
+        return;
+      }
       renderCommunityLevels();
       plModalEl?.classList.remove('hidden');
       window.trackEvent('player_levels_open');
@@ -8178,6 +8206,14 @@
       }
     }
     const accountState = loadAccountState();
+    function hasSignedInAccount() {
+      try {
+        return !!(accountState && String(accountState.username || '').trim());
+      } catch (_) {
+        return false;
+      }
+    }
+    let accountModalAutoOpenedForNewVisitor = false;
     function saveAccountState() {
       try {
         localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(accountState));
@@ -8185,10 +8221,19 @@
     }
 
     function renderAccountModal() {
+      const hasAcc = hasSignedInAccount();
       const nameText = document.getElementById('acc-name-text');
       if (nameText) nameText.textContent = accountState.username || 'Click to set your name...';
       const lockedName = !!accountState.lockName && (typeof isAdminActive !== 'function' || !isAdminActive());
       const lockedPin = !!accountState.lockPin && (typeof isAdminActive !== 'function' || !isAdminActive());
+
+      document.getElementById('acc-welcome-story')?.classList.toggle('hidden', hasAcc);
+      document.getElementById('btn-close-account')?.classList.toggle('hidden', !hasAcc);
+      document.getElementById('acc-required-pill')?.classList.toggle('hidden', hasAcc);
+      if (!hasAcc) {
+        document.getElementById('acc-ready-bar')?.classList.add('hidden');
+        document.getElementById('acc-name-edit-row')?.classList.remove('hidden');
+      }
 
       const nameDisplayBtn = document.getElementById('acc-name-display');
       const nameEditLabel = document.getElementById('acc-name-edit-label');
@@ -8345,10 +8390,11 @@
     }
 
     const accountModalEl = document.getElementById('account-modal');
-    function openAccountModal(autoEditName = false) {
+    function openAccountModal(autoEditName = false, isAutoWelcome = false) {
+      accountModalAutoOpenedForNewVisitor = !!isAutoWelcome && !hasSignedInAccount();
       renderAccountModal();
       const lockedName = !!accountState.lockName && (typeof isAdminActive !== 'function' || !isAdminActive());
-      const shouldOpenEdit = !!autoEditName && !lockedName;
+      const shouldOpenEdit = (!!autoEditName || !hasSignedInAccount()) && !lockedName;
       const editRow = document.getElementById('acc-name-edit-row');
       const nameInp = document.getElementById('acc-name-input');
       const errEl = document.getElementById('acc-name-error');
@@ -8373,8 +8419,28 @@
     document.getElementById('btn-credits')?.addEventListener('click', () => creditsModalEl?.classList.remove('hidden'));
     document.getElementById('btn-close-credits')?.addEventListener('click', () => creditsModalEl?.classList.add('hidden'));
     creditsModalEl?.addEventListener('click', (e) => { if (e.target === creditsModalEl) creditsModalEl.classList.add('hidden'); });
-    document.getElementById('btn-close-account')?.addEventListener('click', () => accountModalEl?.classList.add('hidden'));
-    accountModalEl?.addEventListener('click', (e) => { if (e.target === accountModalEl) accountModalEl.classList.add('hidden'); });
+    document.getElementById('btn-close-account')?.addEventListener('click', () => {
+      if (!hasSignedInAccount()) return;
+      document.getElementById('acc-ready-bar')?.classList.add('hidden');
+      accountModalEl?.classList.add('hidden');
+    });
+    accountModalEl?.addEventListener('click', (e) => {
+      if (e.target === accountModalEl && hasSignedInAccount()) {
+        document.getElementById('acc-ready-bar')?.classList.add('hidden');
+        accountModalEl.classList.add('hidden');
+      }
+    });
+    document.getElementById('btn-acc-go-howto')?.addEventListener('click', () => {
+      if (!hasSignedInAccount()) return;
+      document.getElementById('acc-ready-bar')?.classList.add('hidden');
+      accountModalEl?.classList.add('hidden');
+      switchView('howto');
+    });
+    document.getElementById('btn-acc-start-playing')?.addEventListener('click', () => {
+      if (!hasSignedInAccount()) return;
+      document.getElementById('acc-ready-bar')?.classList.add('hidden');
+      accountModalEl?.classList.add('hidden');
+    });
 
     document.getElementById('acc-name-display')?.addEventListener('click', () => {
       if (accountState.lockName && (typeof isAdminActive !== 'function' || !isAdminActive())) {
@@ -9346,6 +9412,11 @@
           }
           if (applySaveSnapshot(data.saveData, false) || metaChanged) flushAllSaves();
           if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
+          if (typeof renderAccountModal === 'function') renderAccountModal();
+          if (accountModalAutoOpenedForNewVisitor && hasSignedInAccount()) {
+            accountModalAutoOpenedForNewVisitor = false;
+            accountModalEl?.classList.add('hidden');
+          }
           if (typeof data.unreadMessages === 'number' && typeof updateUnreadMessagesBadges === 'function') {
             updateUnreadMessagesBadges(data.unreadMessages);
           }
@@ -9385,6 +9456,17 @@
       const pinInp = document.getElementById('acc-pin-input');
       const nameInp = document.getElementById('acc-name-input');
       const pinVal = (pinInp ? pinInp.value : '').trim();
+      const wasNewVisitor = !hasSignedInAccount();
+      if (wasNewVisitor && (!nameInp || !nameInp.value.trim())) {
+        if (st) { st.textContent = 'Enter your name and a password above, then click Save to Cloud!'; st.className = 'font-mono-code text-[11px] font-bold text-rose-400'; }
+        nameInp?.focus();
+        return;
+      }
+      if (wasNewVisitor && !pinVal) {
+        if (st) { st.textContent = 'Enter a password too so you can sign back in anytime, then click Save to Cloud!'; st.className = 'font-mono-code text-[11px] font-bold text-rose-400'; }
+        pinInp?.focus();
+        return;
+      }
       if (!accountState.username && nameInp && nameInp.value.trim()) {
         await commitAccountName();
       }
@@ -9407,6 +9489,11 @@
           st.textContent = `Saved "${accountState.username}" to Cloud! (Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura)`;
           st.className = 'font-mono-code text-[11px] font-bold text-emerald-400';
           if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
+          renderAccountModal();
+          if (wasNewVisitor) {
+            accountModalAutoOpenedForNewVisitor = false;
+            document.getElementById('acc-ready-bar')?.classList.remove('hidden');
+          }
         } else if (r.error === 'pin_locked') {
           accountState.lockPin = true;
           saveAccountState();
@@ -14051,6 +14138,15 @@
     document.getElementById('btn-confirm-admin-del-group')?.addEventListener('click', confirmAdminDeleteGroup);
 
     async function openMessagesModalFromAccount(initialTab = null) {
+      if (typeof hasSignedInAccount === 'function' && !hasSignedInAccount()) {
+        const st = document.getElementById('acc-cloud-status');
+        if (st) {
+          st.textContent = 'Make an account above (Name + Password + Save to Cloud) before using Chat!';
+          st.className = 'font-mono-code text-[11px] font-bold text-amber-300';
+        }
+        document.getElementById('acc-name-input')?.focus();
+        return;
+      }
       accountModalEl?.classList.add('hidden');
       const modal = document.getElementById('messages-modal');
       if (!modal) return;
@@ -14782,9 +14878,10 @@
     renderCommunityLevels();
     fetchCloudLevels(false);
     restoreProgressFromCloud();
-    // Auto-open the Welcome Account popup when visiting SigmaScript without an account
-    if (!accountState.username || !accountState.username.trim()) {
-      openAccountModal(true);
+    // Auto-open the mandatory Welcome Account popup when visiting SigmaScript without an account
+    if (!hasSignedInAccount()) {
+      if (state.view !== 'home') switchView('home', true);
+      openAccountModal(true, true);
     }
 
   </script>
