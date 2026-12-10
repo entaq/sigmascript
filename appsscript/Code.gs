@@ -943,11 +943,11 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.18',
+        version: '2.19',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins',
-          'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminBan', 'adminUnbanAll',
+          'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
           'adminRenameUser', 'adminSetLocks'
         ]
@@ -1108,10 +1108,11 @@ function doPost(e) {
       const convoMap = {};
       let totalUnread = 0;
 
-      // Seed every group chat this user belongs to
+      // Seed every group chat this user belongs to (or ALL group chats for Admin moderation panel)
+      const includeAllGroups = !!(idCheck.isAdmin && body.includeAllGroups);
       Object.keys(groupsMap).forEach(function (gid) {
         const g = groupsMap[gid];
-        if (!g || g.members.indexOf(selfKey) < 0) return;
+        if (!g || (!includeAllGroups && g.members.indexOf(selfKey) < 0)) return;
         const memberNames = g.members.map(function (mk) {
           return (playersMap[mk] && playersMap[mk].username) || mk;
         });
@@ -1642,6 +1643,54 @@ function doPost(e) {
           updatedAt: now
         }
       });
+    }
+
+    if (body.action === 'adminDeleteGroupChat') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+      const groupId = String(body.groupId || '').trim().toLowerCase();
+      if (groupId.indexOf('grp_') !== 0) return jsonOut_({ ok: false, error: 'invalid_group' });
+
+      const dLock = LockService.getScriptLock();
+      try {
+        dLock.waitLock(15000);
+      } catch (_) {
+        return jsonOut_({ ok: false, error: 'busy' });
+      }
+      try {
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
+        const gSh = ss.getSheetByName('Groups');
+        let deletedName = '';
+        let foundGroup = false;
+        if (gSh) {
+          const gRows = gSh.getDataRange().getValues();
+          for (let i = gRows.length - 1; i >= 1; i--) {
+            if (String(gRows[i][0] || '').trim().toLowerCase() === groupId) {
+              deletedName = String(gRows[i][1] || 'Group Chat').trim();
+              gSh.deleteRow(i + 1);
+              foundGroup = true;
+            }
+          }
+        }
+        if (!foundGroup) return jsonOut_({ ok: false, error: 'group_not_found' });
+
+        let deletedMessages = 0;
+        const msgSh = ss.getSheetByName('Messages');
+        if (msgSh) {
+          const mRows = msgSh.getDataRange().getValues();
+          for (let i = mRows.length - 1; i >= 1; i--) {
+            const ck = String(mRows[i][1] || '').trim().toLowerCase();
+            const tk = normalizeName_(mRows[i][4]);
+            if (ck === groupId || tk === groupId) {
+              msgSh.deleteRow(i + 1);
+              deletedMessages++;
+            }
+          }
+        }
+        return jsonOut_({ ok: true, groupId: groupId, deletedName: deletedName, deletedMessages: deletedMessages });
+      } finally {
+        try { dLock.releaseLock(); } catch (_) {}
+      }
     }
 
     if (body.action === 'submitLevelToAdmins') {

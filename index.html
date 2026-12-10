@@ -1320,6 +1320,9 @@
                 <button id="adm-msg-group-edit-btn" type="button" class="hidden px-2.5 py-1 rounded-md bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#1ee3cf] font-mono-code font-bold text-[11px] shrink-0">
                   Rename / Invite
                 </button>
+                <button id="adm-msg-group-delete-btn" type="button" class="hidden px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-mono-code font-bold text-[11px] shrink-0">
+                  Delete Group
+                </button>
                 <button id="adm-msg-block-btn" type="button" class="hidden px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-mono-code font-bold text-[11px] shrink-0">
                   Block Chat
                 </button>
@@ -1625,6 +1628,9 @@
               <button id="msg-group-edit-btn" type="button" class="hidden px-2.5 py-1 rounded-full bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#1ee3cf] font-mono-code font-bold text-[11px] shrink-0">
                 Rename / Invite
               </button>
+              <button id="msg-group-delete-btn" type="button" class="hidden px-2.5 py-1 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-mono-code font-bold text-[11px] shrink-0">
+                Delete Group
+              </button>
               <button id="msg-peer-star-btn" type="button" class="hidden w-8 h-8 rounded-full bg-[#0d1016] hover:bg-[#242c3b] border border-[#2b3240] text-[#9aa4b2] hover:text-[#facc15] inline-flex items-center justify-center transition shrink-0" title="Add Friend" aria-label="Toggle Friend"></button>
             </div>
           </div>
@@ -1761,8 +1767,28 @@
         </div>
       </div>
       <div class="px-4 py-3 bg-[#1a1f29] border-t border-[#2b3240] flex items-center justify-end gap-2">
+        <button id="btn-delete-group-from-modal" type="button" class="hidden indie-btn px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-mono-code font-extrabold text-xs mr-auto">Delete Group</button>
         <button id="btn-cancel-new-group-chat" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">Cancel</button>
         <button id="btn-save-new-group-chat" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs">Create Group Chat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN CONFIRM DELETE GROUP CHAT MODAL -->
+  <div id="admin-delete-group-modal" class="hidden fixed inset-0 z-[75] bg-black/80 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#141821] border-2 border-rose-500 rounded-xl overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-4 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-2">
+        <h2 class="font-mono-code text-sm font-extrabold text-rose-400 uppercase tracking-wide">Delete Group Chat</h2>
+        <button id="btn-close-admin-del-group" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">Close</button>
+      </div>
+      <div class="p-4 space-y-3 font-mono-code text-xs">
+        <p class="text-[#e6edf3]">Are you sure you want to permanently delete the group chat <strong id="admin-del-group-name" class="text-[#facc15]"></strong>?</p>
+        <p class="text-[11px] text-[#9aa4b2]">This removes the group chat and all of its messages for every member.</p>
+        <div id="admin-del-group-status" class="text-[11px] font-bold text-[#9aa4b2] min-h-[16px]"></div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="btn-cancel-admin-del-group" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-bold text-xs">Cancel</button>
+          <button id="btn-confirm-admin-del-group" type="button" class="indie-btn px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">Delete Group</button>
+        </div>
       </div>
     </div>
   </div>
@@ -12380,10 +12406,12 @@
         if (mode === 'admin') {
           document.getElementById('adm-msg-block-btn')?.classList.add('hidden');
           document.getElementById('adm-msg-group-edit-btn')?.classList.add('hidden');
+          document.getElementById('adm-msg-group-delete-btn')?.classList.add('hidden');
         }
         if (mode === 'account') {
           document.getElementById('msg-peer-star-btn')?.classList.add('hidden');
           document.getElementById('msg-group-edit-btn')?.classList.add('hidden');
+          document.getElementById('msg-group-delete-btn')?.classList.add('hidden');
         }
         if (inputEl) { inputEl.disabled = true; inputEl.placeholder = 'Chat'; }
         if (sendBtn) sendBtn.disabled = true;
@@ -12433,7 +12461,10 @@
       if (mode === 'account') {
         const starBtn = document.getElementById('msg-peer-star-btn');
         const grpEditBtn = document.getElementById('msg-group-edit-btn');
+        const grpDelBtn = document.getElementById('msg-group-delete-btn');
+        const canAdminDelGrp = isGroup && typeof isAdminActive === 'function' && isAdminActive();
         if (grpEditBtn) grpEditBtn.classList.toggle('hidden', !isGroup);
+        if (grpDelBtn) grpDelBtn.classList.toggle('hidden', !canAdminDelGrp);
         if (starBtn) {
           if (isGroup) {
             starBtn.classList.add('hidden');
@@ -12454,7 +12485,9 @@
       if (mode === 'admin') {
         const admBlkBtn = document.getElementById('adm-msg-block-btn');
         const admGrpEditBtn = document.getElementById('adm-msg-group-edit-btn');
+        const admGrpDelBtn = document.getElementById('adm-msg-group-delete-btn');
         if (admGrpEditBtn) admGrpEditBtn.classList.toggle('hidden', !isGroup);
+        if (admGrpDelBtn) admGrpDelBtn.classList.toggle('hidden', !isGroup);
         if (admBlkBtn) {
           const isOwnerPeer = isGroup || !!peer.isOwnerAdmin || normalizeNameKey(peer.nameKey || peer.username) === ADMIN_USERNAME_KEY;
           admBlkBtn.classList.toggle('hidden', isOwnerPeer);
@@ -12895,6 +12928,25 @@
         updateUnreadMessagesBadges(recalcUnread);
         renderChatSidebar(mode);
         renderChatThread(mode, forceScroll);
+      } else if (res && res.error === 'group_not_found') {
+        pane.conversations = (pane.conversations || []).filter(c => normalizeNameKey(c.peerKey) !== targetPeerKey);
+        if (pane.threadCache) delete pane.threadCache[targetPeerKey];
+        pane.activePeer = null;
+        pane.messages = [];
+        pane.lastRenderSig = '';
+        const listEl = document.getElementById(`${pane.prefix}-thread-list`);
+        if (listEl) {
+          listEl.innerHTML = `
+            <div class="h-full flex flex-col items-center justify-center text-center text-[#9aa4b2] text-sm px-6">
+              <div class="text-3xl mb-2">💬</div>
+              <div class="font-semibold text-[#e6edf3]">Group chat deleted</div>
+              <div class="text-xs mt-1">Select a player or group on the left to chat.</div>
+            </div>
+          `;
+        }
+        renderChatSidebar(mode);
+        renderChatThread(mode, false);
+        setChatPaneError(mode, 'This group chat was deleted by an Admin.');
       } else if (res && res.error === 'auth_required') {
         setChatPaneError(mode, 'Sign in with your PIN in Account to chat.');
       }
@@ -12921,7 +12973,7 @@
           }));
         }
         if (opts.loadConversations && ident && ident.nameKey) {
-          tasks.push(chatApiCall('listConversations', {}, mode).then(res => {
+          tasks.push(chatApiCall('listConversations', { includeAllGroups: mode === 'admin' }, mode).then(res => {
             if (res && res.ok && Array.isArray(res.conversations)) {
               pane.conversations = res.conversations;
               pane.serverTime = Number(res.serverTime) || Date.now();
@@ -13671,11 +13723,14 @@
       const nameInp = document.getElementById('new-grp-name');
       const searchInp = document.getElementById('new-grp-search');
       const saveBtn = document.getElementById('btn-save-new-group-chat');
+      const delModalBtn = document.getElementById('btn-delete-group-from-modal');
+      const canAdmDel = !!(existingGroup && (mode === 'admin' || (typeof isAdminActive === 'function' && isAdminActive())));
       if (titleEl) titleEl.textContent = existingGroup ? 'Edit Group Chat' : 'Make New Chat';
       if (subEl) subEl.textContent = existingGroup ? 'Rename this group chat or invite more accounts.' : 'Name your group chat and invite accounts to join.';
       if (nameInp) nameInp.value = existingGroup ? String(existingGroup.username || '') : '';
       if (searchInp) searchInp.value = '';
       if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = existingGroup ? 'Save Group' : 'Create Group Chat'; }
+      if (delModalBtn) delModalBtn.classList.toggle('hidden', !canAdmDel);
       setNewGroupStatus('');
 
       document.getElementById('new-group-chat-modal')?.classList.remove('hidden');
@@ -13778,6 +13833,105 @@
     document.getElementById('new-grp-name')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); saveNewGroupChat(); }
     });
+    document.getElementById('btn-delete-group-from-modal')?.addEventListener('click', () => {
+      if (!newGroupState.editGroupId) return;
+      const nm = (document.getElementById('new-grp-name')?.value || '').trim() || 'Group Chat';
+      openAdminDeleteGroupModal(newGroupState.mode || 'account', {
+        nameKey: newGroupState.editGroupId,
+        username: nm
+      });
+    });
+
+    // --- Admin Delete Group Chat ---
+    let adminDeleteGroupTarget = null;
+    function openAdminDeleteGroupModal(mode, peer) {
+      if (!peer) return;
+      const gid = normalizeNameKey(peer.nameKey || peer.groupId);
+      if (!isGroupKey(gid)) return;
+      if (mode !== 'admin' && (typeof isAdminActive !== 'function' || !isAdminActive())) return;
+      adminDeleteGroupTarget = {
+        mode: mode || 'admin',
+        groupId: gid,
+        groupName: String(peer.username || peer.name || 'Group Chat').trim()
+      };
+      const nmEl = document.getElementById('admin-del-group-name');
+      const stEl = document.getElementById('admin-del-group-status');
+      const btn = document.getElementById('btn-confirm-admin-del-group');
+      if (nmEl) nmEl.textContent = adminDeleteGroupTarget.groupName;
+      if (stEl) { stEl.textContent = ''; stEl.className = 'text-[11px] font-bold text-[#9aa4b2] min-h-[16px]'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Delete Group'; }
+      document.getElementById('admin-delete-group-modal')?.classList.remove('hidden');
+    }
+
+    async function confirmAdminDeleteGroup() {
+      const target = adminDeleteGroupTarget;
+      if (!target || !target.groupId) return;
+      const stEl = document.getElementById('admin-del-group-status');
+      const btn = document.getElementById('btn-confirm-admin-del-group');
+      if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
+      if (stEl) { stEl.textContent = `Deleting "${target.groupName}"...`; stEl.className = 'text-[11px] font-bold text-[#1ee3cf] min-h-[16px]'; }
+
+      const res = await adminApiCall('adminDeleteGroupChat', { groupId: target.groupId });
+      if (btn) { btn.disabled = false; btn.textContent = 'Delete Group'; }
+      if (res && res.ok) {
+        const gid = target.groupId;
+        const gName = res.deletedName || target.groupName;
+        document.getElementById('admin-delete-group-modal')?.classList.add('hidden');
+        document.getElementById('new-group-chat-modal')?.classList.add('hidden');
+        adminDeleteGroupTarget = null;
+
+        ['admin', 'account'].forEach(m => {
+          const pane = chatPanes[m];
+          if (!pane) return;
+          pane.conversations = (pane.conversations || []).filter(c => normalizeNameKey(c.peerKey) !== gid);
+          if (pane.threadCache) delete pane.threadCache[gid];
+          if (pane.activePeer && normalizeNameKey(pane.activePeer.nameKey) === gid) {
+            pane.activePeer = null;
+            pane.messages = [];
+            pane.lastRenderSig = '';
+            const listEl = document.getElementById(`${pane.prefix}-thread-list`);
+            if (listEl) {
+              listEl.innerHTML = `
+                <div class="h-full flex flex-col items-center justify-center text-center text-[#9aa4b2] text-sm px-6">
+                  <div class="text-3xl mb-2">💬</div>
+                  <div class="font-semibold text-[#e6edf3]">Group chat deleted</div>
+                  <div class="text-xs mt-1">Select a player or group on the left to chat.</div>
+                </div>
+              `;
+            }
+            setMobileChatView(m, false);
+          }
+          renderChatSidebar(m);
+          renderChatThread(m, false);
+        });
+
+        if (typeof notifState !== 'undefined' && Array.isArray(notifState.items)) {
+          notifState.items = notifState.items.filter(n => normalizeNameKey(n.groupId) !== gid);
+          notifState.lastRenderSig = '';
+          if (typeof renderChatNotifications === 'function') renderChatNotifications();
+        }
+        if (typeof setAdminStatus === 'function') {
+          setAdminStatus(`Deleted group chat "${gName}".`, 'success');
+        }
+      } else {
+        if (stEl) {
+          stEl.textContent = `Could not delete group chat (${(res && res.error) || 'error'}).`;
+          stEl.className = 'text-[11px] font-bold text-rose-400 min-h-[16px]';
+        }
+      }
+    }
+
+    ['btn-close-admin-del-group', 'btn-cancel-admin-del-group'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        document.getElementById('admin-delete-group-modal')?.classList.add('hidden');
+      });
+    });
+    document.getElementById('admin-delete-group-modal')?.addEventListener('click', (e) => {
+      if (e.target === document.getElementById('admin-delete-group-modal')) {
+        document.getElementById('admin-delete-group-modal')?.classList.add('hidden');
+      }
+    });
+    document.getElementById('btn-confirm-admin-del-group')?.addEventListener('click', confirmAdminDeleteGroup);
 
     async function openMessagesModalFromAccount(initialTab = null) {
       accountModalEl?.classList.add('hidden');
@@ -13837,6 +13991,10 @@
       const peer = chatPanes.account && chatPanes.account.activePeer;
       if (peer && (peer.isGroup || isGroupKey(peer.nameKey))) openNewGroupChatModal('account', peer);
     });
+    document.getElementById('msg-group-delete-btn')?.addEventListener('click', () => {
+      const peer = chatPanes.account && chatPanes.account.activePeer;
+      if (peer && (peer.isGroup || isGroupKey(peer.nameKey))) openAdminDeleteGroupModal('account', peer);
+    });
     document.getElementById('msg-search-input')?.addEventListener('input', () => renderChatSidebar('account'));
     document.getElementById('msg-refresh-btn')?.addEventListener('click', () => refreshChatPane('account', { loadDirectory: true, loadConversations: true, loadThread: true }));
     document.getElementById('msg-mobile-back')?.addEventListener('click', () => setMobileChatView('account', false));
@@ -13850,6 +14008,10 @@
     document.getElementById('adm-msg-group-edit-btn')?.addEventListener('click', () => {
       const peer = chatPanes.admin && chatPanes.admin.activePeer;
       if (peer && (peer.isGroup || isGroupKey(peer.nameKey))) openNewGroupChatModal('admin', peer);
+    });
+    document.getElementById('adm-msg-group-delete-btn')?.addEventListener('click', () => {
+      const peer = chatPanes.admin && chatPanes.admin.activePeer;
+      if (peer && (peer.isGroup || isGroupKey(peer.nameKey))) openAdminDeleteGroupModal('admin', peer);
     });
     document.getElementById('adm-msg-search-input')?.addEventListener('input', () => renderChatSidebar('admin'));
     document.getElementById('adm-msg-refresh-btn')?.addEventListener('click', () => refreshChatPane('admin', { loadDirectory: true, loadConversations: true, loadThread: true }));
