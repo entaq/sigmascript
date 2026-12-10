@@ -1164,7 +1164,7 @@
       <div class="p-4 sm:p-5 rounded-md bg-[#141821] border-2 border-[#facc15] flex flex-wrap items-center justify-between gap-4" style="box-shadow: 5px 5px 0 rgba(9,14,22,0.65);">
         <div>
           <div class="flex items-center gap-2.5 flex-wrap">
-            <span class="px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-mono-code font-extrabold text-[11px] uppercase tracking-wider">Admin</span>
+            <span id="admin-panel-role-badge" class="px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-mono-code font-extrabold text-[11px] uppercase tracking-wider">Admin</span>
             <h2 class="font-mono-code text-xl sm:text-2xl font-extrabold text-[#24e5f0] tracking-wide">SIGMASCRIPT ADMIN PANEL</h2>
           </div>
         </div>
@@ -6766,7 +6766,7 @@
 
     function canCurrentPlayerDeleteLevel(cl) {
       if (!cl) return false;
-      return isCurrentPlayerLevelOwner(cl) || (typeof isAdminActive === 'function' && isAdminActive());
+      return isCurrentPlayerLevelOwner(cl) || (typeof isUltimateAdminActive === 'function' && isUltimateAdminActive());
     }
 
     async function deleteLevelInCloud(uid, author) {
@@ -9274,7 +9274,10 @@
           if (typeof clearAdminSession === 'function') clearAdminSession();
           accountState.username = (data.username && String(data.username).trim()) ? String(data.username).trim() : username;
           accountState.pin = pin || '';
-          accountState.isAdmin = !!data.isAdmin || normalizeNameKey(accountState.username) === 'therealdevan';
+          const isOwnerU = normalizeNameKey(accountState.username) === 'therealdevan';
+          const loadedRole = isOwnerU ? 'owner' : (data.adminRole ? String(data.adminRole).toLowerCase() : (data.isAdmin ? 'ultimate' : ''));
+          accountState.isAdmin = !!loadedRole;
+          accountState.adminRole = loadedRole;
           accountState.lockName = !!data.lockName;
           accountState.lockPin = !!data.lockPin;
           accountState.chatBlocked = !!data.chatBlocked;
@@ -9326,12 +9329,15 @@
           if (data.username && (!accountState.username || normalizeNameKey(data.username) !== normalizeNameKey(accountState.username))) {
             accountState.username = String(data.username).trim();
           }
-          const newIsAdmin = !!data.isAdmin || normalizeNameKey(accountState.username) === 'therealdevan';
+          const isOwnerU = normalizeNameKey(accountState.username) === 'therealdevan';
+          const newAdminRole = isOwnerU ? 'owner' : (data.adminRole ? String(data.adminRole).toLowerCase() : (data.isAdmin ? 'ultimate' : ''));
+          const newIsAdmin = !!newAdminRole;
           const newLockName = !!data.lockName;
           const newLockPin = !!data.lockPin;
           const newChatBlocked = !!data.chatBlocked;
-          const metaChanged = !!accountState.isAdmin !== newIsAdmin || !!accountState.lockName !== newLockName || !!accountState.lockPin !== newLockPin || !!accountState.chatBlocked !== newChatBlocked;
+          const metaChanged = !!accountState.isAdmin !== newIsAdmin || (accountState.adminRole || '') !== newAdminRole || !!accountState.lockName !== newLockName || !!accountState.lockPin !== newLockPin || !!accountState.chatBlocked !== newChatBlocked;
           accountState.isAdmin = newIsAdmin;
+          accountState.adminRole = newAdminRole;
           accountState.lockName = newLockName;
           accountState.lockPin = newLockPin;
           accountState.chatBlocked = newChatBlocked;
@@ -9360,9 +9366,12 @@
         if (!res.ok) return;
         const data = await res.json();
         if (data && data.ok && typeof data.isAdmin === 'boolean') {
-          const next = !!data.isAdmin || normalizeNameKey(accountState.username) === 'therealdevan';
-          if (!!accountState.isAdmin !== next) {
+          const isOwnerU = normalizeNameKey(accountState.username) === 'therealdevan';
+          const nextRole = isOwnerU ? 'owner' : (data.adminRole ? String(data.adminRole).toLowerCase() : (data.isAdmin ? 'ultimate' : ''));
+          const next = !!nextRole;
+          if (!!accountState.isAdmin !== next || (accountState.adminRole || '') !== nextRole) {
             accountState.isAdmin = next;
+            accountState.adminRole = nextRole;
             saveAccountState();
             if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
           }
@@ -9678,6 +9687,7 @@
       accountState.pin = newPin;
       accountState.ownerToken = freshToken;
       accountState.isAdmin = false;
+      accountState.adminRole = '';
       accountState.lockName = false;
       accountState.lockPin = false;
       accountState.chatBlocked = false;
@@ -9764,12 +9774,15 @@
             saveCommunityLevels();
             changed = true;
           }
-          const nextAdmin = !!data.isAdmin || normalizeNameKey(accountState.username) === 'therealdevan';
+          const isOwnerU = normalizeNameKey(accountState.username) === 'therealdevan';
+          const nextAdminRole = isOwnerU ? 'owner' : (data.adminRole ? String(data.adminRole).toLowerCase() : (data.isAdmin ? 'ultimate' : ''));
+          const nextAdmin = !!nextAdminRole;
           const nextLockName = !!data.lockName;
           const nextLockPin = !!data.lockPin;
           const nextChatBlocked = !!data.chatBlocked;
-          if (!!accountState.isAdmin !== nextAdmin || !!accountState.lockName !== nextLockName || !!accountState.lockPin !== nextLockPin || !!accountState.chatBlocked !== nextChatBlocked) {
+          if (!!accountState.isAdmin !== nextAdmin || (accountState.adminRole || '') !== nextAdminRole || !!accountState.lockName !== nextLockName || !!accountState.lockPin !== nextLockPin || !!accountState.chatBlocked !== nextChatBlocked) {
             accountState.isAdmin = nextAdmin;
+            accountState.adminRole = nextAdminRole;
             accountState.lockName = nextLockName;
             accountState.lockPin = nextLockPin;
             accountState.chatBlocked = nextChatBlocked;
@@ -9905,19 +9918,46 @@
       try { sessionStorage.removeItem(ADMIN_SESSION_KEY || 'sigmascript_admin_session_v1'); } catch (_) {}
     }
 
-    function isAdminActive() {
+    function getActiveAdminRole() {
       try {
-        if (accountState && (normalizeNameKey(accountState.username) === 'therealdevan' || !!accountState.isAdmin)) return true;
+        const sess = getAdminSession();
+        if (sess && String(sess.adminUser || '').trim()) {
+          if (normalizeNameKey(sess.adminUser) === 'therealdevan') return 'owner';
+          if (sess.adminRole === 'basic' || sess.adminRole === 'ultimate' || sess.adminRole === 'owner') return sess.adminRole;
+          return 'ultimate';
+        }
+        if (accountState) {
+          if (normalizeNameKey(accountState.username) === 'therealdevan') return 'owner';
+          if (accountState.adminRole === 'basic' || accountState.adminRole === 'ultimate' || accountState.adminRole === 'owner') return accountState.adminRole;
+          if (accountState.isAdmin) return 'ultimate';
+        }
       } catch (_) {
         try {
           const raw = localStorage.getItem('sigmascript_account_v1');
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && (String(parsed.username || '').trim().toLowerCase() === 'therealdevan' || !!parsed.isAdmin)) return true;
+            if (parsed) {
+              if (String(parsed.username || '').trim().toLowerCase() === 'therealdevan') return 'owner';
+              if (parsed.adminRole === 'basic' || parsed.adminRole === 'ultimate') return parsed.adminRole;
+              if (parsed.isAdmin) return 'ultimate';
+            }
           }
         } catch (__) {}
       }
-      return !!getAdminSession();
+      return '';
+    }
+
+    function isAdminActive() {
+      return !!getActiveAdminRole();
+    }
+
+    function isUltimateAdminActive() {
+      const r = getActiveAdminRole();
+      return r === 'owner' || r === 'ultimate';
+    }
+
+    function isBasicAdminOnly() {
+      return getActiveAdminRole() === 'basic';
     }
 
     function getAdminCredentials() {
@@ -9943,12 +9983,34 @@
 
     function updateAdminVisibility() {
       const active = isAdminActive();
+      const role = getActiveAdminRole();
+      const isUlt = isUltimateAdminActive();
       const sess = getAdminSession();
       const showIds = ['header-nav-admin-sep', 'header-nav-admin', 'btn-home-admin'];
       showIds.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('hidden', !active);
       });
+      const roleBadge = document.getElementById('admin-panel-role-badge');
+      if (roleBadge) {
+        if (role === 'owner') {
+          roleBadge.textContent = 'Owner Admin';
+          roleBadge.className = 'px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-mono-code font-extrabold text-[11px] uppercase tracking-wider';
+        } else if (role === 'ultimate') {
+          roleBadge.textContent = 'Ultimate Admin';
+          roleBadge.className = 'px-2 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-mono-code font-extrabold text-[11px] uppercase tracking-wider';
+        } else if (role === 'basic') {
+          roleBadge.textContent = 'Basic Admin';
+          roleBadge.className = 'px-2 py-0.5 rounded bg-[#38bdf8] text-[#0b0e14] font-mono-code font-extrabold text-[11px] uppercase tracking-wider';
+        }
+      }
+      document.getElementById('btn-admin-chat-switch')?.classList.toggle('hidden', !isUlt);
+      document.getElementById('admin-tab-deleted-levels')?.classList.toggle('hidden', !isUlt);
+      const delOpt = document.querySelector('#admin-user-filter option[value="deleted"]');
+      if (delOpt) delOpt.hidden = !isUlt;
+      if (!isUlt && typeof adminState !== 'undefined' && adminState.subTab === 'deleted-levels' && typeof setAdminSubTab === 'function') {
+        setAdminSubTab('users');
+      }
       const impBar = document.getElementById('admin-impersonate-bar');
       const impTarget = document.getElementById('admin-impersonate-target');
       const impReturnBtn = document.getElementById('btn-impersonate-return');
@@ -10135,6 +10197,16 @@
       adminState.levels = Array.isArray(res.levels) ? res.levels : [];
       adminState.deletedLevels = Array.isArray(res.deletedLevels) ? res.deletedLevels : [];
       adminState.serverTime = Number(res.serverTime) || Date.now();
+      if (res.callerAdminRole) {
+        adminState.callerAdminRole = String(res.callerAdminRole).toLowerCase();
+        const sess = getAdminSession();
+        if (!sess && accountState) {
+          accountState.adminRole = adminState.callerAdminRole;
+          accountState.isAdmin = true;
+          saveAccountState();
+        }
+        updateAdminVisibility();
+      }
       if (typeof res.chatEnabled === 'boolean' && typeof applyGlobalChatEnabled === 'function') {
         applyGlobalChatEnabled(res.chatEnabled);
       }
@@ -10182,7 +10254,7 @@
       if (elL) elL.textContent = String(levels.length);
       if (elA) elA.textContent = totalAura.toLocaleString();
       if (elDelBadge) elDelBadge.textContent = String(deletedLevels.length);
-      if (unbanAllBtn) unbanAllBtn.classList.toggle('hidden', bannedCount === 0);
+      if (unbanAllBtn) unbanAllBtn.classList.toggle('hidden', bannedCount === 0 || !isUltimateAdminActive());
 
       renderAdminUsers();
       renderAdminLevels();
@@ -10258,6 +10330,7 @@
         saveAdminSession({
           adminUser: currentAdminUser,
           adminPin: accountState.pin || '',
+          adminRole: getActiveAdminRole() || 'ultimate',
           adminOwnerToken: accountState.ownerToken || '',
           adminSnapshot: buildSaveSnapshot(true),
           targetUsername: res.username || user.username
@@ -10269,7 +10342,9 @@
 
       accountState.username = res.username || user.username;
       accountState.pin = res.pin || '';
-      accountState.isAdmin = !!user.isAdmin || normalizeNameKey(accountState.username) === ADMIN_USERNAME_KEY;
+      const targetRole = normalizeNameKey(accountState.username) === ADMIN_USERNAME_KEY ? 'owner' : (user.adminRole || (user.isAdmin ? 'ultimate' : ''));
+      accountState.isAdmin = !!targetRole;
+      accountState.adminRole = targetRole;
       if (res.ownerToken) accountState.ownerToken = res.ownerToken;
       applySaveSnapshot(res.saveData, true);
       flushAllSaves();
@@ -10307,27 +10382,34 @@
       setAdminStatus(`Returned to ${origAdminUser} (Admin).`, 'success');
     }
 
-    async function adminToggleAdminRole(user, grantAdmin) {
+    async function adminToggleAdminRole(user, targetRole) {
       if (!user) return;
-      setAdminStatus(`${grantAdmin ? 'Promoting' : 'Removing Admin from'} "${user.username}"...`, 'info');
+      const nextRole = (targetRole === 'basic' || targetRole === 'ultimate') ? targetRole : '';
+      const roleLabel = nextRole === 'basic' ? 'Basic Admin' : (nextRole === 'ultimate' ? 'Ultimate Admin' : '');
+      setAdminStatus(nextRole ? `Setting "${user.username}" as ${roleLabel}...` : `Removing Admin from "${user.username}"...`, 'info');
       const res = await adminApiCall('adminSetAdmin', {
         targetNameKey: user.nameKey,
         targetUsername: user.username,
-        isAdmin: !!grantAdmin
+        isAdmin: !!nextRole,
+        adminRole: nextRole
       });
       if (res && res.ok) {
-        user.isAdmin = !!res.isAdmin;
+        const finalRole = res.adminRole || (res.isAdmin ? (nextRole || 'ultimate') : '');
+        user.isAdmin = !!finalRole;
+        user.adminRole = finalRole;
         if (normalizeNameKey(accountState.username) === normalizeNameKey(user.nameKey)) {
-          accountState.isAdmin = !!res.isAdmin;
+          accountState.isAdmin = !!finalRole;
+          accountState.adminRole = finalRole;
           saveAccountState();
           updateAdminVisibility();
         }
         renderAdminDashboard();
-        if (grantAdmin) {
+        if (finalRole) {
+          const finalLabel = finalRole === 'basic' ? 'a Basic Admin' : 'an Ultimate Admin';
           const pinNote = user.pin
             ? 'They will see the Admin tab on sign-in or reload!'
             : 'Tip: Use "Change Password" to set a PIN for them (or have them save a PIN in Account) so they can unlock the Admin Panel.';
-          setAdminStatus(`Made "${user.username}" an Admin! ${pinNote}`, 'success');
+          setAdminStatus(`Made "${user.username}" ${finalLabel}! ${pinNote}`, 'success');
         } else {
           setAdminStatus(`Removed Admin powers from "${user.username}".`, 'success');
         }
@@ -10339,10 +10421,12 @@
     function renderAdminUsers() {
       const listEl = document.getElementById('admin-users-list');
       if (!listEl) return;
+      const canUltimate = isUltimateAdminActive();
       const q = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
       const filter = document.getElementById('admin-user-filter')?.value || 'all';
 
       const filtered = (adminState.users || []).filter(u => {
+        if (!canUltimate && u.deleted) return false;
         if (filter === 'deleted' && !u.deleted) return false;
         if (filter !== 'all' && filter !== 'deleted' && u.deleted) return false;
         if (filter === 'online' && !u.isOnline) return false;
@@ -10414,9 +10498,12 @@
         }
 
         const isOwnerAdmin = !!u.isOwnerAdmin || normalizeNameKey(u.nameKey || u.username) === ADMIN_USERNAME_KEY;
-        const isPromotedAdmin = !isOwnerAdmin && !!u.isAdmin;
+        const userAdminRole = isOwnerAdmin ? 'owner' : (u.adminRole || (u.isAdmin ? 'ultimate' : ''));
+        const isBasicAdmin = userAdminRole === 'basic';
+        const isUltimateAdmin = userAdminRole === 'ultimate';
+        const isPromotedAdmin = isBasicAdmin || isUltimateAdmin;
         const card = document.createElement('div');
-        card.className = `p-4 rounded-md bg-[#141821] border-2 ${u.banned ? 'border-rose-500/80' : (isOwnerAdmin ? 'border-[#facc15]' : (isPromotedAdmin ? 'border-[#c084fc]' : 'border-[#2b3240]'))} space-y-3`;
+        card.className = `p-4 rounded-md bg-[#141821] border-2 ${u.banned ? 'border-rose-500/80' : (isOwnerAdmin ? 'border-[#facc15]' : (isUltimateAdmin ? 'border-[#c084fc]' : (isBasicAdmin ? 'border-[#38bdf8]' : 'border-[#2b3240]')))} space-y-3`;
 
         const topRow = document.createElement('div');
         topRow.className = 'flex flex-wrap items-start justify-between gap-3';
@@ -10440,7 +10527,8 @@
         const badges = [];
         if (u.isOnline) badges.push('<span class="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-400 text-emerald-300 font-extrabold text-[10px] uppercase inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>Online Now</span>');
         if (isOwnerAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase">Owner Admin</span>');
-        else if (isPromotedAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-extrabold text-[10px] uppercase">Admin</span>');
+        else if (isUltimateAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-extrabold text-[10px] uppercase">Ultimate Admin</span>');
+        else if (isBasicAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#38bdf8] text-[#0b0e14] font-extrabold text-[10px] uppercase">Basic Admin</span>');
         if (u.lockName) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-400/70 text-amber-300 font-extrabold text-[10px] uppercase">Name Locked</span>');
         if (u.lockPin) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-400/70 text-amber-300 font-extrabold text-[10px] uppercase">Password Locked</span>');
         if (u.chatBlocked) badges.push('<span class="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-400/70 text-rose-300 font-extrabold text-[10px] uppercase">Chat Blocked</span>');
@@ -10473,12 +10561,14 @@
         const actions = document.createElement('div');
         actions.className = 'flex flex-wrap items-center gap-1.5 font-mono-code text-[11px]';
 
-        const btnLogin = document.createElement('button');
-        btnLogin.type = 'button';
-        btnLogin.className = 'indie-btn px-2.5 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold';
-        btnLogin.textContent = 'Log In As';
-        btnLogin.addEventListener('click', () => adminLoginAsUser(u));
-        actions.appendChild(btnLogin);
+        if (canUltimate) {
+          const btnLogin = document.createElement('button');
+          btnLogin.type = 'button';
+          btnLogin.className = 'indie-btn px-2.5 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold';
+          btnLogin.textContent = 'Log In As';
+          btnLogin.addEventListener('click', () => adminLoginAsUser(u));
+          actions.appendChild(btnLogin);
+        }
 
         const curAdmCreds = getAdminCredentials();
         const isSelfAdminCard = curAdmCreds && normalizeNameKey(curAdmCreds.adminUser) === normalizeNameKey(u.nameKey || u.username);
@@ -10491,21 +10581,23 @@
           actions.appendChild(btnMsg);
         }
 
-        const btnIcon = document.createElement('button');
-        btnIcon.type = 'button';
-        btnIcon.className = 'indie-btn px-2.5 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold';
-        btnIcon.textContent = 'Edit Icon';
-        btnIcon.addEventListener('click', () => openAdminIconModal(u));
-        actions.appendChild(btnIcon);
+        if (canUltimate) {
+          const btnIcon = document.createElement('button');
+          btnIcon.type = 'button';
+          btnIcon.className = 'indie-btn px-2.5 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold';
+          btnIcon.textContent = 'Edit Icon';
+          btnIcon.addEventListener('click', () => openAdminIconModal(u));
+          actions.appendChild(btnIcon);
 
-        const btnPin = document.createElement('button');
-        btnPin.type = 'button';
-        btnPin.className = 'indie-btn px-2.5 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-bold';
-        btnPin.textContent = 'Change Password';
-        btnPin.addEventListener('click', () => openAdminPinModal(u));
-        actions.appendChild(btnPin);
+          const btnPin = document.createElement('button');
+          btnPin.type = 'button';
+          btnPin.className = 'indie-btn px-2.5 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-bold';
+          btnPin.textContent = 'Change Password';
+          btnPin.addEventListener('click', () => openAdminPinModal(u));
+          actions.appendChild(btnPin);
+        }
 
-        if (!isOwnerAdmin) {
+        if (canUltimate && !isOwnerAdmin) {
           const btnRename = document.createElement('button');
           btnRename.type = 'button';
           btnRename.className = 'indie-btn px-2.5 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#facc15] font-bold';
@@ -10540,14 +10632,34 @@
           btnBlockChat.addEventListener('click', () => adminToggleAccountLock(u, 'chat'));
           actions.appendChild(btnBlockChat);
 
-          const btnAdminRole = document.createElement('button');
-          btnAdminRole.type = 'button';
-          btnAdminRole.className = isPromotedAdmin
-            ? 'indie-btn px-2.5 py-1.5 bg-[#2a1f3d] hover:bg-[#3b2957] text-[#e9d5ff] font-extrabold'
-            : 'indie-btn px-2.5 py-1.5 bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14] font-extrabold';
-          btnAdminRole.textContent = isPromotedAdmin ? 'Remove Admin' : 'Make Admin';
-          btnAdminRole.addEventListener('click', () => adminToggleAdminRole(u, !isPromotedAdmin));
-          actions.appendChild(btnAdminRole);
+          const btnBasicAdm = document.createElement('button');
+          btnBasicAdm.type = 'button';
+          btnBasicAdm.className = isBasicAdmin
+            ? 'adm-basic-admin-btn indie-btn px-2.5 py-1.5 bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold ring-2 ring-white/80'
+            : 'adm-basic-admin-btn indie-btn px-2.5 py-1.5 bg-[#1a2533] hover:bg-[#223247] border border-[#38bdf8]/60 text-[#38bdf8] font-extrabold';
+          btnBasicAdm.textContent = 'Basic Admin';
+          btnBasicAdm.title = isBasicAdmin ? 'Currently Basic Admin (click to remove)' : 'Make Basic Admin (rate levels, view accounts & passwords, verify/post levels)';
+          btnBasicAdm.addEventListener('click', () => adminToggleAdminRole(u, isBasicAdmin ? '' : 'basic'));
+          actions.appendChild(btnBasicAdm);
+
+          const btnUltAdm = document.createElement('button');
+          btnUltAdm.type = 'button';
+          btnUltAdm.className = isUltimateAdmin
+            ? 'adm-ultimate-admin-btn indie-btn px-2.5 py-1.5 bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14] font-extrabold ring-2 ring-white/80'
+            : 'adm-ultimate-admin-btn indie-btn px-2.5 py-1.5 bg-[#2a1f3d] hover:bg-[#3b2957] border border-[#c084fc]/60 text-[#e9d5ff] font-extrabold';
+          btnUltAdm.textContent = 'Ultimate Admin';
+          btnUltAdm.title = isUltimateAdmin ? 'Currently Ultimate Admin (click to remove)' : 'Make Ultimate Admin (all admin powers)';
+          btnUltAdm.addEventListener('click', () => adminToggleAdminRole(u, isUltimateAdmin ? '' : 'ultimate'));
+          actions.appendChild(btnUltAdm);
+
+          if (isPromotedAdmin) {
+            const btnRemoveAdm = document.createElement('button');
+            btnRemoveAdm.type = 'button';
+            btnRemoveAdm.className = 'adm-remove-admin-btn indie-btn px-2 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#9aa4b2] hover:text-white font-bold';
+            btnRemoveAdm.textContent = 'Remove Admin';
+            btnRemoveAdm.addEventListener('click', () => adminToggleAdminRole(u, ''));
+            actions.appendChild(btnRemoveAdm);
+          }
 
           const btnBan = document.createElement('button');
           btnBan.type = 'button';
@@ -10571,7 +10683,7 @@
         topRow.appendChild(actions);
         card.appendChild(topRow);
 
-        // Stats Strip (with Admin Add Aura & Move Level controls)
+        // Stats Strip (with Ultimate Admin Add/Delete Aura & Move Level controls)
         const statsRow = document.createElement('div');
         statsRow.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 font-mono-code text-xs';
         statsRow.innerHTML = `
@@ -10580,21 +10692,23 @@
               <div class="text-[10px] uppercase text-[#9aa4b2]">Aura</div>
               <div class="adm-aura-val font-extrabold text-[#facc15]">${(Number(u.aura) || 0).toLocaleString()}</div>
             </div>
+            ${canUltimate ? `
             <div class="flex items-center gap-1">
               <input type="number" step="1" min="1" placeholder="Amount..." class="adm-aura-input w-full min-w-0 px-2 py-1 rounded bg-[#141821] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] text-[11px] focus:outline-none" />
               <button type="button" class="adm-aura-btn px-2 py-1 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px] shrink-0">+ Add</button>
               <button type="button" class="adm-aura-del-btn px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[10px] shrink-0">- Delete</button>
-            </div>
+            </div>` : ''}
           </div>
           <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="text-[10px] uppercase text-[#9aa4b2]">Level</div>
               <div class="adm-lvl-val font-extrabold text-[#1ee3cf]">Lvl ${u.currentLevel || 1} <span class="text-[#9aa4b2] font-normal">· F${u.currentFloor || 1}</span></div>
             </div>
+            ${canUltimate ? `
             <div class="flex items-center gap-1.5">
               <input type="number" min="1" max="68" value="${u.currentLevel || 1}" class="adm-lvl-input w-full min-w-0 px-2 py-1 rounded bg-[#141821] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] text-[11px] focus:outline-none" />
               <button type="button" class="adm-lvl-btn px-2 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-[10px] shrink-0">Move</button>
-            </div>
+            </div>` : ''}
           </div>
           <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240]">
             <div class="text-[10px] uppercase text-[#9aa4b2]">Levels Beaten</div>
@@ -10664,9 +10778,9 @@
                 <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                   <select class="adm-user-lv-diff px-1.5 py-1 rounded bg-[#0d1016] border border-[#2b3240] text-[#facc15] font-mono-code font-bold text-[10px]">${diffOpts}</select>
                   <button type="button" class="adm-user-lv-rate px-2.5 py-1 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px]">Rate</button>
-                  <button type="button" class="adm-user-lv-rename px-2.5 py-1 rounded bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold text-[10px]">Rename</button>
+                  ${canUltimate ? '<button type="button" class="adm-user-lv-rename px-2.5 py-1 rounded bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold text-[10px]">Rename</button>' : ''}
                   <button type="button" data-adm-play="${escapeHtml(lv.uid)}" class="px-2.5 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-bold text-[10px]">Play</button>
-                  <button type="button" data-adm-del="${escapeHtml(lv.uid)}" data-adm-title="${escapeHtml(lv.title)}" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold text-[10px]">Delete</button>
+                  ${canUltimate ? `<button type="button" data-adm-del="${escapeHtml(lv.uid)}" data-adm-title="${escapeHtml(lv.title)}" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold text-[10px]">Delete</button>` : ''}
                 </div>
               `;
               row.querySelector('.adm-user-lv-rate')?.addEventListener('click', () => {
@@ -10807,7 +10921,7 @@
       if (st) { st.textContent = `Renaming level to "${newTitle}"...`; st.className = 'text-[11px] font-bold text-[#38bdf8] min-h-[16px]'; }
 
       let res = null;
-      const useAdminApi = (typeof isAdminActive === 'function' && isAdminActive()) && !target.imported;
+      const useAdminApi = (typeof isUltimateAdminActive === 'function' && isUltimateAdminActive()) && !target.imported;
       if (target.imported || !target.uid || !CLOUD_API_URL) {
         res = { ok: true, title: newTitle };
       } else if (useAdminApi) {
@@ -10867,6 +10981,7 @@
     function renderAdminLevels() {
       const listEl = document.getElementById('admin-levels-list');
       if (!listEl) return;
+      const canUltimate = isUltimateAdminActive();
       const q = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
       const filtered = (adminState.levels || []).filter(lv => {
         if (!q) return true;
@@ -10907,9 +11022,9 @@
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <select class="adm-lv-diff px-2 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] text-[#facc15] font-mono-code font-bold text-xs">${diffOpts}</select>
             <button type="button" class="adm-lv-rate indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs">Rate</button>
-            <button type="button" class="adm-lv-rename indie-btn px-3 py-1.5 bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold text-xs">Rename</button>
+            ${canUltimate ? '<button type="button" class="adm-lv-rename indie-btn px-3 py-1.5 bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold text-xs">Rename</button>' : ''}
             <button type="button" class="adm-lv-play indie-btn px-3 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs">Play</button>
-            <button type="button" class="adm-lv-del indie-btn px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">Delete Level</button>
+            ${canUltimate ? '<button type="button" class="adm-lv-del indie-btn px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">Delete Level</button>' : ''}
           </div>
         `;
         row.querySelector('.adm-lv-rate')?.addEventListener('click', () => {
@@ -12336,10 +12451,11 @@
       const knob = document.getElementById('admin-chat-switch-knob');
       const lbl = document.getElementById('admin-chat-switch-label');
       if (btn) {
+        const hideForBasic = typeof isUltimateAdminActive === 'function' && !isUltimateAdminActive();
         btn.setAttribute('aria-checked', globalChatEnabled ? 'true' : 'false');
-        btn.className = globalChatEnabled
+        btn.className = (hideForBasic ? 'hidden ' : '') + (globalChatEnabled
           ? 'px-3 py-1.5 rounded-md bg-[#0d1016] border-2 border-[#1ee3cf] hover:border-[#3bf0dd] font-mono-code text-xs font-extrabold inline-flex items-center gap-2.5 transition'
-          : 'px-3 py-1.5 rounded-md bg-[#0d1016] border-2 border-rose-500 hover:border-rose-400 font-mono-code text-xs font-extrabold inline-flex items-center gap-2.5 transition';
+          : 'px-3 py-1.5 rounded-md bg-[#0d1016] border-2 border-rose-500 hover:border-rose-400 font-mono-code text-xs font-extrabold inline-flex items-center gap-2.5 transition');
       }
       if (track) {
         track.className = globalChatEnabled
@@ -12462,7 +12578,7 @@
         const starBtn = document.getElementById('msg-peer-star-btn');
         const grpEditBtn = document.getElementById('msg-group-edit-btn');
         const grpDelBtn = document.getElementById('msg-group-delete-btn');
-        const canAdminDelGrp = isGroup && typeof isAdminActive === 'function' && isAdminActive();
+        const canAdminDelGrp = isGroup && typeof isUltimateAdminActive === 'function' && isUltimateAdminActive();
         if (grpEditBtn) grpEditBtn.classList.toggle('hidden', !isGroup);
         if (grpDelBtn) grpDelBtn.classList.toggle('hidden', !canAdminDelGrp);
         if (starBtn) {
@@ -12486,10 +12602,11 @@
         const admBlkBtn = document.getElementById('adm-msg-block-btn');
         const admGrpEditBtn = document.getElementById('adm-msg-group-edit-btn');
         const admGrpDelBtn = document.getElementById('adm-msg-group-delete-btn');
+        const canUltAdm = typeof isUltimateAdminActive === 'function' && isUltimateAdminActive();
         if (admGrpEditBtn) admGrpEditBtn.classList.toggle('hidden', !isGroup);
-        if (admGrpDelBtn) admGrpDelBtn.classList.toggle('hidden', !isGroup);
+        if (admGrpDelBtn) admGrpDelBtn.classList.toggle('hidden', !isGroup || !canUltAdm);
         if (admBlkBtn) {
-          const isOwnerPeer = isGroup || !!peer.isOwnerAdmin || normalizeNameKey(peer.nameKey || peer.username) === ADMIN_USERNAME_KEY;
+          const isOwnerPeer = !canUltAdm || isGroup || !!peer.isOwnerAdmin || normalizeNameKey(peer.nameKey || peer.username) === ADMIN_USERNAME_KEY;
           admBlkBtn.classList.toggle('hidden', isOwnerPeer);
           if (!isOwnerPeer) {
             const adminMatch = (adminState.users || []).find(u => normalizeNameKey(u.nameKey || u.username) === normalizeNameKey(peer.nameKey));
@@ -12973,7 +13090,7 @@
           }));
         }
         if (opts.loadConversations && ident && ident.nameKey) {
-          tasks.push(chatApiCall('listConversations', { includeAllGroups: mode === 'admin' }, mode).then(res => {
+          tasks.push(chatApiCall('listConversations', { includeAllGroups: mode === 'admin' && isUltimateAdminActive() }, mode).then(res => {
             if (res && res.ok && Array.isArray(res.conversations)) {
               pane.conversations = res.conversations;
               pane.serverTime = Number(res.serverTime) || Date.now();
@@ -13724,7 +13841,7 @@
       const searchInp = document.getElementById('new-grp-search');
       const saveBtn = document.getElementById('btn-save-new-group-chat');
       const delModalBtn = document.getElementById('btn-delete-group-from-modal');
-      const canAdmDel = !!(existingGroup && (mode === 'admin' || (typeof isAdminActive === 'function' && isAdminActive())));
+      const canAdmDel = !!(existingGroup && typeof isUltimateAdminActive === 'function' && isUltimateAdminActive());
       if (titleEl) titleEl.textContent = existingGroup ? 'Edit Group Chat' : 'Make New Chat';
       if (subEl) subEl.textContent = existingGroup ? 'Rename this group chat or invite more accounts.' : 'Name your group chat and invite accounts to join.';
       if (nameInp) nameInp.value = existingGroup ? String(existingGroup.username || '') : '';
@@ -13848,7 +13965,7 @@
       if (!peer) return;
       const gid = normalizeNameKey(peer.nameKey || peer.groupId);
       if (!isGroupKey(gid)) return;
-      if (mode !== 'admin' && (typeof isAdminActive !== 'function' || !isAdminActive())) return;
+      if (typeof isUltimateAdminActive !== 'function' || !isUltimateAdminActive()) return;
       adminDeleteGroupTarget = {
         mode: mode || 'admin',
         groupId: gid,

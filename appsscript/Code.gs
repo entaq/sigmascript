@@ -72,7 +72,9 @@ function getAdminsSheet_() {
   let sh = ss.getSheetByName('Admins');
   if (!sh) {
     sh = ss.insertSheet('Admins');
-    sh.appendRow(['nameKey', 'grantedBy', 'grantedAt']);
+    sh.appendRow(['nameKey', 'grantedBy', 'grantedAt', 'role']);
+  } else if (sh.getLastColumn() < 4) {
+    sh.getRange(1, 4).setValue('role');
   }
   return sh;
 }
@@ -430,7 +432,7 @@ function verifyChatSender_(nameKey, ownerToken, pin, adminUser, adminPin) {
   if (!nKey) return { ok: false, error: 'no_username' };
   if (adminUser && adminPin) {
     const auth = verifyAdmin_(adminUser, adminPin);
-    if (auth.ok) return { ok: true, isAdmin: true };
+    if (auth.ok) return { ok: true, isAdmin: true, isUltimateAdmin: !!auth.isUltimate, adminRole: auth.adminRole || '' };
   }
   const tok = String(ownerToken || '').trim();
   const p = String(pin || '').trim();
@@ -524,6 +526,7 @@ function buildPublicPlayersMap_() {
         username: String(displayName || nKey).trim(),
         isOwnerAdmin: nKey === ADMIN_NAME_KEY_,
         isAdmin: false,
+        adminRole: '',
         aura: 0,
         currentLevel: 1,
         currentFloor: 1,
@@ -604,7 +607,9 @@ function buildPublicPlayersMap_() {
     const pres = presenceMap[k];
     const lastSeenAt = Math.max(Number(pres && pres.lastSeenAt) || 0, Number(rec.updatedAt) || 0);
     const ban = isBanned_(k, '', bannedMap);
-    rec.isAdmin = !ban.banned && isAdminUserKey_(k, adminsMap);
+    const aRole = !ban.banned ? getAdminRole_(k, adminsMap) : '';
+    rec.isAdmin = !!aRole;
+    rec.adminRole = aRole;
     rec.lastSeenAt = lastSeenAt;
     rec.isOnline = lastSeenAt > 0 && (nowTs - lastSeenAt) <= ONLINE_WINDOW_MS;
   });
@@ -729,28 +734,39 @@ function getAdminsMap_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName('Admins');
   const map = {};
-  map[ADMIN_NAME_KEY_] = { nameKey: ADMIN_NAME_KEY_, grantedBy: 'system', grantedAt: 0, isOwner: true };
+  map[ADMIN_NAME_KEY_] = { nameKey: ADMIN_NAME_KEY_, grantedBy: 'system', grantedAt: 0, isOwner: true, role: 'owner' };
   if (!sh) return map;
   const rows = sh.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
     const nKey = normalizeName_(rows[i][0]);
     if (!nKey) continue;
+    const rawRole = String(rows[i][3] || '').trim().toLowerCase();
+    const role = nKey === ADMIN_NAME_KEY_ ? 'owner' : (rawRole === 'basic' ? 'basic' : 'ultimate');
     map[nKey] = {
       nameKey: nKey,
       grantedBy: String(rows[i][1] || '').trim(),
       grantedAt: Number(rows[i][2]) || 0,
-      isOwner: nKey === ADMIN_NAME_KEY_
+      isOwner: nKey === ADMIN_NAME_KEY_,
+      role: role
     };
   }
   return map;
 }
 
-function isAdminUserKey_(nameKey, adminsMapOpt) {
+function getAdminRole_(nameKey, adminsMapOpt) {
   const nKey = normalizeName_(nameKey);
-  if (!nKey) return false;
-  if (nKey === ADMIN_NAME_KEY_) return true;
+  if (!nKey) return '';
+  if (nKey === ADMIN_NAME_KEY_) return 'owner';
   const map = adminsMapOpt || getAdminsMap_();
-  return !!map[nKey];
+  return (map[nKey] && map[nKey].role) ? map[nKey].role : '';
+}
+
+function isUltimateAdminRole_(role) {
+  return role === 'owner' || role === 'ultimate';
+}
+
+function isAdminUserKey_(nameKey, adminsMapOpt) {
+  return !!getAdminRole_(nameKey, adminsMapOpt);
 }
 
 function normalizeName_(s) {
@@ -795,9 +811,10 @@ function isBanned_(nameKey, ownerToken, bannedMapOpt) {
   return { banned: false, reason: '' };
 }
 
-function verifyAdmin_(adminUser, adminPin) {
+function verifyAdmin_(adminUser, adminPin, requireUltimate) {
   const uKey = normalizeName_(adminUser);
-  if (!isAdminUserKey_(uKey)) {
+  const role = getAdminRole_(uKey);
+  if (!role) {
     return { ok: false, error: 'unauthorized' };
   }
   if (uKey !== ADMIN_NAME_KEY_) {
@@ -821,7 +838,11 @@ function verifyAdmin_(adminUser, adminPin) {
   if (!providedPin || providedPin !== storedPin) {
     return { ok: false, error: 'unauthorized' };
   }
-  return { ok: true, adminKey: uKey };
+  const isUltimate = isUltimateAdminRole_(role);
+  if (requireUltimate && !isUltimate) {
+    return { ok: false, error: 'ultimate_admin_required' };
+  }
+  return { ok: true, adminKey: uKey, adminRole: role, isUltimate: isUltimate };
 }
 
 function buildStarterSaveData_(username, ownerToken, pin) {
@@ -943,7 +964,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.19',
+        version: '2.20',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins',
@@ -958,9 +979,12 @@ function doGet(e) {
       const nKey = normalizeName_(p.nameKey);
       const bannedMap = getBannedMap_();
       const ban = isBanned_(nKey, '', bannedMap);
+      const role = !ban.banned ? getAdminRole_(nKey) : '';
       return jsonOut_({
         ok: true,
-        isAdmin: !ban.banned && isAdminUserKey_(nKey),
+        isAdmin: !!role,
+        adminRole: role,
+        isUltimateAdmin: isUltimateAdminRole_(role),
         isOwnerAdmin: nKey === ADMIN_NAME_KEY_
       });
     }
@@ -1000,12 +1024,15 @@ function doGet(e) {
             }
           }
           const lk = locksMap[rKey] || { lockName: false, lockPin: false, chatBlocked: false };
+          const rRole = getAdminRole_(rKey, adminsMap);
           try {
             return jsonOut_({
               ok: true,
               username: rUser,
               ownerToken: rTok,
-              isAdmin: isAdminUserKey_(rKey, adminsMap),
+              isAdmin: !!rRole,
+              adminRole: rRole,
+              isUltimateAdmin: isUltimateAdminRole_(rRole),
               isOwnerAdmin: rKey === ADMIN_NAME_KEY_,
               lockName: !!lk.lockName,
               lockPin: !!lk.lockPin,
@@ -1025,12 +1052,15 @@ function doGet(e) {
             return jsonOut_({ ok: false, error: 'banned', reason: rowBan.reason });
           }
           const lk = locksMap[rKey] || { lockName: false, lockPin: false, chatBlocked: false };
+          const rRole = getAdminRole_(rKey, adminsMap);
           try {
             return jsonOut_({
               ok: true,
               username: rUser,
               ownerToken: rTok,
-              isAdmin: isAdminUserKey_(rKey, adminsMap),
+              isAdmin: !!rRole,
+              adminRole: rRole,
+              isUltimateAdmin: isUltimateAdminRole_(rRole),
               isOwnerAdmin: rKey === ADMIN_NAME_KEY_,
               lockName: !!lk.lockName,
               lockPin: !!lk.lockPin,
@@ -1108,8 +1138,8 @@ function doPost(e) {
       const convoMap = {};
       let totalUnread = 0;
 
-      // Seed every group chat this user belongs to (or ALL group chats for Admin moderation panel)
-      const includeAllGroups = !!(idCheck.isAdmin && body.includeAllGroups);
+      // Seed every group chat this user belongs to (or ALL group chats for Ultimate/Owner Admin moderation panel)
+      const includeAllGroups = !!(idCheck.isUltimateAdmin && body.includeAllGroups);
       Object.keys(groupsMap).forEach(function (gid) {
         const g = groupsMap[gid];
         if (!g || (!includeAllGroups && g.members.indexOf(selfKey) < 0)) return;
@@ -1180,6 +1210,7 @@ function doPost(e) {
             peerLastSeenAt: (p && p.lastSeenAt) || 0,
             peerShop: (p && p.shop) || null,
             peerIsAdmin: !!(p && p.isAdmin),
+            peerAdminRole: (p && p.adminRole) || '',
             peerIsOwnerAdmin: !!(p && p.isOwnerAdmin),
             peerAura: (p && p.aura) || 0,
             peerLevel: (p && p.currentLevel) || 1,
@@ -1227,7 +1258,7 @@ function doPost(e) {
         const gMap = getGroupsMap_();
         const g = gMap[peerKey];
         if (!g) return jsonOut_({ ok: false, error: 'group_not_found' });
-        if (!idCheck.isAdmin && g.members.indexOf(selfKey) < 0) {
+        if (!idCheck.isUltimateAdmin && g.members.indexOf(selfKey) < 0) {
           return jsonOut_({ ok: false, error: 'forbidden' });
         }
         const pMapG = getCachedPublicPlayersMap_();
@@ -1479,12 +1510,15 @@ function doPost(e) {
       const clientAdminSyncAt = Number(body.lastAdminSyncAt) || 0;
       const pendingSync = resolvedKey ? readAdminSyncMeta_(resolvedKey) : null;
       const adminSync = (pendingSync && Number(pendingSync.at) > clientAdminSyncAt) ? pendingSync : null;
+      const hbRole = !ban.banned ? getAdminRole_(resolvedKey, adminsMap) : '';
       return jsonOut_({
         ok: true,
         serverTime: Date.now(),
         username: resolvedUser,
         nameKey: resolvedKey,
-        isAdmin: !ban.banned && isAdminUserKey_(resolvedKey, adminsMap),
+        isAdmin: !!hbRole,
+        adminRole: hbRole,
+        isUltimateAdmin: isUltimateAdminRole_(hbRole),
         banned: !!ban.banned,
         banReason: ban.reason || '',
         lockName: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockName,
@@ -1646,7 +1680,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminDeleteGroupChat') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
       const groupId = String(body.groupId || '').trim().toLowerCase();
       if (groupId.indexOf('grp_') !== 0) return jsonOut_({ ok: false, error: 'invalid_group' });
@@ -1808,7 +1842,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminSetGlobalChat') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
       const nextEnabled = setGlobalChatEnabled_(!!body.enabled);
       return jsonOut_({ ok: true, chatEnabled: nextEnabled });
@@ -2019,7 +2053,8 @@ function doPost(e) {
         rec.banned = !!ban.banned;
         rec.banReason = ban.reason || '';
         rec.isOwnerAdmin = rec.nameKey === ADMIN_NAME_KEY_;
-        rec.isAdmin = !rec.banned && isAdminUserKey_(rec.nameKey, adminsMap);
+        rec.adminRole = !rec.banned ? getAdminRole_(rec.nameKey, adminsMap) : '';
+        rec.isAdmin = !!rec.adminRole;
         rec.lockName = !rec.isOwnerAdmin && !!lk.lockName;
         rec.lockPin = !rec.isOwnerAdmin && !!lk.lockPin;
         rec.chatBlocked = !rec.isOwnerAdmin && !!lk.chatBlocked;
@@ -2082,11 +2117,20 @@ function doPost(e) {
       levelSummaries.sort(function (a, b) { return (b.postedAt || 0) - (a.postedAt || 0); });
       const deletedLevels = getDeletedLevelsSummaries_();
 
-      return jsonOut_({ ok: true, serverTime: nowTs, chatEnabled: isGlobalChatEnabled_(), users: usersList, levels: levelSummaries, deletedLevels: deletedLevels });
+      return jsonOut_({
+        ok: true,
+        serverTime: nowTs,
+        chatEnabled: isGlobalChatEnabled_(),
+        callerAdminRole: auth.adminRole,
+        callerIsUltimate: !!auth.isUltimate,
+        users: usersList,
+        levels: levelSummaries,
+        deletedLevels: deletedLevels
+      });
     }
 
     if (body.action === 'adminLoginAs') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetKey = normalizeName_(body.targetNameKey);
@@ -2140,7 +2184,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminSetPin') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
@@ -2179,7 +2223,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminSetIcon') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
@@ -2235,7 +2279,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminAddAura') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
@@ -2292,7 +2336,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminSetLevel') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
@@ -2361,7 +2405,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminBan') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
@@ -2398,13 +2442,19 @@ function doPost(e) {
     }
 
     if (body.action === 'adminSetAdmin') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
-      const grantAdmin = !!body.isAdmin;
+      let nextRole = '';
+      if (typeof body.adminRole === 'string') {
+        const rr = body.adminRole.trim().toLowerCase();
+        if (rr === 'basic' || rr === 'ultimate') nextRole = rr;
+      } else if (body.isAdmin) {
+        nextRole = 'ultimate';
+      }
       if (!targetKey) return jsonOut_({ ok: false, error: 'invalid_target' });
-      if (targetKey === ADMIN_NAME_KEY_ && !grantAdmin) {
+      if (targetKey === ADMIN_NAME_KEY_ && !nextRole) {
         return jsonOut_({ ok: false, error: 'cannot_demote_owner' });
       }
 
@@ -2415,14 +2465,16 @@ function doPost(e) {
           admSh.deleteRow(i + 1);
         }
       }
-      if (grantAdmin && targetKey !== ADMIN_NAME_KEY_) {
-        admSh.appendRow([targetKey, auth.adminKey || normalizeName_(body.adminUser), Date.now()]);
+      if (nextRole && targetKey !== ADMIN_NAME_KEY_) {
+        admSh.appendRow([targetKey, auth.adminKey || normalizeName_(body.adminUser), Date.now(), nextRole]);
       }
-      return jsonOut_({ ok: true, isAdmin: targetKey === ADMIN_NAME_KEY_ ? true : grantAdmin });
+      invalidatePublicPlayersCache_();
+      const finalRole = targetKey === ADMIN_NAME_KEY_ ? 'owner' : nextRole;
+      return jsonOut_({ ok: true, isAdmin: !!finalRole, adminRole: finalRole });
     }
 
     if (body.action === 'adminDeleteAccount') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
@@ -2470,7 +2522,8 @@ function doPost(e) {
       const admRows = admSh.getDataRange().getValues();
       for (let i = admRows.length - 1; i >= 1; i--) {
         if (normalizeName_(admRows[i][0]) === targetKey) {
-          wasAdmin = true;
+          const rRole = String(admRows[i][3] || '').trim().toLowerCase();
+          wasAdmin = rRole === 'basic' ? 'basic' : 'ultimate';
           admSh.deleteRow(i + 1);
         }
       }
@@ -2522,7 +2575,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminRestoreAccount') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
@@ -2544,7 +2597,8 @@ function doPost(e) {
       const origPin = String(rec[4] || '').trim();
       const origTok = String(rec[5] || '').trim() || ('restored_' + Date.now());
       const origSaveJson = String(rec[6] || '');
-      const wasAdmin = rec[7] === true || String(rec[7] || '').toLowerCase() === 'true';
+      const wasAdminRaw = String(rec[7] || '').trim().toLowerCase();
+      const restoredAdminRole = (wasAdminRaw === 'basic') ? 'basic' : ((rec[7] === true || wasAdminRaw === 'true' || wasAdminRaw === 'ultimate') ? 'ultimate' : '');
 
       // 1. Restore to Users if not already present
       const usersSh = getUsersSheet_();
@@ -2570,14 +2624,14 @@ function doPost(e) {
       }
 
       // 3. Restore Admin role if they were previously an Admin
-      if (wasAdmin && targetKey !== ADMIN_NAME_KEY_) {
+      if (restoredAdminRole && targetKey !== ADMIN_NAME_KEY_) {
         const admSh = getAdminsSheet_();
         const admRows = admSh.getDataRange().getValues();
         let hasAdm = false;
         for (let i = 1; i < admRows.length; i++) {
           if (normalizeName_(admRows[i][0]) === targetKey) { hasAdm = true; break; }
         }
-        if (!hasAdm) admSh.appendRow([targetKey, auth.adminKey || normalizeName_(body.adminUser), Date.now()]);
+        if (!hasAdm) admSh.appendRow([targetKey, auth.adminKey || normalizeName_(body.adminUser), Date.now(), restoredAdminRole]);
       }
 
       // 4. Restore any archived levels authored by this account
@@ -2614,7 +2668,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminRestoreLevel' && body.uid) {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetUid = String(body.uid);
@@ -2659,7 +2713,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminUnbanAll') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const banSh = getBannedSheet_();
@@ -2717,7 +2771,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminRenameLevel' && body.uid) {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetUid = String(body.uid).trim();
@@ -2747,7 +2801,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminRenameUser') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const oldKey = normalizeName_(body.targetNameKey || body.targetUsername);
@@ -2864,7 +2918,7 @@ function doPost(e) {
     }
 
     if (body.action === 'adminSetLocks') {
-      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
       if (!auth.ok) return jsonOut_(auth);
 
       const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
@@ -2956,7 +3010,7 @@ function doPost(e) {
       const uname = String(body.username || '').trim();
       const pin = String(body.pin || '').trim();
       const tok = String(body.ownerToken || '').trim();
-      const adminOverride = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin).ok);
+      const adminOverride = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin, true).ok);
       const locksMap = getAccountLocksMap_();
 
       if (!adminOverride) {
@@ -3146,7 +3200,7 @@ function doPost(e) {
     if (body.action === 'delete' && body.uid) {
       const rows = sh.getDataRange().getValues();
       const reqAuthor = normalizeName_(body.author);
-      const isAdmin = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin).ok);
+      const isAdmin = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin, true).ok);
       const deletedBy = isAdmin ? normalizeName_(body.adminUser) : reqAuthor;
       let deletedAny = false;
       for (let i = rows.length - 1; i >= 1; i--) {
@@ -3171,7 +3225,7 @@ function doPost(e) {
 
       const reqAuthor = normalizeName_(body.author || body.username || body.nameKey);
       const tok = String(body.ownerToken || '').trim();
-      const isAdmin = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin).ok);
+      const isAdmin = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin, true).ok);
       if (!isAdmin) {
         if (!reqAuthor) return jsonOut_({ ok: false, error: 'forbidden' });
         const banCheck = isBanned_(reqAuthor, tok, bannedMap);
