@@ -254,25 +254,142 @@ function countUnreadForUser_(nameKey) {
   return cnt;
 }
 
+function getGroupsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Groups');
+  if (!sh) {
+    sh = ss.insertSheet('Groups');
+    sh.appendRow(['groupId', 'name', 'creatorKey', 'membersJson', 'createdAt', 'updatedAt']);
+  }
+  return sh;
+}
+
+function getGroupsMap_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('Groups');
+  const map = {};
+  if (!sh) return map;
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const gid = String(rows[i][0] || '').trim().toLowerCase();
+    if (!gid) continue;
+    let members = [];
+    try {
+      const parsed = JSON.parse(String(rows[i][3] || '[]'));
+      if (Array.isArray(parsed)) {
+        members = parsed.map(function (m) { return normalizeName_(m); }).filter(Boolean);
+      }
+    } catch (_) { members = []; }
+    const creatorKey = normalizeName_(rows[i][2]);
+    if (creatorKey && members.indexOf(creatorKey) < 0) members.unshift(creatorKey);
+    const seen = {};
+    const uniq = [];
+    members.forEach(function (m) { if (!seen[m]) { seen[m] = true; uniq.push(m); } });
+    map[gid] = {
+      rowNum: i + 1,
+      groupId: gid,
+      name: String(rows[i][1] || 'Group Chat').trim(),
+      creatorKey: creatorKey,
+      members: uniq,
+      createdAt: Number(rows[i][4]) || 0,
+      updatedAt: Number(rows[i][5]) || Number(rows[i][4]) || 0
+    };
+  }
+  return map;
+}
+
+function getAdminLevelRequestsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('AdminLevelRequests');
+  if (!sh) {
+    sh = ss.insertSheet('AdminLevelRequests');
+    sh.appendRow(['reqId', 'fromKey', 'fromUser', 'title', 'verifySig', 'status', 'createdAt', 'decidedBy', 'decidedAt', 'levelJson']);
+  }
+  return sh;
+}
+
+function getPendingAdminLevelRequests_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('AdminLevelRequests');
+  const list = [];
+  if (!sh) return list;
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const reqId = String(rows[i][0] || '').trim();
+    const status = String(rows[i][5] || 'pending').trim().toLowerCase();
+    if (!reqId || status !== 'pending') continue;
+    let lv = null;
+    try { lv = JSON.parse(String(rows[i][9] || 'null')); } catch (_) { lv = null; }
+    if (!lv || !Array.isArray(lv.grid)) continue;
+    list.push({
+      reqId: reqId,
+      fromKey: normalizeName_(rows[i][1]),
+      fromUser: String(rows[i][2] || rows[i][1] || 'Player').trim(),
+      title: String(rows[i][3] || lv.title || 'Custom Level').trim(),
+      verifySig: String(rows[i][4] || '').trim(),
+      status: 'pending',
+      createdAt: Number(rows[i][6]) || 0,
+      levelData: lv
+    });
+  }
+  list.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+  return list;
+}
+
+function parseGroupDismissedList_(cellVal) {
+  if (!cellVal) return [];
+  const s = String(cellVal).trim();
+  if (!s || s.charAt(0) !== '[') return [];
+  try {
+    const arr = JSON.parse(s);
+    return Array.isArray(arr) ? arr.map(function (k) { return normalizeName_(k); }).filter(Boolean) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
 function getPendingNotificationsForUser_(nameKey) {
   const target = normalizeName_(nameKey);
   if (!target) return [];
   const rows = getMessagesRows_();
+  const groupsMap = getGroupsMap_();
   const out = [];
   for (let i = 1; i < rows.length; i++) {
+    const fk = normalizeName_(rows[i][2]);
     const tk = normalizeName_(rows[i][4]);
-    if (tk !== target) continue;
-    const dismissedAt = Number(rows[i][9]) || 0;
-    if (dismissedAt > 0) continue;
-    const msgId = String(rows[i][0] || '').trim();
-    if (!msgId) continue;
-    out.push({
-      msgId: msgId,
-      fromKey: normalizeName_(rows[i][2]),
-      fromUser: String(rows[i][3] || rows[i][2] || 'Player').trim(),
-      text: String(rows[i][6] || ''),
-      createdAt: Number(rows[i][7]) || 0
-    });
+    const isGrp = tk.indexOf('grp_') === 0;
+    if (isGrp) {
+      const grp = groupsMap[tk];
+      if (!grp || grp.members.indexOf(target) < 0 || fk === target) continue;
+      const dismissedList = parseGroupDismissedList_(rows[i][9]);
+      if (dismissedList.indexOf(target) >= 0) continue;
+      const msgId = String(rows[i][0] || '').trim();
+      if (!msgId) continue;
+      const senderName = String(rows[i][3] || rows[i][2] || 'Player').trim();
+      out.push({
+        msgId: msgId,
+        fromKey: tk,
+        fromUser: grp.name + ' (' + senderName + ')',
+        isGroup: true,
+        groupId: tk,
+        groupName: grp.name,
+        text: String(rows[i][6] || ''),
+        createdAt: Number(rows[i][7]) || 0
+      });
+    } else {
+      if (tk !== target) continue;
+      const dismissedAt = Number(rows[i][9]) || 0;
+      if (dismissedAt > 0) continue;
+      const msgId = String(rows[i][0] || '').trim();
+      if (!msgId) continue;
+      out.push({
+        msgId: msgId,
+        fromKey: fk,
+        fromUser: String(rows[i][3] || rows[i][2] || 'Player').trim(),
+        text: String(rows[i][6] || ''),
+        createdAt: Number(rows[i][7]) || 0
+      });
+    }
   }
   out.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
   return out.slice(0, 25);
@@ -826,10 +943,11 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.17',
+        version: '2.18',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
-          'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminBan', 'adminUnbanAll',
+          'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins',
+          'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
           'adminRenameUser', 'adminSetLocks'
         ]
@@ -985,9 +1103,43 @@ function doPost(e) {
       if (!idCheck.ok) return jsonOut_(idCheck);
 
       const playersMap = getCachedPublicPlayersMap_();
+      const groupsMap = getGroupsMap_();
       const rows = getMessagesRows_();
       const convoMap = {};
       let totalUnread = 0;
+
+      // Seed every group chat this user belongs to
+      Object.keys(groupsMap).forEach(function (gid) {
+        const g = groupsMap[gid];
+        if (!g || g.members.indexOf(selfKey) < 0) return;
+        const memberNames = g.members.map(function (mk) {
+          return (playersMap[mk] && playersMap[mk].username) || mk;
+        });
+        convoMap[gid] = {
+          convoKey: gid,
+          peerKey: gid,
+          peerUser: g.name,
+          isGroup: true,
+          groupId: gid,
+          groupCreatorKey: g.creatorKey,
+          groupMembers: g.members,
+          groupMemberNames: memberNames,
+          peerOnline: g.members.some(function (mk) { return mk !== selfKey && playersMap[mk] && playersMap[mk].isOnline; }),
+          peerLastSeenAt: 0,
+          peerShop: null,
+          peerIsAdmin: false,
+          peerIsOwnerAdmin: false,
+          peerAura: 0,
+          peerLevel: 1,
+          peerFloor: 1,
+          peerLevelsMade: 0,
+          lastText: '',
+          lastFromKey: '',
+          lastFromUser: '',
+          lastAt: g.updatedAt || g.createdAt || 0,
+          unreadCount: 0
+        };
+      });
 
       for (let i = 1; i < rows.length; i++) {
         const fk = normalizeName_(rows[i][2]);
@@ -997,6 +1149,19 @@ function doPost(e) {
         const text = String(rows[i][6] || '');
         const createdAt = Number(rows[i][7]) || 0;
         const readAt = Number(rows[i][8]) || 0;
+
+        if (tk.indexOf('grp_') === 0) {
+          const entryG = convoMap[tk];
+          if (!entryG) continue;
+          if (createdAt >= entryG.lastAt) {
+            entryG.lastAt = createdAt;
+            entryG.lastText = text;
+            entryG.lastFromKey = fk;
+            entryG.lastFromUser = fu;
+          }
+          continue;
+        }
+
         if (fk !== selfKey && tk !== selfKey) continue;
 
         const peerKey = fk === selfKey ? tk : fk;
@@ -1009,6 +1174,7 @@ function doPost(e) {
             convoKey: makeConvoKey_(selfKey, peerKey),
             peerKey: peerKey,
             peerUser: (p && p.username) || peerFallback || peerKey,
+            isGroup: false,
             peerOnline: !!(p && p.isOnline),
             peerLastSeenAt: (p && p.lastSeenAt) || 0,
             peerShop: (p && p.shop) || null,
@@ -1054,11 +1220,30 @@ function doPost(e) {
       const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
       if (!idCheck.ok) return jsonOut_(idCheck);
 
-      const targetConvo = makeConvoKey_(selfKey, peerKey);
+      const isGroup = peerKey.indexOf('grp_') === 0;
+      let groupObj = null;
+      if (isGroup) {
+        const gMap = getGroupsMap_();
+        const g = gMap[peerKey];
+        if (!g) return jsonOut_({ ok: false, error: 'group_not_found' });
+        if (!idCheck.isAdmin && g.members.indexOf(selfKey) < 0) {
+          return jsonOut_({ ok: false, error: 'forbidden' });
+        }
+        const pMapG = getCachedPublicPlayersMap_();
+        groupObj = {
+          groupId: g.groupId,
+          name: g.name,
+          creatorKey: g.creatorKey,
+          members: g.members,
+          memberNames: g.members.map(function (mk) { return (pMapG[mk] && pMapG[mk].username) || mk; })
+        };
+      }
+
+      const targetConvo = isGroup ? peerKey : makeConvoKey_(selfKey, peerKey);
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       const msgSh = ss.getSheetByName('Messages');
       const messages = [];
-      const markRead = !!body.markRead;
+      const markRead = !isGroup && !!body.markRead;
       const now = Date.now();
       let needBatchReadWrite = false;
       let readColVals = null;
@@ -1070,10 +1255,14 @@ function doPost(e) {
           for (let i = 1; i < rows.length; i++) readColVals.push([rows[i][8]]);
         }
         for (let i = 1; i < rows.length; i++) {
-          const ck = String(rows[i][1] || '').trim();
+          const ck = String(rows[i][1] || '').trim().toLowerCase();
           const fk = normalizeName_(rows[i][2]);
           const tk = normalizeName_(rows[i][4]);
-          if (ck !== targetConvo && makeConvoKey_(fk, tk) !== targetConvo) continue;
+          if (isGroup) {
+            if (ck !== targetConvo && tk !== targetConvo) continue;
+          } else {
+            if (ck !== targetConvo && makeConvoKey_(fk, tk) !== targetConvo) continue;
+          }
           let readAt = Number(rows[i][8]) || 0;
           if (markRead && tk === selfKey && !(readAt > 0)) {
             readAt = now;
@@ -1117,21 +1306,22 @@ function doPost(e) {
       messages.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
 
       let peer = null;
-      if (body.includePeer) {
+      if (!isGroup && body.includePeer) {
         const playersMap = getCachedPublicPlayersMap_();
         peer = playersMap[peerKey] || null;
       }
       const locksMap = getAccountLocksMap_();
       const selfLock = locksMap[selfKey] || { chatBlocked: false };
-      const peerLock = locksMap[peerKey] || { chatBlocked: false };
+      const peerLock = !isGroup ? (locksMap[peerKey] || { chatBlocked: false }) : { chatBlocked: false };
       return jsonOut_({
         ok: true,
         serverTime: Date.now(),
         convoKey: targetConvo,
         chatEnabled: isGlobalChatEnabled_(),
         selfChatBlocked: selfKey !== ADMIN_NAME_KEY_ && !!selfLock.chatBlocked,
-        peerChatBlocked: peerKey !== ADMIN_NAME_KEY_ && !!peerLock.chatBlocked,
+        peerChatBlocked: !isGroup && peerKey !== ADMIN_NAME_KEY_ && !!peerLock.chatBlocked,
         peer: peer,
+        group: groupObj,
         messages: messages.slice(-200)
       });
     }
@@ -1201,8 +1391,20 @@ function doPost(e) {
         }
       }
 
+      const isGroupTarget = toKey.indexOf('grp_') === 0;
+      let resolvedToUser = toUser;
+      if (isGroupTarget) {
+        const gMapSend = getGroupsMap_();
+        const grpSend = gMapSend[toKey];
+        if (!grpSend) return jsonOut_({ ok: false, error: 'group_not_found' });
+        if (!idCheck.isAdmin && grpSend.members.indexOf(fromKey) < 0) {
+          return jsonOut_({ ok: false, error: 'forbidden' });
+        }
+        resolvedToUser = grpSend.name;
+      }
+
       const msgId = 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-      const convoKey = makeConvoKey_(fromKey, toKey);
+      const convoKey = isGroupTarget ? toKey : makeConvoKey_(fromKey, toKey);
       const createdAt = Date.now();
       // Lock-free atomic appendRow with automatic transient retry (never returns 'busy')
       let appendErr = null;
@@ -1212,7 +1414,7 @@ function doPost(e) {
           if (mediaJson && msgSh.getLastColumn() < 11) {
             msgSh.getRange(1, 11).setValue('mediaJson');
           }
-          msgSh.appendRow([msgId, convoKey, fromKey, fromUser, toKey, toUser, text, createdAt, 0, 0, mediaJson]);
+          msgSh.appendRow([msgId, convoKey, fromKey, fromUser, toKey, resolvedToUser, text, createdAt, 0, isGroupTarget ? '[]' : 0, mediaJson]);
           appendErr = null;
           break;
         } catch (eApp) {
@@ -1233,7 +1435,7 @@ function doPost(e) {
           fromKey: fromKey,
           fromUser: fromUser,
           toKey: toKey,
-          toUser: toUser,
+          toUser: resolvedToUser,
           text: text,
           createdAt: createdAt,
           readAt: 0,
@@ -1312,15 +1514,33 @@ function doPost(e) {
         }
         if (rows.length > 1) {
           const colVals = [];
+          const gMapDis = getGroupsMap_();
           for (let i = 1; i < rows.length; i++) {
             const tk = normalizeName_(rows[i][4]);
             const rowId = String(rows[i][0] || '').trim();
-            const already = Number(rows[i][9]) || 0;
-            if (tk === selfKey && !(already > 0) && (targetMsgId === 'ALL' || rowId === targetMsgId)) {
-              colVals.push([now]);
-              dismissedCount++;
+            if (tk.indexOf('grp_') === 0) {
+              const g = gMapDis[tk];
+              const isMem = g && g.members.indexOf(selfKey) >= 0;
+              if (isMem && (targetMsgId === 'ALL' || rowId === targetMsgId)) {
+                const listD = parseGroupDismissedList_(rows[i][9]);
+                if (listD.indexOf(selfKey) < 0) {
+                  listD.push(selfKey);
+                  colVals.push([JSON.stringify(listD)]);
+                  dismissedCount++;
+                } else {
+                  colVals.push([rows[i][9] || '[]']);
+                }
+              } else {
+                colVals.push([rows[i][9] || '']);
+              }
             } else {
-              colVals.push([rows[i][9] || '']);
+              const already = Number(rows[i][9]) || 0;
+              if (tk === selfKey && !(already > 0) && (targetMsgId === 'ALL' || rowId === targetMsgId)) {
+                colVals.push([now]);
+                dismissedCount++;
+              } else {
+                colVals.push([rows[i][9] || '']);
+              }
             }
           }
           if (dismissedCount > 0) {
@@ -1329,6 +1549,213 @@ function doPost(e) {
         }
       }
       return jsonOut_({ ok: true, dismissedId: targetMsgId, dismissedCount: dismissedCount });
+    }
+
+    if (body.action === 'createGroupChat') {
+      const creatorKey = normalizeName_(body.nameKey || body.username);
+      const creatorUser = String(body.username || creatorKey).trim().replace(/\s+/g, ' ');
+      if (!creatorKey) return jsonOut_({ ok: false, error: 'no_username' });
+      const idCheck = verifyChatSender_(creatorKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      if (!idCheck.isAdmin) {
+        if (!isGlobalChatEnabled_()) return jsonOut_({ ok: false, error: 'chat_disabled' });
+        const ban = isBanned_(creatorKey, body.ownerToken);
+        if (ban.banned) return jsonOut_({ ok: false, error: 'banned', reason: ban.reason });
+        const lkMap = getAccountLocksMap_();
+        if (lkMap[creatorKey] && lkMap[creatorKey].chatBlocked) return jsonOut_({ ok: false, error: 'chat_blocked' });
+      }
+
+      const grpName = String(body.groupName || body.name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+      if (!grpName) return jsonOut_({ ok: false, error: 'invalid_group_name' });
+      const rawMembers = Array.isArray(body.memberKeys) ? body.memberKeys : [];
+      const seenM = {};
+      const members = [creatorKey];
+      seenM[creatorKey] = true;
+      rawMembers.forEach(function (mk) {
+        const k = normalizeName_(mk);
+        if (k && !seenM[k]) { seenM[k] = true; members.push(k); }
+      });
+      if (members.length < 2) return jsonOut_({ ok: false, error: 'need_members' });
+
+      const now = Date.now();
+      const groupId = 'grp_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      const gSh = getGroupsSheet_();
+      gSh.appendRow([groupId, grpName, creatorKey, JSON.stringify(members), now, now]);
+
+      const welcomeId = 'm_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      const msgSh = getMessagesSheet_();
+      msgSh.appendRow([welcomeId, groupId, creatorKey, creatorUser, groupId, grpName, 'Created group chat "' + grpName + '"!', now, 0, '[]', '']);
+
+      const pMapC = getCachedPublicPlayersMap_();
+      const memberNames = members.map(function (mk) { return (pMapC[mk] && pMapC[mk].username) || mk; });
+      return jsonOut_({
+        ok: true,
+        serverTime: now,
+        group: {
+          groupId: groupId,
+          name: grpName,
+          creatorKey: creatorKey,
+          members: members,
+          memberNames: memberNames,
+          createdAt: now
+        }
+      });
+    }
+
+    if (body.action === 'updateGroupChat') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const groupId = String(body.groupId || '').trim().toLowerCase();
+      if (!selfKey || groupId.indexOf('grp_') !== 0) return jsonOut_({ ok: false, error: 'invalid_group' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      const gMap = getGroupsMap_();
+      const g = gMap[groupId];
+      if (!g) return jsonOut_({ ok: false, error: 'group_not_found' });
+      if (!idCheck.isAdmin && g.members.indexOf(selfKey) < 0) return jsonOut_({ ok: false, error: 'forbidden' });
+
+      const nextName = String(body.groupName || body.name || g.name).trim().replace(/\s+/g, ' ').slice(0, 40) || g.name;
+      const nextMembers = g.members.slice();
+      if (Array.isArray(body.addMembers)) {
+        body.addMembers.forEach(function (mk) {
+          const k = normalizeName_(mk);
+          if (k && nextMembers.indexOf(k) < 0) nextMembers.push(k);
+        });
+      }
+      const now = Date.now();
+      const gSh = getGroupsSheet_();
+      gSh.getRange(g.rowNum, 2).setValue(nextName);
+      gSh.getRange(g.rowNum, 4).setValue(JSON.stringify(nextMembers));
+      gSh.getRange(g.rowNum, 6).setValue(now);
+
+      const pMapU = getCachedPublicPlayersMap_();
+      const memberNames = nextMembers.map(function (mk) { return (pMapU[mk] && pMapU[mk].username) || mk; });
+      return jsonOut_({
+        ok: true,
+        group: {
+          groupId: groupId,
+          name: nextName,
+          creatorKey: g.creatorKey,
+          members: nextMembers,
+          memberNames: memberNames,
+          updatedAt: now
+        }
+      });
+    }
+
+    if (body.action === 'submitLevelToAdmins') {
+      const fromKey = normalizeName_(body.fromKey || body.nameKey || body.username);
+      const fromUser = String(body.fromUser || body.username || fromKey).trim().replace(/\s+/g, ' ');
+      const lv = body.levelData;
+      if (!fromKey) return jsonOut_({ ok: false, error: 'no_username' });
+      if (!lv || typeof lv !== 'object' || !Array.isArray(lv.grid)) {
+        return jsonOut_({ ok: false, error: 'invalid_level' });
+      }
+      const idCheck = verifyChatSender_(fromKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+      if (!idCheck.isAdmin) {
+        const ban = isBanned_(fromKey, body.ownerToken);
+        if (ban.banned) return jsonOut_({ ok: false, error: 'banned', reason: ban.reason });
+      }
+
+      const lvTitle = String(lv.title || 'Custom Level').trim().slice(0, 60);
+      const verifySig = String(body.verifySig || '').trim();
+      const note = String(body.note || '').trim().slice(0, 160);
+      const levelJson = JSON.stringify(lv);
+      const mediaObj = {
+        type: 'level',
+        mode: 'verify',
+        levelData: lv,
+        verifySig: verifySig,
+        verifiedBy: ''
+      };
+      const mediaJson = JSON.stringify(mediaObj);
+      if (levelJson.length > MAX_CELL_CHARS_ || mediaJson.length > MAX_CELL_CHARS_) {
+        return jsonOut_({ ok: false, error: 'media_too_large' });
+      }
+
+      const now = Date.now();
+      const reqId = 'req_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      const reqSh = getAdminLevelRequestsSheet_();
+      reqSh.appendRow([reqId, fromKey, fromUser, lvTitle, verifySig, 'pending', now, '', 0, levelJson]);
+
+      // Notify EVERY SINGLE ADMIN (Owner Admin + all promoted Admins) in Chat too!
+      const adminsMap = getAdminsMap_();
+      const playersMap = getCachedPublicPlayersMap_();
+      const adminKeys = [ADMIN_NAME_KEY_];
+      Object.keys(adminsMap).forEach(function (ak) {
+        const k = normalizeName_(ak);
+        if (k && adminKeys.indexOf(k) < 0) adminKeys.push(k);
+      });
+
+      const msgSh = getMessagesSheet_();
+      if (msgSh.getLastColumn() < 11) {
+        msgSh.getRange(1, 11).setValue('mediaJson');
+      }
+      const msgText = note || ('🎮 Sent to Admin for approval: ' + lvTitle);
+      let sentCount = 0;
+      adminKeys.forEach(function (ak, idx) {
+        if (!ak || ak === fromKey) return;
+        const aDisp = (playersMap[ak] && playersMap[ak].username) || (ak === ADMIN_NAME_KEY_ ? 'TheRealDevan' : ak);
+        const mid = 'm_' + (now + idx).toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        msgSh.appendRow([mid, makeConvoKey_(fromKey, ak), fromKey, fromUser, ak, aDisp, msgText, now + idx, 0, 0, mediaJson]);
+        sentCount++;
+      });
+
+      return jsonOut_({ ok: true, reqId: reqId, adminsNotified: Math.max(sentCount, adminKeys.length) });
+    }
+
+    if (body.action === 'adminDecideLevelRequest') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+      const reqId = String(body.reqId || '').trim();
+      const decision = String(body.decision || '').trim();
+      if (!reqId || (decision !== 'approve' && decision !== 'self_verify')) {
+        return jsonOut_({ ok: false, error: 'invalid_request' });
+      }
+
+      const reqSh = getAdminLevelRequestsSheet_();
+      const rows = reqSh.getDataRange().getValues();
+      const adminKey = auth.adminKey || normalizeName_(body.adminUser);
+      const adminDisp = String(body.adminUser || adminKey || 'Admin').trim();
+      const now = Date.now();
+
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0] || '').trim() === reqId) {
+          const fromKey = normalizeName_(rows[i][1]);
+          const fromUser = String(rows[i][2] || fromKey).trim();
+          const lvTitle = String(rows[i][3] || 'Custom Level').trim();
+          const verifySig = String(rows[i][4] || '').trim();
+          let lv = null;
+          try { lv = JSON.parse(String(rows[i][9] || 'null')); } catch (_) { lv = null; }
+
+          const nextStatus = decision === 'approve' ? 'approved' : 'rejected';
+          reqSh.getRange(i + 1, 6, 1, 4).setValues([[nextStatus, rows[i][6], adminDisp, now]]);
+
+          if (fromKey && fromKey !== adminKey) {
+            const msgSh = getMessagesSheet_();
+            if (msgSh.getLastColumn() < 11) msgSh.getRange(1, 11).setValue('mediaJson');
+            const mid = 'm_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+            if (decision === 'approve' && lv) {
+              const replyMedia = {
+                type: 'level',
+                mode: 'verified',
+                levelData: lv,
+                verifySig: verifySig,
+                verifiedBy: 'Admin (' + adminDisp + ')'
+              };
+              const replyText = '✅ Admin approved "' + lvTitle + '" to post! Click the level card to open it verified in The Editor and click "Post Level"!';
+              msgSh.appendRow([mid, makeConvoKey_(adminKey, fromKey), adminKey, adminDisp, fromKey, fromUser, replyText, now, 0, 0, JSON.stringify(replyMedia)]);
+            } else {
+              const replyText = '🔒 Admin decision for "' + lvTitle + '": Please verify (beat) this level yourself in "Test in Coder" before posting!';
+              msgSh.appendRow([mid, makeConvoKey_(adminKey, fromKey), adminKey, adminDisp, fromKey, fromUser, replyText, now, 0, 0, '']);
+            }
+          }
+          return jsonOut_({ ok: true, reqId: reqId, decision: decision, fromKey: fromKey, title: lvTitle });
+        }
+      }
+      return jsonOut_({ ok: false, error: 'not_found' });
     }
 
     if (body.action === 'adminSetGlobalChat') {
@@ -1526,6 +1953,14 @@ function doPost(e) {
         }
       });
 
+      const pendingRequests = getPendingAdminLevelRequests_();
+      const pendingByUser = {};
+      pendingRequests.forEach(function (req) {
+        if (!req.fromKey) return;
+        if (!pendingByUser[req.fromKey]) pendingByUser[req.fromKey] = [];
+        pendingByUser[req.fromKey].push(req);
+      });
+
       const usersList = Object.keys(byKey).map(function (k) {
         const rec = byKey[k];
         const ban = isBanned_(rec.nameKey, rec.ownerToken, bannedMap);
@@ -1544,6 +1979,7 @@ function doPost(e) {
         rec.deleted = false;
         rec.history = historyMap[rec.nameKey] || { wasBannedAndUnbanned: false, wasDeletedAndRestored: false, events: [] };
         rec.levelsMade.sort(function (a, b) { return (b.postedAt || 0) - (a.postedAt || 0); });
+        rec.pendingLevelRequests = pendingByUser[rec.nameKey] || [];
         return rec;
       });
 

@@ -737,6 +737,9 @@
           <button id="ed-btn-send-verify" type="button" class="indie-btn px-3.5 py-1.5 bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-mono-code font-extrabold text-xs">
             Send to Verify
           </button>
+          <button id="ed-btn-send-admin" type="button" class="indie-btn px-3.5 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-xs">
+            Send to Admin
+          </button>
           <button id="ed-btn-post" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-xs sm:text-sm">
             Post Level
           </button>
@@ -1290,7 +1293,10 @@
             <div class="px-3.5 py-3 border-b border-[#2b3240] bg-[#1a1f29] space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-mono-code text-base font-extrabold tracking-wide text-[#24e5f0]">CHAT</span>
-                <button id="adm-msg-refresh-btn" type="button" class="font-mono-code text-xs font-bold text-[#1ee3cf] hover:text-[#3bf0dd]">Refresh</button>
+                <div class="flex items-center gap-2">
+                  <button id="adm-msg-new-chat-btn" type="button" class="px-2 py-1 rounded-md bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code text-[11px] font-extrabold inline-flex items-center gap-1" title="Make a new group chat">+ Make New Chat</button>
+                  <button id="adm-msg-refresh-btn" type="button" class="font-mono-code text-xs font-bold text-[#1ee3cf] hover:text-[#3bf0dd]">Refresh</button>
+                </div>
               </div>
               <input id="adm-msg-search-input" type="text" placeholder="Search any player..." autocomplete="off" class="w-full px-3 py-1.5 text-xs imsg-search" />
             </div>
@@ -1310,9 +1316,14 @@
                   <div id="adm-msg-peer-sub" class="text-[11px] text-[#9aa4b2] truncate">Pick anyone on the left to start chatting</div>
                 </div>
               </div>
-              <button id="adm-msg-block-btn" type="button" class="hidden px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-mono-code font-bold text-[11px] shrink-0">
-                Block Chat
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="adm-msg-group-edit-btn" type="button" class="hidden px-2.5 py-1 rounded-md bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#1ee3cf] font-mono-code font-bold text-[11px] shrink-0">
+                  Rename / Invite
+                </button>
+                <button id="adm-msg-block-btn" type="button" class="hidden px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-mono-code font-bold text-[11px] shrink-0">
+                  Block Chat
+                </button>
+              </div>
             </div>
 
             <div id="adm-msg-thread-list" class="flex-1 overflow-y-auto custom-scroll px-4 py-4 space-y-1">
@@ -1568,6 +1579,9 @@
           <h2 class="font-mono-code text-sm sm:text-base font-extrabold text-[#24e5f0] tracking-wide truncate uppercase">Chat &amp; Player Search</h2>
         </div>
         <div class="flex items-center gap-2">
+          <button id="msg-new-chat-btn" type="button" class="indie-btn px-2.5 py-1 bg-[#facc15] hover:bg-[#fde047] font-mono-code text-xs font-extrabold text-[#0b0e14] inline-flex items-center gap-1" title="Make a new group chat">
+            <span>+</span><span>Make New Chat</span>
+          </button>
           <button id="msg-refresh-btn" type="button" class="indie-btn px-2.5 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] font-mono-code text-xs font-extrabold text-[#0b0e14]">
             Refresh
           </button>
@@ -1608,6 +1622,9 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <div id="msg-peer-stats" class="hidden sm:flex items-center gap-1.5 text-[11px] shrink-0"></div>
+              <button id="msg-group-edit-btn" type="button" class="hidden px-2.5 py-1 rounded-full bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#1ee3cf] font-mono-code font-bold text-[11px] shrink-0">
+                Rename / Invite
+              </button>
               <button id="msg-peer-star-btn" type="button" class="hidden w-8 h-8 rounded-full bg-[#0d1016] hover:bg-[#242c3b] border border-[#2b3240] text-[#9aa4b2] hover:text-[#facc15] inline-flex items-center justify-center transition shrink-0" title="Add Friend" aria-label="Toggle Friend"></button>
             </div>
           </div>
@@ -1696,10 +1713,56 @@
           <input id="send-lv-note" type="text" maxlength="160" placeholder="Can you verify my level?" class="w-full px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#38bdf8] text-[#e6edf3] text-xs focus:outline-none" />
         </div>
         <div id="send-lv-status" class="hidden px-3 py-2 rounded border font-mono-code text-xs font-bold"></div>
+        <div class="p-2.5 rounded-lg bg-[#19150d] border border-[#facc15]/60 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-mono-code text-xs font-extrabold text-[#facc15]">Ask Every Admin to Allow Posting</div>
+            <div class="text-[10px] text-[#9aa4b2]">Sends this level to every single Admin &amp; adds it to their Admin Tab queue.</div>
+          </div>
+          <button id="btn-send-lv-all-admins" type="button" class="indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-xs shrink-0">
+            Send to Admin
+          </button>
+        </div>
         <div class="space-y-2">
           <input id="send-lv-search" type="text" placeholder="Search friends or players..." autocomplete="off" class="w-full px-3 py-1.5 text-xs imsg-search" />
-          <div id="send-lv-players-list" class="max-h-[270px] overflow-y-auto custom-scroll space-y-1.5"></div>
+          <div id="send-lv-players-list" class="max-h-[240px] overflow-y-auto custom-scroll space-y-1.5"></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAKE NEW GROUP CHAT / EDIT GROUP MODAL -->
+  <div id="new-group-chat-modal" class="hidden fixed inset-0 z-[72] bg-black/80 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-lg max-h-[88vh] bg-[#141821] border-2 border-[#1ee3cf] rounded-xl flex flex-col overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-4 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 id="new-grp-modal-title" class="font-mono-code text-sm sm:text-base font-extrabold text-[#1ee3cf] uppercase tracking-wide truncate">Make New Chat</h2>
+          <p id="new-grp-modal-sub" class="text-[11px] text-[#9aa4b2] truncate">Name your group chat and invite accounts to join.</p>
+        </div>
+        <button id="btn-close-new-group-chat" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs shrink-0">Close</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto custom-scroll flex-1">
+        <div>
+          <label for="new-grp-name" class="block font-mono-code text-[10px] uppercase tracking-wider text-[#9aa4b2] font-bold mb-1">Group Chat Name</label>
+          <input id="new-grp-name" type="text" maxlength="40" placeholder="Group chat name (e.g. Sigma Squad)..." autocomplete="off" class="w-full px-3 py-2 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] font-mono-code text-xs font-bold focus:outline-none" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-mono-code text-[10px] uppercase tracking-wider text-[#9aa4b2] font-bold">Invited Accounts</span>
+            <span id="new-grp-selected-count" class="font-mono-code text-[10px] font-bold text-[#1ee3cf]">0 invited</span>
+          </div>
+          <div id="new-grp-chips" class="flex flex-wrap gap-1.5 min-h-[28px] p-2 rounded bg-[#0d1016] border border-[#2b3240]">
+            <span class="text-[11px] text-[#7d8898]">Click "+ Invite" on accounts below...</span>
+          </div>
+        </div>
+        <div id="new-grp-status" class="hidden px-3 py-2 rounded border font-mono-code text-xs font-bold"></div>
+        <div class="space-y-2">
+          <input id="new-grp-search" type="text" placeholder="Search accounts to invite..." autocomplete="off" class="w-full px-3 py-1.5 text-xs imsg-search" />
+          <div id="new-grp-players" class="max-h-[220px] overflow-y-auto custom-scroll space-y-1.5"></div>
+        </div>
+      </div>
+      <div class="px-4 py-3 bg-[#1a1f29] border-t border-[#2b3240] flex items-center justify-end gap-2">
+        <button id="btn-cancel-new-group-chat" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">Cancel</button>
+        <button id="btn-save-new-group-chat" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs">Create Group Chat</button>
       </div>
     </div>
   </div>
@@ -8724,6 +8787,22 @@
       openSendLevelModal(built.level, isVer ? 'verified' : 'verify', { verifySig: sig, verifiedBy: isVer ? (edState.verifiedBy || author) : '' });
     });
 
+    document.getElementById('ed-btn-send-admin')?.addEventListener('click', async () => {
+      const title = (document.getElementById('ed-level-name')?.value || '').trim() || 'Untitled Level';
+      const author = (accountState.username || '').trim();
+      const diff = document.getElementById('ed-difficulty')?.value || 'Medium';
+      if (!author) {
+        setEditorStatus('Set your Player Name in Account first so you can send levels to Admin!', 'error');
+        openAccountModal(true);
+        return;
+      }
+      const built = buildLevelObjectFromEditor(title, author, diff);
+      if (built.error) { setEditorStatus(built.error, 'error'); return; }
+      const sig = computeLevelVerifySig(built.level);
+      const btn = document.getElementById('ed-btn-send-admin');
+      await submitLevelToAllAdmins(built.level, sig, '', btn, (msg, kind) => setEditorStatus(msg, kind));
+    });
+
     document.getElementById('ed-btn-post')?.addEventListener('click', () => {
       const title = (document.getElementById('ed-level-name')?.value || '').trim();
       const author = (accountState.username || '').trim();
@@ -10475,9 +10554,10 @@
               <div class="text-[10px] uppercase text-[#9aa4b2]">Aura</div>
               <div class="adm-aura-val font-extrabold text-[#facc15]">${(Number(u.aura) || 0).toLocaleString()}</div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <input type="number" step="1" placeholder="+ Amount..." class="adm-aura-input w-full min-w-0 px-2 py-1 rounded bg-[#141821] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] text-[11px] focus:outline-none" />
+            <div class="flex items-center gap-1">
+              <input type="number" step="1" min="1" placeholder="Amount..." class="adm-aura-input w-full min-w-0 px-2 py-1 rounded bg-[#141821] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] text-[11px] focus:outline-none" />
               <button type="button" class="adm-aura-btn px-2 py-1 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px] shrink-0">+ Add</button>
+              <button type="button" class="adm-aura-del-btn px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[10px] shrink-0">- Delete</button>
             </div>
           </div>
           <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
@@ -10501,11 +10581,15 @@
         `;
         const auraInp = statsRow.querySelector('.adm-aura-input');
         const auraBtn = statsRow.querySelector('.adm-aura-btn');
+        const auraDelBtn = statsRow.querySelector('.adm-aura-del-btn');
         if (auraBtn && auraInp) {
-          auraBtn.addEventListener('click', () => adminAddAuraToUser(u, auraInp, auraBtn));
+          auraBtn.addEventListener('click', () => adminAddAuraToUser(u, auraInp, auraBtn, 1));
           auraInp.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') { e.preventDefault(); adminAddAuraToUser(u, auraInp, auraBtn); }
+            if (e.key === 'Enter') { e.preventDefault(); adminAddAuraToUser(u, auraInp, auraBtn, 1); }
           });
+        }
+        if (auraDelBtn && auraInp) {
+          auraDelBtn.addEventListener('click', () => adminAddAuraToUser(u, auraInp, auraDelBtn, -1));
         }
         const lvlInp = statsRow.querySelector('.adm-lvl-input');
         const lvlBtn = statsRow.querySelector('.adm-lvl-btn');
@@ -10517,46 +10601,108 @@
         }
         card.appendChild(statsRow);
 
-        // Levels Made by this User
-        if (Array.isArray(u.levelsMade) && u.levelsMade.length > 0) {
+        // Levels Made by this User + Pending Admin Approval Requests (side-by-side next to their original levels)
+        const hasMadeLevels = Array.isArray(u.levelsMade) && u.levelsMade.length > 0;
+        const pendingReqs = Array.isArray(u.pendingLevelRequests) ? u.pendingLevelRequests : [];
+        const hasPendingReqs = pendingReqs.length > 0;
+        if (hasMadeLevels || hasPendingReqs) {
+          const levelsWrap = document.createElement('div');
+          levelsWrap.className = hasPendingReqs ? 'grid grid-cols-1 lg:grid-cols-2 gap-2.5' : '';
+
           const lvBox = document.createElement('div');
           lvBox.className = 'p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-1.5 font-mono-code text-xs';
           const hdr = document.createElement('div');
           hdr.className = 'text-[10px] uppercase tracking-wider text-[#c084fc] font-bold';
-          hdr.textContent = `Levels Made by ${u.username} (${u.levelsMade.length})`;
+          hdr.textContent = `Levels Made by ${u.username} (${hasMadeLevels ? u.levelsMade.length : 0})`;
           lvBox.appendChild(hdr);
 
-          u.levelsMade.forEach(lv => {
-            const row = document.createElement('div');
-            row.className = 'flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240]';
-            const curDiff = lv.difficulty || 'Unrated';
-            const reqDiff = lv.requestedDifficulty || 'Medium';
-            const diffOpts = ['Unrated', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible']
-              .map(d => `<option value="${d}" ${curDiff === d ? 'selected' : ''}>${d}</option>`).join('');
-            row.innerHTML = `
-              <div class="min-w-0 flex flex-wrap items-center gap-2">
-                <span class="font-bold text-[#e6edf3]">${escapeHtml(lv.title)}</span>
-                <span class="px-1.5 py-0.5 rounded border text-[10px] ${getDiffBadgeClass(curDiff)}">${escapeHtml(curDiff)}</span>
-                <span class="text-[10px] text-[#9aa4b2]">Suggested: <strong class="text-[#cbd5e1]">${escapeHtml(reqDiff)}</strong></span>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                <select class="adm-user-lv-diff px-1.5 py-1 rounded bg-[#0d1016] border border-[#2b3240] text-[#facc15] font-mono-code font-bold text-[10px]">${diffOpts}</select>
-                <button type="button" class="adm-user-lv-rate px-2.5 py-1 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px]">Rate</button>
-                <button type="button" class="adm-user-lv-rename px-2.5 py-1 rounded bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold text-[10px]">Rename</button>
-                <button type="button" data-adm-play="${escapeHtml(lv.uid)}" class="px-2.5 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-bold text-[10px]">Play</button>
-                <button type="button" data-adm-del="${escapeHtml(lv.uid)}" data-adm-title="${escapeHtml(lv.title)}" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold text-[10px]">Delete</button>
-              </div>
-            `;
-            row.querySelector('.adm-user-lv-rate')?.addEventListener('click', () => {
-              const sel = row.querySelector('.adm-user-lv-diff');
-              if (sel) adminRateLevelDifficulty(lv.uid, lv.title, sel.value);
+          if (!hasMadeLevels) {
+            const emptyMsg = document.createElement('div');
+            emptyMsg.className = 'text-[11px] text-[#7d8898] italic py-2';
+            emptyMsg.textContent = 'No posted online levels yet.';
+            lvBox.appendChild(emptyMsg);
+          } else {
+            u.levelsMade.forEach(lv => {
+              const row = document.createElement('div');
+              row.className = 'flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240]';
+              const curDiff = lv.difficulty || 'Unrated';
+              const reqDiff = lv.requestedDifficulty || 'Medium';
+              const diffOpts = ['Unrated', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible']
+                .map(d => `<option value="${d}" ${curDiff === d ? 'selected' : ''}>${d}</option>`).join('');
+              row.innerHTML = `
+                <div class="min-w-0 flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-[#e6edf3]">${escapeHtml(lv.title)}</span>
+                  <span class="px-1.5 py-0.5 rounded border text-[10px] ${getDiffBadgeClass(curDiff)}">${escapeHtml(curDiff)}</span>
+                  <span class="text-[10px] text-[#9aa4b2]">Suggested: <strong class="text-[#cbd5e1]">${escapeHtml(reqDiff)}</strong></span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <select class="adm-user-lv-diff px-1.5 py-1 rounded bg-[#0d1016] border border-[#2b3240] text-[#facc15] font-mono-code font-bold text-[10px]">${diffOpts}</select>
+                  <button type="button" class="adm-user-lv-rate px-2.5 py-1 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px]">Rate</button>
+                  <button type="button" class="adm-user-lv-rename px-2.5 py-1 rounded bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold text-[10px]">Rename</button>
+                  <button type="button" data-adm-play="${escapeHtml(lv.uid)}" class="px-2.5 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-bold text-[10px]">Play</button>
+                  <button type="button" data-adm-del="${escapeHtml(lv.uid)}" data-adm-title="${escapeHtml(lv.title)}" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold text-[10px]">Delete</button>
+                </div>
+              `;
+              row.querySelector('.adm-user-lv-rate')?.addEventListener('click', () => {
+                const sel = row.querySelector('.adm-user-lv-diff');
+                if (sel) adminRateLevelDifficulty(lv.uid, lv.title, sel.value);
+              });
+              row.querySelector('.adm-user-lv-rename')?.addEventListener('click', () => openAdminRenameLevelModal(lv.uid, lv.title));
+              row.querySelector('[data-adm-play]')?.addEventListener('click', () => playLevelByUidFromAdmin(lv.uid));
+              row.querySelector('[data-adm-del]')?.addEventListener('click', () => adminDeleteLevel(lv.uid, lv.title));
+              lvBox.appendChild(row);
             });
-            row.querySelector('.adm-user-lv-rename')?.addEventListener('click', () => openAdminRenameLevelModal(lv.uid, lv.title));
-            row.querySelector('[data-adm-play]')?.addEventListener('click', () => playLevelByUidFromAdmin(lv.uid));
-            row.querySelector('[data-adm-del]')?.addEventListener('click', () => adminDeleteLevel(lv.uid, lv.title));
-            lvBox.appendChild(row);
-          });
-          card.appendChild(lvBox);
+          }
+          levelsWrap.appendChild(lvBox);
+
+          if (hasPendingReqs) {
+            const reqBox = document.createElement('div');
+            reqBox.className = 'p-3 rounded bg-[#19150d] border border-[#facc15]/70 space-y-1.5 font-mono-code text-xs';
+            const reqHdr = document.createElement('div');
+            reqHdr.className = 'text-[10px] uppercase tracking-wider text-[#facc15] font-extrabold flex items-center justify-between gap-2';
+            reqHdr.innerHTML = `<span>Levels Waiting for Admin Approval (${pendingReqs.length})</span><span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] text-[9px]">Action Needed</span>`;
+            reqBox.appendChild(reqHdr);
+
+            pendingReqs.forEach(req => {
+              const lvData = req.levelData || {};
+              const dims = Array.isArray(lvData.grid) ? `${(lvData.grid[0] || '').length}×${lvData.grid.length}` : '';
+              const reqDiff = lvData.requestedDifficulty || lvData.difficulty || 'Medium';
+              const row = document.createElement('div');
+              row.className = 'flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded bg-[#0d1016] border border-[#facc15]/40';
+              row.innerHTML = `
+                <div class="min-w-0 flex-1 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-extrabold text-[#e6edf3] break-all">${escapeHtml(req.title || lvData.title || 'Custom Level')}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-[#facc15]/20 border border-[#facc15]/50 text-[#facc15] text-[9px] font-bold">${escapeHtml(reqDiff)}</span>
+                    ${dims ? `<span class="text-[10px] text-[#9aa4b2]">${escapeHtml(dims)}</span>` : ''}
+                  </div>
+                  ${lvData.summary ? `<div class="text-[10px] text-[#9aa4b2] truncate">${escapeHtml(lvData.summary)}</div>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button type="button" class="adm-req-open px-2 py-1 rounded bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold text-[10px]">Open in Editor</button>
+                  <button type="button" class="adm-req-approve px-2.5 py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-[#0b0e14] font-extrabold text-[10px]">✓ Allow to Post</button>
+                  <button type="button" class="adm-req-deny px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[10px]">Verify Yourself</button>
+                </div>
+              `;
+              const btnOpen = row.querySelector('.adm-req-open');
+              const btnApp = row.querySelector('.adm-req-approve');
+              const btnDeny = row.querySelector('.adm-req-deny');
+              btnOpen?.addEventListener('click', () => {
+                openLevelCardInEditor({
+                  type: 'level',
+                  mode: 'verify',
+                  levelData: lvData,
+                  verifySig: req.verifySig || computeLevelVerifySig(lvData)
+                }, { fromKey: u.nameKey, fromUser: u.username });
+              });
+              btnApp?.addEventListener('click', () => adminDecidePendingLevelRequest(u, req, 'approve', btnApp, btnDeny));
+              btnDeny?.addEventListener('click', () => adminDecidePendingLevelRequest(u, req, 'self_verify', btnDeny, btnApp));
+              reqBox.appendChild(row);
+            });
+            levelsWrap.appendChild(reqBox);
+          }
+
+          card.appendChild(levelsWrap);
         }
 
         listEl.appendChild(card);
@@ -11168,18 +11314,21 @@
       }
     }
 
-    async function adminAddAuraToUser(user, inputEl, btnEl) {
+    async function adminAddAuraToUser(user, inputEl, btnEl, sign = 1) {
       if (!user || !inputEl) return;
       const raw = String(inputEl.value || '').trim();
-      const amount = Math.round(Number(raw));
-      if (!raw || !isFinite(amount) || amount === 0) {
-        setAdminStatus(`Type a number of Aura to add to "${user.username}".`, 'warn');
+      const parsed = Math.round(Number(raw));
+      if (!raw || !isFinite(parsed) || parsed === 0) {
+        setAdminStatus(`Type a number of Aura to ${sign < 0 ? 'delete from' : 'add to'} "${user.username}".`, 'warn');
         inputEl.focus();
         return;
       }
-      const origText = btnEl ? btnEl.textContent : '+ Add';
+      const amount = sign < 0 ? -Math.abs(parsed) : parsed;
+      const absAmt = Math.abs(amount);
+      const isDeleting = amount < 0;
+      const origText = btnEl ? btnEl.textContent : (isDeleting ? '- Delete' : '+ Add');
       if (btnEl) { btnEl.disabled = true; btnEl.textContent = '...'; }
-      setAdminStatus(`Adding ${amount > 0 ? '+' : ''}${amount.toLocaleString()} Aura to "${user.username}"...`, 'info');
+      setAdminStatus(`${isDeleting ? `Deleting ${absAmt.toLocaleString()} Aura from` : `Adding +${absAmt.toLocaleString()} Aura to`} "${user.username}"...`, 'info');
       const res = await adminApiCall('adminAddAura', {
         targetNameKey: user.nameKey,
         targetUsername: user.username,
@@ -11205,9 +11354,49 @@
           if (typeof renderShop === 'function') renderShop();
         }
         renderAdminDashboard();
-        setAdminStatus(`Added ${amount > 0 ? '+' : ''}${amount.toLocaleString()} Aura to "${liveUser.username}" (Now ${liveUser.aura.toLocaleString()} Aura).`, 'success');
+        setAdminStatus(
+          isDeleting
+            ? `Deleted ${absAmt.toLocaleString()} Aura from "${liveUser.username}" (Now ${liveUser.aura.toLocaleString()} Aura).`
+            : `Added +${absAmt.toLocaleString()} Aura to "${liveUser.username}" (Now ${liveUser.aura.toLocaleString()} Aura).`,
+          'success'
+        );
       } else {
-        setAdminStatus(`Could not add Aura to "${user.username}" (${(res && res.error) || 'error'}).`, 'error');
+        setAdminStatus(`Could not update Aura for "${user.username}" (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    async function adminDecidePendingLevelRequest(user, req, decision, clickedBtn, otherBtn) {
+      if (!user || !req || !req.reqId) return;
+      const lvTitle = req.title || (req.levelData && req.levelData.title) || 'Custom Level';
+      const origText = clickedBtn ? clickedBtn.textContent : '';
+      if (clickedBtn) { clickedBtn.disabled = true; clickedBtn.textContent = 'Saving...'; }
+      if (otherBtn) otherBtn.disabled = true;
+      setAdminStatus(
+        decision === 'approve'
+          ? `Approving "${lvTitle}" for ${user.username} to post...`
+          : `Telling ${user.username} to verify "${lvTitle}" themselves...`,
+        'info'
+      );
+      const res = await adminApiCall('adminDecideLevelRequest', {
+        reqId: req.reqId,
+        decision
+      });
+      if (res && res.ok) {
+        const tKey = normalizeNameKey(user.nameKey || user.username);
+        const liveUser = (adminState.users || []).find(x => normalizeNameKey(x.nameKey || x.username) === tKey) || user;
+        liveUser.pendingLevelRequests = (liveUser.pendingLevelRequests || []).filter(r => r && r.reqId !== req.reqId);
+        user.pendingLevelRequests = liveUser.pendingLevelRequests;
+        renderAdminDashboard();
+        setAdminStatus(
+          decision === 'approve'
+            ? `✓ Approved "${lvTitle}"! Sent the verified Level Card to ${user.username} in Chat so they can post it.`
+            : `Sent "Verify Yourself" decision for "${lvTitle}" to ${user.username} in Chat.`,
+          'success'
+        );
+      } else {
+        if (clickedBtn) { clickedBtn.disabled = false; clickedBtn.textContent = origText; }
+        if (otherBtn) otherBtn.disabled = false;
+        setAdminStatus(`Could not update approval request for "${lvTitle}" (${(res && res.error) || 'error'}).`, 'error');
       }
     }
 
@@ -11567,6 +11756,28 @@
       return wrap;
     }
 
+    function isGroupKey(key) {
+      return String(key || '').trim().toLowerCase().startsWith('grp_');
+    }
+
+    function createGroupAvatarNode(memberCount, isOnline, sizePx = 40) {
+      const wrap = document.createElement('div');
+      wrap.className = 'relative shrink-0 inline-flex';
+      const badge = document.createElement('div');
+      badge.style.width = `${sizePx}px`;
+      badge.style.height = `${sizePx}px`;
+      badge.className = 'rounded-full bg-gradient-to-br from-[#1ee3cf] via-[#38bdf8] to-[#a855f7] text-[#0b0e14] flex items-center justify-center border-2 border-[#2b3240] font-mono-code font-extrabold shadow-sm';
+      badge.innerHTML = `<svg width="${Math.round(sizePx * 0.52)}" height="${Math.round(sizePx * 0.52)}" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>`;
+      wrap.appendChild(badge);
+      if (isOnline) {
+        const dot = document.createElement('span');
+        dot.className = 'absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#141821]';
+        dot.title = 'Member online';
+        wrap.appendChild(dot);
+      }
+      return wrap;
+    }
+
     function formatChatShortTime(ts, nowRef) {
       const nTs = Number(ts) || 0;
       if (!nTs) return '';
@@ -11857,12 +12068,14 @@
             return;
           }
           convos.forEach(c => {
+            const isGrp = !!(c.isGroup || isGroupKey(c.peerKey));
             const row = document.createElement('div');
             row.setAttribute('role', 'button');
             row.tabIndex = 0;
             const isAct = activeKey && activeKey === normalizeNameKey(c.peerKey);
             row.className = `w-full text-left px-2.5 py-2 imsg-row flex items-center gap-2 cursor-pointer ${isAct ? 'active' : ''}`;
-            row.appendChild(createChatAvatarNode(c.peerShop, c.peerOnline, 40));
+            const memCount = Array.isArray(c.groupMembers) ? c.groupMembers.length : 0;
+            row.appendChild(isGrp ? createGroupAvatarNode(memCount, c.peerOnline, 40) : createChatAvatarNode(c.peerShop, c.peerOnline, 40));
 
             const body = document.createElement('div');
             body.className = 'flex-1 min-w-0';
@@ -11870,7 +12083,9 @@
             top.className = 'flex items-center justify-between gap-2';
             const nameWrap = document.createElement('div');
             nameWrap.className = 'flex items-center gap-1.5 min-w-0';
-            nameWrap.innerHTML = `<span class="text-[13px] font-semibold truncate">${escapeHtml(c.peerUser)}</span>${c.peerIsOwnerAdmin ? '<span class="px-1 py-0 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Owner</span>' : (c.peerIsAdmin ? '<span class="px-1 py-0 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Admin</span>' : '')}`;
+            const grpBadge = isGrp ? `<span class="px-1 py-0 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf]/60 text-[#1ee3cf] font-bold text-[9px] uppercase shrink-0">Group${memCount ? ` · ${memCount}` : ''}</span>` : '';
+            const roleBadge = isGrp ? grpBadge : (c.peerIsOwnerAdmin ? '<span class="px-1 py-0 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Owner</span>' : (c.peerIsAdmin ? '<span class="px-1 py-0 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Admin</span>' : ''));
+            nameWrap.innerHTML = `<span class="text-[13px] font-semibold truncate">${escapeHtml(c.peerUser)}</span>${roleBadge}`;
             const timeEl = document.createElement('span');
             timeEl.className = 'text-[11px] text-[#9aa4b2] imsg-muted shrink-0';
             timeEl.textContent = formatChatShortTime(c.lastAt, pane.serverTime);
@@ -11881,7 +12096,9 @@
             bottom.className = 'flex items-center justify-between gap-2 mt-0.5';
             const preview = document.createElement('div');
             preview.className = 'text-xs text-[#9aa4b2] imsg-muted truncate';
-            const prefix = normalizeNameKey(c.lastFromKey) === selfKey ? 'You: ' : '';
+            const prefix = normalizeNameKey(c.lastFromKey) === selfKey
+              ? 'You: '
+              : (isGrp && (c.lastFromUser || c.lastFromKey) ? `${c.lastFromUser || c.lastFromKey}: ` : '');
             preview.textContent = prefix + (c.lastText || '');
             bottom.appendChild(preview);
             if (c.unreadCount > 0 && !isAct) {
@@ -11893,10 +12110,16 @@
             body.appendChild(top);
             body.appendChild(bottom);
             row.appendChild(body);
-            row.appendChild(createFriendStarButton(c.peerKey, c.peerUser, isAct));
+            if (!isGrp) {
+              row.appendChild(createFriendStarButton(c.peerKey, c.peerUser, isAct));
+            }
             const openRow = () => openChatWithPeer('account', {
               nameKey: c.peerKey,
               username: c.peerUser,
+              isGroup: isGrp,
+              groupMembers: c.groupMembers || [],
+              groupMemberNames: c.groupMemberNames || [],
+              groupCreatorKey: c.groupCreatorKey || '',
               shop: c.peerShop,
               isOnline: c.peerOnline,
               lastSeenAt: c.peerLastSeenAt,
@@ -11984,10 +12207,15 @@
         const k = normalizeNameKey(p.nameKey || p.peerKey || p.username);
         if (!k || k === selfKey || p.deleted) return;
         const c = convoByKey[k];
+        const isGrp = !!(p.isGroup || (c && c.isGroup) || isGroupKey(k));
         if (!mergedMap[k]) {
           mergedMap[k] = {
             nameKey: k,
             username: p.username || p.peerUser || k,
+            isGroup: isGrp,
+            groupMembers: p.groupMembers || (c && c.groupMembers) || [],
+            groupMemberNames: p.groupMemberNames || (c && c.groupMemberNames) || [],
+            groupCreatorKey: p.groupCreatorKey || (c && c.groupCreatorKey) || '',
             shop: p.shop || p.peerShop || null,
             isOnline: !!(p.isOnline || p.peerOnline),
             lastSeenAt: Number(p.lastSeenAt || p.peerLastSeenAt) || 0,
@@ -11999,6 +12227,7 @@
             levelsMadeCount: Number(p.levelsMadeCount || p.peerLevelsMade) || 0,
             lastText: c ? c.lastText : '',
             lastFromKey: c ? c.lastFromKey : '',
+            lastFromUser: c ? (c.lastFromUser || '') : '',
             lastAt: c ? (Number(c.lastAt) || 0) : 0,
             unreadCount: c ? (Number(c.unreadCount) || 0) : 0
           };
@@ -12024,18 +12253,23 @@
         return;
       }
       items.forEach(it => {
+        const isGrp = !!(it.isGroup || isGroupKey(it.nameKey));
+        const memCount = Array.isArray(it.groupMembers) ? it.groupMembers.length : 0;
         const isAct = activeKey && activeKey === normalizeNameKey(it.nameKey);
         const row = document.createElement('button');
         row.type = 'button';
         row.className = `w-full text-left px-2.5 py-2 imsg-row flex items-center gap-2.5 ${isAct ? 'active' : ''}`;
-        row.appendChild(createChatAvatarNode(it.shop, it.isOnline, 40));
+        row.appendChild(isGrp ? createGroupAvatarNode(memCount, it.isOnline, 40) : createChatAvatarNode(it.shop, it.isOnline, 40));
 
         const body = document.createElement('div');
         body.className = 'flex-1 min-w-0';
         const top = document.createElement('div');
         top.className = 'flex items-center justify-between gap-2';
         top.innerHTML = `
-          <span class="text-[13px] font-semibold truncate">${escapeHtml(it.username)}</span>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-[13px] font-semibold truncate">${escapeHtml(it.username)}</span>
+            ${isGrp ? `<span class="px-1 py-0 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf]/60 text-[#1ee3cf] font-bold text-[9px] uppercase shrink-0">Group${memCount ? ` · ${memCount}` : ''}</span>` : ''}
+          </div>
           <span class="text-[11px] text-[#9aa4b2] imsg-muted shrink-0">${it.lastAt ? escapeHtml(formatChatShortTime(it.lastAt, pane.serverTime)) : (it.isOnline ? 'Online' : '')}</span>
         `;
         const bottom = document.createElement('div');
@@ -12043,8 +12277,12 @@
         const preview = document.createElement('div');
         preview.className = 'text-xs text-[#9aa4b2] imsg-muted truncate';
         if (it.lastText) {
-          const pref = normalizeNameKey(it.lastFromKey) === selfKey ? 'You: ' : '';
+          const pref = normalizeNameKey(it.lastFromKey) === selfKey
+            ? 'You: '
+            : (isGrp && (it.lastFromUser || it.lastFromKey) ? `${it.lastFromUser || it.lastFromKey}: ` : '');
           preview.textContent = pref + it.lastText;
+        } else if (isGrp) {
+          preview.textContent = memCount ? `${memCount} members · Group Chat` : 'Group Chat';
         } else {
           preview.textContent = it.isOnline ? 'Online now · Tap to chat' : `Last online ${formatLastOnline(it.lastSeenAt, pane.serverTime)}`;
         }
@@ -12139,8 +12377,14 @@
         if (nameEl) nameEl.textContent = mode === 'admin' ? 'Select a player' : 'Chat';
         if (subEl) subEl.textContent = mode === 'admin' ? 'Pick anyone on the left to start chatting' : 'Search for a player or pick a chat on the left';
         if (statsEl) statsEl.innerHTML = '';
-        if (mode === 'admin') document.getElementById('adm-msg-block-btn')?.classList.add('hidden');
-        if (mode === 'account') document.getElementById('msg-peer-star-btn')?.classList.add('hidden');
+        if (mode === 'admin') {
+          document.getElementById('adm-msg-block-btn')?.classList.add('hidden');
+          document.getElementById('adm-msg-group-edit-btn')?.classList.add('hidden');
+        }
+        if (mode === 'account') {
+          document.getElementById('msg-peer-star-btn')?.classList.add('hidden');
+          document.getElementById('msg-group-edit-btn')?.classList.add('hidden');
+        }
         if (inputEl) { inputEl.disabled = true; inputEl.placeholder = 'Chat'; }
         if (sendBtn) sendBtn.disabled = true;
         [`${p}-img-btn`, `${p}-emoji-btn`, `${p}-voice-btn`].forEach(id => {
@@ -12150,43 +12394,69 @@
         return;
       }
 
+      const isGroup = !!(peer.isGroup || isGroupKey(peer.nameKey));
+      const groupMembers = Array.isArray(peer.groupMembers) ? peer.groupMembers : [];
+      const groupMemberNames = Array.isArray(peer.groupMemberNames) && peer.groupMemberNames.length > 0 ? peer.groupMemberNames : groupMembers;
+
       if (avatarSlot) {
         avatarSlot.innerHTML = '';
-        avatarSlot.appendChild(createChatAvatarNode(peer.shop, peer.isOnline, 40));
+        avatarSlot.appendChild(isGroup ? createGroupAvatarNode(groupMembers.length, peer.isOnline, 40) : createChatAvatarNode(peer.shop, peer.isOnline, 40));
       }
       if (nameEl) {
-        nameEl.innerHTML = `${escapeHtml(peer.username)}${peer.isOwnerAdmin ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase align-middle">Owner</span>' : (peer.isAdmin ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase align-middle">Admin</span>' : '')}${mode === 'admin' && peer.chatBlocked ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-rose-950 border border-rose-400/70 text-rose-300 font-bold text-[9px] uppercase align-middle">Chat Blocked</span>' : ''}`;
+        if (isGroup) {
+          nameEl.innerHTML = `${escapeHtml(peer.username)} <span class="ml-1 px-1.5 py-0.5 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf]/60 text-[#1ee3cf] font-bold text-[9px] uppercase align-middle">Group</span>`;
+        } else {
+          nameEl.innerHTML = `${escapeHtml(peer.username)}${peer.isOwnerAdmin ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase align-middle">Owner</span>' : (peer.isAdmin ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase align-middle">Admin</span>' : '')}${mode === 'admin' && peer.chatBlocked ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-rose-950 border border-rose-400/70 text-rose-300 font-bold text-[9px] uppercase align-middle">Chat Blocked</span>' : ''}`;
+        }
       }
       if (subEl) {
-        subEl.innerHTML = peer.isOnline
-          ? `<span class="text-emerald-400 font-semibold">● Online right now</span>`
-          : `Last online ${escapeHtml(formatLastOnline(peer.lastSeenAt, pane.serverTime))}`;
+        if (isGroup) {
+          subEl.textContent = groupMemberNames.length > 0
+            ? `${groupMemberNames.length} members: ${groupMemberNames.join(', ')}`
+            : 'Group Chat';
+        } else {
+          subEl.innerHTML = peer.isOnline
+            ? `<span class="text-emerald-400 font-semibold">● Online right now</span>`
+            : `Last online ${escapeHtml(formatLastOnline(peer.lastSeenAt, pane.serverTime))}`;
+        }
       }
       if (statsEl) {
-        statsEl.innerHTML = `
-          <span class="px-2 py-0.5 rounded-full bg-[#0d1016] border border-[#2b3240] text-[#1ee3cf] font-semibold">Lvl ${peer.currentLevel || 1}</span>
-          <span class="px-2 py-0.5 rounded-full bg-[#0d1016] border border-[#2b3240] text-[#facc15] font-semibold">${(Number(peer.aura) || 0).toLocaleString()} Aura</span>
-        `;
+        if (isGroup) {
+          statsEl.innerHTML = '';
+        } else {
+          statsEl.innerHTML = `
+            <span class="px-2 py-0.5 rounded-full bg-[#0d1016] border border-[#2b3240] text-[#1ee3cf] font-semibold">Lvl ${peer.currentLevel || 1}</span>
+            <span class="px-2 py-0.5 rounded-full bg-[#0d1016] border border-[#2b3240] text-[#facc15] font-semibold">${(Number(peer.aura) || 0).toLocaleString()} Aura</span>
+          `;
+        }
       }
       if (mode === 'account') {
         const starBtn = document.getElementById('msg-peer-star-btn');
+        const grpEditBtn = document.getElementById('msg-group-edit-btn');
+        if (grpEditBtn) grpEditBtn.classList.toggle('hidden', !isGroup);
         if (starBtn) {
-          const pKey = normalizeNameKey(peer.nameKey || peer.username);
-          const starred = isAccountFriend(pKey);
-          starBtn.classList.remove('hidden');
-          starBtn.title = starred ? `Remove ${peer.username} from Friends` : `Add ${peer.username} as Friend`;
-          starBtn.setAttribute('aria-label', starBtn.title);
-          starBtn.setAttribute('aria-pressed', starred ? 'true' : 'false');
-          starBtn.className = starred
-            ? 'w-8 h-8 rounded-full bg-[#facc15]/20 hover:bg-[#facc15]/30 border border-[#facc15] text-[#facc15] inline-flex items-center justify-center transition shrink-0'
-            : 'w-8 h-8 rounded-full bg-[#0d1016] hover:bg-[#242c3b] border border-[#2b3240] text-[#9aa4b2] hover:text-[#facc15] hover:border-[#facc15]/60 inline-flex items-center justify-center transition shrink-0';
-          starBtn.innerHTML = getFriendStarSvg(starred, 15);
+          if (isGroup) {
+            starBtn.classList.add('hidden');
+          } else {
+            const pKey = normalizeNameKey(peer.nameKey || peer.username);
+            const starred = isAccountFriend(pKey);
+            starBtn.classList.remove('hidden');
+            starBtn.title = starred ? `Remove ${peer.username} from Friends` : `Add ${peer.username} as Friend`;
+            starBtn.setAttribute('aria-label', starBtn.title);
+            starBtn.setAttribute('aria-pressed', starred ? 'true' : 'false');
+            starBtn.className = starred
+              ? 'w-8 h-8 rounded-full bg-[#facc15]/20 hover:bg-[#facc15]/30 border border-[#facc15] text-[#facc15] inline-flex items-center justify-center transition shrink-0'
+              : 'w-8 h-8 rounded-full bg-[#0d1016] hover:bg-[#242c3b] border border-[#2b3240] text-[#9aa4b2] hover:text-[#facc15] hover:border-[#facc15]/60 inline-flex items-center justify-center transition shrink-0';
+            starBtn.innerHTML = getFriendStarSvg(starred, 15);
+          }
         }
       }
       if (mode === 'admin') {
         const admBlkBtn = document.getElementById('adm-msg-block-btn');
+        const admGrpEditBtn = document.getElementById('adm-msg-group-edit-btn');
+        if (admGrpEditBtn) admGrpEditBtn.classList.toggle('hidden', !isGroup);
         if (admBlkBtn) {
-          const isOwnerPeer = !!peer.isOwnerAdmin || normalizeNameKey(peer.nameKey || peer.username) === ADMIN_USERNAME_KEY;
+          const isOwnerPeer = isGroup || !!peer.isOwnerAdmin || normalizeNameKey(peer.nameKey || peer.username) === ADMIN_USERNAME_KEY;
           admBlkBtn.classList.toggle('hidden', isOwnerPeer);
           if (!isOwnerPeer) {
             const adminMatch = (adminState.users || []).find(u => normalizeNameKey(u.nameKey || u.username) === normalizeNameKey(peer.nameKey));
@@ -12207,7 +12477,7 @@
         inputEl.disabled = !canSend;
         if (isGlobalOffForPlayer) inputEl.placeholder = 'Messages are currently turned off by an Admin';
         else if (isChatBlocked) inputEl.placeholder = 'Chat blocked by Admin';
-        else inputEl.placeholder = canSend ? `Chat with ${peer.username}...` : 'Set your Player Name in Account to chat...';
+        else inputEl.placeholder = canSend ? (isGroup ? `Message ${peer.username}...` : `Chat with ${peer.username}...`) : 'Set your Player Name in Account to chat...';
       }
       if (sendBtn) sendBtn.disabled = !canSend;
       [`${p}-img-btn`, `${p}-emoji-btn`, `${p}-voice-btn`].forEach(id => {
@@ -12261,8 +12531,15 @@
         const samePrev = prev && !showDivider && normalizeNameKey(prev.fromKey) === normalizeNameKey(m.fromKey) && ((Number(m.createdAt) || 0) - (Number(prev.createdAt) || 0)) < 180000;
         const sameNext = next && normalizeNameKey(next.fromKey) === normalizeNameKey(m.fromKey) && ((Number(next.createdAt) || 0) - (Number(m.createdAt) || 0)) < 180000;
 
+        if (isGroup && !isMe && !samePrev) {
+          const senderTag = document.createElement('div');
+          senderTag.className = 'text-[10px] font-bold text-[#1ee3cf] pl-1.5 mt-2.5 mb-0.5 select-none';
+          senderTag.textContent = m.fromUser || m.fromKey || 'Player';
+          listEl.appendChild(senderTag);
+        }
+
         const row = document.createElement('div');
-        row.className = `flex ${isMe ? 'justify-end' : 'justify-start'} ${samePrev ? 'mt-0.5' : 'mt-2.5'}`;
+        row.className = `flex ${isMe ? 'justify-end' : 'justify-start'} ${samePrev || (isGroup && !isMe) ? 'mt-0.5' : 'mt-2.5'}`;
         const media = m.media && typeof m.media === 'object' ? m.media : null;
 
         if (media && media.type === 'image' && media.dataUrl) {
@@ -12437,6 +12714,7 @@
         const receipt = document.createElement('div');
         receipt.className = 'text-right text-[10px] font-medium text-[#9aa4b2] pr-1 pt-0.5 select-none';
         if (lastMsg.pending) receipt.textContent = 'Sending...';
+        else if (isGroup) receipt.textContent = 'Sent to Group';
         else if (Number(lastMsg.readAt) > 0) receipt.textContent = `Read ${formatChatShortTime(lastMsg.readAt, pane.serverTime)}`;
         else receipt.textContent = 'Delivered';
         listEl.appendChild(receipt);
@@ -12469,16 +12747,31 @@
       if (!pane || !peerObj) return;
       const pKey = normalizeNameKey(peerObj.nameKey || peerObj.peerKey || peerObj.username);
       if (!pKey) return;
+      const isGrp = !!(peerObj.isGroup || isGroupKey(pKey));
+      const ident = getChatIdentity(mode);
+      const fromDisp = (ident && normalizeNameKey(fromKey) === ident.nameKey) ? ident.username : '';
       const existing = (pane.conversations || []).find(c => normalizeNameKey(c.peerKey) === pKey);
       if (existing) {
         existing.lastText = text;
         existing.lastFromKey = fromKey;
+        if (fromDisp) existing.lastFromUser = fromDisp;
         existing.lastAt = ts;
+        if (isGrp) {
+          existing.isGroup = true;
+          if (peerObj.username) existing.peerUser = peerObj.username;
+          if (Array.isArray(peerObj.groupMembers) && peerObj.groupMembers.length) existing.groupMembers = peerObj.groupMembers;
+          if (Array.isArray(peerObj.groupMemberNames) && peerObj.groupMemberNames.length) existing.groupMemberNames = peerObj.groupMemberNames;
+        }
       } else {
         pane.conversations.unshift({
-          convoKey: [normalizeNameKey(fromKey), pKey].sort().join('|'),
+          convoKey: isGrp ? pKey : [normalizeNameKey(fromKey), pKey].sort().join('|'),
           peerKey: pKey,
           peerUser: peerObj.username || pKey,
+          isGroup: isGrp,
+          groupId: isGrp ? pKey : '',
+          groupCreatorKey: peerObj.groupCreatorKey || '',
+          groupMembers: peerObj.groupMembers || [],
+          groupMemberNames: peerObj.groupMemberNames || [],
           peerOnline: !!peerObj.isOnline,
           peerLastSeenAt: peerObj.lastSeenAt || 0,
           peerShop: peerObj.shop || null,
@@ -12490,6 +12783,7 @@
           peerLevelsMade: peerObj.levelsMadeCount || 0,
           lastText: text,
           lastFromKey: fromKey,
+          lastFromUser: fromDisp,
           lastAt: ts,
           unreadCount: 0
         });
@@ -12502,9 +12796,14 @@
       const pane = chatPanes[mode];
       if (!pane || !peerObj) return;
       const pKey = normalizeNameKey(peerObj.nameKey || peerObj.peerKey || peerObj.username);
+      const isGrp = !!(peerObj.isGroup || isGroupKey(pKey));
       pane.activePeer = {
         nameKey: pKey,
         username: peerObj.username || peerObj.peerUser || peerObj.nameKey,
+        isGroup: isGrp,
+        groupMembers: Array.isArray(peerObj.groupMembers) ? peerObj.groupMembers : [],
+        groupMemberNames: Array.isArray(peerObj.groupMemberNames) ? peerObj.groupMemberNames : [],
+        groupCreatorKey: peerObj.groupCreatorKey || '',
         shop: peerObj.shop || peerObj.peerShop || null,
         isOnline: !!(peerObj.isOnline || peerObj.peerOnline),
         lastSeenAt: Number(peerObj.lastSeenAt || peerObj.peerLastSeenAt) || 0,
@@ -12529,7 +12828,7 @@
       if (listEl && !cached) {
         listEl.innerHTML = `<div class="py-10 text-center text-xs text-[#9aa4b2]">Loading chat...</div>`;
       }
-      await loadChatThread(mode, true, !pane.activePeer.shop);
+      await loadChatThread(mode, true, !isGrp && !pane.activePeer.shop);
     }
 
     async function loadChatThread(mode, forceScroll = false, includePeer = false) {
@@ -12553,6 +12852,25 @@
       if (res && res.ok) {
         pane.serverTime = Number(res.serverTime) || Date.now();
         if (res.peer) pane.activePeer = { ...pane.activePeer, ...res.peer };
+        if (res.group) {
+          pane.activePeer = {
+            ...pane.activePeer,
+            isGroup: true,
+            nameKey: res.group.groupId || pane.activePeer.nameKey,
+            username: res.group.name || pane.activePeer.username,
+            groupMembers: res.group.members || [],
+            groupMemberNames: res.group.memberNames || [],
+            groupCreatorKey: res.group.creatorKey || ''
+          };
+          (pane.conversations || []).forEach(c => {
+            if (normalizeNameKey(c.peerKey) === targetPeerKey) {
+              c.peerUser = res.group.name || c.peerUser;
+              c.isGroup = true;
+              c.groupMembers = res.group.members || [];
+              c.groupMemberNames = res.group.memberNames || [];
+            }
+          });
+        }
         if (typeof res.chatEnabled === 'boolean' && typeof applyGlobalChatEnabled === 'function') {
           applyGlobalChatEnabled(res.chatEnabled);
         }
@@ -13099,6 +13417,49 @@
       }
     }
 
+    async function submitLevelToAllAdmins(levelObj, verifySig, note, btnEl, statusFn) {
+      if (!levelObj || !Array.isArray(levelObj.grid)) return false;
+      const ident = getChatIdentity('account');
+      if (!ident || !ident.nameKey) {
+        if (typeof statusFn === 'function') statusFn('Set your Player Name in Account first so you can send levels to Admin!', 'error');
+        return false;
+      }
+      const packed = packLevelImages({ ...levelObj });
+      const sig = verifySig || computeLevelVerifySig(packed);
+      const origText = btnEl ? btnEl.textContent : 'Send to Admin';
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Sending...'; }
+      if (typeof statusFn === 'function') {
+        statusFn(`Sending "${packed.title || 'Custom Level'}" to every Admin...`, 'info');
+      }
+      const res = await chatApiCall('submitLevelToAdmins', {
+        fromKey: ident.nameKey,
+        fromUser: ident.username,
+        levelData: packed,
+        verifySig: sig,
+        note: String(note || '').trim()
+      }, 'account', 5);
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
+      if (res && res.ok) {
+        const cnt = Number(res.adminsNotified) || 1;
+        if (typeof statusFn === 'function') {
+          statusFn(`✓ Sent "${packed.title || 'Custom Level'}" to ${cnt === 1 ? 'Admin' : `all ${cnt} Admins`}! They can allow you to post it from the Admin Tab or Chat.`, 'success');
+        }
+        return true;
+      }
+      const err = (res && res.error) || 'network';
+      if (typeof statusFn === 'function') {
+        if (err === 'media_too_large') {
+          statusFn('This level has too many large custom images to send. Try removing a custom image first.', 'error');
+        } else if (err === 'banned') {
+          statusFn('Your account is banned from submitting levels.', 'error');
+        } else {
+          const isOff = (typeof navigator !== 'undefined' && navigator.onLine === false) || err === 'offline' || err === 'network';
+          statusFn(isOff ? 'No internet connection — check your Wi-Fi and try again.' : `Could not send level to Admin (${err}). Try again.`, 'error');
+        }
+      }
+      return false;
+    }
+
     document.getElementById('btn-close-send-level')?.addEventListener('click', () => {
       document.getElementById('send-level-modal')?.classList.add('hidden');
     });
@@ -13108,6 +13469,315 @@
       }
     });
     document.getElementById('send-lv-search')?.addEventListener('input', renderSendLevelPlayersList);
+    document.getElementById('btn-send-lv-all-admins')?.addEventListener('click', async () => {
+      if (!sendLevelState.levelData) return;
+      const note = (document.getElementById('send-lv-note')?.value || '').trim();
+      const btn = document.getElementById('btn-send-lv-all-admins');
+      await submitLevelToAllAdmins(sendLevelState.levelData, sendLevelState.verifySig, note, btn, setSendLevelStatus);
+    });
+
+    // --- Make New Group Chat / Rename & Invite Modal ---
+    const newGroupState = {
+      mode: 'account',
+      editGroupId: '',
+      existingMembers: new Set(),
+      selectedMembers: new Set(),
+      memberNamesByKey: {}
+    };
+
+    function setNewGroupStatus(msg, kind = 'info') {
+      const el = document.getElementById('new-grp-status');
+      if (!el) return;
+      if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+      el.classList.remove('hidden');
+      el.textContent = msg;
+      el.className = 'px-3 py-2 rounded border font-mono-code text-xs font-bold ' + (
+        kind === 'error' ? 'bg-rose-950/80 border-rose-500 text-rose-200' :
+        kind === 'success' ? 'bg-emerald-950/80 border-emerald-500 text-emerald-200' :
+        'bg-[#1a1f29] border-[#1ee3cf] text-[#1ee3cf]'
+      );
+    }
+
+    function getNewGroupDirectory(mode) {
+      const pane = chatPanes[mode] || chatPanes.account;
+      const byKey = {};
+      const addP = (p) => {
+        if (!p) return;
+        const k = normalizeNameKey(p.nameKey || p.username);
+        if (!k || p.deleted || isGroupKey(k)) return;
+        if (!byKey[k]) {
+          byKey[k] = {
+            nameKey: k,
+            username: p.username || k,
+            shop: p.shop || null,
+            isOnline: !!p.isOnline,
+            lastSeenAt: Number(p.lastSeenAt) || 0,
+            isAdmin: !!p.isAdmin,
+            isOwnerAdmin: !!p.isOwnerAdmin
+          };
+        }
+      };
+      (pane.directory || []).forEach(addP);
+      if (mode === 'admin') (adminState.users || []).forEach(addP);
+      (chatPanes.account.directory || []).forEach(addP);
+      return Object.keys(byKey).map(k => byKey[k]);
+    }
+
+    function renderNewGroupChips() {
+      const chipsEl = document.getElementById('new-grp-chips');
+      const cntEl = document.getElementById('new-grp-selected-count');
+      if (!chipsEl) return;
+      const existingArr = Array.from(newGroupState.existingMembers);
+      const addedArr = Array.from(newGroupState.selectedMembers).filter(k => !newGroupState.existingMembers.has(k));
+      if (cntEl) {
+        if (newGroupState.editGroupId) {
+          cntEl.textContent = `${existingArr.length} in group${addedArr.length ? ` · +${addedArr.length} new` : ''}`;
+        } else {
+          cntEl.textContent = `${addedArr.length} invited`;
+        }
+      }
+      chipsEl.innerHTML = '';
+      if (existingArr.length === 0 && addedArr.length === 0) {
+        chipsEl.innerHTML = `<span class="text-[11px] text-[#7d8898]">Click "+ Invite" on accounts below...</span>`;
+        return;
+      }
+      existingArr.forEach(k => {
+        const disp = newGroupState.memberNamesByKey[k] || k;
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1a1f29] border border-[#2b3240] text-[#cbd5e1] font-mono-code text-[11px] font-bold';
+        chip.textContent = disp;
+        chipsEl.appendChild(chip);
+      });
+      addedArr.forEach(k => {
+        const disp = newGroupState.memberNamesByKey[k] || k;
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#1ee3cf]/20 border border-[#1ee3cf] text-[#1ee3cf] font-mono-code text-[11px] font-bold';
+        chip.innerHTML = `<span>${escapeHtml(disp)}</span><button type="button" class="text-[#1ee3cf] hover:text-white font-extrabold leading-none" aria-label="Remove">×</button>`;
+        chip.querySelector('button')?.addEventListener('click', () => {
+          newGroupState.selectedMembers.delete(k);
+          renderNewGroupChips();
+          renderNewGroupPlayersList();
+        });
+        chipsEl.appendChild(chip);
+      });
+    }
+
+    function renderNewGroupPlayersList() {
+      const listEl = document.getElementById('new-grp-players');
+      if (!listEl) return;
+      const ident = getChatIdentity(newGroupState.mode);
+      const selfKey = ident ? ident.nameKey : '';
+      const q = (document.getElementById('new-grp-search')?.value || '').trim().toLowerCase();
+      const friendSet = new Set(typeof getAccountFriendKeys === 'function' ? getAccountFriendKeys() : []);
+      const allPlayers = getNewGroupDirectory(newGroupState.mode);
+      allPlayers.forEach(p => { newGroupState.memberNamesByKey[p.nameKey] = p.username; });
+
+      let players = allPlayers.filter(p => {
+        if (!p || !p.nameKey || p.nameKey === selfKey) return false;
+        if (!q) return true;
+        return String(p.username || '').toLowerCase().includes(q) || String(p.nameKey || '').toLowerCase().includes(q);
+      });
+      players.sort((a, b) => {
+        const af = friendSet.has(a.nameKey) ? 1 : 0;
+        const bf = friendSet.has(b.nameKey) ? 1 : 0;
+        if (bf !== af) return bf - af;
+        if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+        return String(a.username || '').localeCompare(String(b.username || ''));
+      });
+
+      listEl.innerHTML = '';
+      if (players.length === 0) {
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#9aa4b2]">${q ? `No accounts match "${escapeHtml(q)}".` : 'Loading accounts...'}</div>`;
+        return;
+      }
+
+      players.forEach(p => {
+        const isAlreadyMember = newGroupState.existingMembers.has(p.nameKey);
+        const isSelected = newGroupState.selectedMembers.has(p.nameKey);
+        const isFriend = friendSet.has(p.nameKey);
+        const row = document.createElement('div');
+        row.className = `px-3 py-2 rounded-lg bg-[#0d1016] border ${isSelected ? 'border-[#1ee3cf]' : 'border-[#2b3240]'} flex items-center justify-between gap-2 transition`;
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2.5 min-w-0';
+        left.appendChild(createChatAvatarNode(p.shop, p.isOnline, 34));
+        const info = document.createElement('div');
+        info.className = 'min-w-0';
+        info.innerHTML = `
+          <div class="flex items-center gap-1.5 min-w-0">
+            ${isFriend ? '<span class="text-[#facc15] text-xs shrink-0" title="Friend">★</span>' : ''}
+            <span class="text-xs font-bold text-[#e6edf3] truncate">${escapeHtml(p.username)}</span>
+            ${p.isOwnerAdmin ? '<span class="px-1 py-0 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Owner</span>' : (p.isAdmin ? '<span class="px-1 py-0 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Admin</span>' : '')}
+          </div>
+          <div class="text-[10px] text-[#9aa4b2] truncate">${p.isOnline ? '<span class="text-emerald-400 font-semibold">Online now</span>' : `Last online ${escapeHtml(formatLastOnline(p.lastSeenAt, (chatPanes[newGroupState.mode] || chatPanes.account).serverTime))}`}</div>
+        `;
+        left.appendChild(info);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        if (isAlreadyMember) {
+          btn.disabled = true;
+          btn.className = 'px-2.5 py-1 rounded-full bg-[#1a1f29] border border-[#2b3240] text-[#9aa4b2] font-mono-code font-bold text-[11px] shrink-0';
+          btn.textContent = 'In Group';
+        } else if (isSelected) {
+          btn.className = 'px-3 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-[11px] shrink-0';
+          btn.textContent = '✓ Invited';
+          btn.addEventListener('click', () => {
+            newGroupState.selectedMembers.delete(p.nameKey);
+            renderNewGroupChips();
+            renderNewGroupPlayersList();
+          });
+        } else {
+          btn.className = 'px-3 py-1 rounded-full bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-[11px] shrink-0';
+          btn.textContent = '+ Invite';
+          btn.addEventListener('click', () => {
+            newGroupState.selectedMembers.add(p.nameKey);
+            newGroupState.memberNamesByKey[p.nameKey] = p.username;
+            renderNewGroupChips();
+            renderNewGroupPlayersList();
+          });
+        }
+
+        row.appendChild(left);
+        row.appendChild(btn);
+        listEl.appendChild(row);
+      });
+    }
+
+    async function openNewGroupChatModal(mode = 'account', existingGroup = null) {
+      const ident = getChatIdentity(mode);
+      if (!ident || !ident.nameKey) {
+        if (mode === 'account') openAccountModal(true);
+        return;
+      }
+      newGroupState.mode = mode;
+      newGroupState.editGroupId = existingGroup ? normalizeNameKey(existingGroup.nameKey || existingGroup.groupId) : '';
+      newGroupState.existingMembers = new Set();
+      newGroupState.selectedMembers = new Set();
+      newGroupState.memberNamesByKey = {};
+
+      if (existingGroup) {
+        const mems = Array.isArray(existingGroup.groupMembers) ? existingGroup.groupMembers : [];
+        const names = Array.isArray(existingGroup.groupMemberNames) ? existingGroup.groupMemberNames : [];
+        mems.forEach((mk, idx) => {
+          const k = normalizeNameKey(mk);
+          if (!k) return;
+          newGroupState.existingMembers.add(k);
+          newGroupState.memberNamesByKey[k] = names[idx] || k;
+        });
+      }
+
+      const titleEl = document.getElementById('new-grp-modal-title');
+      const subEl = document.getElementById('new-grp-modal-sub');
+      const nameInp = document.getElementById('new-grp-name');
+      const searchInp = document.getElementById('new-grp-search');
+      const saveBtn = document.getElementById('btn-save-new-group-chat');
+      if (titleEl) titleEl.textContent = existingGroup ? 'Edit Group Chat' : 'Make New Chat';
+      if (subEl) subEl.textContent = existingGroup ? 'Rename this group chat or invite more accounts.' : 'Name your group chat and invite accounts to join.';
+      if (nameInp) nameInp.value = existingGroup ? String(existingGroup.username || '') : '';
+      if (searchInp) searchInp.value = '';
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = existingGroup ? 'Save Group' : 'Create Group Chat'; }
+      setNewGroupStatus('');
+
+      document.getElementById('new-group-chat-modal')?.classList.remove('hidden');
+      renderNewGroupChips();
+      renderNewGroupPlayersList();
+      setTimeout(() => nameInp?.focus(), 30);
+
+      const pane = chatPanes[mode] || chatPanes.account;
+      if (!pane.directory || pane.directory.length === 0) {
+        await refreshChatPane(mode, { loadDirectory: true, silent: false });
+        renderNewGroupChips();
+        renderNewGroupPlayersList();
+      } else {
+        refreshChatPane(mode, { loadDirectory: true, silent: true }).then(() => {
+          renderNewGroupChips();
+          renderNewGroupPlayersList();
+        });
+      }
+    }
+
+    async function saveNewGroupChat() {
+      const mode = newGroupState.mode || 'account';
+      const nameInp = document.getElementById('new-grp-name');
+      const saveBtn = document.getElementById('btn-save-new-group-chat');
+      const groupName = (nameInp ? nameInp.value : '').trim().replace(/\s+/g, ' ').slice(0, 40);
+      if (!groupName) {
+        setNewGroupStatus('Enter a name for your group chat first.', 'error');
+        nameInp?.focus();
+        return;
+      }
+
+      const isEdit = !!newGroupState.editGroupId;
+      const invitedKeys = Array.from(newGroupState.selectedMembers).filter(k => !newGroupState.existingMembers.has(k));
+      if (!isEdit && invitedKeys.length < 1) {
+        setNewGroupStatus('Invite at least 1 account to make a group chat.', 'error');
+        return;
+      }
+
+      const origText = saveBtn ? saveBtn.textContent : 'Create Group Chat';
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = isEdit ? 'Saving...' : 'Creating...'; }
+      setNewGroupStatus(isEdit ? `Saving "${groupName}"...` : `Creating group chat "${groupName}"...`, 'info');
+
+      const res = isEdit
+        ? await chatApiCall('updateGroupChat', { groupId: newGroupState.editGroupId, groupName, addMembers: invitedKeys }, mode, 4)
+        : await chatApiCall('createGroupChat', { groupName, memberKeys: invitedKeys }, mode, 4);
+
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = origText; }
+      if (res && res.ok && res.group) {
+        const g = res.group;
+        document.getElementById('new-group-chat-modal')?.classList.add('hidden');
+        const peerObj = {
+          nameKey: g.groupId,
+          username: g.name,
+          isGroup: true,
+          groupMembers: g.members || [],
+          groupMemberNames: g.memberNames || [],
+          groupCreatorKey: g.creatorKey || ''
+        };
+        const ident = getChatIdentity(mode);
+        if (!isEdit) {
+          upsertLocalChatPreview(mode, peerObj, `Created group chat "${g.name}"!`, ident ? ident.nameKey : '', g.createdAt || Date.now());
+        } else {
+          const pane = chatPanes[mode];
+          if (pane && pane.activePeer && normalizeNameKey(pane.activePeer.nameKey) === normalizeNameKey(g.groupId)) {
+            pane.activePeer = { ...pane.activePeer, ...peerObj };
+            pane.lastRenderSig = '';
+          }
+          (pane && pane.conversations || []).forEach(c => {
+            if (normalizeNameKey(c.peerKey) === normalizeNameKey(g.groupId)) {
+              c.peerUser = g.name;
+              c.groupMembers = g.members || [];
+              c.groupMemberNames = g.memberNames || [];
+            }
+          });
+        }
+        if (mode === 'account') setAccountMessagesSidebarTab('chats');
+        await openChatWithPeer(mode, peerObj);
+        refreshChatPane(mode, { loadConversations: true, silent: true });
+      } else {
+        const err = (res && res.error) || 'network';
+        if (err === 'chat_disabled') setNewGroupStatus('Messages are currently turned off by an Admin.', 'error');
+        else if (err === 'chat_blocked') setNewGroupStatus('You have been blocked from chat by an Admin.', 'error');
+        else if (err === 'need_members') setNewGroupStatus('Invite at least 1 account to create a group chat.', 'error');
+        else setNewGroupStatus(`Could not save group chat (${err}). Check your internet and try again.`, 'error');
+      }
+    }
+
+    ['btn-close-new-group-chat', 'btn-cancel-new-group-chat'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        document.getElementById('new-group-chat-modal')?.classList.add('hidden');
+      });
+    });
+    document.getElementById('new-group-chat-modal')?.addEventListener('click', (e) => {
+      if (e.target === document.getElementById('new-group-chat-modal')) {
+        document.getElementById('new-group-chat-modal')?.classList.add('hidden');
+      }
+    });
+    document.getElementById('new-grp-search')?.addEventListener('input', renderNewGroupPlayersList);
+    document.getElementById('btn-save-new-group-chat')?.addEventListener('click', saveNewGroupChat);
+    document.getElementById('new-grp-name')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); saveNewGroupChat(); }
+    });
 
     async function openMessagesModalFromAccount(initialTab = null) {
       accountModalEl?.classList.add('hidden');
@@ -13160,7 +13830,12 @@
     });
     document.getElementById('msg-peer-star-btn')?.addEventListener('click', () => {
       const peer = chatPanes.account && chatPanes.account.activePeer;
-      if (peer) toggleAccountFriend(peer.nameKey || peer.username);
+      if (peer && !peer.isGroup) toggleAccountFriend(peer.nameKey || peer.username);
+    });
+    document.getElementById('msg-new-chat-btn')?.addEventListener('click', () => openNewGroupChatModal('account', null));
+    document.getElementById('msg-group-edit-btn')?.addEventListener('click', () => {
+      const peer = chatPanes.account && chatPanes.account.activePeer;
+      if (peer && (peer.isGroup || isGroupKey(peer.nameKey))) openNewGroupChatModal('account', peer);
     });
     document.getElementById('msg-search-input')?.addEventListener('input', () => renderChatSidebar('account'));
     document.getElementById('msg-refresh-btn')?.addEventListener('click', () => refreshChatPane('account', { loadDirectory: true, loadConversations: true, loadThread: true }));
@@ -13171,6 +13846,11 @@
     });
 
     // Wire Admin Chat Panel controls
+    document.getElementById('adm-msg-new-chat-btn')?.addEventListener('click', () => openNewGroupChatModal('admin', null));
+    document.getElementById('adm-msg-group-edit-btn')?.addEventListener('click', () => {
+      const peer = chatPanes.admin && chatPanes.admin.activePeer;
+      if (peer && (peer.isGroup || isGroupKey(peer.nameKey))) openNewGroupChatModal('admin', peer);
+    });
     document.getElementById('adm-msg-search-input')?.addEventListener('input', () => renderChatSidebar('admin'));
     document.getElementById('adm-msg-refresh-btn')?.addEventListener('click', () => refreshChatPane('admin', { loadDirectory: true, loadConversations: true, loadThread: true }));
     document.getElementById('adm-msg-mobile-back')?.addEventListener('click', () => setMobileChatView('admin', false));
@@ -13732,20 +14412,24 @@
         card.setAttribute('data-notif-id', n.msgId);
 
         const timeLabel = formatChatDividerTime(n.createdAt, notifState.serverTime || Date.now());
+        const isGrpNotif = !!(n.isGroup || isGroupKey(n.groupId));
+        const notifHeader = isGrpNotif ? `Group · ${n.groupName || 'Group Chat'}` : 'Chat';
+        const notifTitle = isGrpNotif ? `${n.groupName || 'Group Chat'}` : n.fromUser;
+        const notifBody = isGrpNotif ? `${n.fromUser}: ${n.text}` : n.text;
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="w-4 h-4 rounded bg-[#1ee3cf] text-[#0b0e14] inline-flex items-center justify-center shrink-0">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.81 2 11.5c0 2.13.93 4.08 2.47 5.56-.15 1.38-.73 2.75-1.55 3.63-.24.26-.05.69.31.66 1.82-.17 3.55-.88 4.82-1.82 1.21.31 2.54.47 3.95.47 5.52 0 10-3.81 10-8.5S17.52 3 12 3z"/></svg>
               </span>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-[#1ee3cf] shrink-0">Chat</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#1ee3cf] shrink-0">${escapeHtml(notifHeader)}</span>
               <span class="text-[11px] text-[#9aa4b2] truncate">· ${escapeHtml(timeLabel)}</span>
             </div>
             <button type="button" class="notif-close-btn w-6 h-6 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] hover:text-white text-xs font-bold inline-flex items-center justify-center shrink-0" aria-label="Close notification" title="Close notification">✕</button>
           </div>
           <div class="mt-1.5">
-            <div class="text-sm font-bold text-[#e6edf3] truncate">${escapeHtml(n.fromUser)}</div>
-            <div class="text-[13px] text-[#cbd5e1] leading-snug break-words whitespace-pre-wrap mt-0.5">${escapeHtml(n.text)}</div>
+            <div class="text-sm font-bold text-[#e6edf3] truncate">${escapeHtml(notifTitle)}</div>
+            <div class="text-[13px] text-[#cbd5e1] leading-snug break-words whitespace-pre-wrap mt-0.5">${escapeHtml(notifBody)}</div>
           </div>
           <div class="mt-2 flex items-center justify-between gap-2">
             <button type="button" class="notif-reply-btn text-xs font-semibold text-[#1ee3cf] hover:text-[#3bf0dd]">Reply in Chat</button>
@@ -13758,8 +14442,10 @@
         });
         card.querySelector('.notif-reply-btn')?.addEventListener('click', async (e) => {
           e.stopPropagation();
-          // Open Chat directly to sender WITHOUT auto-closing the notification
-          const peerObj = { nameKey: n.fromKey, username: n.fromUser };
+          // Open Chat directly to sender or group WITHOUT auto-closing the notification
+          const peerObj = isGrpNotif
+            ? { nameKey: n.groupId, username: n.groupName || 'Group Chat', isGroup: true }
+            : { nameKey: n.fromKey, username: n.fromUser };
           if (state.view === 'admin' && isAdminActive()) {
             openAdminChatWithUser(peerObj);
           } else {
