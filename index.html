@@ -715,6 +715,7 @@
           <div>
             <label for="ed-difficulty" class="block font-mono-code text-[11px] uppercase tracking-wider text-[#c084fc] font-bold mb-1">Suggested Difficulty</label>
             <select id="ed-difficulty" class="px-2.5 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] text-[#e6edf3] font-mono-code text-xs focus:outline-none focus:border-[#c084fc]">
+              <option value="Art">Art (0 Aura)</option>
               <option value="Easy">Easy</option>
               <option value="Medium" selected>Medium</option>
               <option value="Hard">Hard</option>
@@ -817,9 +818,78 @@
             <button type="button" data-ed-tool="customImg" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#fb7185] font-bold flex items-center gap-1.5 text-left">
               <span class="w-3 h-3 rounded-sm bg-[#fb7185] shrink-0"></span>Custom Image
             </button>
-            <button type="button" data-ed-tool="sigmaText" class="ed-tool-btn col-span-2 px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#24e5f0] font-bold flex items-center justify-center gap-1.5" style="text-shadow: 1.5px 1.5px 0 #0b0e14;">
-              <span class="font-mono-code font-extrabold text-xs text-[#24e5f0]">Aa</span>SigmaScript Text
+            <button type="button" data-ed-tool="sigmaText" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#24e5f0] font-bold flex items-center justify-center gap-1.5" style="text-shadow: 1.5px 1.5px 0 #0b0e14;">
+              <span class="font-mono-code font-extrabold text-xs text-[#24e5f0]">Aa</span>Sigma Text
             </button>
+            <button type="button" data-ed-tool="deco" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-pink-300 font-bold flex items-center justify-center gap-1.5">
+              <span class="text-xs leading-none">✦</span>GD Decor
+            </button>
+          </div>
+
+          <!-- Level Background Picker (50 Backgrounds + Rainbow Color Dragger) -->
+          <div id="ed-bg-panel" class="p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-2 font-mono-code text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[#1ee3cf] font-extrabold uppercase tracking-wider">Background (50 + Dragger)</span>
+              <button id="ed-bg-random" type="button" class="px-2 py-0.5 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#facc15] font-bold text-[10px]">Random</button>
+            </div>
+            <canvas id="ed-bg-preview" width="240" height="48" class="w-full h-12 rounded border border-[#2b3240] block bg-[#0d1016]"></canvas>
+            <div class="flex items-center gap-1.5">
+              <button id="ed-bg-prev" type="button" class="px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] font-bold">‹</button>
+              <select id="ed-bg-select" class="flex-1 min-w-0 px-2 py-1 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-[11px] font-bold"></select>
+              <button id="ed-bg-next" type="button" class="px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] font-bold">›</button>
+            </div>
+            <input id="ed-bg-slider" type="range" min="1" max="50" value="1" class="w-full h-2.5 rounded-lg accent-[#1ee3cf] cursor-pointer" />
+            <div class="pt-1.5 border-t border-[#2b3240] space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[#9aa4b2]">Custom Color Dragger:</span>
+                <div class="flex items-center gap-1.5">
+                  <span id="ed-bg-hex" class="text-[#e6edf3] font-bold text-[10px]">Preset</span>
+                  <button id="ed-bg-clear-color" type="button" class="hidden px-1.5 py-0.5 rounded bg-[#1f242e] hover:bg-[#2b3240] text-rose-300 text-[10px] font-bold">Use Preset</button>
+                </div>
+              </div>
+              <input id="ed-bg-hue-slider" type="range" min="0" max="360" value="188" class="w-full h-3 rounded-lg appearance-none cursor-pointer" style="background: linear-gradient(to right, #ef4444, #facc15, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444);" />
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[#9aa4b2]">Exact Color:</span>
+                <input id="ed-bg-color-input" type="color" value="#0e293d" class="w-10 h-6 bg-transparent border-0 cursor-pointer" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Geometry Dash Style Decorations Panel -->
+          <div id="ed-deco-panel" class="p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-2 font-mono-code text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-pink-300 font-extrabold uppercase tracking-wider">GD Decorations</span>
+              <span id="ed-deco-count" class="text-[#9aa4b2] text-[10px]">0 decor</span>
+            </div>
+            <div id="ed-deco-grid" class="grid grid-cols-7 gap-1 max-h-[124px] overflow-y-auto custom-scroll pr-0.5"></div>
+            <div class="grid grid-cols-2 gap-1.5 pt-1">
+              <div class="flex items-center justify-between gap-1 px-2 py-1 rounded bg-[#141821] border border-[#2b3240]">
+                <span class="text-[#9aa4b2] text-[10px]">Color</span>
+                <input id="ed-deco-color" type="color" value="#1ee3cf" class="w-7 h-5 bg-transparent border-0 cursor-pointer" />
+              </div>
+              <select id="ed-deco-size" class="px-2 py-1 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-[10px] font-bold">
+                <option value="sm">Size: Small</option>
+                <option value="md" selected>Size: Normal</option>
+                <option value="lg">Size: Big</option>
+                <option value="xl">Size: Giant</option>
+              </select>
+              <select id="ed-deco-rot" class="px-2 py-1 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-[10px] font-bold">
+                <option value="0" selected>Rot: 0°</option>
+                <option value="45">Rot: 45°</option>
+                <option value="90">Rot: 90°</option>
+                <option value="135">Rot: 135°</option>
+                <option value="180">Rot: 180°</option>
+                <option value="270">Rot: 270°</option>
+              </select>
+              <label class="flex items-center justify-between gap-1 px-2 py-1 rounded bg-[#141821] border border-[#2b3240] cursor-pointer">
+                <span class="text-[#9aa4b2] text-[10px]">Glow</span>
+                <input id="ed-deco-glow" type="checkbox" checked class="w-3.5 h-3.5 accent-[#1ee3cf] cursor-pointer" />
+              </label>
+            </div>
+            <div class="flex items-center justify-between gap-1.5">
+              <div id="ed-deco-swatches" class="flex items-center gap-1 flex-wrap"></div>
+              <button id="ed-clear-decos" type="button" class="px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] text-pink-300 border border-[#2b3240] text-[10px] font-bold shrink-0">Clear Decor</button>
+            </div>
           </div>
 
           <!-- Guard, Boss, Custom Image & Spell Options -->
@@ -1841,6 +1911,7 @@
             <select id="pl-diff-filter" class="px-2.5 py-1.5 rounded bg-[#0d1016] border-2 border-[#2b3240] text-[#e6edf3] font-mono-code text-xs font-bold">
               <option value="All">All Difficulties</option>
               <option value="Unrated">Unrated</option>
+              <option value="Art">Art</option>
               <option value="Easy">Easy</option>
               <option value="Medium">Medium</option>
               <option value="Hard">Hard</option>
@@ -2293,7 +2364,11 @@
         selectedBossSkin: 'boss_kid',
         customUploadDataUrl: '',
         customDrawDataUrl: '',
-        selectedMemeId: 'm1'
+        selectedMemeId: 'm1',
+        bgMode: 'default',
+        bgId: 'bg_01',
+        bgHue: 188,
+        bgColor: '#0e293d'
       };
       try {
         const raw = localStorage.getItem(SHOP_STORAGE_KEY);
@@ -2308,7 +2383,11 @@
           selectedBossSkin: parsed.selectedBossSkin || 'boss_kid',
           customUploadDataUrl: parsed.customUploadDataUrl || '',
           customDrawDataUrl: parsed.customDrawDataUrl || '',
-          selectedMemeId: parsed.selectedMemeId || 'm1'
+          selectedMemeId: parsed.selectedMemeId || 'm1',
+          bgMode: parsed.bgMode || 'default',
+          bgId: parsed.bgId || 'bg_01',
+          bgHue: typeof parsed.bgHue === 'number' ? parsed.bgHue : 188,
+          bgColor: parsed.bgColor || '#0e293d'
         };
       } catch (e) {
         return fallback;
@@ -2565,8 +2644,21 @@
       return list;
     }
 
+    function isArtDifficultyLevel(lvl) {
+      if (!lvl || !lvl.isCommunity) return false;
+      const eff = (typeof getEffectiveLevelDifficulty === 'function')
+        ? getEffectiveLevelDifficulty(lvl)
+        : (lvl.difficulty || '');
+      if (eff === 'Art') return true;
+      if ((!eff || eff === 'Unrated') && lvl.requestedDifficulty === 'Art') return true;
+      return false;
+    }
+
     function addAura(amount) {
       if (!amount) return;
+      try {
+        if (amount > 0 && typeof getCurrentLevel === 'function' && isArtDifficultyLevel(getCurrentLevel())) return;
+      } catch (_) {}
       state.aura += amount;
       if (amount > 0) {
         shopState.totalAura += amount;
@@ -2624,8 +2716,548 @@
       return MEME_TABLE_CELLS.find(c => c.id === shopState.selectedMemeId) || MEME_TABLE_CELLS[0];
     }
 
+    // =========================================================================
+    // 50 PROCEDURAL LEVEL BACKGROUNDS + 28 GEOMETRY DASH DECORATIONS
+    // =========================================================================
+    const LEVEL_BACKGROUNDS = [
+      { id: 'bg_01', name: '1. Classic Dungeon', c1: '#0d1016', c2: '#151b26', acc: '#1ee3cf', pat: 'default' },
+      { id: 'bg_02', name: '2. Neon Synthwave', c1: '#1a0533', c2: '#5b0e57', acc: '#ff2e97', pat: 'synthgrid' },
+      { id: 'bg_03', name: '3. Deep Space Nebula', c1: '#060714', c2: '#1d1247', acc: '#a855f7', pat: 'nebula' },
+      { id: 'bg_04', name: '4. Matrix Cyber Rain', c1: '#031209', c2: '#072a15', acc: '#22c55e', pat: 'matrix' },
+      { id: 'bg_05', name: '5. Emerald Circuit', c1: '#06201f', c2: '#0c3b38', acc: '#1ee3cf', pat: 'circuit' },
+      { id: 'bg_06', name: '6. Lava Magma Core', c1: '#2b0606', c2: '#7c1908', acc: '#f97316', pat: 'waves' },
+      { id: 'bg_07', name: '7. Arctic Aurora', c1: '#041426', c2: '#0a3345', acc: '#34d399', pat: 'aurora' },
+      { id: 'bg_08', name: '8. Golden Temple', c1: '#261a05', c2: '#573c0a', acc: '#facc15', pat: 'bricks' },
+      { id: 'bg_09', name: '9. Midnight Starfield', c1: '#030612', c2: '#0f172a', acc: '#e2e8f0', pat: 'stars' },
+      { id: 'bg_10', name: '10. Vaporwave Sunset', c1: '#230a3d', c2: '#be185d', acc: '#22d3ee', pat: 'sungrid' },
+      { id: 'bg_11', name: '11. Crimson Blood Moon', c1: '#1c030a', c2: '#5c0918', acc: '#fb7185', pat: 'rings' },
+      { id: 'bg_12', name: '12. Electric Storm', c1: '#0b1026', c2: '#1e2959', acc: '#38bdf8', pat: 'zig' },
+      { id: 'bg_13', name: '13. Cotton Candy Sky', c1: '#4c1d57', c2: '#0284c7', acc: '#f9a8d4', pat: 'clouds' },
+      { id: 'bg_14', name: '14. Ocean Coral Reef', c1: '#042f3e', c2: '#0e7490', acc: '#67e8f9', pat: 'bubbles' },
+      { id: 'bg_15', name: '15. Toxic Acid Lab', c1: '#0e1f05', c2: '#2d4f0a', acc: '#a3e635', pat: 'hex' },
+      { id: 'bg_16', name: '16. Royal Violet Galaxy', c1: '#190633', c2: '#4c1d95', acc: '#e879f9', pat: 'stars' },
+      { id: 'bg_17', name: '17. Desert Pyramid Dunes', c1: '#451a03', c2: '#b45309', acc: '#fde047', pat: 'peaks' },
+      { id: 'bg_18', name: '18. Cherry Blossom Dusk', c1: '#2e1026', c2: '#831843', acc: '#fbcfe8', pat: 'dots' },
+      { id: 'bg_19', name: '19. Laser Prism Tunnel', c1: '#09090b', c2: '#1e1b4b', acc: '#06b6d4', pat: 'tunnel' },
+      { id: 'bg_20', name: '20. Retro 8-Bit Arcade', c1: '#110d2b', c2: '#312e81', acc: '#facc15', pat: 'checker' },
+      { id: 'bg_21', name: '21. Honeycomb Gold Hive', c1: '#271704', c2: '#78350f', acc: '#fbbf24', pat: 'hex' },
+      { id: 'bg_22', name: '22. Ice Crystal Cavern', c1: '#082032', c2: '#164e63', acc: '#bae6fd', pat: 'diamonds' },
+      { id: 'bg_23', name: '23. Volcanic Ash Sky', c1: '#1c1917', c2: '#44403c', acc: '#fb923c', pat: 'dots' },
+      { id: 'bg_24', name: '24. Deep Abyss Trench', c1: '#020617', c2: '#0f172a', acc: '#0ea5e9', pat: 'waves' },
+      { id: 'bg_25', name: '25. Cyberpunk Skyline', c1: '#0c0a24', c2: '#3b0764', acc: '#f43f5e', pat: 'city' },
+      { id: 'bg_26', name: '26. Jungle Canopy', c1: '#052e16', c2: '#14532d', acc: '#4ade80', pat: 'leaves' },
+      { id: 'bg_27', name: '27. Cosmic Black Hole', c1: '#020208', c2: '#1e1038', acc: '#c084fc', pat: 'vortex' },
+      { id: 'bg_28', name: '28. Pastel Rainbow Stripes', c1: '#1e1b4b', c2: '#312e81', acc: '#f472b6', pat: 'rainbow' },
+      { id: 'bg_29', name: '29. Haunted Mist', c1: '#111827', c2: '#312e47', acc: '#a78bfa', pat: 'clouds' },
+      { id: 'bg_30', name: '30. Solar Flare Corona', c1: '#450a0a', c2: '#c2410c', acc: '#fef08a', pat: 'rays' },
+      { id: 'bg_31', name: '31. Tech Blueprint', c1: '#0a1f44', c2: '#1d4ed8', acc: '#93c5fd', pat: 'grid' },
+      { id: 'bg_32', name: '32. Sunset Beach', c1: '#7c2d12', c2: '#be123c', acc: '#fde68a', pat: 'sungrid' },
+      { id: 'bg_33', name: '33. Neon Triangles', c1: '#090d16', c2: '#172554', acc: '#22d3ee', pat: 'triangles' },
+      { id: 'bg_34', name: '34. Emerald Vortex', c1: '#022c22', c2: '#065f46', acc: '#5eead4', pat: 'vortex' },
+      { id: 'bg_35', name: '35. Frosted Mosaic', c1: '#1e293b', c2: '#475569', acc: '#e0f2fe', pat: 'diamonds' },
+      { id: 'bg_36', name: '36. Plasma Energy', c1: '#2e1065', c2: '#701a75', acc: '#38bdf8', pat: 'waves' },
+      { id: 'bg_37', name: '37. Steampunk Brass', c1: '#291c0e', c2: '#5c3d1e', acc: '#f59e0b', pat: 'rings' },
+      { id: 'bg_38', name: '38. Monochrome Chess', c1: '#0f172a', c2: '#1e293b', acc: '#94a3b8', pat: 'checker' },
+      { id: 'bg_39', name: '39. Disco Neon Floor', c1: '#1f0938', c2: '#86198f', acc: '#facc15', pat: 'disco' },
+      { id: 'bg_40', name: '40. Dragon Scales', c1: '#2c0808', c2: '#7f1d1d', acc: '#facc15', pat: 'hex' },
+      { id: 'bg_41', name: '41. Bioluminescent Woods', c1: '#041c24', c2: '#0f3d47', acc: '#2dd4bf', pat: 'bubbles' },
+      { id: 'bg_42', name: '42. Candy Pop Dots', c1: '#500724', c2: '#9d174d', acc: '#fde047', pat: 'dots' },
+      { id: 'bg_43', name: '43. Starlight Matrix', c1: '#090d1f', c2: '#1e3a5f', acc: '#7dd3fc', pat: 'constellation' },
+      { id: 'bg_44', name: '44. Holographic Prism', c1: '#0f2942', c2: '#4c1d95', acc: '#5eead4', pat: 'stripes' },
+      { id: 'bg_45', name: '45. Cyber Hex Grid', c1: '#08121e', c2: '#12263a', acc: '#1ee3cf', pat: 'hex' },
+      { id: 'bg_46', name: '46. Dawn Mountain Peaks', c1: '#1e1b4b', c2: '#9f1239', acc: '#fda4af', pat: 'peaks' },
+      { id: 'bg_47', name: '47. Glitch Static', c1: '#0b0e14', c2: '#1f2937', acc: '#f43f5e', pat: 'glitch' },
+      { id: 'bg_48', name: '48. Sapphire Falls', c1: '#081d42', c2: '#0369a1', acc: '#38bdf8', pat: 'stripes' },
+      { id: 'bg_49', name: '49. Shooting Stars', c1: '#050816', c2: '#172554', acc: '#facc15', pat: 'nebula' },
+      { id: 'bg_50', name: '50. Sigma 67 Gold Aura', c1: '#0b192c', c2: '#1e3a5f', acc: '#facc15', pat: 'sigma67' }
+    ];
+
+    function getLevelBackgroundDef(bgId) {
+      return LEVEL_BACKGROUNDS.find(b => b.id === bgId) || LEVEL_BACKGROUNDS[0];
+    }
+
+    function hasCustomCanvasBackground(bgId, customColor) {
+      if (customColor && String(customColor).trim()) return true;
+      return !!(bgId && bgId !== 'bg_01');
+    }
+
+    function drawLevelBackground(tctx, w, h, bgId, customColor, camX = 0, camY = 0, tick = 0) {
+      if (!tctx || w <= 0 || h <= 0) return;
+      tctx.save();
+      const ox = -((camX * 0.25) % 64);
+      const oy = -((camY * 0.25) % 64);
+
+      if (customColor && String(customColor).trim()) {
+        const col = String(customColor).trim();
+        const grad = tctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, col);
+        grad.addColorStop(1, '#0b0e14');
+        tctx.fillStyle = col;
+        tctx.fillRect(0, 0, w, h);
+        tctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        tctx.fillRect(0, 0, w, h);
+        // Subtle GD-style geometric tile sheen on custom solid color
+        tctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        tctx.lineWidth = 1;
+        for (let x = ox - 64; x < w + 64; x += 48) {
+          tctx.beginPath(); tctx.moveTo(x, 0); tctx.lineTo(x, h); tctx.stroke();
+        }
+        for (let y = oy - 64; y < h + 64; y += 48) {
+          tctx.beginPath(); tctx.moveTo(0, y); tctx.lineTo(w, y); tctx.stroke();
+        }
+        tctx.restore();
+        return;
+      }
+
+      const bg = getLevelBackgroundDef(bgId);
+      const grad = tctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, bg.c1);
+      grad.addColorStop(1, bg.c2);
+      tctx.fillStyle = grad;
+      tctx.fillRect(0, 0, w, h);
+
+      const pat = bg.pat;
+      tctx.strokeStyle = bg.acc;
+      tctx.fillStyle = bg.acc;
+
+      if (pat === 'grid' || pat === 'default') {
+        tctx.globalAlpha = pat === 'default' ? 0.08 : 0.28;
+        tctx.lineWidth = 1;
+        for (let x = ox - 64; x < w + 64; x += 36) { tctx.beginPath(); tctx.moveTo(x, 0); tctx.lineTo(x, h); tctx.stroke(); }
+        for (let y = oy - 64; y < h + 64; y += 36) { tctx.beginPath(); tctx.moveTo(0, y); tctx.lineTo(w, y); tctx.stroke(); }
+      } else if (pat === 'synthgrid' || pat === 'sungrid') {
+        if (pat === 'sungrid') {
+          tctx.globalAlpha = 0.55;
+          const sg = tctx.createLinearGradient(0, h * 0.1, 0, h * 0.58);
+          sg.addColorStop(0, '#fde047'); sg.addColorStop(1, '#f43f5e');
+          tctx.fillStyle = sg;
+          tctx.beginPath(); tctx.arc(w * 0.5, h * 0.42, Math.min(w, h) * 0.24, 0, Math.PI * 2); tctx.fill();
+        }
+        tctx.globalAlpha = 0.32;
+        tctx.lineWidth = 1.2;
+        const horizon = h * 0.52;
+        for (let y = horizon; y < h; y += 16) {
+          tctx.beginPath(); tctx.moveTo(0, y); tctx.lineTo(w, y); tctx.stroke();
+        }
+        for (let i = -8; i <= 8; i++) {
+          tctx.beginPath();
+          tctx.moveTo(w * 0.5 + i * 24, horizon);
+          tctx.lineTo(w * 0.5 + i * 110, h);
+          tctx.stroke();
+        }
+      } else if (pat === 'stars' || pat === 'nebula' || pat === 'constellation') {
+        if (pat === 'nebula') {
+          tctx.globalAlpha = 0.22;
+          const rg = tctx.createRadialGradient(w * 0.35, h * 0.4, 8, w * 0.35, h * 0.4, Math.max(w, h) * 0.48);
+          rg.addColorStop(0, bg.acc); rg.addColorStop(1, 'transparent');
+          tctx.fillStyle = rg; tctx.fillRect(0, 0, w, h);
+        }
+        const pts = [];
+        for (let i = 0; i < 42; i++) {
+          const sx = ((i * 97 + 19) % 100) / 100 * w;
+          const sy = ((i * 53 + 11) % 100) / 100 * h;
+          const r = (i % 3 === 0) ? 2.2 : 1.2;
+          tctx.globalAlpha = 0.4 + ((i % 5) * 0.12);
+          tctx.fillStyle = (i % 4 === 0) ? bg.acc : '#ffffff';
+          tctx.beginPath(); tctx.arc(sx, sy, r, 0, Math.PI * 2); tctx.fill();
+          if (i < 16) pts.push([sx, sy]);
+        }
+        if (pat === 'constellation') {
+          tctx.globalAlpha = 0.22; tctx.lineWidth = 1;
+          tctx.beginPath();
+          for (let i = 0; i < pts.length - 1; i++) {
+            tctx.moveTo(pts[i][0], pts[i][1]); tctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+          }
+          tctx.stroke();
+        }
+      } else if (pat === 'matrix') {
+        tctx.globalAlpha = 0.3;
+        tctx.font = '700 12px "JetBrains Mono", monospace';
+        const chars = '0167SIGMA';
+        for (let x = 8; x < w; x += 24) {
+          for (let y = 14; y < h; y += 22) {
+            const ch = chars[(Math.floor(x / 24) * 7 + Math.floor(y / 22) * 3) % chars.length];
+            tctx.fillText(ch, x, y);
+          }
+        }
+      } else if (pat === 'circuit') {
+        tctx.globalAlpha = 0.28; tctx.lineWidth = 1.8;
+        for (let y = oy; y < h + 64; y += 44) {
+          for (let x = ox; x < w + 64; x += 64) {
+            tctx.beginPath();
+            tctx.moveTo(x, y); tctx.lineTo(x + 28, y); tctx.lineTo(x + 38, y + 14); tctx.lineTo(x + 56, y + 14);
+            tctx.stroke();
+            tctx.beginPath(); tctx.arc(x + 56, y + 14, 2.5, 0, Math.PI * 2); tctx.fill();
+          }
+        }
+      } else if (pat === 'waves' || pat === 'aurora') {
+        for (let row = 0; row < 5; row++) {
+          tctx.globalAlpha = pat === 'aurora' ? 0.22 : 0.26;
+          tctx.lineWidth = pat === 'aurora' ? 12 : 2.5;
+          tctx.beginPath();
+          const baseY = (h / 5) * (row + 0.5);
+          for (let x = 0; x <= w; x += 16) {
+            const wy = baseY + Math.sin(x * 0.025 + row * 1.4) * 18;
+            if (x === 0) tctx.moveTo(x, wy); else tctx.lineTo(x, wy);
+          }
+          tctx.stroke();
+        }
+      } else if (pat === 'bricks') {
+        tctx.globalAlpha = 0.24; tctx.lineWidth = 1.2;
+        for (let row = 0, y = oy - 32; y < h + 32; row++, y += 26) {
+          const shift = (row % 2) * 26;
+          for (let x = ox - 52 + shift; x < w + 52; x += 52) {
+            tctx.strokeRect(x, y, 52, 26);
+          }
+        }
+      } else if (pat === 'rings' || pat === 'vortex' || pat === 'tunnel') {
+        tctx.globalAlpha = 0.25; tctx.lineWidth = 2;
+        const cx = w * 0.5, cy = h * 0.5;
+        const maxR = Math.hypot(w, h) * 0.55;
+        for (let r = 24; r < maxR; r += 30) {
+          tctx.beginPath();
+          if (pat === 'tunnel') tctx.strokeRect(cx - r, cy - r * 0.7, r * 2, r * 1.4);
+          else tctx.arc(cx, cy, r, 0, Math.PI * 2);
+          tctx.stroke();
+        }
+      } else if (pat === 'hex') {
+        tctx.globalAlpha = 0.24; tctx.lineWidth = 1.4;
+        const r = 22, dx = r * 1.75, dy = r * 1.5;
+        for (let row = -1; row * dy < h + r * 2; row++) {
+          for (let col = -1; col * dx < w + r * 2; col++) {
+            const cx = col * dx + (row % 2 ? dx * 0.5 : 0);
+            const cy = row * dy;
+            tctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const ang = Math.PI / 3 * k - Math.PI / 6;
+              const px = cx + Math.cos(ang) * r, py = cy + Math.sin(ang) * r;
+              if (k === 0) tctx.moveTo(px, py); else tctx.lineTo(px, py);
+            }
+            tctx.closePath(); tctx.stroke();
+          }
+        }
+      } else if (pat === 'checker' || pat === 'disco') {
+        const s = 32;
+        const discoCols = ['#f43f5e', '#facc15', '#22d3ee', '#a855f7', '#34d399'];
+        for (let y = 0; y < h; y += s) {
+          for (let x = 0; x < w; x += s) {
+            if (((Math.floor(x / s) + Math.floor(y / s)) & 1) === 0) {
+              tctx.globalAlpha = pat === 'disco' ? 0.24 : 0.16;
+              tctx.fillStyle = pat === 'disco' ? discoCols[(Math.floor(x / s) * 3 + Math.floor(y / s)) % discoCols.length] : bg.acc;
+              tctx.fillRect(x, y, s, s);
+            }
+          }
+        }
+      } else if (pat === 'diamonds' || pat === 'triangles') {
+        tctx.globalAlpha = 0.24; tctx.lineWidth = 1.4;
+        const s = 42;
+        for (let y = oy - s; y < h + s; y += s) {
+          for (let x = ox - s; x < w + s; x += s) {
+            tctx.beginPath();
+            if (pat === 'diamonds') {
+              tctx.moveTo(x + s * 0.5, y + 4); tctx.lineTo(x + s - 4, y + s * 0.5);
+              tctx.lineTo(x + s * 0.5, y + s - 4); tctx.lineTo(x + 4, y + s * 0.5);
+            } else {
+              tctx.moveTo(x + s * 0.5, y + 4); tctx.lineTo(x + s - 4, y + s - 4); tctx.lineTo(x + 4, y + s - 4);
+            }
+            tctx.closePath(); tctx.stroke();
+          }
+        }
+      } else if (pat === 'stripes' || pat === 'rainbow') {
+        const cols = pat === 'rainbow' ? ['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#8b5cf6', '#ec4899'] : [bg.acc];
+        tctx.globalAlpha = pat === 'rainbow' ? 0.24 : 0.16;
+        for (let i = -h, idx = 0; i < w + h; i += 28, idx++) {
+          tctx.fillStyle = cols[idx % cols.length];
+          tctx.beginPath();
+          tctx.moveTo(i, 0); tctx.lineTo(i + 14, 0); tctx.lineTo(i - h + 14, h); tctx.lineTo(i - h, h);
+          tctx.closePath(); tctx.fill();
+        }
+      } else if (pat === 'bubbles' || pat === 'dots' || pat === 'clouds') {
+        for (let i = 0; i < 24; i++) {
+          const cx = ((i * 79 + 13) % 100) / 100 * w;
+          const cy = ((i * 47 + 23) % 100) / 100 * h;
+          const r = pat === 'clouds' ? (24 + (i % 3) * 14) : (pat === 'bubbles' ? (8 + (i % 4) * 5) : (4 + (i % 3) * 3));
+          tctx.globalAlpha = pat === 'clouds' ? 0.14 : 0.25;
+          tctx.beginPath(); tctx.arc(cx, cy, r, 0, Math.PI * 2);
+          if (pat === 'bubbles') { tctx.lineWidth = 1.6; tctx.stroke(); } else tctx.fill();
+        }
+      } else if (pat === 'peaks' || pat === 'city') {
+        tctx.globalAlpha = 0.28;
+        if (pat === 'peaks') {
+          tctx.beginPath(); tctx.moveTo(0, h);
+          for (let i = 0; i <= 8; i++) {
+            tctx.lineTo((w / 8) * i, i % 2 === 0 ? h * 0.72 : h * 0.36);
+          }
+          tctx.lineTo(w, h); tctx.closePath(); tctx.fill();
+        } else {
+          for (let x = 0, idx = 0; x < w; x += 34, idx++) {
+            const bh = h * (0.28 + ((idx * 37) % 40) / 100);
+            tctx.fillStyle = '#090d16'; tctx.globalAlpha = 0.55;
+            tctx.fillRect(x, h - bh, 28, bh);
+            tctx.fillStyle = bg.acc; tctx.globalAlpha = 0.45;
+            for (let wy = h - bh + 8; wy < h - 8; wy += 12) {
+              tctx.fillRect(x + 5, wy, 5, 5); tctx.fillRect(x + 16, wy, 5, 5);
+            }
+          }
+        }
+      } else if (pat === 'zig' || pat === 'glitch' || pat === 'rays' || pat === 'leaves') {
+        tctx.globalAlpha = 0.24; tctx.lineWidth = 2;
+        if (pat === 'rays') {
+          const cx = w * 0.5, cy = h * 0.5, R = Math.hypot(w, h);
+          for (let a = 0; a < 16; a++) {
+            const ang = (Math.PI * 2 * a) / 16;
+            tctx.beginPath(); tctx.moveTo(cx, cy);
+            tctx.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R); tctx.stroke();
+          }
+        } else if (pat === 'glitch') {
+          for (let i = 0; i < 22; i++) {
+            const gx = ((i * 61) % 100) / 100 * w;
+            const gy = ((i * 37) % 100) / 100 * h;
+            tctx.fillStyle = (i % 2 === 0) ? bg.acc : '#22d3ee';
+            tctx.fillRect(gx, gy, 24 + (i % 4) * 18, 4 + (i % 3) * 2);
+          }
+        } else {
+          for (let y = 16; y < h; y += 34) {
+            tctx.beginPath();
+            for (let x = 0; x <= w; x += 24) {
+              const zy = y + (((x / 24) & 1) ? -10 : 10);
+              if (x === 0) tctx.moveTo(x, zy); else tctx.lineTo(x, zy);
+            }
+            tctx.stroke();
+          }
+        }
+      } else if (pat === 'sigma67') {
+        tctx.globalAlpha = 0.16;
+        tctx.font = '900 22px "JetBrains Mono", monospace';
+        tctx.textAlign = 'center'; tctx.textBaseline = 'middle';
+        for (let y = 22; y < h + 22; y += 44) {
+          for (let x = 26; x < w + 26; x += 52) {
+            tctx.fillStyle = ((Math.floor(x / 52) + Math.floor(y / 44)) & 1) ? '#facc15' : '#1ee3cf';
+            tctx.fillText('67', x, y);
+          }
+        }
+      }
+      tctx.restore();
+    }
+
+    const GD_DECORATIONS = [
+      { id: 'square', label: 'Square Block', icon: '■' },
+      { id: 'outline_sq', label: 'Neon Frame', icon: '□' },
+      { id: 'gd_grid', label: 'GD Grid Block', icon: '⊞' },
+      { id: 'gd_brick', label: 'GD Brick', icon: '▤' },
+      { id: 'circle', label: 'Circle Orb', icon: '●' },
+      { id: 'ring', label: 'GD Jump Ring', icon: '◎' },
+      { id: 'triangle', label: 'Triangle', icon: '▲' },
+      { id: 'diamond', label: 'Diamond', icon: '◆' },
+      { id: 'hexagon', label: 'Hexagon', icon: '⬡' },
+      { id: 'star', label: '5-Point Star', icon: '★' },
+      { id: 'sparkle', label: 'GD Glow Star', icon: '✦' },
+      { id: 'cross', label: 'Plus / Cross', icon: '✚' },
+      { id: 'arrow', label: 'GD Arrow', icon: '➤' },
+      { id: 'heart', label: 'Heart', icon: '♥' },
+      { id: 'bolt', label: 'Lightning', icon: '⚡' },
+      { id: 'half_circle', label: 'Arch Dome', icon: '◠' },
+      { id: 'pillar', label: 'GD Pillar', icon: '▮' },
+      { id: 'chain', label: 'Hanging Chain', icon: '⛓' },
+      { id: 'saw', label: 'Saw Decor', icon: '⚙' },
+      { id: 'portal', label: 'GD Portal', icon: '⬭' },
+      { id: 'pulse_orb', label: 'Pulse Orb', icon: '◉' },
+      { id: 'stripes', label: 'GD Stripes', icon: '▨' },
+      { id: 'checker', label: 'Checker Tile', icon: '▚' },
+      { id: 'corner', label: 'Tech Corner', icon: '⌜' },
+      { id: 'cloud', label: 'Cloud Puff', icon: '☁' },
+      { id: 'crystal', label: 'Crystal Shard', icon: '❖' },
+      { id: 'bush', label: 'GD Bush', icon: '✿' },
+      { id: 'crown', label: 'GD Crown', icon: '♛' }
+    ];
+
+    function drawGdDecoration(tctx, dec, cx, cy, ts, tick = 0) {
+      if (!tctx || !dec || !dec.type) return;
+      const szMap = { sm: 0.62, md: 0.92, lg: 1.32, xl: 1.8 };
+      const s = ts * (szMap[dec.size] || szMap.md);
+      const r = s * 0.44;
+      const col = dec.color || '#1ee3cf';
+      const rotRad = ((Number(dec.rot) || 0) * Math.PI) / 180;
+
+      tctx.save();
+      tctx.translate(cx, cy);
+      if (rotRad) tctx.rotate(rotRad);
+      if (dec.glow !== false) {
+        tctx.shadowColor = col;
+        tctx.shadowBlur = Math.max(4, s * 0.22);
+      }
+      tctx.fillStyle = col;
+      tctx.strokeStyle = col;
+      tctx.lineWidth = Math.max(2, s * 0.08);
+      tctx.lineJoin = 'round';
+      tctx.lineCap = 'round';
+
+      const t = dec.type;
+      if (t === 'square') {
+        tctx.fillRect(-r, -r, r * 2, r * 2);
+        tctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        tctx.lineWidth = Math.max(1.5, s * 0.05);
+        tctx.strokeRect(-r + 1.5, -r + 1.5, r * 2 - 3, r * 2 - 3);
+      } else if (t === 'outline_sq') {
+        tctx.strokeRect(-r, -r, r * 2, r * 2);
+        tctx.globalAlpha = 0.25;
+        tctx.fillRect(-r, -r, r * 2, r * 2);
+      } else if (t === 'gd_grid') {
+        tctx.fillStyle = 'rgba(11,14,20,0.65)';
+        tctx.fillRect(-r, -r, r * 2, r * 2);
+        tctx.strokeRect(-r, -r, r * 2, r * 2);
+        tctx.lineWidth = Math.max(1.2, s * 0.05);
+        tctx.beginPath();
+        tctx.moveTo(0, -r); tctx.lineTo(0, r);
+        tctx.moveTo(-r, 0); tctx.lineTo(r, 0);
+        tctx.stroke();
+      } else if (t === 'gd_brick') {
+        tctx.fillStyle = 'rgba(11,14,20,0.65)';
+        tctx.fillRect(-r, -r, r * 2, r * 2);
+        tctx.strokeRect(-r, -r, r * 2, r * 2);
+        tctx.lineWidth = Math.max(1.2, s * 0.05);
+        tctx.beginPath();
+        tctx.moveTo(-r, 0); tctx.lineTo(r, 0);
+        tctx.moveTo(0, -r); tctx.lineTo(0, 0);
+        tctx.moveTo(-r * 0.5, 0); tctx.lineTo(-r * 0.5, r);
+        tctx.moveTo(r * 0.5, 0); tctx.lineTo(r * 0.5, r);
+        tctx.stroke();
+      } else if (t === 'circle') {
+        tctx.beginPath(); tctx.arc(0, 0, r, 0, Math.PI * 2); tctx.fill();
+        tctx.fillStyle = 'rgba(255,255,255,0.35)';
+        tctx.beginPath(); tctx.arc(-r * 0.28, -r * 0.28, r * 0.26, 0, Math.PI * 2); tctx.fill();
+      } else if (t === 'ring' || t === 'pulse_orb') {
+        tctx.beginPath(); tctx.arc(0, 0, r, 0, Math.PI * 2); tctx.stroke();
+        if (t === 'pulse_orb') {
+          tctx.beginPath(); tctx.arc(0, 0, r * 0.54, 0, Math.PI * 2); tctx.fill();
+          tctx.fillStyle = '#ffffff';
+          tctx.beginPath(); tctx.arc(0, 0, r * 0.22, 0, Math.PI * 2); tctx.fill();
+        } else {
+          tctx.strokeStyle = '#ffffff';
+          tctx.lineWidth = Math.max(1.2, s * 0.04);
+          tctx.beginPath(); tctx.arc(0, 0, r * 0.62, 0, Math.PI * 2); tctx.stroke();
+        }
+      } else if (t === 'triangle') {
+        tctx.beginPath(); tctx.moveTo(0, -r); tctx.lineTo(r, r); tctx.lineTo(-r, r); tctx.closePath();
+        tctx.fill();
+        tctx.strokeStyle = 'rgba(255,255,255,0.5)'; tctx.lineWidth = 1.5; tctx.stroke();
+      } else if (t === 'diamond') {
+        tctx.beginPath(); tctx.moveTo(0, -r); tctx.lineTo(r, 0); tctx.lineTo(0, r); tctx.lineTo(-r, 0); tctx.closePath();
+        tctx.fill();
+        tctx.strokeStyle = 'rgba(255,255,255,0.55)'; tctx.lineWidth = 1.5; tctx.stroke();
+      } else if (t === 'hexagon') {
+        tctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI / 3) * i - Math.PI / 6;
+          if (i === 0) tctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else tctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        tctx.closePath(); tctx.fill();
+        tctx.strokeStyle = 'rgba(255,255,255,0.45)'; tctx.lineWidth = 1.5; tctx.stroke();
+      } else if (t === 'star' || t === 'sparkle') {
+        const spikes = t === 'star' ? 5 : 4;
+        const inner = t === 'star' ? r * 0.44 : r * 0.28;
+        tctx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const rad = (i % 2 === 0) ? r : inner;
+          const a = (Math.PI * i) / spikes - Math.PI / 2;
+          if (i === 0) tctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else tctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        tctx.closePath(); tctx.fill();
+      } else if (t === 'cross') {
+        const w2 = r * 0.36;
+        tctx.fillRect(-w2, -r, w2 * 2, r * 2);
+        tctx.fillRect(-r, -w2, r * 2, w2 * 2);
+      } else if (t === 'arrow') {
+        tctx.beginPath();
+        tctx.moveTo(-r, -r * 0.42); tctx.lineTo(0, -r * 0.42); tctx.lineTo(0, -r * 0.85);
+        tctx.lineTo(r, 0); tctx.lineTo(0, r * 0.85); tctx.lineTo(0, r * 0.42); tctx.lineTo(-r, r * 0.42);
+        tctx.closePath(); tctx.fill();
+      } else if (t === 'heart') {
+        tctx.beginPath();
+        tctx.moveTo(0, r * 0.85);
+        tctx.bezierCurveTo(-r * 1.2, r * 0.1, -r * 1.1, -r * 0.95, 0, -r * 0.35);
+        tctx.bezierCurveTo(r * 1.1, -r * 0.95, r * 1.2, r * 0.1, 0, r * 0.85);
+        tctx.closePath(); tctx.fill();
+      } else if (t === 'bolt') {
+        tctx.beginPath();
+        tctx.moveTo(r * 0.15, -r); tctx.lineTo(-r * 0.65, r * 0.08); tctx.lineTo(0, r * 0.08);
+        tctx.lineTo(-r * 0.2, r); tctx.lineTo(r * 0.65, -r * 0.12); tctx.lineTo(0, -r * 0.12);
+        tctx.closePath(); tctx.fill();
+      } else if (t === 'half_circle') {
+        tctx.beginPath(); tctx.arc(0, r * 0.3, r, Math.PI, 0); tctx.closePath(); tctx.fill();
+      } else if (t === 'pillar') {
+        tctx.fillRect(-r * 0.42, -r * 1.05, r * 0.84, r * 2.1);
+        tctx.fillStyle = 'rgba(255,255,255,0.4)';
+        tctx.fillRect(-r * 0.6, -r * 1.05, r * 1.2, r * 0.24);
+        tctx.fillRect(-r * 0.6, r * 0.81, r * 1.2, r * 0.24);
+      } else if (t === 'chain') {
+        tctx.lineWidth = Math.max(2, s * 0.08);
+        for (let k = -1; k <= 1; k++) {
+          tctx.beginPath(); tctx.ellipse(0, k * r * 0.62, r * 0.26, r * 0.36, 0, 0, Math.PI * 2); tctx.stroke();
+        }
+      } else if (t === 'saw') {
+        const teeth = 10;
+        tctx.beginPath();
+        for (let i = 0; i < teeth * 2; i++) {
+          const rad = (i % 2 === 0) ? r * 1.05 : r * 0.7;
+          const a = (Math.PI * i) / teeth;
+          if (i === 0) tctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else tctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        tctx.closePath(); tctx.fill();
+        tctx.fillStyle = '#0b0e14';
+        tctx.beginPath(); tctx.arc(0, 0, r * 0.3, 0, Math.PI * 2); tctx.fill();
+      } else if (t === 'portal') {
+        tctx.lineWidth = Math.max(2.5, s * 0.12);
+        tctx.beginPath(); tctx.ellipse(0, 0, r * 0.56, r * 1.02, 0, 0, Math.PI * 2); tctx.stroke();
+        tctx.globalAlpha = 0.28;
+        tctx.beginPath(); tctx.ellipse(0, 0, r * 0.42, r * 0.86, 0, 0, Math.PI * 2); tctx.fill();
+      } else if (t === 'stripes') {
+        tctx.strokeRect(-r, -r, r * 2, r * 2);
+        tctx.beginPath();
+        tctx.moveTo(-r, 0); tctx.lineTo(0, -r);
+        tctx.moveTo(-r, r); tctx.lineTo(r, -r);
+        tctx.moveTo(0, r); tctx.lineTo(r, 0);
+        tctx.stroke();
+      } else if (t === 'checker') {
+        tctx.fillRect(-r, -r, r, r); tctx.fillRect(0, 0, r, r);
+        tctx.globalAlpha = 0.3; tctx.fillRect(0, -r, r, r); tctx.fillRect(-r, 0, r, r);
+      } else if (t === 'corner') {
+        tctx.lineWidth = Math.max(3, s * 0.14);
+        tctx.beginPath(); tctx.moveTo(-r, r * 0.4); tctx.lineTo(-r, -r); tctx.lineTo(r * 0.4, -r); tctx.stroke();
+      } else if (t === 'cloud') {
+        tctx.beginPath();
+        tctx.arc(-r * 0.45, r * 0.12, r * 0.44, 0, Math.PI * 2);
+        tctx.arc(0, -r * 0.14, r * 0.56, 0, Math.PI * 2);
+        tctx.arc(r * 0.48, r * 0.12, r * 0.42, 0, Math.PI * 2);
+        tctx.fill();
+      } else if (t === 'crystal') {
+        tctx.beginPath();
+        tctx.moveTo(0, -r * 1.05); tctx.lineTo(r * 0.58, -r * 0.15);
+        tctx.lineTo(r * 0.35, r * 0.95); tctx.lineTo(-r * 0.35, r * 0.95);
+        tctx.lineTo(-r * 0.58, -r * 0.15); tctx.closePath(); tctx.fill();
+        tctx.strokeStyle = '#ffffff'; tctx.lineWidth = 1.4;
+        tctx.beginPath(); tctx.moveTo(0, -r * 1.05); tctx.lineTo(0, r * 0.95); tctx.stroke();
+      } else if (t === 'bush') {
+        tctx.beginPath();
+        tctx.arc(-r * 0.45, r * 0.25, r * 0.42, 0, Math.PI * 2);
+        tctx.arc(0, -r * 0.05, r * 0.52, 0, Math.PI * 2);
+        tctx.arc(r * 0.45, r * 0.25, r * 0.42, 0, Math.PI * 2);
+        tctx.fill();
+      } else if (t === 'crown') {
+        tctx.beginPath();
+        tctx.moveTo(-r, r * 0.65); tctx.lineTo(-r, -r * 0.45); tctx.lineTo(-r * 0.38, r * 0.05);
+        tctx.lineTo(0, -r * 0.78); tctx.lineTo(r * 0.38, r * 0.05); tctx.lineTo(r, -r * 0.45);
+        tctx.lineTo(r, r * 0.65); tctx.closePath(); tctx.fill();
+      }
+      tctx.restore();
+    }
+
     const SHOP_CATALOG = [
       { id: 'default', name: 'Classic 67 Runner', price: 0, desc: 'The original SigmaScript runner badge.' },
+      { id: 'custom_bg', name: 'Game Background (50 Styles + Color Dragger)', price: 2500, desc: 'Unlock all 50 backgrounds + the rainbow color dragger to customize your game background!', isBackgroundItem: true },
       { id: 'solid', name: 'Custom Solid Color', price: 5000, desc: 'Unlock a live color dragger to pick any solid color for your runner.' },
       { id: 'img1', name: 'Annoying Orange', price: 10000, desc: 'Play as the classic talking orange.', img: SHOP_IMG_1 },
       { id: 'img2', name: 'Trollface', price: 17500, desc: 'Play as the legendary Trollface.', img: SHOP_IMG_2 },
@@ -2646,15 +3278,18 @@
 
       SHOP_CATALOG.forEach(item => {
         const owned = shopState.owned.includes(item.id);
-        const equipped = shopState.equipped === item.id;
+        const isBgItem = !!item.isBackgroundItem;
+        const equipped = isBgItem ? (owned && shopState.bgMode && shopState.bgMode !== 'default') : (shopState.equipped === item.id);
         const canAfford = shopState.totalAura >= item.price;
 
         const card = document.createElement('div');
-        card.className = `p-4 rounded-md border-2 ${equipped ? 'border-[#1ee3cf] bg-[#1a2230]' : 'border-[#2b3240] bg-[#1a1f29]'} ${item.id === 'meme_table' ? 'sm:col-span-2' : ''} flex flex-col justify-between gap-3`;
+        card.className = `p-4 rounded-md border-2 ${equipped ? 'border-[#1ee3cf] bg-[#1a2230]' : 'border-[#2b3240] bg-[#1a1f29]'} ${(item.id === 'meme_table' || isBgItem) ? 'sm:col-span-2' : ''} flex flex-col justify-between gap-3`;
 
         let previewHtml = '';
         if (item.id === 'default') {
           previewHtml = `<div class="w-14 h-14 rounded-full bg-[#0c192c] border-2 border-[#1ee3cf] flex items-center justify-center font-mono-code font-bold text-[#fde047] text-lg shrink-0">67</div>`;
+        } else if (isBgItem) {
+          previewHtml = `<canvas id="shop-bg-preview" width="84" height="56" class="w-20 h-14 rounded-md border-2 border-[#1ee3cf] shrink-0 bg-[#0d1016]"></canvas>`;
         } else if (item.id === 'solid') {
           previewHtml = `<div id="shop-solid-preview" class="w-14 h-14 rounded-full border-2 border-[#e6edf3] shrink-0" style="background:${shopState.solidColor};"></div>`;
         } else if (item.id === 'boss_pack') {
@@ -2675,7 +3310,37 @@
         }
 
         let extraHtml = '';
-        if (item.id === 'solid') {
+        if (isBgItem) {
+          const bgOpts = LEVEL_BACKGROUNDS.map(b =>
+            `<option value="${b.id}" ${shopState.bgId === b.id ? 'selected' : ''}>${escapeHtml(b.name)}</option>`
+          ).join('');
+          const curIdx = Math.max(1, LEVEL_BACKGROUNDS.findIndex(b => b.id === shopState.bgId) + 1);
+          extraHtml = `
+            <div class="mt-2 p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code text-[#9aa4b2]">
+                <span>50 Background Presets:</span>
+                <span class="text-[#1ee3cf] font-bold">${shopState.bgMode === 'color' ? 'Custom Color Active' : (shopState.bgMode === 'preset' ? getLevelBackgroundDef(shopState.bgId).name : 'Default Dungeon')}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="shop-bg-select" class="flex-1 px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] font-mono-code text-xs" ${owned ? '' : 'disabled'}>${bgOpts}</select>
+                <input id="shop-bg-preset-slider" type="range" min="1" max="50" value="${curIdx}" class="w-28 h-2.5 rounded-lg accent-[#1ee3cf] cursor-pointer" ${owned ? '' : 'disabled'} />
+              </div>
+              <div class="pt-1.5 border-t border-[#2b3240] space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] font-mono-code text-[#9aa4b2]">
+                  <span>Drag Background Color:</span>
+                  <span id="shop-bg-hex" class="text-[#e6edf3] font-bold">${(shopState.bgColor || '#0e293d').toUpperCase()}</span>
+                </div>
+                <input id="shop-bg-hue-slider" type="range" min="0" max="360" value="${shopState.bgHue || 188}" class="w-full h-3 rounded-lg appearance-none cursor-pointer" style="background: linear-gradient(to right, #ef4444, #facc15, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444);" ${owned ? '' : 'disabled'} />
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-mono-code text-[#9aa4b2]">Exact Picker:</span>
+                  <div class="flex items-center gap-2">
+                    <input id="shop-bg-color-input" type="color" value="${shopState.bgColor || '#0e293d'}" class="w-10 h-6 bg-transparent border-0 cursor-pointer" ${owned ? '' : 'disabled'} />
+                    ${owned && shopState.bgMode !== 'default' ? '<button id="shop-bg-reset-btn" type="button" class="px-2 py-0.5 rounded bg-[#1f242e] hover:bg-[#2b3240] text-rose-300 font-mono-code text-[10px] font-bold">Reset Default</button>' : ''}
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        } else if (item.id === 'solid') {
           extraHtml = `
             <div class="mt-2 p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
               <div class="flex items-center justify-between text-[11px] font-mono-code text-[#9aa4b2]">
@@ -2776,7 +3441,12 @@
             shopState.owned.push(id);
             window.trackEvent('shop_purchase', { item_id: id, item_name: item.name, price_aura: item.price });
           }
-          shopState.equipped = id;
+          if (item.isBackgroundItem) {
+            shopState.bgMode = shopState.bgMode === 'color' ? 'color' : 'preset';
+            if (!shopState.bgId || shopState.bgId === 'bg_01') shopState.bgId = 'bg_02';
+          } else {
+            shopState.equipped = id;
+          }
           window.trackEvent('shop_equip', { item_id: id, item_name: item.name });
           saveShopState();
           checkAllAchievements();
@@ -2786,6 +3456,74 @@
             openDrawIconModal();
           }
         });
+      });
+
+      const shopBgPrev = document.getElementById('shop-bg-preview');
+      const refreshShopBgPrev = () => {
+        if (!shopBgPrev) return;
+        const bctx = shopBgPrev.getContext('2d');
+        drawLevelBackground(bctx, shopBgPrev.width, shopBgPrev.height, shopState.bgId || 'bg_02', shopState.bgMode === 'color' ? shopState.bgColor : '', 0, 0, 0);
+      };
+      refreshShopBgPrev();
+      const shopBgSel = document.getElementById('shop-bg-select');
+      const shopBgPresetSlider = document.getElementById('shop-bg-preset-slider');
+      const shopBgHue = document.getElementById('shop-bg-hue-slider');
+      const shopBgCol = document.getElementById('shop-bg-color-input');
+      const shopBgHex = document.getElementById('shop-bg-hex');
+      const applyShopBgPreset = (bgId) => {
+        shopState.bgId = bgId;
+        shopState.bgMode = bgId === 'bg_01' ? 'default' : 'preset';
+        saveShopState();
+        refreshShopBgPrev();
+        if (typeof drawDungeon === 'function') drawDungeon();
+      };
+      if (shopBgSel) {
+        shopBgSel.addEventListener('change', () => {
+          const idx = Math.max(1, LEVEL_BACKGROUNDS.findIndex(b => b.id === shopBgSel.value) + 1);
+          if (shopBgPresetSlider) shopBgPresetSlider.value = String(idx);
+          applyShopBgPreset(shopBgSel.value);
+          renderShop();
+        });
+      }
+      if (shopBgPresetSlider) {
+        shopBgPresetSlider.addEventListener('input', () => {
+          const def = LEVEL_BACKGROUNDS[Math.max(0, Math.min(49, Number(shopBgPresetSlider.value) - 1))];
+          if (def) {
+            if (shopBgSel) shopBgSel.value = def.id;
+            applyShopBgPreset(def.id);
+          }
+        });
+      }
+      if (shopBgHue) {
+        shopBgHue.addEventListener('input', () => {
+          const h = Number(shopBgHue.value);
+          const hex = hslToHex(h, 78, 32);
+          shopState.bgHue = h;
+          shopState.bgColor = hex;
+          shopState.bgMode = 'color';
+          if (shopBgCol) shopBgCol.value = hex;
+          if (shopBgHex) shopBgHex.textContent = hex.toUpperCase();
+          saveShopState();
+          refreshShopBgPrev();
+          if (typeof drawDungeon === 'function') drawDungeon();
+        });
+      }
+      if (shopBgCol) {
+        shopBgCol.addEventListener('input', () => {
+          shopState.bgColor = shopBgCol.value;
+          shopState.bgMode = 'color';
+          if (shopBgHex) shopBgHex.textContent = shopState.bgColor.toUpperCase();
+          saveShopState();
+          refreshShopBgPrev();
+          if (typeof drawDungeon === 'function') drawDungeon();
+        });
+      }
+      document.getElementById('shop-bg-reset-btn')?.addEventListener('click', () => {
+        shopState.bgMode = 'default';
+        shopState.bgId = 'bg_01';
+        saveShopState();
+        renderShop();
+        if (typeof drawDungeon === 'function') drawDungeon();
       });
 
       const hueSlider = document.getElementById('shop-hue-slider');
@@ -4943,7 +5681,7 @@
             if (typeof flushAllSaves === 'function') flushAllSaves();
             if (typeof saveProgressToCloud === 'function') saveProgressToCloud();
           }
-          if (!lvl.isTheEnd) {
+          if (!lvl.isTheEnd && !isArtDifficultyLevel(lvl)) {
             addAura(lvl.chestRewardAura ? lvl.chestRewardAura : 500);
           }
 
@@ -5216,6 +5954,22 @@
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, state.viewW, state.viewH);
+
+      // Determine active background: level's own background first, else player's Shop custom background
+      let activeBgId = (lvl && lvl.bgId) ? lvl.bgId : 'bg_01';
+      let activeBgCol = (lvl && lvl.bgCustomColor) ? lvl.bgCustomColor : '';
+      if (!hasCustomCanvasBackground(activeBgId, activeBgCol) && typeof shopState !== 'undefined' && shopState.owned && shopState.owned.includes('custom_bg')) {
+        if (shopState.bgMode === 'color' && shopState.bgColor) {
+          activeBgCol = shopState.bgColor;
+        } else if (shopState.bgMode === 'preset' && shopState.bgId && shopState.bgId !== 'bg_01') {
+          activeBgId = shopState.bgId;
+        }
+      }
+      const useCustomBg = hasCustomCanvasBackground(activeBgId, activeBgCol);
+      if (useCustomBg) {
+        drawLevelBackground(ctx, state.viewW, state.viewH, activeBgId, activeBgCol, state.camX || 0, state.camY || 0, state.pulseTick || 0);
+      }
+
       ctx.save();
       ctx.translate(-Math.round(state.camX), -Math.round(state.camY));
 
@@ -5255,12 +6009,20 @@
               ctx.fill();
             }
           } else {
-            // Cracked stone dungeon floor (steady, zero flashing)
-            ctx.fillStyle = ((x + y) % 2 === 0) ? '#151921' : '#181c26';
-            ctx.fillRect(px, py, ts, ts);
-            ctx.strokeStyle = '#222733';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
+            // Cracked stone dungeon floor (semi-transparent when custom background is active)
+            if (useCustomBg) {
+              ctx.fillStyle = ((x + y) % 2 === 0) ? 'rgba(11, 14, 20, 0.26)' : 'rgba(15, 20, 30, 0.34)';
+              ctx.fillRect(px, py, ts, ts);
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
+            } else {
+              ctx.fillStyle = ((x + y) % 2 === 0) ? '#151921' : '#181c26';
+              ctx.fillRect(px, py, ts, ts);
+              ctx.strokeStyle = '#222733';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
+            }
 
             // Guard watch zone overlay (steady dark red tint)
             if (watchMap.has(`${x},${y}`)) {
@@ -5524,7 +6286,14 @@
         }
       }
 
-      // 1.8 Custom Ported Image Decals, SigmaScript Text & Spell Track Guides (Editor Levels)
+      // 1.8 Custom Ported Image Decals, GD Decorations, SigmaScript Text & Spell Track Guides (Editor Levels)
+      if (Array.isArray(lvl.decorations)) {
+        for (const dec of lvl.decorations) {
+          if (dec && dec.type) {
+            drawGdDecoration(ctx, dec, (dec.x + 0.5) * ts, (dec.y + 0.5) * ts, ts, state.pulseTick || 0);
+          }
+        }
+      }
       if (Array.isArray(lvl.customDecals)) {
         for (const dc of lvl.customDecals) {
           const dImg = getCachedCustomImg(resolveLevelDecalImg(lvl, dc));
@@ -6970,9 +7739,18 @@
       spellTrack: [],        // [{x, y}, ...]
       spellDrops: [],        // [{x, y}, ...]
       customDecals: [],      // [{x, y, img}]
+      decorations: [],       // [{x, y, type, color, size, rot, glow}]
       sigmaTexts: [],        // [{x, y, text, size}]
       killerKeys: [],        // [{x, y}] fake killer keys (Level 30 style)
       immPotions: [],        // [{x, y}] Immunity Potion spots (for Wall of 67s / drinkPotion)
+      bgId: 'bg_01',
+      bgCustomColor: '',
+      bgHue: 188,
+      decoType: 'square',
+      decoColor: '#1ee3cf',
+      decoSize: 'md',
+      decoRot: 0,
+      decoGlow: true,
       customBossImage: '',
       customDecalImage: '',
       tool: 'floor',
@@ -7001,9 +7779,14 @@
       edState.spellTrack = [];
       edState.spellDrops = [];
       edState.customDecals = [];
+      edState.decorations = [];
       edState.sigmaTexts = [];
       edState.killerKeys = [];
       edState.immPotions = [];
+      edState.bgId = 'bg_01';
+      edState.bgCustomColor = '';
+      edState.bgHue = 188;
+      if (typeof syncEditorBgControls === 'function') syncEditorBgControls();
       edState.verifiedSig = '';
       edState.verifiedBy = '';
       edState.verifyRequest = null;
@@ -7044,6 +7827,8 @@
       if (stc) stc.textContent = `${edState.spellTrack.length} pts`;
       const sgt = document.getElementById('ed-sigma-text-count');
       if (sgt) sgt.textContent = `${edState.sigmaTexts.length} ${edState.sigmaTexts.length === 1 ? 'label' : 'labels'}`;
+      const decCnt = document.getElementById('ed-deco-count');
+      if (decCnt) decCnt.textContent = `${edState.decorations.length} decor`;
       const camEl = document.getElementById('ed-cam-coords');
       if (camEl) camEl.textContent = `Camera: (${edState.camX}, ${edState.camY}) · Zoom: ${Math.round(edState.zoom * 100)}% · Right-click to erase`;
       const zBtn = document.getElementById('ed-zoom-reset');
@@ -7057,6 +7842,7 @@
       edState.goblins = edState.goblins.filter(g => !(g.x === x && g.y === y));
       edState.spellDrops = edState.spellDrops.filter(d => !(d.x === x && d.y === y));
       edState.customDecals = edState.customDecals.filter(d => !(d.x === x && d.y === y));
+      edState.decorations = edState.decorations.filter(d => !(d.x === x && d.y === y));
       edState.sigmaTexts = edState.sigmaTexts.filter(t => !(t.x === x && t.y === y));
       edState.killerKeys = edState.killerKeys.filter(kk => !(kk.x === x && kk.y === y));
       edState.immPotions = edState.immPotions.filter(ip => !(ip.x === x && ip.y === y));
@@ -7084,6 +7870,23 @@
         if (!last || last.x !== x || last.y !== y) {
           edState.spellTrack.push({ x, y });
         }
+        updateEditorCounts();
+        drawEditorCanvas();
+        return;
+      }
+
+      if (tool === 'deco') {
+        if (!edState.cells.has(key)) edState.cells.set(key, '.');
+        edState.decorations = edState.decorations.filter(d => !(d.x === x && d.y === y));
+        edState.decorations.push({
+          x,
+          y,
+          type: edState.decoType || 'square',
+          color: edState.decoColor || '#1ee3cf',
+          size: edState.decoSize || 'md',
+          rot: Number(edState.decoRot) || 0,
+          glow: edState.decoGlow !== false
+        });
         updateEditorCounts();
         drawEditorCanvas();
         return;
@@ -7218,6 +8021,11 @@
       edCanvas.height = Math.round(ch * dpr);
       ectx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+      const useEdCustomBg = hasCustomCanvasBackground(edState.bgId, edState.bgCustomColor);
+      if (useEdCustomBg) {
+        drawLevelBackground(ectx, cw, ch, edState.bgId, edState.bgCustomColor, edState.camX * ts, edState.camY * ts, 0);
+      }
+
       for (let vy = 0; vy < vRows; vy++) {
         for (let vx = 0; vx < vCols; vx++) {
           const wx = edState.camX + vx;
@@ -7229,6 +8037,11 @@
             ectx.fillStyle = '#334155';
             ectx.fillRect(px, py, ts, ts);
             ectx.strokeStyle = '#1e293b';
+            ectx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
+          } else if (useEdCustomBg) {
+            ectx.fillStyle = ((wx + wy) & 1) === 0 ? 'rgba(11, 14, 20, 0.24)' : 'rgba(15, 20, 30, 0.34)';
+            ectx.fillRect(px, py, ts, ts);
+            ectx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
             ectx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
           } else {
             ectx.fillStyle = ((wx + wy) & 1) === 0 ? '#181e29' : '#141923';
@@ -7289,6 +8102,13 @@
       }
 
       const toScreen = (wx, wy) => ({ sx: (wx - edState.camX) * ts, sy: (wy - edState.camY) * ts });
+
+      // GD Style Decorations
+      edState.decorations.forEach(dec => {
+        if (!dec || !dec.type) return;
+        const { sx, sy } = toScreen(dec.x, dec.y);
+        drawGdDecoration(ectx, dec, sx + ts * 0.5, sy + ts * 0.5, ts, 0);
+      });
 
       // Custom Decals
       edState.customDecals.forEach(dc => {
@@ -7525,6 +8345,9 @@
         ...(bossOut ? { boss: bossOut } : {}),
         ...(edState.spellTrack.length >= 2 ? { spellTrack: edState.spellTrack.map(shiftPt), spellName: (document.getElementById('ed-spell-name')?.value || 'SKIBIDI').toUpperCase() } : {}),
         ...(edState.customDecals.length > 0 ? { customDecals: edState.customDecals.map(shiftPt) } : {}),
+        ...(edState.decorations.length > 0 ? { decorations: edState.decorations.map(shiftPt) } : {}),
+        ...(edState.bgId && edState.bgId !== 'bg_01' ? { bgId: edState.bgId } : {}),
+        ...(edState.bgCustomColor ? { bgCustomColor: edState.bgCustomColor } : {}),
         ...(edState.sigmaTexts.length > 0 ? { sigmaTexts: edState.sigmaTexts.map(shiftPt) } : {}),
         ...(edState.killerKeys.length > 0 ? { killerKeys: edState.killerKeys.map(shiftPt) } : {}),
         ...(edState.immPotions.length > 0 ? { immunityPotions: edState.immPotions.map(shiftPt) } : {}),
@@ -7543,6 +8366,7 @@
 
     function getDiffBadgeClass(diff) {
       if (diff === 'Unrated') return 'bg-slate-900 border-slate-500 text-slate-300';
+      if (diff === 'Art') return 'bg-pink-950 border-pink-400 text-pink-200';
       if (diff === 'Easy') return 'bg-emerald-950 border-emerald-500 text-emerald-300';
       if (diff === 'Hard') return 'bg-amber-950 border-amber-500 text-amber-300';
       if (diff === 'Extreme') return 'bg-rose-950 border-rose-500 text-rose-300';
@@ -7562,6 +8386,9 @@
       if (diff === 'Unrated') {
         return `<svg viewBox="0 0 48 48" class="w-11 h-11 drop-shadow-[0_2px_0_#000]"><circle cx="24" cy="24" r="21" fill="#94a3b8" stroke="#000" stroke-width="3.5"/><circle cx="17" cy="19" r="3.2" fill="#000"/><circle cx="31" cy="19" r="3.2" fill="#000"/><line x1="15" y1="31" x2="33" y2="31" stroke="#000" stroke-width="3.5" stroke-linecap="round"/></svg>`;
       }
+      if (diff === 'Art') {
+        return `<svg viewBox="0 0 48 48" class="w-11 h-11 drop-shadow-[0_2px_0_#000]"><circle cx="24" cy="24" r="21" fill="#f472b6" stroke="#000" stroke-width="3.5"/><circle cx="16.5" cy="19" r="3.2" fill="#000"/><circle cx="31.5" cy="19" r="3.2" fill="#000"/><circle cx="15.5" cy="18" r="1.1" fill="#fff"/><circle cx="30.5" cy="18" r="1.1" fill="#fff"/><path d="M15 28 Q24 36 33 28" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.6" fill="#fde047" stroke="#000" stroke-width="1.2"/><circle cx="36" cy="12" r="2.6" fill="#22d3ee" stroke="#000" stroke-width="1.2"/></svg>`;
+      }
       if (diff === 'Easy') {
         return `<svg viewBox="0 0 48 48" class="w-11 h-11 drop-shadow-[0_2px_0_#000]"><circle cx="24" cy="24" r="21" fill="#29b6f6" stroke="#000" stroke-width="3.5"/><circle cx="17" cy="18" r="3.5" fill="#000"/><circle cx="31" cy="18" r="3.5" fill="#000"/><path d="M13 27 Q24 39 35 27 Z" fill="#4a0e2e" stroke="#000" stroke-width="2.5"/><path d="M18 33 Q24 37 30 33" fill="none" stroke="#ff6b9d" stroke-width="3" stroke-linecap="round"/></svg>`;
       }
@@ -7579,6 +8406,7 @@
 
     function getDiffStars(diff) {
       if (diff === 'Unrated') return '—';
+      if (diff === 'Art') return '1';
       if (diff === 'Easy') return '2';
       if (diff === 'Medium') return '4';
       if (diff === 'Hard') return '6';
@@ -7731,7 +8559,7 @@
               <div class="flex flex-wrap items-center justify-end gap-1">
                 ${(typeof isAdminActive === 'function' && isAdminActive() && item.uid && !communityLevels[item.origIdx]?.imported) ? `
                   <select data-adm-diff-sel="${item.origIdx}" title="Admin Rate Difficulty (Creator suggested: ${escapeHtml(item.requestedDifficulty || 'Medium')})" class="px-1.5 py-1 rounded border-2 border-[#facc15] bg-[#141821] text-[#facc15] font-mono-code font-bold text-[10px] cursor-pointer">
-                    ${['Unrated', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible'].map(d => `<option value="${d}" ${item.difficulty === d ? 'selected' : ''}>${d}</option>`).join('')}
+                    ${['Unrated', 'Art', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible'].map(d => `<option value="${d}" ${item.difficulty === d ? 'selected' : ''}>${d}</option>`).join('')}
                   </select>
                 ` : ''}
                 ${canCurrentPlayerDeleteLevel(item) ? `<button type="button" data-rename-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#facc15] font-mono-code font-bold text-[10px]">Rename</button>` : ''}
@@ -8813,6 +9641,10 @@
       edState.customDecals = Array.isArray(levelObj.customDecals)
         ? levelObj.customDecals.map(dc => ({ ...unshiftPt(dc), img: resolveLevelDecalImg(levelObj, dc) })).filter(dc => dc.img)
         : [];
+      edState.decorations = Array.isArray(levelObj.decorations) ? levelObj.decorations.map(unshiftPt) : [];
+      edState.bgId = (typeof levelObj.bgId === 'string' && LEVEL_BACKGROUNDS.some(b => b.id === levelObj.bgId)) ? levelObj.bgId : 'bg_01';
+      edState.bgCustomColor = typeof levelObj.bgCustomColor === 'string' ? levelObj.bgCustomColor : '';
+      if (typeof syncEditorBgControls === 'function') syncEditorBgControls();
       edState.sigmaTexts = Array.isArray(levelObj.sigmaTexts) ? levelObj.sigmaTexts.map(unshiftPt) : [];
       edState.killerKeys = Array.isArray(levelObj.killerKeys) ? levelObj.killerKeys.map(unshiftPt) : [];
       edState.immPotions = Array.isArray(levelObj.immunityPotions) ? levelObj.immunityPotions.map(unshiftPt) : [];
@@ -8991,6 +9823,10 @@
           spellDrops: edState.spellDrops,
           imagePalette: draftPacked.imagePalette || [],
           customDecals: draftPacked.customDecals || [],
+          decorations: edState.decorations || [],
+          bgId: edState.bgId || 'bg_01',
+          bgCustomColor: edState.bgCustomColor || '',
+          bgHue: Number(edState.bgHue) || 188,
           sigmaTexts: edState.sigmaTexts,
           killerKeys: edState.killerKeys,
           immPotions: edState.immPotions,
@@ -9034,6 +9870,11 @@
         edState.customDecals = Array.isArray(d.customDecals)
           ? d.customDecals.map(dc => ({ x: dc.x, y: dc.y, img: resolveLevelDecalImg(d, dc) })).filter(dc => dc.img)
           : [];
+        edState.decorations = Array.isArray(d.decorations) ? d.decorations : [];
+        edState.bgId = (typeof d.bgId === 'string' && LEVEL_BACKGROUNDS.some(b => b.id === d.bgId)) ? d.bgId : 'bg_01';
+        edState.bgCustomColor = typeof d.bgCustomColor === 'string' ? d.bgCustomColor : '';
+        edState.bgHue = typeof d.bgHue === 'number' ? d.bgHue : 188;
+        if (typeof syncEditorBgControls === 'function') syncEditorBgControls();
         edState.sigmaTexts = Array.isArray(d.sigmaTexts) ? d.sigmaTexts : [];
         edState.killerKeys = Array.isArray(d.killerKeys) ? d.killerKeys : [];
         edState.immPotions = Array.isArray(d.immPotions) ? d.immPotions : [];
@@ -9056,6 +9897,159 @@
         return false;
       }
     }
+
+    // --- Editor 50 Backgrounds + Color Dragger + GD Decorations UI Controller ---
+    function syncEditorBgControls() {
+      const sel = document.getElementById('ed-bg-select');
+      const slider = document.getElementById('ed-bg-slider');
+      const hue = document.getElementById('ed-bg-hue-slider');
+      const col = document.getElementById('ed-bg-color-input');
+      const hexLbl = document.getElementById('ed-bg-hex');
+      const clearBtn = document.getElementById('ed-bg-clear-color');
+      const prev = document.getElementById('ed-bg-preview');
+      const idx = Math.max(1, LEVEL_BACKGROUNDS.findIndex(b => b.id === edState.bgId) + 1);
+      if (sel) sel.value = edState.bgId || 'bg_01';
+      if (slider) slider.value = String(idx);
+      if (hue) hue.value = String(edState.bgHue || 188);
+      if (col && edState.bgCustomColor) col.value = edState.bgCustomColor;
+      if (hexLbl) hexLbl.textContent = edState.bgCustomColor ? edState.bgCustomColor.toUpperCase() : 'Preset';
+      if (clearBtn) clearBtn.classList.toggle('hidden', !edState.bgCustomColor);
+      if (prev) {
+        const pctx = prev.getContext('2d');
+        drawLevelBackground(pctx, prev.width, prev.height, edState.bgId || 'bg_01', edState.bgCustomColor || '', 0, 0, 0);
+      }
+    }
+
+    function initEditorBackgroundAndDecoUI() {
+      const sel = document.getElementById('ed-bg-select');
+      if (sel && sel.options.length === 0) {
+        sel.innerHTML = LEVEL_BACKGROUNDS.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+      }
+      const setPresetBgByIndex = (idx1) => {
+        const clamped = ((idx1 - 1 + LEVEL_BACKGROUNDS.length) % LEVEL_BACKGROUNDS.length);
+        edState.bgId = LEVEL_BACKGROUNDS[clamped].id;
+        edState.bgCustomColor = '';
+        syncEditorBgControls();
+        drawEditorCanvas();
+        saveEditorDraft();
+      };
+      sel?.addEventListener('change', () => {
+        edState.bgId = sel.value || 'bg_01';
+        edState.bgCustomColor = '';
+        syncEditorBgControls();
+        drawEditorCanvas();
+        saveEditorDraft();
+      });
+      document.getElementById('ed-bg-slider')?.addEventListener('input', (e) => {
+        setPresetBgByIndex(Number(e.target.value) || 1);
+      });
+      document.getElementById('ed-bg-prev')?.addEventListener('click', () => {
+        const cur = Math.max(1, LEVEL_BACKGROUNDS.findIndex(b => b.id === edState.bgId) + 1);
+        setPresetBgByIndex(cur - 1);
+      });
+      document.getElementById('ed-bg-next')?.addEventListener('click', () => {
+        const cur = Math.max(1, LEVEL_BACKGROUNDS.findIndex(b => b.id === edState.bgId) + 1);
+        setPresetBgByIndex(cur + 1);
+      });
+      document.getElementById('ed-bg-random')?.addEventListener('click', () => {
+        setPresetBgByIndex(Math.floor(Math.random() * LEVEL_BACKGROUNDS.length) + 1);
+      });
+      document.getElementById('ed-bg-hue-slider')?.addEventListener('input', (e) => {
+        const h = Number(e.target.value) || 0;
+        const hex = hslToHex(h, 78, 32);
+        edState.bgHue = h;
+        edState.bgCustomColor = hex;
+        syncEditorBgControls();
+        drawEditorCanvas();
+        saveEditorDraft();
+      });
+      document.getElementById('ed-bg-color-input')?.addEventListener('input', (e) => {
+        edState.bgCustomColor = e.target.value || '';
+        syncEditorBgControls();
+        drawEditorCanvas();
+        saveEditorDraft();
+      });
+      document.getElementById('ed-bg-clear-color')?.addEventListener('click', () => {
+        edState.bgCustomColor = '';
+        syncEditorBgControls();
+        drawEditorCanvas();
+        saveEditorDraft();
+      });
+
+      // Populate 28 GD Decoration buttons
+      const decoGrid = document.getElementById('ed-deco-grid');
+      const selectDecoToolActive = () => {
+        edState.tool = 'deco';
+        document.querySelectorAll('.ed-tool-btn').forEach(b => {
+          const act = b.getAttribute('data-ed-tool') === 'deco';
+          b.classList.toggle('border-[#1ee3cf]', act);
+          b.classList.toggle('bg-[#1a2230]', act);
+          b.classList.toggle('border-[#2b3240]', !act);
+          b.classList.toggle('bg-[#141821]', !act);
+        });
+      };
+      const renderDecoGrid = () => {
+        if (!decoGrid) return;
+        decoGrid.innerHTML = '';
+        GD_DECORATIONS.forEach(d => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.title = d.label;
+          b.setAttribute('data-gd-deco', d.id);
+          const selD = edState.decoType === d.id;
+          b.className = `h-7 rounded border text-sm flex items-center justify-center transition ${selD ? 'border-pink-400 bg-pink-950/60 text-pink-200 scale-105' : 'border-[#2b3240] bg-[#141821] hover:border-[#1ee3cf] text-[#e6edf3]'}`;
+          b.textContent = d.icon;
+          b.addEventListener('click', () => {
+            edState.decoType = d.id;
+            selectDecoToolActive();
+            renderDecoGrid();
+          });
+          decoGrid.appendChild(b);
+        });
+      };
+      renderDecoGrid();
+
+      const swatchesEl = document.getElementById('ed-deco-swatches');
+      if (swatchesEl) {
+        swatchesEl.innerHTML = '';
+        ['#1ee3cf', '#facc15', '#f472b6', '#a855f7', '#38bdf8', '#22c55e', '#fb7185', '#ffffff'].forEach(hex => {
+          const sw = document.createElement('button');
+          sw.type = 'button';
+          sw.title = hex;
+          sw.className = 'w-4 h-4 rounded-full border border-white/40 hover:scale-110 transition';
+          sw.style.background = hex;
+          sw.addEventListener('click', () => {
+            edState.decoColor = hex;
+            const cInp = document.getElementById('ed-deco-color');
+            if (cInp) cInp.value = hex;
+            selectDecoToolActive();
+          });
+          swatchesEl.appendChild(sw);
+        });
+      }
+      document.getElementById('ed-deco-color')?.addEventListener('input', (e) => {
+        edState.decoColor = e.target.value || '#1ee3cf';
+        selectDecoToolActive();
+      });
+      document.getElementById('ed-deco-size')?.addEventListener('change', (e) => {
+        edState.decoSize = e.target.value || 'md';
+        selectDecoToolActive();
+      });
+      document.getElementById('ed-deco-rot')?.addEventListener('change', (e) => {
+        edState.decoRot = Number(e.target.value) || 0;
+        selectDecoToolActive();
+      });
+      document.getElementById('ed-deco-glow')?.addEventListener('change', (e) => {
+        edState.decoGlow = !!e.target.checked;
+      });
+      document.getElementById('ed-clear-decos')?.addEventListener('click', () => {
+        edState.decorations = [];
+        updateEditorCounts();
+        drawEditorCanvas();
+      });
+      syncEditorBgControls();
+    }
+    initEditorBackgroundAndDecoUI();
 
     // Auto-save Editor draft whenever fields change or user leaves/closes the website
     ['ed-level-name', 'ed-difficulty', 'ed-spell-name', 'ed-sigma-text-input', 'ed-sigma-text-size'].forEach(id => {
@@ -9185,6 +10179,10 @@
           if (typeof sd.shop.solidHue === 'number') shopState.solidHue = sd.shop.solidHue;
           if (sd.shop.selectedBossSkin) shopState.selectedBossSkin = sd.shop.selectedBossSkin;
           if (sd.shop.selectedMemeId) shopState.selectedMemeId = sd.shop.selectedMemeId;
+          if (sd.shop.bgMode) shopState.bgMode = sd.shop.bgMode;
+          if (sd.shop.bgId) shopState.bgId = sd.shop.bgId;
+          if (typeof sd.shop.bgHue === 'number') shopState.bgHue = sd.shop.bgHue;
+          if (sd.shop.bgColor) shopState.bgColor = sd.shop.bgColor;
           if (sd.shop.customUploadDataUrl && !shopState.customUploadDataUrl) {
             shopState.customUploadDataUrl = sd.shop.customUploadDataUrl;
             if (typeof SHOP_CUSTOM_IMG !== 'undefined') SHOP_CUSTOM_IMG.src = sd.shop.customUploadDataUrl;
@@ -9839,7 +10837,8 @@
             nameKey: normalizeNameKey(uname),
             username: uname,
             ownerToken: tok,
-            lastAdminSyncAt: Number(accountState.lastAdminSyncAt) || 0
+            lastAdminSyncAt: Number(accountState.lastAdminSyncAt) || 0,
+            friendKeys: (typeof getAccountFriendKeys === 'function') ? getAccountFriendKeys().slice(0, 60) : []
           })
         });
         if (!res.ok) return;
@@ -9912,6 +10911,9 @@
           }
           if (Array.isArray(data.notifications) && typeof syncChatNotifications === 'function') {
             syncChatNotifications(data.notifications, data.serverTime || Date.now(), data.nameKey || normalizeNameKey(accountState.username));
+          }
+          if (Array.isArray(data.onlineFriends) && typeof syncOnlineFriendsNotifications === 'function') {
+            syncOnlineFriendsNotifications(data.onlineFriends, data.serverTime || Date.now(), data.nameKey || normalizeNameKey(accountState.username));
           }
         }
       } catch (_) {
@@ -10854,7 +11856,7 @@
               row.className = 'flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240]';
               const curDiff = lv.difficulty || 'Unrated';
               const reqDiff = lv.requestedDifficulty || 'Medium';
-              const diffOpts = ['Unrated', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible']
+              const diffOpts = ['Unrated', 'Art', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible']
                 .map(d => `<option value="${d}" ${curDiff === d ? 'selected' : ''}>${d}</option>`).join('');
               row.innerHTML = `
                 <div class="min-w-0 flex flex-wrap items-center gap-2">
@@ -11088,7 +12090,7 @@
         const reqDiff = lv.requestedDifficulty || 'Medium';
         const isRated = !!(lv.adminRated && curDiff !== 'Unrated');
         const faceDiff = isRated ? curDiff : reqDiff;
-        const diffOpts = ['Unrated', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible']
+        const diffOpts = ['Unrated', 'Art', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible']
           .map(d => `<option value="${d}" ${curDiff === d ? 'selected' : ''}>${d}</option>`).join('');
         row.innerHTML = `
           <div class="flex items-center gap-3 min-w-0">
@@ -14756,28 +15758,130 @@
       return !!(map[userKey] && map[userKey][msgId]);
     }
 
+    const friendOnlineNotifState = {
+      userKey: '',
+      initialized: false,
+      onlineSet: new Set(),
+      items: []
+    };
+
+    function syncOnlineFriendsNotifications(onlineList, serverTime, userKey) {
+      const uKey = normalizeNameKey(userKey || accountState.username);
+      if (!uKey) return;
+      if (friendOnlineNotifState.userKey !== uKey) {
+        friendOnlineNotifState.userKey = uKey;
+        friendOnlineNotifState.initialized = false;
+        friendOnlineNotifState.onlineSet = new Set();
+        friendOnlineNotifState.items = [];
+      }
+      const nextSet = new Set();
+      const nowTs = Number(serverTime) || Date.now();
+      let addedAny = false;
+      (Array.isArray(onlineList) ? onlineList : []).forEach(f => {
+        if (!f || !f.nameKey) return;
+        const fk = normalizeNameKey(f.nameKey);
+        if (!fk) return;
+        nextSet.add(fk);
+        if (friendOnlineNotifState.initialized && !friendOnlineNotifState.onlineSet.has(fk)) {
+          if (!friendOnlineNotifState.items.some(it => it.nameKey === fk)) {
+            friendOnlineNotifState.items.push({
+              id: 'fon_' + fk + '_' + nowTs,
+              nameKey: fk,
+              username: f.username || fk,
+              createdAt: nowTs
+            });
+            addedAny = true;
+          }
+        }
+      });
+      friendOnlineNotifState.onlineSet = nextSet;
+      friendOnlineNotifState.initialized = true;
+      if (addedAny) {
+        notifState.lastRenderSig = '';
+        renderChatNotifications();
+      }
+    }
+
+    function dismissFriendOnlineNotif(id) {
+      if (id === 'ALL') friendOnlineNotifState.items = [];
+      else friendOnlineNotifState.items = friendOnlineNotifState.items.filter(it => it.id !== id);
+      notifState.lastRenderSig = '';
+      renderChatNotifications();
+    }
+
     function renderChatNotifications() {
       const stack = document.getElementById('chat-notif-stack');
       if (!stack) return;
       const items = notifState.items || [];
-      const sig = JSON.stringify(items.map(n => [n.msgId, n.fromUser, n.text, n.createdAt])) + '|' + notifState.userKey;
+      const friendItems = friendOnlineNotifState.items || [];
+      const sig = JSON.stringify(items.map(n => [n.msgId, n.fromUser, n.text, n.createdAt])) + '|' + JSON.stringify(friendItems.map(f => [f.id, f.username])) + '|' + notifState.userKey;
       if (sig === notifState.lastRenderSig) return;
       notifState.lastRenderSig = sig;
 
       stack.innerHTML = '';
-      if (items.length === 0) return;
+      const totalNotifs = items.length + friendItems.length;
+      if (totalNotifs === 0) return;
 
-      if (items.length > 1) {
+      if (totalNotifs > 1) {
         const bar = document.createElement('div');
         bar.className = 'flex justify-end pointer-events-auto';
         const clearBtn = document.createElement('button');
         clearBtn.type = 'button';
         clearBtn.className = 'px-3 py-1 rounded-full bg-[#1a1f29]/95 hover:bg-[#2b3240] border border-[#2b3240] text-[11px] font-semibold text-[#e6edf3] shadow-lg';
-        clearBtn.textContent = `Close All (${items.length})`;
-        clearBtn.addEventListener('click', () => dismissChatNotification('ALL'));
+        clearBtn.textContent = `Close All (${totalNotifs})`;
+        clearBtn.addEventListener('click', () => {
+          dismissFriendOnlineNotif('ALL');
+          dismissChatNotification('ALL');
+        });
         bar.appendChild(clearBtn);
         stack.appendChild(bar);
       }
+
+      // Render Friend Online notifications
+      friendItems.forEach(fn => {
+        const card = document.createElement('div');
+        card.className = 'pointer-events-auto imsg-shell rounded-2xl border-2 border-emerald-400/80 px-3.5 py-3 shadow-2xl';
+        card.style.background = 'rgba(14, 28, 22, 0.96)';
+        card.style.backdropFilter = 'blur(16px)';
+        card.setAttribute('data-friend-online-notif', fn.nameKey);
+        const timeLabel = formatChatDividerTime(fn.createdAt, notifState.serverTime || Date.now());
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse inline-block shrink-0"></span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 shrink-0">★ Friend Online</span>
+              <span class="text-[11px] text-[#9aa4b2] truncate">· ${escapeHtml(timeLabel)}</span>
+            </div>
+            <button type="button" class="fon-close-btn w-6 h-6 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] text-xs font-bold inline-flex items-center justify-center shrink-0" aria-label="Close notification">✕</button>
+          </div>
+          <div class="mt-1.5">
+            <div class="text-sm font-bold text-[#e6edf3] truncate">${escapeHtml(fn.username)} came online!</div>
+            <div class="text-xs text-emerald-200/85 mt-0.5">Your friend is online in SigmaScript right now.</div>
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <button type="button" class="fon-chat-btn text-xs font-semibold text-[#1ee3cf] hover:text-[#3bf0dd]">Chat Now</button>
+          </div>
+        `;
+        card.querySelector('.fon-close-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          dismissFriendOnlineNotif(fn.id);
+        });
+        card.querySelector('.fon-chat-btn')?.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const peerObj = { nameKey: fn.nameKey, username: fn.username };
+          if (state.view === 'admin' && isAdminActive()) {
+            openAdminChatWithUser(peerObj);
+          } else {
+            accountModalEl?.classList.add('hidden');
+            const modal = document.getElementById('messages-modal');
+            if (modal) modal.classList.remove('hidden');
+            setAccountMessagesSidebarTab('chats');
+            await openChatWithPeer('account', peerObj);
+            refreshChatPane('account', { loadConversations: true, loadDirectory: true, silent: true });
+          }
+        });
+        stack.appendChild(card);
+      });
 
       items.forEach(n => {
         const card = document.createElement('div');

@@ -17,7 +17,7 @@
 
 const MAX_CELL_CHARS_ = 49000;
 const ADMIN_NAME_KEY_ = 'therealdevan';
-const VALID_RATED_DIFFS_ = ['Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible'];
+const VALID_RATED_DIFFS_ = ['Art', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible'];
 
 function normalizeDifficulty_(d) {
   const s = String(d || '').trim();
@@ -868,7 +868,7 @@ function buildStarterSaveData_(username, ownerToken, pin) {
     achievements: {
       unlocked: {},
       beatenBosses: [],
-      beatenByDiff: { Easy: 0, Medium: 0, Hard: 0, Extreme: 0, 'Sigma Impossible': 0 },
+      beatenByDiff: { Art: 0, Easy: 0, Medium: 0, Hard: 0, Extreme: 0, 'Sigma Impossible': 0 },
       levelsMadeTotal: 0,
       levelsRatedTotal: 0,
       citadelCompleted: false
@@ -964,7 +964,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.20',
+        version: '2.21',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins',
@@ -1511,6 +1511,27 @@ function doPost(e) {
       const pendingSync = resolvedKey ? readAdminSyncMeta_(resolvedKey) : null;
       const adminSync = (pendingSync && Number(pendingSync.at) > clientAdminSyncAt) ? pendingSync : null;
       const hbRole = !ban.banned ? getAdminRole_(resolvedKey, adminsMap) : '';
+      const onlineFriends = [];
+      if (Array.isArray(body.friendKeys) && body.friendKeys.length > 0) {
+        const presMap = getPresenceMap_();
+        const nowHb = Date.now();
+        const ONLINE_WINDOW_MS = 90000;
+        const seenFk = {};
+        body.friendKeys.slice(0, 60).forEach(function (rawFk) {
+          const fk = normalizeName_(rawFk);
+          if (!fk || fk === resolvedKey || seenFk[fk]) return;
+          seenFk[fk] = true;
+          const pr = presMap[fk];
+          const ls = Number(pr && pr.lastSeenAt) || 0;
+          if (ls > 0 && (nowHb - ls) <= ONLINE_WINDOW_MS) {
+            onlineFriends.push({
+              nameKey: fk,
+              username: (pr && pr.username) || fk,
+              lastSeenAt: ls
+            });
+          }
+        });
+      }
       return jsonOut_({
         ok: true,
         serverTime: Date.now(),
@@ -1526,6 +1547,7 @@ function doPost(e) {
         chatBlocked: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
         chatEnabled: isGlobalChatEnabled_(),
         adminSync: adminSync,
+        onlineFriends: onlineFriends,
         unreadMessages: resolvedKey ? countUnreadForUser_(resolvedKey) : 0,
         notifications: resolvedKey ? getPendingNotificationsForUser_(resolvedKey) : []
       });
