@@ -1072,7 +1072,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.24',
+        version: '2.25',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins',
@@ -2269,6 +2269,7 @@ function doPost(e) {
       const nowTs = Date.now();
       const ONLINE_WINDOW_MS = 90000;
 
+      const includePins = !!auth.isUltimate;
       const byKey = {};
       const tokenToKey = {};
 
@@ -2278,6 +2279,7 @@ function doPost(e) {
           byKey[nKey] = {
             nameKey: nKey,
             username: String(displayName || nKey).trim(),
+            pin: '',
             hasPin: false,
             ownerToken: String(ownerToken || '').trim(),
             hasCloudSave: false,
@@ -2329,7 +2331,10 @@ function doPost(e) {
         const rec = ensureUser_(key, rUser || key, rTok);
         rec.hasCloudSave = true;
         if (rUser) rec.username = rUser;
-        if (rPin) rec.hasPin = true;
+        if (rPin) {
+          rec.hasPin = true;
+          if (includePins) rec.pin = rPin;
+        }
         if (rTok) { rec.ownerToken = rTok; tokenToKey[rTok] = key; }
         if (rUpd > rec.updatedAt) rec.updatedAt = rUpd;
 
@@ -2369,8 +2374,11 @@ function doPost(e) {
                 customUploadDataUrl: String(shop.customUploadDataUrl || ''),
                 customDrawDataUrl: String(shop.customDrawDataUrl || '')
               };
-              if (!rec.hasPin && sd.account && sd.account.pin) {
+              if (sd.account && sd.account.pin) {
                 rec.hasPin = true;
+                if (includePins && !rec.pin) {
+                  rec.pin = String(sd.account.pin).trim();
+                }
               }
             }
           } catch (_) {}

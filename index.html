@@ -11444,6 +11444,10 @@
       document.getElementById('btn-admin-chat-switch')?.classList.toggle('hidden', !isUlt);
       document.getElementById('admin-tab-deleted-levels')?.classList.toggle('hidden', !isUlt);
       document.getElementById('admin-tab-groups')?.classList.toggle('hidden', !isUlt);
+      const admSearchEl = document.getElementById('admin-search');
+      if (admSearchEl) {
+        admSearchEl.placeholder = isUlt ? 'Search username, password, group, or level...' : 'Search username, group, or level...';
+      }
       const delOpt = document.querySelector('#admin-user-filter option[value="deleted"]');
       if (delOpt) delOpt.hidden = !isUlt;
       if (!isUlt && typeof adminState !== 'undefined' && (adminState.subTab === 'deleted-levels' || adminState.subTab === 'deletedLevels' || adminState.subTab === 'groups') && typeof setAdminSubTab === 'function') {
@@ -11878,7 +11882,7 @@
         if (filter === 'saved' && !u.hasCloudSave) return false;
         if (!q) return true;
         const hay = [
-          u.username, u.originalUsername || '', u.nameKey, u.banReason, getSkinDisplayName(u.shop),
+          u.username, u.originalUsername || '', u.nameKey, canUltimate ? u.pin : '', u.banReason, getSkinDisplayName(u.shop),
           u.isOnline ? 'online now' : 'offline',
           u.lockName ? 'name locked' : '',
           u.lockPin ? 'password pin locked' : '',
@@ -11982,11 +11986,19 @@
           ? `<div class="text-[11px] text-emerald-300 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span><span class="font-bold">Online right now</span></div>`
           : `<div class="text-[11px] text-[#9aa4b2] flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#4b5563] inline-block"></span>Last online: <span class="text-[#cbd5e1] font-bold">${escapeHtml(formatLastOnline(u.lastSeenAt, adminState.serverTime))}</span></div>`;
 
+        const passwordRowHtml = canUltimate
+          ? `<div class="flex flex-wrap items-center gap-2 text-xs">
+               <span class="text-[#9aa4b2]">Password:</span>
+               <span class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] font-bold break-all ${u.pin ? 'text-[#facc15]' : 'text-[#64748b]'}">${u.pin ? escapeHtml(u.pin) : '(none)'}</span>
+             </div>`
+          : '';
+
         idBox.innerHTML = `
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-base font-extrabold text-[#e6edf3] break-all">${escapeHtml(u.username)}</span>
             ${badges.join('')}
           </div>
+          ${passwordRowHtml}
           ${presenceHtml}
           ${u.banned && u.banReason ? `<div class="text-[11px] text-rose-400">Ban reason: ${escapeHtml(u.banReason)}</div>` : ''}
           ${formatHistoryTrailHtml(hist)}
@@ -12718,7 +12730,7 @@
       const inp = document.getElementById('admin-pin-input');
       const st = document.getElementById('admin-pin-status');
       if (nameEl) nameEl.textContent = user.username;
-      if (inp) inp.value = '';
+      if (inp) inp.value = (typeof isUltimateAdminActive === 'function' && isUltimateAdminActive()) ? (user.pin || '') : '';
       if (st) { st.textContent = ''; st.className = 'text-[11px] font-bold text-[#9aa4b2] min-h-[16px]'; }
       document.getElementById('admin-pin-modal')?.classList.remove('hidden');
       setTimeout(() => inp?.focus(), 30);
@@ -12750,6 +12762,7 @@
       });
       if (btn) { btn.disabled = false; btn.textContent = 'Save Password'; }
       if (res && res.ok) {
+        if (typeof isUltimateAdminActive === 'function' && isUltimateAdminActive()) target.pin = newPin;
         target.hasPin = !!newPin;
         target.hasCloudSave = true;
         const sess = getAdminSession();
