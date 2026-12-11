@@ -822,7 +822,7 @@
               <span class="font-mono-code font-extrabold text-xs text-[#24e5f0]">Aa</span>Sigma Text
             </button>
             <button type="button" data-ed-tool="deco" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-pink-300 font-bold flex items-center justify-center gap-1.5">
-              <span class="text-xs leading-none">✦</span>GD Decor
+              <span class="text-xs leading-none">✦</span>Deco
             </button>
           </div>
 
@@ -855,18 +855,35 @@
             </div>
           </div>
 
-          <!-- Geometry Dash Style Decorations Panel -->
+          <!-- Deco Panel (All 7 Difficulties + 156 Sprite Decos + Color Picker) -->
           <div id="ed-deco-panel" class="p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-2 font-mono-code text-[11px]">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-pink-300 font-extrabold uppercase tracking-wider">GD Decorations</span>
-              <span id="ed-deco-count" class="text-[#9aa4b2] text-[10px]">0 decor</span>
+              <span class="text-pink-300 font-extrabold uppercase tracking-wider">Deco</span>
+              <span id="ed-deco-count" class="text-[#9aa4b2] text-[10px]">0 deco</span>
             </div>
-            <div id="ed-deco-grid" class="grid grid-cols-7 gap-1 max-h-[124px] overflow-y-auto custom-scroll pr-0.5"></div>
-            <div class="grid grid-cols-2 gap-1.5 pt-1">
-              <div class="flex items-center justify-between gap-1 px-2 py-1 rounded bg-[#141821] border border-[#2b3240]">
-                <span class="text-[#9aa4b2] text-[10px]">Color</span>
-                <input id="ed-deco-color" type="color" value="#1ee3cf" class="w-7 h-5 bg-transparent border-0 cursor-pointer" />
+            <div class="flex items-center gap-2 px-2 py-1.5 rounded bg-[#141821] border border-[#2b3240]">
+              <canvas id="ed-deco-preview" width="34" height="34" class="w-[34px] h-[34px] rounded bg-[#0b0e14] border border-[#2b3240] shrink-0"></canvas>
+              <div class="min-w-0 flex-1">
+                <div id="ed-deco-selected-label" class="text-[#e6edf3] font-bold text-[11px] truncate">Hexagon</div>
+                <div class="text-[10px] text-[#9aa4b2] flex items-center gap-1.5">
+                  <span>Color:</span>
+                  <span id="ed-deco-color-hex" class="font-bold text-[#1ee3cf]">Original / #FFFFFF</span>
+                </div>
               </div>
+            </div>
+            <div id="ed-deco-grid" class="grid grid-cols-6 gap-1 max-h-[196px] overflow-y-auto custom-scroll pr-0.5"></div>
+            <div class="space-y-1.5 pt-1 border-t border-[#2b3240]">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-[#9aa4b2] text-[10px]">Deco Color:</span>
+                <div class="flex items-center gap-1.5">
+                  <button id="ed-deco-reset-color" type="button" class="px-1.5 py-0.5 rounded bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] border border-[#2b3240] text-[9px] font-bold">Original</button>
+                  <input id="ed-deco-color" type="color" value="#ffffff" class="w-8 h-5 bg-transparent border-0 cursor-pointer" title="Pick Exact Deco Color" />
+                </div>
+              </div>
+              <input id="ed-deco-hue-slider" type="range" min="0" max="360" value="174" class="w-full h-2.5 rounded-lg appearance-none cursor-pointer" style="background: linear-gradient(to right, #ef4444, #facc15, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444);" title="Drag to pick Deco color" />
+              <div id="ed-deco-swatches" class="flex items-center gap-1 flex-wrap"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-0.5">
               <select id="ed-deco-size" class="px-2 py-1 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-[10px] font-bold">
                 <option value="sm">Size: Small</option>
                 <option value="md" selected>Size: Normal</option>
@@ -885,10 +902,7 @@
                 <span class="text-[#9aa4b2] text-[10px]">Glow</span>
                 <input id="ed-deco-glow" type="checkbox" checked class="w-3.5 h-3.5 accent-[#1ee3cf] cursor-pointer" />
               </label>
-            </div>
-            <div class="flex items-center justify-between gap-1.5">
-              <div id="ed-deco-swatches" class="flex items-center gap-1 flex-wrap"></div>
-              <button id="ed-clear-decos" type="button" class="px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] text-pink-300 border border-[#2b3240] text-[10px] font-bold shrink-0">Clear Decor</button>
+              <button id="ed-clear-decos" type="button" class="px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] text-pink-300 border border-[#2b3240] text-[10px] font-bold">Clear Deco</button>
             </div>
           </div>
 
@@ -3040,45 +3054,200 @@
       tctx.restore();
     }
 
+    // --- Deco Atlas (156 extracted sprites) + All 7 Difficulty Face Decos ---
+    const DECO_ATLAS_COLS = 13;
+    const DECO_ATLAS_TILE = 64;
+    const DECO_ATLAS_IMG = new Image();
+    DECO_ATLAS_IMG.src = 'deco-atlas.png';
+    const _decoTintCache = new Map();
+    const _diffDecoImgCache = new Map();
+
+    const DECO_DIFFICULTIES = [
+      { id: 'diff_unrated', label: 'Unrated', diff: 'Unrated', glow: '#94a3b8' },
+      { id: 'diff_art', label: 'Art', diff: 'Art', glow: '#f472b6' },
+      { id: 'diff_easy', label: 'Easy', diff: 'Easy', glow: '#29b6f6' },
+      { id: 'diff_medium', label: 'Medium', diff: 'Medium', glow: '#5fe025' },
+      { id: 'diff_hard', label: 'Hard', diff: 'Hard', glow: '#facc15' },
+      { id: 'diff_extreme', label: 'Extreme', diff: 'Extreme', glow: '#ef4444' },
+      { id: 'diff_sigma', label: 'Sigma Impossible', diff: 'Sigma Impossible', glow: '#a855f7' }
+    ];
+    const DECO_DIFF_MAP = Object.fromEntries(DECO_DIFFICULTIES.map(d => [d.id, d]));
+
+    const DECO_SPRITE_RAW = [
+      ["d_001", "Hexagon", "glow", 0], ["d_002", "Circle", "glow", 1], ["d_003", "Triangle", "glow", 2], ["d_004", "Star", "glow", 3], ["d_005", "Square Outline", "glow", 4], ["d_006", "Hexagon Outline", "glow", 5],
+      ["d_007", "Circle Outline", "glow", 6], ["d_008", "Triangle Outline", "glow", 7], ["d_009", "Star Outline", "glow", 8], ["d_010", "Exclamation", "outline", 9], ["d_011", "Question", "outline", 10], ["d_012", "Arrow Right", "outline", 11],
+      ["d_013", "Tri Spark", "glow", 12], ["d_014", "Snowflake", "glow", 13], ["d_015", "Corner L", "glow", 14], ["d_016", "Blank Face", "glow", 15], ["d_017", "Cube Face", "outline", 16], ["d_018", "Cross X", "glow", 17],
+      ["d_019", "Music Note", "glow", 18], ["d_020", "Wave Line", "glow", 19], ["d_021", "Heart", "glow", 20], ["d_022", "Energy Burst", "glow", 21], ["d_023", "Happy Face", "outline", 22], ["d_024", "Sad Face", "outline", 23],
+      ["d_025", "Soft Orb", "glow", 24], ["d_026", "Flame", "glow", 25], ["d_027", "Gleam Star", "glow", 26], ["d_028", "Light Dot", "glow", 27], ["d_029", "Smoke Sphere", "smoke", 28], ["d_030", "Fire Spire", "glow", 29],
+      ["d_031", "Beam Down", "glow", 30], ["d_032", "Beam Mid", "glow", 31], ["d_033", "Solid Beam", "glow", 32], ["d_034", "Skull", "glow", 33], ["d_035", "Rock", "outline", 34], ["d_036", "Spike Sun", "smoke", 35],
+      ["d_037", "4-Way Arrows", "glow", 36], ["d_038", "Splash Ring", "glow", 37], ["d_039", "Swirl", "glow", 38], ["d_040", "Smoke Wisp", "glow", 39], ["d_041", "Glow Star", "glow", 40], ["d_042", "Star Rays", "glow", 41],
+      ["d_043", "Sun Flare", "glow", 42], ["d_044", "Soft Cloud", "glow", 43], ["d_045", "Puff Cloud", "glow", 44], ["d_046", "Mist Puff", "glow", 45], ["d_047", "Gold Star", "color", 46], ["d_048", "Thumbs Up", "color", 47],
+      ["d_049", "Thumbs Down", "color", 48], ["d_050", "Checkmark", "color", 49], ["d_051", "Blue Diamond", "color", 50], ["d_052", "Spiral", "glow", 51], ["d_053", "Thick X", "glow", 52], ["d_054", "Curved X", "glow", 53],
+      ["d_055", "Claw Slash", "glow", 54], ["d_056", "Flame Slash", "glow", 55], ["d_057", "Stitch Slash", "glow", 56], ["d_058", "Dot Cross", "glow", 57], ["d_059", "Four Petals", "glow", 58], ["d_060", "Y Shape", "glow", 59],
+      ["d_061", "Scratch", "glow", 60], ["d_062", "Slash Ring", "glow", 61], ["d_063", "Rain Streaks", "glow", 62], ["d_064", "Tilt Oval", "glow", 63], ["d_065", "Comma Wisp", "glow", 64], ["d_066", "Rift", "glow", 65],
+      ["d_067", "Hatch Lines", "glow", 66], ["d_068", "Diagonal Hatch", "glow", 67], ["d_069", "Lattice", "glow", 68], ["d_070", "Concave Diamond", "glow", 69], ["d_071", "Sharp Diamond", "glow", 70], ["d_072", "Four-Point Star", "glow", 71],
+      ["d_073", "Sparkle Cross", "glow", 72], ["d_074", "8-Point Star", "glow", 73], ["d_075", "Asterisk", "glow", 74], ["d_076", "Explosion", "glow", 75], ["d_077", "4-Dot Plus", "glow", 76], ["d_078", "Crosshair X", "glow", 77],
+      ["d_079", "Target Reticle", "glow", 78], ["d_080", "Focus Box", "glow", 79], ["d_081", "Corner Arrow", "glow", 80], ["d_082", "Tail Spiral", "glow", 81], ["d_083", "Contour Rings", "glow", 82], ["d_084", "Teardrop", "glow", 83],
+      ["d_085", "Water Splash", "glow", 84], ["d_086", "Meteor", "glow", 85], ["d_087", "Flower", "glow", 86], ["d_088", "Cloud", "glow", 87], ["d_089", "Crescent Moon", "glow", 88], ["d_090", "Wave Moon", "glow", 89],
+      ["d_091", "Wave Crest", "glow", 90], ["d_092", "Thin Moon", "glow", 91], ["d_093", "Spiky Moon", "glow", 92], ["d_094", "Wind Swirl", "glow", 93], ["d_095", "Vortex", "glow", 94], ["d_096", "Sun Gear", "glow", 95],
+      ["d_097", "Spark Plus", "glow", 96], ["d_098", "Atom Knot", "glow", 97], ["d_099", "Bullseye", "glow", 98], ["d_100", "Splatter", "glow", 99], ["d_101", "Bubble Cluster", "glow", 100], ["d_102", "Paint Splash", "glow", 101],
+      ["d_103", "Star Burst", "glow", 102], ["d_104", "Petal Burst", "glow", 103], ["d_105", "Crown Splash", "glow", 104], ["d_106", "Grass Tufts", "glow", 105], ["d_107", "Sharp Burst", "glow", 106], ["d_108", "Shell Fan", "glow", 107],
+      ["d_109", "Impact Splash", "glow", 108], ["d_110", "Firework", "glow", 109], ["d_111", "5-Drop Burst", "glow", 110], ["d_112", "Sound Bars", "glow", 111], ["d_113", "Confetti", "glow", 112], ["d_114", "Paint Drip", "glow", 113],
+      ["d_115", "Drip X", "glow", 114], ["d_116", "Sharp X", "glow", 115], ["d_117", "Arch Cross", "glow", 116], ["d_118", "Stair Steps", "glow", 117], ["d_119", "Plus Circle", "glow", 118], ["d_120", "Tally Five", "glow", 119],
+      ["d_121", "Signal Bars", "glow", 120], ["d_122", "Wavy Flames", "glow", 121], ["d_123", "Bold Triangle", "glow", 122], ["d_124", "Slope Block", "glow", 123], ["d_125", "Slope Outline", "glow", 124], ["d_126", "Thick Square", "glow", 125],
+      ["d_127", "Split Hex", "glow", 126], ["d_128", "Shield", "glow", 127], ["d_129", "Inner Shield", "glow", 128], ["d_130", "Half Shield", "glow", 129], ["d_131", "3D Cube", "glow", 130], ["d_132", "Cross", "glow", 131],
+      ["d_133", "Bone", "glow", 132], ["d_134", "Leaf", "glow", 133], ["d_135", "Infinity Chain", "glow", 134], ["d_136", "Heart Ribbon", "glow", 135], ["d_137", "No Sign", "glow", 136], ["d_138", "Hashtag", "glow", 137],
+      ["d_139", "Lightning Bolt", "glow", 138], ["d_140", "Ghost", "glow", 139], ["d_141", "Alien", "glow", 140], ["d_142", "Key", "glow", 141], ["d_143", "Eye", "glow", 142], ["d_144", "Galaxy Swirl", "glow", 143],
+      ["d_145", "Mini Spark", "glow", 144], ["d_146", "Small Glow", "glow", 145], ["d_147", "Medium Glow", "glow", 146], ["d_148", "Large Glow", "glow", 147], ["d_149", "Glow Ring", "glow", 148], ["d_150", "Glow Oval", "glow", 149],
+      ["d_151", "Double Glow Arc", "glow", 150], ["d_152", "Sun Corona", "glow", 151], ["d_153", "Glass Bubble", "glow", 152], ["d_154", "Big 4-Star", "glow", 153], ["d_155", "Thin 4-Star", "glow", 154], ["d_156", "8-Ray Sparkle", "glow", 155]
+    ];
+    const DECO_SPRITES = DECO_SPRITE_RAW.map(([id, label, mode, idx]) => ({
+      id, label, mode, idx,
+      col: idx % DECO_ATLAS_COLS,
+      row: Math.floor(idx / DECO_ATLAS_COLS)
+    }));
+    const DECO_SPRITE_MAP = Object.fromEntries(DECO_SPRITES.map(s => [s.id, s]));
+
+    DECO_ATLAS_IMG.onload = () => {
+      _decoTintCache.clear();
+      if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
+      if (typeof drawDungeon === 'function' && typeof state !== 'undefined' && state && state.grid) drawDungeon();
+      if (typeof renderDecoPreviewCanvas === 'function') renderDecoPreviewCanvas();
+    };
+
+    function getDiffDecoImage(diffName) {
+      if (_diffDecoImgCache.has(diffName)) return _diffDecoImgCache.get(diffName);
+      if (typeof getGdDifficultyFaceSvg !== 'function') return null;
+      const rawSvg = getGdDifficultyFaceSvg(diffName).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" ');
+      const img = new Image();
+      img.onload = () => {
+        if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
+        if (typeof drawDungeon === 'function' && typeof state !== 'undefined' && state && state.grid) drawDungeon();
+        if (typeof renderDecoPreviewCanvas === 'function') renderDecoPreviewCanvas();
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(rawSvg);
+      _diffDecoImgCache.set(diffName, img);
+      return img;
+    }
+
+    function getTintedDecoCanvas(sp, colorHex) {
+      if (!DECO_ATLAS_IMG.complete || !DECO_ATLAS_IMG.naturalWidth) return null;
+      const normCol = (colorHex || '#ffffff').trim().toLowerCase();
+      const key = sp.id + '|' + normCol;
+      if (_decoTintCache.has(key)) return _decoTintCache.get(key);
+      if (_decoTintCache.size > 420) _decoTintCache.clear();
+
+      const sz = DECO_ATLAS_TILE;
+      const sx = sp.col * sz;
+      const sy = sp.row * sz;
+      const oc = document.createElement('canvas');
+      oc.width = sz;
+      oc.height = sz;
+      const octx = oc.getContext('2d');
+      octx.drawImage(DECO_ATLAS_IMG, sx, sy, sz, sz, 0, 0, sz, sz);
+
+      if (normCol && normCol !== '#ffffff' && normCol !== '#fff') {
+        if (sp.mode === 'glow') {
+          octx.globalCompositeOperation = 'source-in';
+          octx.fillStyle = normCol;
+          octx.fillRect(0, 0, sz, sz);
+        } else {
+          // Preserve crisp black outlines / shading while tinting white/colored areas
+          octx.globalCompositeOperation = 'multiply';
+          octx.fillStyle = normCol;
+          octx.fillRect(0, 0, sz, sz);
+          octx.globalCompositeOperation = 'destination-in';
+          octx.drawImage(DECO_ATLAS_IMG, sx, sy, sz, sz, 0, 0, sz, sz);
+        }
+        octx.globalCompositeOperation = 'source-over';
+      }
+      _decoTintCache.set(key, oc);
+      return oc;
+    }
+
     const GD_DECORATIONS = [
       { id: 'square', label: 'Square Block', icon: '■' },
       { id: 'outline_sq', label: 'Neon Frame', icon: '□' },
-      { id: 'gd_grid', label: 'GD Grid Block', icon: '⊞' },
-      { id: 'gd_brick', label: 'GD Brick', icon: '▤' },
+      { id: 'gd_grid', label: 'Grid Block', icon: '⊞' },
+      { id: 'gd_brick', label: 'Brick', icon: '▤' },
       { id: 'circle', label: 'Circle Orb', icon: '●' },
-      { id: 'ring', label: 'GD Jump Ring', icon: '◎' },
+      { id: 'ring', label: 'Jump Ring', icon: '◎' },
       { id: 'triangle', label: 'Triangle', icon: '▲' },
       { id: 'diamond', label: 'Diamond', icon: '◆' },
       { id: 'hexagon', label: 'Hexagon', icon: '⬡' },
       { id: 'star', label: '5-Point Star', icon: '★' },
-      { id: 'sparkle', label: 'GD Glow Star', icon: '✦' },
+      { id: 'sparkle', label: 'Glow Star', icon: '✦' },
       { id: 'cross', label: 'Plus / Cross', icon: '✚' },
-      { id: 'arrow', label: 'GD Arrow', icon: '➤' },
+      { id: 'arrow', label: 'Arrow', icon: '➤' },
       { id: 'heart', label: 'Heart', icon: '♥' },
       { id: 'bolt', label: 'Lightning', icon: '⚡' },
       { id: 'half_circle', label: 'Arch Dome', icon: '◠' },
-      { id: 'pillar', label: 'GD Pillar', icon: '▮' },
+      { id: 'pillar', label: 'Pillar', icon: '▮' },
       { id: 'chain', label: 'Hanging Chain', icon: '⛓' },
-      { id: 'saw', label: 'Saw Decor', icon: '⚙' },
-      { id: 'portal', label: 'GD Portal', icon: '⬭' },
+      { id: 'saw', label: 'Saw', icon: '⚙' },
+      { id: 'portal', label: 'Portal', icon: '⬭' },
       { id: 'pulse_orb', label: 'Pulse Orb', icon: '◉' },
-      { id: 'stripes', label: 'GD Stripes', icon: '▨' },
+      { id: 'stripes', label: 'Stripes', icon: '▨' },
       { id: 'checker', label: 'Checker Tile', icon: '▚' },
       { id: 'corner', label: 'Tech Corner', icon: '⌜' },
       { id: 'cloud', label: 'Cloud Puff', icon: '☁' },
       { id: 'crystal', label: 'Crystal Shard', icon: '❖' },
-      { id: 'bush', label: 'GD Bush', icon: '✿' },
-      { id: 'crown', label: 'GD Crown', icon: '♛' }
+      { id: 'bush', label: 'Bush', icon: '✿' },
+      { id: 'crown', label: 'Crown', icon: '♛' }
     ];
 
     function drawGdDecoration(tctx, dec, cx, cy, ts, tick = 0) {
       if (!tctx || !dec || !dec.type) return;
-      const szMap = { sm: 0.62, md: 0.92, lg: 1.32, xl: 1.8 };
+      const szMap = { sm: 0.62, md: 0.94, lg: 1.36, xl: 1.85 };
       const s = ts * (szMap[dec.size] || szMap.md);
       const r = s * 0.44;
-      const col = dec.color || '#1ee3cf';
+      const col = dec.color || '#ffffff';
       const rotRad = ((Number(dec.rot) || 0) * Math.PI) / 180;
+      const t = dec.type;
 
+      // 1) Difficulty Face Deco
+      const diffMeta = DECO_DIFF_MAP[t];
+      if (diffMeta) {
+        const dImg = getDiffDecoImage(diffMeta.diff);
+        tctx.save();
+        tctx.translate(cx, cy);
+        if (rotRad) tctx.rotate(rotRad);
+        if (dec.glow !== false) {
+          const norm = col.toLowerCase();
+          tctx.shadowColor = (norm === '#ffffff' || norm === '#fff') ? diffMeta.glow : col;
+          tctx.shadowBlur = Math.max(4, s * 0.24);
+        }
+        if (dImg && dImg.complete && dImg.naturalWidth > 0) {
+          tctx.drawImage(dImg, -s * 0.5, -s * 0.5, s, s);
+        } else {
+          tctx.fillStyle = diffMeta.glow;
+          tctx.beginPath();
+          tctx.arc(0, 0, r, 0, Math.PI * 2);
+          tctx.fill();
+        }
+        tctx.restore();
+        return;
+      }
+
+      // 2) Extracted Sprite Atlas Deco (all 156 icons with transparent backgrounds + custom color tinting)
+      const sp = DECO_SPRITE_MAP[t];
+      if (sp) {
+        const tinted = getTintedDecoCanvas(sp, col);
+        tctx.save();
+        tctx.translate(cx, cy);
+        if (rotRad) tctx.rotate(rotRad);
+        if (dec.glow !== false) {
+          tctx.shadowColor = (col.toLowerCase() === '#ffffff' && sp.mode === 'color') ? 'rgba(255,255,255,0.65)' : col;
+          tctx.shadowBlur = Math.max(4, s * 0.22);
+        }
+        if (tinted) {
+          tctx.drawImage(tinted, -s * 0.5, -s * 0.5, s, s);
+        }
+        tctx.restore();
+        return;
+      }
+
+      // 3) Legacy Vector Shapes (backwards compatibility for older saved levels)
       tctx.save();
       tctx.translate(cx, cy);
       if (rotRad) tctx.rotate(rotRad);
@@ -3092,7 +3261,6 @@
       tctx.lineJoin = 'round';
       tctx.lineCap = 'round';
 
-      const t = dec.type;
       if (t === 'square') {
         tctx.fillRect(-r, -r, r * 2, r * 2);
         tctx.strokeStyle = 'rgba(255,255,255,0.45)';
@@ -7746,8 +7914,8 @@
       bgId: 'bg_01',
       bgCustomColor: '',
       bgHue: 188,
-      decoType: 'square',
-      decoColor: '#1ee3cf',
+      decoType: 'd_001',
+      decoColor: '#ffffff',
       decoSize: 'md',
       decoRot: 0,
       decoGlow: true,
@@ -7828,7 +7996,7 @@
       const sgt = document.getElementById('ed-sigma-text-count');
       if (sgt) sgt.textContent = `${edState.sigmaTexts.length} ${edState.sigmaTexts.length === 1 ? 'label' : 'labels'}`;
       const decCnt = document.getElementById('ed-deco-count');
-      if (decCnt) decCnt.textContent = `${edState.decorations.length} decor`;
+      if (decCnt) decCnt.textContent = `${edState.decorations.length} deco`;
       const camEl = document.getElementById('ed-cam-coords');
       if (camEl) camEl.textContent = `Camera: (${edState.camX}, ${edState.camY}) · Zoom: ${Math.round(edState.zoom * 100)}% · Right-click to erase`;
       const zBtn = document.getElementById('ed-zoom-reset');
@@ -7881,8 +8049,8 @@
         edState.decorations.push({
           x,
           y,
-          type: edState.decoType || 'square',
-          color: edState.decoColor || '#1ee3cf',
+          type: edState.decoType || 'd_001',
+          color: edState.decoColor || '#ffffff',
           size: edState.decoSize || 'md',
           rot: Number(edState.decoRot) || 0,
           glow: edState.decoGlow !== false
@@ -9976,7 +10144,7 @@
         saveEditorDraft();
       });
 
-      // Populate 28 GD Decoration buttons
+      // Populate Deco grid (All 7 Difficulties + All 156 extracted transparent sprites)
       const decoGrid = document.getElementById('ed-deco-grid');
       const selectDecoToolActive = () => {
         edState.tool = 'deco';
@@ -9988,48 +10156,108 @@
           b.classList.toggle('bg-[#141821]', !act);
         });
       };
+
+      window.renderDecoPreviewCanvas = () => {
+        const pv = document.getElementById('ed-deco-preview');
+        const lbl = document.getElementById('ed-deco-selected-label');
+        const hexLbl = document.getElementById('ed-deco-color-hex');
+        const curType = edState.decoType || 'd_001';
+        const curCol = edState.decoColor || '#ffffff';
+        const meta = DECO_DIFF_MAP[curType] || DECO_SPRITE_MAP[curType] || GD_DECORATIONS.find(x => x.id === curType);
+        if (lbl) lbl.textContent = meta ? meta.label : curType;
+        if (hexLbl) {
+          const isOrig = curCol.toLowerCase() === '#ffffff' || curCol.toLowerCase() === '#fff';
+          hexLbl.textContent = isOrig ? 'Original / #FFFFFF' : curCol.toUpperCase();
+          hexLbl.style.color = isOrig ? '#e6edf3' : curCol;
+        }
+        if (pv) {
+          const pctx = pv.getContext('2d');
+          pctx.clearRect(0, 0, pv.width, pv.height);
+          drawGdDecoration(pctx, {
+            type: curType,
+            color: curCol,
+            size: 'md',
+            rot: Number(edState.decoRot) || 0,
+            glow: edState.decoGlow !== false
+          }, pv.width / 2, pv.height / 2, 26, 0);
+        }
+      };
+
       const renderDecoGrid = () => {
         if (!decoGrid) return;
         decoGrid.innerHTML = '';
-        GD_DECORATIONS.forEach(d => {
+        const makeBtn = (id, label) => {
           const b = document.createElement('button');
           b.type = 'button';
-          b.title = d.label;
-          b.setAttribute('data-gd-deco', d.id);
-          const selD = edState.decoType === d.id;
-          b.className = `h-7 rounded border text-sm flex items-center justify-center transition ${selD ? 'border-pink-400 bg-pink-950/60 text-pink-200 scale-105' : 'border-[#2b3240] bg-[#141821] hover:border-[#1ee3cf] text-[#e6edf3]'}`;
-          b.textContent = d.icon;
+          b.title = label;
+          b.setAttribute('data-deco-id', id);
+          const selD = edState.decoType === id;
+          b.className = `h-9 rounded border flex items-center justify-center transition p-0.5 ${selD ? 'border-pink-400 bg-pink-950/60 ring-1 ring-pink-400/70 scale-105' : 'border-[#2b3240] bg-[#141821] hover:border-[#1ee3cf]'}`;
           b.addEventListener('click', () => {
-            edState.decoType = d.id;
+            edState.decoType = id;
             selectDecoToolActive();
             renderDecoGrid();
+            renderDecoPreviewCanvas();
           });
+          return b;
+        };
+
+        // 1) All 7 Difficulty Faces as Deco
+        DECO_DIFFICULTIES.forEach(d => {
+          const b = makeBtn(d.id, d.label + ' Difficulty');
+          const wrap = document.createElement('span');
+          wrap.className = 'w-6 h-6 flex items-center justify-center pointer-events-none';
+          wrap.innerHTML = getGdDifficultyFaceSvg(d.diff).replace('w-11 h-11', 'w-6 h-6');
+          b.appendChild(wrap);
+          decoGrid.appendChild(b);
+        });
+
+        // 2) All 156 Extracted Transparent Sprite Decos
+        const iconPx = 28;
+        const sheetW = DECO_ATLAS_COLS * iconPx;
+        const sheetH = Math.ceil(DECO_SPRITES.length / DECO_ATLAS_COLS) * iconPx;
+        DECO_SPRITES.forEach(sp => {
+          const b = makeBtn(sp.id, sp.label);
+          const ico = document.createElement('span');
+          ico.className = 'block pointer-events-none';
+          ico.style.width = iconPx + 'px';
+          ico.style.height = iconPx + 'px';
+          ico.style.backgroundImage = "url('deco-atlas.png')";
+          ico.style.backgroundRepeat = 'no-repeat';
+          ico.style.backgroundSize = `${sheetW}px ${sheetH}px`;
+          ico.style.backgroundPosition = `-${sp.col * iconPx}px -${sp.row * iconPx}px`;
+          b.appendChild(ico);
           decoGrid.appendChild(b);
         });
       };
       renderDecoGrid();
 
+      const applyDecoColor = (hex) => {
+        edState.decoColor = hex || '#ffffff';
+        const cInp = document.getElementById('ed-deco-color');
+        if (cInp) cInp.value = edState.decoColor;
+        selectDecoToolActive();
+        renderDecoPreviewCanvas();
+      };
+
       const swatchesEl = document.getElementById('ed-deco-swatches');
       if (swatchesEl) {
         swatchesEl.innerHTML = '';
-        ['#1ee3cf', '#facc15', '#f472b6', '#a855f7', '#38bdf8', '#22c55e', '#fb7185', '#ffffff'].forEach(hex => {
+        ['#ffffff', '#1ee3cf', '#facc15', '#f472b6', '#a855f7', '#38bdf8', '#22c55e', '#ef4444', '#fb923c'].forEach(hex => {
           const sw = document.createElement('button');
           sw.type = 'button';
-          sw.title = hex;
-          sw.className = 'w-4 h-4 rounded-full border border-white/40 hover:scale-110 transition';
+          sw.title = hex === '#ffffff' ? 'Original / White' : hex;
+          sw.className = 'w-4 h-4 rounded-full border border-white/50 hover:scale-110 transition';
           sw.style.background = hex;
-          sw.addEventListener('click', () => {
-            edState.decoColor = hex;
-            const cInp = document.getElementById('ed-deco-color');
-            if (cInp) cInp.value = hex;
-            selectDecoToolActive();
-          });
+          sw.addEventListener('click', () => applyDecoColor(hex));
           swatchesEl.appendChild(sw);
         });
       }
-      document.getElementById('ed-deco-color')?.addEventListener('input', (e) => {
-        edState.decoColor = e.target.value || '#1ee3cf';
-        selectDecoToolActive();
+      document.getElementById('ed-deco-reset-color')?.addEventListener('click', () => applyDecoColor('#ffffff'));
+      document.getElementById('ed-deco-color')?.addEventListener('input', (e) => applyDecoColor(e.target.value || '#ffffff'));
+      document.getElementById('ed-deco-hue-slider')?.addEventListener('input', (e) => {
+        const h = Number(e.target.value) || 0;
+        applyDecoColor(hslToHex(h, 92, 60));
       });
       document.getElementById('ed-deco-size')?.addEventListener('change', (e) => {
         edState.decoSize = e.target.value || 'md';
@@ -10038,15 +10266,18 @@
       document.getElementById('ed-deco-rot')?.addEventListener('change', (e) => {
         edState.decoRot = Number(e.target.value) || 0;
         selectDecoToolActive();
+        renderDecoPreviewCanvas();
       });
       document.getElementById('ed-deco-glow')?.addEventListener('change', (e) => {
         edState.decoGlow = !!e.target.checked;
+        renderDecoPreviewCanvas();
       });
       document.getElementById('ed-clear-decos')?.addEventListener('click', () => {
         edState.decorations = [];
         updateEditorCounts();
         drawEditorCanvas();
       });
+      renderDecoPreviewCanvas();
       syncEditorBgControls();
     }
     initEditorBackgroundAndDecoUI();
