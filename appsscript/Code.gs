@@ -261,7 +261,14 @@ function getGroupsSheet_() {
   let sh = ss.getSheetByName('Groups');
   if (!sh) {
     sh = ss.insertSheet('Groups');
-    sh.appendRow(['groupId', 'name', 'creatorKey', 'membersJson', 'createdAt', 'updatedAt']);
+    sh.appendRow(['groupId', 'name', 'creatorKey', 'membersJson', 'createdAt', 'updatedAt', 'imageDataUrl', 'imageLocked', 'bannedJson']);
+  } else {
+    const lastCol = sh.getLastColumn();
+    if (lastCol < 9) {
+      if (lastCol < 7) sh.getRange(1, 7).setValue('imageDataUrl');
+      if (lastCol < 8) sh.getRange(1, 8).setValue('imageLocked');
+      if (lastCol < 9) sh.getRange(1, 9).setValue('bannedJson');
+    }
   }
   return sh;
 }
@@ -275,6 +282,20 @@ function getGroupsMap_() {
   for (let i = 1; i < rows.length; i++) {
     const gid = String(rows[i][0] || '').trim().toLowerCase();
     if (!gid) continue;
+    let bannedMembers = [];
+    try {
+      const parsedB = JSON.parse(String(rows[i][8] || '[]'));
+      if (Array.isArray(parsedB)) {
+        const seenB = {};
+        parsedB.forEach(function (m) {
+          const k = normalizeName_(m);
+          if (k && k !== ADMIN_NAME_KEY_ && !seenB[k]) { seenB[k] = true; bannedMembers.push(k); }
+        });
+      }
+    } catch (_) { bannedMembers = []; }
+    const bannedSet = {};
+    bannedMembers.forEach(function (k) { bannedSet[k] = true; });
+
     let members = [];
     try {
       const parsed = JSON.parse(String(rows[i][3] || '[]'));
@@ -283,21 +304,108 @@ function getGroupsMap_() {
       }
     } catch (_) { members = []; }
     const creatorKey = normalizeName_(rows[i][2]);
-    if (creatorKey && members.indexOf(creatorKey) < 0) members.unshift(creatorKey);
+    if (creatorKey && !bannedSet[creatorKey] && members.indexOf(creatorKey) < 0) members.unshift(creatorKey);
     const seen = {};
     const uniq = [];
-    members.forEach(function (m) { if (!seen[m]) { seen[m] = true; uniq.push(m); } });
+    members.forEach(function (m) {
+      if (!seen[m] && !bannedSet[m]) { seen[m] = true; uniq.push(m); }
+    });
+    const rawImg = String(rows[i][6] || '').trim();
+    const imgUrl = rawImg.indexOf('data:image/') === 0 ? rawImg : '';
+    const imgLocked = rows[i][7] === true || Number(rows[i][7]) === 1 || String(rows[i][7] || '').toLowerCase() === 'true';
     map[gid] = {
       rowNum: i + 1,
       groupId: gid,
       name: String(rows[i][1] || 'Group Chat').trim(),
       creatorKey: creatorKey,
       members: uniq,
+      bannedMembers: bannedMembers,
+      imageDataUrl: imgUrl,
+      imageLocked: imgLocked,
       createdAt: Number(rows[i][4]) || 0,
       updatedAt: Number(rows[i][5]) || Number(rows[i][4]) || 0
     };
   }
   return map;
+}
+
+function getActivityEventsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('ActivityEvents');
+  if (!sh) {
+    sh = ss.insertSheet('ActivityEvents');
+    sh.appendRow(['eventId', 'type', 'actorKey', 'actorUser', 'levelUid', 'levelTitle', 'suggestedDiff', 'levelId', 'createdAt', 'dismissedJson']);
+  }
+  return sh;
+}
+
+function appendActivityEvent_(type, actorKey, actorUser, levelUid, levelTitle, suggestedDiff, levelId) {
+  const aKey = normalizeName_(actorKey);
+  if (!aKey || !type) return '';
+  const sh = getActivityEventsSheet_();
+  const now = Date.now();
+  const evId = 'act_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  sh.appendRow([
+    evId,
+    String(type || '').trim(),
+    aKey,
+    String(actorUser || aKey).trim().slice(0, 40),
+    String(levelUid || '').trim(),
+    String(levelTitle || 'Level').trim().slice(0, 80),
+    String(suggestedDiff || '').trim().slice(0, 30),
+    Number(levelId) || 0,
+    now,
+    '[]'
+  ]);
+  try {
+    const lr = sh.getLastRow();
+    if (lr > 350) {
+      sh.deleteRows(2, 100);
+    }
+  } catch (_) {}
+  return evId;
+}
+
+function getPendingFriendActivityForUser_(selfKey, friendKeys) {
+  const target = normalizeName_(selfKey);
+  if (!target || !Array.isArray(friendKeys) || friendKeys.length === 0) return [];
+  const friendSet = {};
+  let hasFriend = false;
+  friendKeys.slice(0, 80).forEach(function (fk) {
+    const k = normalizeName_(fk);
+    if (k && k !== target) { friendSet[k] = true; hasFriend = true; }
+  });
+  if (!hasFriend) return [];
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('ActivityEvents');
+  if (!sh) return [];
+  const rows = sh.getDataRange().getValues();
+  const cutoff = Date.now() - (7 * 24 * 60 * 60 * 1000);
+  const out = [];
+  for (let i = 1; i < rows.length; i++) {
+    const evId = String(rows[i][0] || '').trim();
+    if (!evId) continue;
+    const createdAt = Number(rows[i][8]) || 0;
+    if (createdAt < cutoff) continue;
+    const actorKey = normalizeName_(rows[i][2]);
+    if (!actorKey || !friendSet[actorKey]) continue;
+    const dismissedList = parseGroupDismissedList_(rows[i][9]);
+    if (dismissedList.indexOf(target) >= 0) continue;
+    out.push({
+      eventId: evId,
+      type: String(rows[i][1] || '').trim(),
+      actorKey: actorKey,
+      actorUser: String(rows[i][3] || actorKey).trim(),
+      levelUid: String(rows[i][4] || '').trim(),
+      levelTitle: String(rows[i][5] || 'Level').trim(),
+      suggestedDiff: String(rows[i][6] || '').trim(),
+      levelId: Number(rows[i][7]) || 0,
+      createdAt: createdAt
+    });
+  }
+  out.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+  return out.slice(0, 20);
 }
 
 function getAdminLevelRequestsSheet_() {
@@ -362,7 +470,7 @@ function getPendingNotificationsForUser_(nameKey) {
     const isGrp = tk.indexOf('grp_') === 0;
     if (isGrp) {
       const grp = groupsMap[tk];
-      if (!grp || grp.members.indexOf(target) < 0 || fk === target) continue;
+      if (!grp || grp.bannedMembers.indexOf(target) >= 0 || grp.members.indexOf(target) < 0 || fk === target) continue;
       const dismissedList = parseGroupDismissedList_(rows[i][9]);
       if (dismissedList.indexOf(target) >= 0) continue;
       const msgId = String(rows[i][0] || '').trim();
@@ -964,11 +1072,11 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.21',
+        version: '2.23',
         actions: [
-          'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat',
+          'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins',
-          'adminList', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
+          'adminList', 'adminListGroups', 'adminUpdateGroupImage', 'adminGroupBan', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
           'adminRenameUser', 'adminSetLocks'
         ]
@@ -1142,8 +1250,12 @@ function doPost(e) {
       const includeAllGroups = !!(idCheck.isUltimateAdmin && body.includeAllGroups);
       Object.keys(groupsMap).forEach(function (gid) {
         const g = groupsMap[gid];
-        if (!g || (!includeAllGroups && g.members.indexOf(selfKey) < 0)) return;
+        if (!g) return;
+        if (!includeAllGroups && (g.bannedMembers.indexOf(selfKey) >= 0 || g.members.indexOf(selfKey) < 0)) return;
         const memberNames = g.members.map(function (mk) {
+          return (playersMap[mk] && playersMap[mk].username) || mk;
+        });
+        const bannedMemberNames = g.bannedMembers.map(function (mk) {
           return (playersMap[mk] && playersMap[mk].username) || mk;
         });
         convoMap[gid] = {
@@ -1155,6 +1267,10 @@ function doPost(e) {
           groupCreatorKey: g.creatorKey,
           groupMembers: g.members,
           groupMemberNames: memberNames,
+          groupBannedMembers: g.bannedMembers,
+          groupBannedMemberNames: bannedMemberNames,
+          groupImage: g.imageDataUrl || '',
+          groupImageLocked: !!g.imageLocked,
           peerOnline: g.members.some(function (mk) { return mk !== selfKey && playersMap[mk] && playersMap[mk].isOnline; }),
           peerLastSeenAt: 0,
           peerShop: null,
@@ -1258,8 +1374,9 @@ function doPost(e) {
         const gMap = getGroupsMap_();
         const g = gMap[peerKey];
         if (!g) return jsonOut_({ ok: false, error: 'group_not_found' });
-        if (!idCheck.isUltimateAdmin && g.members.indexOf(selfKey) < 0) {
-          return jsonOut_({ ok: false, error: 'forbidden' });
+        if (!idCheck.isUltimateAdmin) {
+          if (g.bannedMembers.indexOf(selfKey) >= 0) return jsonOut_({ ok: false, error: 'group_banned' });
+          if (g.members.indexOf(selfKey) < 0) return jsonOut_({ ok: false, error: 'forbidden' });
         }
         const pMapG = getCachedPublicPlayersMap_();
         groupObj = {
@@ -1267,7 +1384,11 @@ function doPost(e) {
           name: g.name,
           creatorKey: g.creatorKey,
           members: g.members,
-          memberNames: g.members.map(function (mk) { return (pMapG[mk] && pMapG[mk].username) || mk; })
+          memberNames: g.members.map(function (mk) { return (pMapG[mk] && pMapG[mk].username) || mk; }),
+          bannedMembers: g.bannedMembers,
+          bannedMemberNames: g.bannedMembers.map(function (mk) { return (pMapG[mk] && pMapG[mk].username) || mk; }),
+          imageDataUrl: g.imageDataUrl || '',
+          imageLocked: !!g.imageLocked
         };
       }
 
@@ -1429,8 +1550,13 @@ function doPost(e) {
         const gMapSend = getGroupsMap_();
         const grpSend = gMapSend[toKey];
         if (!grpSend) return jsonOut_({ ok: false, error: 'group_not_found' });
-        if (!idCheck.isAdmin && grpSend.members.indexOf(fromKey) < 0) {
-          return jsonOut_({ ok: false, error: 'forbidden' });
+        if (!idCheck.isUltimateAdmin) {
+          if (grpSend.bannedMembers.indexOf(fromKey) >= 0) {
+            return jsonOut_({ ok: false, error: 'group_banned' });
+          }
+          if (grpSend.members.indexOf(fromKey) < 0) {
+            return jsonOut_({ ok: false, error: 'forbidden' });
+          }
         }
         resolvedToUser = grpSend.name;
       }
@@ -1548,9 +1674,26 @@ function doPost(e) {
         chatEnabled: isGlobalChatEnabled_(),
         adminSync: adminSync,
         onlineFriends: onlineFriends,
+        friendActivities: (resolvedKey && Array.isArray(body.friendKeys) && body.friendKeys.length > 0) ? getPendingFriendActivityForUser_(resolvedKey, body.friendKeys) : [],
         unreadMessages: resolvedKey ? countUnreadForUser_(resolvedKey) : 0,
         notifications: resolvedKey ? getPendingNotificationsForUser_(resolvedKey) : []
       });
+    }
+
+    if (body.action === 'recordLevelBeaten') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const selfUser = String(body.username || selfKey).trim().replace(/\s+/g, ' ');
+      if (!selfKey) return jsonOut_({ ok: false, error: 'no_username' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      const lvUid = String(body.levelUid || '').trim();
+      if (lvUid === 'ed_temp_test') return jsonOut_({ ok: true, skipped: true });
+      const lvTitle = String(body.levelTitle || 'Level').trim().slice(0, 80);
+      const lvDiff = String(body.levelDiff || '').trim().slice(0, 30);
+      const lvId = Number(body.levelId) || 0;
+      const evId = appendActivityEvent_('level_beaten', selfKey, selfUser, lvUid, lvTitle, lvDiff, lvId);
+      return jsonOut_({ ok: true, eventId: evId });
     }
 
     if (body.action === 'dismissNotification') {
@@ -1605,6 +1748,41 @@ function doPost(e) {
           }
         }
       }
+      if (targetMsgId === 'ALL' || targetMsgId.indexOf('act_') === 0) {
+        const actSh = ss.getSheetByName('ActivityEvents');
+        if (actSh) {
+          const aRows = actSh.getDataRange().getValues();
+          if (aRows.length > 1) {
+            const aColVals = [];
+            let aChanged = false;
+            for (let i = 1; i < aRows.length; i++) {
+              const evId = String(aRows[i][0] || '').trim();
+              let curVal = aRows[i][9];
+              if (evId && (targetMsgId === 'ALL' || evId === targetMsgId)) {
+                const listA = parseGroupDismissedList_(curVal);
+                if (listA.indexOf(selfKey) < 0) {
+                  listA.push(selfKey);
+                  curVal = JSON.stringify(listA);
+                  aChanged = true;
+                  dismissedCount++;
+                }
+              }
+              aColVals.push([curVal]);
+            }
+            if (aChanged) {
+              const aLock = LockService.getScriptLock();
+              try {
+                if (aLock.tryLock(3000)) {
+                  actSh.getRange(2, 10, aColVals.length, 1).setValues(aColVals);
+                }
+              } catch (_) {
+              } finally {
+                try { aLock.releaseLock(); } catch (_) {}
+              }
+            }
+          }
+        }
+      }
       return jsonOut_({ ok: true, dismissedId: targetMsgId, dismissedCount: dismissedCount });
     }
 
@@ -1635,10 +1813,18 @@ function doPost(e) {
       });
       if (members.length < 2) return jsonOut_({ ok: false, error: 'need_members' });
 
+      let initImg = '';
+      if (typeof body.imageDataUrl === 'string' && body.imageDataUrl.trim()) {
+        const rawImg = body.imageDataUrl.trim();
+        if (rawImg.indexOf('data:image/') !== 0) return jsonOut_({ ok: false, error: 'invalid_image' });
+        if (rawImg.length > MAX_CELL_CHARS_) return jsonOut_({ ok: false, error: 'image_too_large' });
+        initImg = rawImg;
+      }
+
       const now = Date.now();
       const groupId = 'grp_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
       const gSh = getGroupsSheet_();
-      gSh.appendRow([groupId, grpName, creatorKey, JSON.stringify(members), now, now]);
+      gSh.appendRow([groupId, grpName, creatorKey, JSON.stringify(members), now, now, initImg, 0, '[]']);
 
       const welcomeId = 'm_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 7);
       const msgSh = getMessagesSheet_();
@@ -1655,6 +1841,10 @@ function doPost(e) {
           creatorKey: creatorKey,
           members: members,
           memberNames: memberNames,
+          bannedMembers: [],
+          bannedMemberNames: [],
+          imageDataUrl: initImg,
+          imageLocked: false,
           createdAt: now
         }
       });
@@ -1670,14 +1860,35 @@ function doPost(e) {
       const gMap = getGroupsMap_();
       const g = gMap[groupId];
       if (!g) return jsonOut_({ ok: false, error: 'group_not_found' });
-      if (!idCheck.isAdmin && g.members.indexOf(selfKey) < 0) return jsonOut_({ ok: false, error: 'forbidden' });
+      if (!idCheck.isUltimateAdmin) {
+        if (g.bannedMembers.indexOf(selfKey) >= 0) return jsonOut_({ ok: false, error: 'group_banned' });
+        if (g.members.indexOf(selfKey) < 0) return jsonOut_({ ok: false, error: 'forbidden' });
+      }
+
+      const hasImgUpdate = typeof body.imageDataUrl === 'string';
+      let nextImg = g.imageDataUrl || '';
+      if (hasImgUpdate) {
+        if (g.imageLocked && !idCheck.isUltimateAdmin) {
+          return jsonOut_({ ok: false, error: 'image_locked' });
+        }
+        const trimmedImg = body.imageDataUrl.trim();
+        if (trimmedImg) {
+          if (trimmedImg.indexOf('data:image/') !== 0) return jsonOut_({ ok: false, error: 'invalid_image' });
+          if (trimmedImg.length > MAX_CELL_CHARS_) return jsonOut_({ ok: false, error: 'image_too_large' });
+          nextImg = trimmedImg;
+        } else {
+          nextImg = '';
+        }
+      }
 
       const nextName = String(body.groupName || body.name || g.name).trim().replace(/\s+/g, ' ').slice(0, 40) || g.name;
       const nextMembers = g.members.slice();
+      const bannedSetU = {};
+      g.bannedMembers.forEach(function (bk) { bannedSetU[bk] = true; });
       if (Array.isArray(body.addMembers)) {
         body.addMembers.forEach(function (mk) {
           const k = normalizeName_(mk);
-          if (k && nextMembers.indexOf(k) < 0) nextMembers.push(k);
+          if (k && !bannedSetU[k] && nextMembers.indexOf(k) < 0) nextMembers.push(k);
         });
       }
       const now = Date.now();
@@ -1685,9 +1896,13 @@ function doPost(e) {
       gSh.getRange(g.rowNum, 2).setValue(nextName);
       gSh.getRange(g.rowNum, 4).setValue(JSON.stringify(nextMembers));
       gSh.getRange(g.rowNum, 6).setValue(now);
+      if (hasImgUpdate) {
+        gSh.getRange(g.rowNum, 7).setValue(nextImg);
+      }
 
       const pMapU = getCachedPublicPlayersMap_();
       const memberNames = nextMembers.map(function (mk) { return (pMapU[mk] && pMapU[mk].username) || mk; });
+      const bannedMemberNames = g.bannedMembers.map(function (mk) { return (pMapU[mk] && pMapU[mk].username) || mk; });
       return jsonOut_({
         ok: true,
         group: {
@@ -1696,6 +1911,158 @@ function doPost(e) {
           creatorKey: g.creatorKey,
           members: nextMembers,
           memberNames: memberNames,
+          bannedMembers: g.bannedMembers,
+          bannedMemberNames: bannedMemberNames,
+          imageDataUrl: nextImg,
+          imageLocked: !!g.imageLocked,
+          updatedAt: now
+        }
+      });
+    }
+
+    if (body.action === 'adminListGroups') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const playersMap = getCachedPublicPlayersMap_();
+      const groupsMap = getGroupsMap_();
+      const msgRows = getMessagesRows_();
+      const statsByGid = {};
+      for (let i = 1; i < msgRows.length; i++) {
+        const ck = String(msgRows[i][1] || '').trim().toLowerCase();
+        const tk = normalizeName_(msgRows[i][4]);
+        const gid = tk.indexOf('grp_') === 0 ? tk : (ck.indexOf('grp_') === 0 ? ck : '');
+        if (!gid || !groupsMap[gid]) continue;
+        if (!statsByGid[gid]) statsByGid[gid] = { count: 0, lastAt: 0, lastText: '', lastFromUser: '' };
+        const st = statsByGid[gid];
+        st.count++;
+        const ts = Number(msgRows[i][7]) || 0;
+        if (ts >= st.lastAt) {
+          st.lastAt = ts;
+          st.lastText = String(msgRows[i][6] || '');
+          st.lastFromUser = String(msgRows[i][3] || msgRows[i][2] || '').trim();
+        }
+      }
+
+      const groups = Object.keys(groupsMap).map(function (gid) {
+        const g = groupsMap[gid];
+        const st = statsByGid[gid] || { count: 0, lastAt: 0, lastText: '', lastFromUser: '' };
+        return {
+          groupId: g.groupId,
+          name: g.name,
+          creatorKey: g.creatorKey,
+          creatorUser: (playersMap[g.creatorKey] && playersMap[g.creatorKey].username) || g.creatorKey,
+          members: g.members,
+          memberNames: g.members.map(function (mk) { return (playersMap[mk] && playersMap[mk].username) || mk; }),
+          bannedMembers: g.bannedMembers,
+          bannedMemberNames: g.bannedMembers.map(function (mk) { return (playersMap[mk] && playersMap[mk].username) || mk; }),
+          imageDataUrl: g.imageDataUrl || '',
+          imageLocked: !!g.imageLocked,
+          createdAt: g.createdAt || 0,
+          updatedAt: g.updatedAt || g.createdAt || 0,
+          messageCount: st.count,
+          lastAt: Math.max(st.lastAt || 0, g.updatedAt || g.createdAt || 0),
+          lastText: st.lastText || '',
+          lastFromUser: st.lastFromUser || ''
+        };
+      });
+      groups.sort(function (a, b) { return (b.lastAt || 0) - (a.lastAt || 0); });
+      return jsonOut_({ ok: true, serverTime: Date.now(), groups: groups });
+    }
+
+    if (body.action === 'adminUpdateGroupImage') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
+      if (!auth.ok) return jsonOut_(auth);
+      const groupId = String(body.groupId || '').trim().toLowerCase();
+      if (groupId.indexOf('grp_') !== 0) return jsonOut_({ ok: false, error: 'invalid_group' });
+
+      const gMap = getGroupsMap_();
+      const g = gMap[groupId];
+      if (!g) return jsonOut_({ ok: false, error: 'group_not_found' });
+
+      const hasImg = typeof body.imageDataUrl === 'string';
+      const hasLock = typeof body.imageLocked === 'boolean';
+      let nextImg = g.imageDataUrl || '';
+      if (hasImg) {
+        const rawImg = body.imageDataUrl.trim();
+        if (rawImg) {
+          if (rawImg.indexOf('data:image/') !== 0) return jsonOut_({ ok: false, error: 'invalid_image' });
+          if (rawImg.length > MAX_CELL_CHARS_) return jsonOut_({ ok: false, error: 'image_too_large' });
+          nextImg = rawImg;
+        } else {
+          nextImg = '';
+        }
+      }
+      const nextLocked = hasLock ? !!body.imageLocked : !!g.imageLocked;
+      const now = Date.now();
+      const gSh = getGroupsSheet_();
+      if (hasImg) gSh.getRange(g.rowNum, 7).setValue(nextImg);
+      if (hasLock) gSh.getRange(g.rowNum, 8).setValue(nextLocked ? 1 : 0);
+      gSh.getRange(g.rowNum, 6).setValue(now);
+
+      const pMapI = getCachedPublicPlayersMap_();
+      return jsonOut_({
+        ok: true,
+        group: {
+          groupId: g.groupId,
+          name: g.name,
+          creatorKey: g.creatorKey,
+          members: g.members,
+          memberNames: g.members.map(function (mk) { return (pMapI[mk] && pMapI[mk].username) || mk; }),
+          bannedMembers: g.bannedMembers,
+          bannedMemberNames: g.bannedMembers.map(function (mk) { return (pMapI[mk] && pMapI[mk].username) || mk; }),
+          imageDataUrl: nextImg,
+          imageLocked: nextLocked,
+          updatedAt: now
+        }
+      });
+    }
+
+    if (body.action === 'adminGroupBan') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
+      if (!auth.ok) return jsonOut_(auth);
+      const groupId = String(body.groupId || '').trim().toLowerCase();
+      const targetKey = normalizeName_(body.targetKey || body.username);
+      const shouldBan = !!body.banned;
+      if (groupId.indexOf('grp_') !== 0) return jsonOut_({ ok: false, error: 'invalid_group' });
+      if (!targetKey) return jsonOut_({ ok: false, error: 'no_target' });
+      if (shouldBan && targetKey === ADMIN_NAME_KEY_) return jsonOut_({ ok: false, error: 'cannot_ban_owner' });
+
+      const gMap = getGroupsMap_();
+      const g = gMap[groupId];
+      if (!g) return jsonOut_({ ok: false, error: 'group_not_found' });
+
+      let nextMembers = g.members.slice();
+      let nextBanned = g.bannedMembers.slice();
+      if (shouldBan) {
+        nextMembers = nextMembers.filter(function (m) { return m !== targetKey; });
+        if (nextBanned.indexOf(targetKey) < 0) nextBanned.push(targetKey);
+      } else {
+        nextBanned = nextBanned.filter(function (m) { return m !== targetKey; });
+        if (body.readd !== false && nextMembers.indexOf(targetKey) < 0) nextMembers.push(targetKey);
+      }
+
+      const now = Date.now();
+      const gSh = getGroupsSheet_();
+      gSh.getRange(g.rowNum, 4).setValue(JSON.stringify(nextMembers));
+      gSh.getRange(g.rowNum, 6).setValue(now);
+      gSh.getRange(g.rowNum, 9).setValue(JSON.stringify(nextBanned));
+
+      const pMapB = getCachedPublicPlayersMap_();
+      return jsonOut_({
+        ok: true,
+        banned: shouldBan,
+        targetKey: targetKey,
+        group: {
+          groupId: g.groupId,
+          name: g.name,
+          creatorKey: g.creatorKey,
+          members: nextMembers,
+          memberNames: nextMembers.map(function (mk) { return (pMapB[mk] && pMapB[mk].username) || mk; }),
+          bannedMembers: nextBanned,
+          bannedMemberNames: nextBanned.map(function (mk) { return (pMapB[mk] && pMapB[mk].username) || mk; }),
+          imageDataUrl: g.imageDataUrl || '',
+          imageLocked: !!g.imageLocked,
           updatedAt: now
         }
       });
@@ -3178,6 +3545,17 @@ function doPost(e) {
         '{}',
         lvJson
       ]);
+      try {
+        appendActivityEvent_(
+          'level_made',
+          normalizeName_(lv.author),
+          String(lv.author || 'Player'),
+          uid,
+          String(lv.title || 'Untitled'),
+          String(lv.requestedDifficulty || 'Medium'),
+          0
+        );
+      } catch (_) {}
       return jsonOut_({ ok: true });
     }
 

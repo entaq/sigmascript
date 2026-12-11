@@ -1332,6 +1332,9 @@
             <span>Chat</span>
             <span id="admin-msg-unread-badge" class="hidden px-1.5 py-0 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-tight">0</span>
           </button>
+          <button id="admin-tab-groups" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold">
+            Group Chats (<span id="admin-groups-badge">0</span>)
+          </button>
         </div>
         <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
           <input id="admin-search" type="text" placeholder="Search username, password, or level..." autocomplete="off" class="flex-1 sm:w-64 px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-xs focus:outline-none" />
@@ -1369,6 +1372,91 @@
         </div>
       </div>
 
+      <!-- ADMIN ALL GROUP CHATS MODERATION & LIVE CHAT PANEL -->
+      <div id="admin-groups-panel" class="hidden">
+        <div class="rounded-xl border-2 border-[#2b3240] bg-[#141821] overflow-hidden flex flex-col lg:flex-row lg:h-[640px]" style="box-shadow: 5px 5px 0 rgba(9,14,22,0.65);">
+          <!-- Left Sidebar: Every Group Chat on the Site -->
+          <div class="w-full lg:w-80 shrink-0 border-b lg:border-b-0 lg:border-r border-[#2b3240] flex flex-col min-h-0 max-h-[260px] lg:max-h-none bg-[#12161f]">
+            <div class="px-3.5 py-3 border-b border-[#2b3240] bg-[#1a1f29] flex items-center justify-between gap-2">
+              <span class="font-mono-code text-xs font-extrabold tracking-wider uppercase text-[#24e5f0]">ALL GROUP CHATS</span>
+              <div class="flex items-center gap-1.5">
+                <button id="adm-grps-new-btn" type="button" class="px-2 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code text-[10px] font-extrabold">+ New</button>
+                <button id="adm-grps-refresh-btn" type="button" class="px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#1ee3cf] font-mono-code text-[10px] font-bold">Refresh</button>
+              </div>
+            </div>
+            <div id="admin-groups-list" class="flex-1 overflow-y-auto custom-scroll p-2 space-y-1.5">
+              <div class="p-4 text-center text-xs text-[#9aa4b2] font-mono-code">Loading group chats...</div>
+            </div>
+          </div>
+
+          <!-- Right Detail Pane: Image Controls, Lock, Member Bans & Live Chat Inside Group -->
+          <div class="flex-1 flex flex-col min-w-0 min-h-0 bg-[#0d1016]">
+            <div id="admin-group-detail-empty" class="flex-1 flex flex-col items-center justify-center text-center p-8 text-[#9aa4b2] font-mono-code">
+              <div class="text-4xl mb-2">👥</div>
+              <div class="text-sm font-extrabold text-[#e6edf3]">Select any Group Chat</div>
+              <div class="text-xs mt-1 max-w-sm">View every group chat on SigmaScript, chat inside it, ban or unban members, change or lock its image, or delete it.</div>
+            </div>
+
+            <div id="admin-group-detail-active" class="hidden flex-1 flex flex-col min-h-0">
+              <!-- Top Group Info + Image / Lock / Delete Controls -->
+              <div class="p-3.5 bg-[#1a1f29] border-b border-[#2b3240] space-y-2.5 shrink-0">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div id="adm-grp-avatar" class="shrink-0"></div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <h3 id="adm-grp-name" class="font-mono-code text-base font-extrabold text-[#e6edf3] truncate">Group Chat</h3>
+                        <span id="adm-grp-lock-badge" class="hidden px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/70 text-amber-300 font-mono-code text-[10px] font-extrabold uppercase">🔒 Image Locked</span>
+                      </div>
+                      <div id="adm-grp-meta" class="font-mono-code text-[11px] text-[#9aa4b2] truncate"></div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 font-mono-code text-[11px]">
+                    <input id="adm-grp-img-file" type="file" accept="image/*" class="hidden" />
+                    <button id="adm-grp-change-img-btn" type="button" class="px-2.5 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold">📷 Change Image</button>
+                    <button id="adm-grp-clear-img-btn" type="button" class="hidden px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#cbd5e1] font-bold">Clear Image</button>
+                    <button id="adm-grp-lock-img-btn" type="button" class="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/70 text-amber-300 font-extrabold">🔒 Lock Image</button>
+                    <button id="adm-grp-delete-btn" type="button" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-extrabold">Delete Group</button>
+                  </div>
+                </div>
+
+                <!-- Members + Per-Group Ban Controls -->
+                <div class="p-2.5 rounded-lg bg-[#0d1016] border border-[#2b3240] space-y-2 font-mono-code text-[11px]">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#1ee3cf]">Members (click Ban to kick &amp; ban from this group)</span>
+                    <div class="flex items-center gap-1.5">
+                      <input id="adm-grp-ban-input" type="text" list="adm-grp-users-datalist" placeholder="Ban username..." autocomplete="off" class="w-36 sm:w-44 px-2 py-1 rounded bg-[#141821] border border-[#2b3240] focus:border-rose-400 text-[#e6edf3] placeholder-[#7d8898] text-[11px] focus:outline-none" />
+                      <datalist id="adm-grp-users-datalist"></datalist>
+                      <button id="adm-grp-ban-btn" type="button" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[10px]">Ban from Group</button>
+                    </div>
+                  </div>
+                  <div id="adm-grp-members-list" class="flex flex-wrap gap-1.5"></div>
+                  <div id="adm-grp-banned-wrap" class="hidden pt-1.5 border-t border-[#2b3240] space-y-1">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-400">Banned from this Group</div>
+                    <div id="adm-grp-banned-list" class="flex flex-wrap gap-1.5"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Chat Inside Selected Group -->
+              <div class="px-3.5 py-1.5 bg-[#141821] border-b border-[#2b3240] flex items-center justify-between gap-2 font-mono-code text-[10px] shrink-0">
+                <span class="font-extrabold uppercase tracking-wider text-[#9aa4b2]">Live Group Messages (Admin can chat directly here)</span>
+                <div class="flex items-center gap-2">
+                  <button id="adm-grp-refresh-chat-btn" type="button" class="text-[#1ee3cf] hover:text-[#3bf0dd] font-bold">Refresh Messages</button>
+                  <button id="adm-grp-open-full-chat-btn" type="button" class="px-2 py-0.5 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] font-bold">Open in Full Chat</button>
+                </div>
+              </div>
+              <div id="adm-grp-chat-list" class="flex-1 overflow-y-auto custom-scroll px-4 py-3 space-y-1.5 min-h-[180px]"></div>
+              <div id="adm-grp-status" class="hidden px-4 py-1.5 text-xs font-mono-code font-bold border-t border-[#2b3240]"></div>
+              <form id="adm-grp-chat-form" class="p-2.5 bg-[#1a1f29] border-t border-[#2b3240] flex items-center gap-2 shrink-0">
+                <input id="adm-grp-chat-input" type="text" maxlength="500" placeholder="Send a message inside this group chat as Admin..." autocomplete="off" class="flex-1 px-3 py-2 rounded-lg bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-xs focus:outline-none" />
+                <button id="adm-grp-chat-send-btn" type="submit" class="indie-btn px-4 py-2 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs shrink-0">Send</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- ADMIN DIRECT CHAT PANEL -->
       <div id="admin-messages-panel" class="hidden">
         <div class="imsg-shell rounded-xl border-2 border-[#2b3240] overflow-hidden flex flex-col md:flex-row h-[610px]" style="box-shadow: 5px 5px 0 rgba(9,14,22,0.65);">
@@ -1401,6 +1489,10 @@
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                <input id="adm-msg-group-img-file" type="file" accept="image/*" class="hidden" />
+                <button id="adm-msg-group-img-btn" type="button" class="hidden px-2.5 py-1 rounded-md bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#facc15] font-mono-code font-bold text-[11px] shrink-0" title="Change Group Chat Image">
+                  📷 Photo
+                </button>
                 <button id="adm-msg-group-edit-btn" type="button" class="hidden px-2.5 py-1 rounded-md bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#1ee3cf] font-mono-code font-bold text-[11px] shrink-0">
                   Rename / Invite
                 </button>
@@ -1729,6 +1821,10 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <div id="msg-peer-stats" class="hidden sm:flex items-center gap-1.5 text-[11px] shrink-0"></div>
+              <input id="msg-group-img-file" type="file" accept="image/*" class="hidden" />
+              <button id="msg-group-img-btn" type="button" class="hidden px-2.5 py-1 rounded-full bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#facc15] font-mono-code font-bold text-[11px] shrink-0" title="Change Group Chat Image">
+                📷 Photo
+              </button>
               <button id="msg-group-edit-btn" type="button" class="hidden px-2.5 py-1 rounded-full bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#1ee3cf] font-mono-code font-bold text-[11px] shrink-0">
                 Rename / Invite
               </button>
@@ -1854,6 +1950,21 @@
         <div>
           <label for="new-grp-name" class="block font-mono-code text-[10px] uppercase tracking-wider text-[#9aa4b2] font-bold mb-1">Group Chat Name</label>
           <input id="new-grp-name" type="text" maxlength="40" placeholder="Group chat name (e.g. Sigma Squad)..." autocomplete="off" class="w-full px-3 py-2 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] font-mono-code text-xs font-bold focus:outline-none" />
+        </div>
+        <div class="p-2.5 rounded-lg bg-[#0d1016] border border-[#2b3240] flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="new-grp-img-preview" class="shrink-0"></div>
+            <div class="min-w-0">
+              <div class="font-mono-code text-[10px] uppercase tracking-wider text-[#9aa4b2] font-bold">Group Chat Image</div>
+              <div id="new-grp-img-sub" class="text-[11px] text-[#7d8898] truncate">Upload any custom image for this group chat</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 font-mono-code text-[11px]">
+            <input id="new-grp-img-file" type="file" accept="image/*" class="hidden" />
+            <span id="new-grp-img-locked-note" class="hidden px-2 py-1 rounded bg-amber-500/20 border border-amber-400/70 text-amber-300 font-extrabold text-[10px]">🔒 Locked by Admin</span>
+            <button id="btn-new-grp-pick-img" type="button" class="px-2.5 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#facc15] font-bold">📷 Choose Image</button>
+            <button id="btn-new-grp-clear-img" type="button" class="hidden px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-rose-300 font-bold">Remove</button>
+          </div>
         </div>
         <div>
           <div class="flex items-center justify-between gap-2 mb-1">
@@ -2615,6 +2726,9 @@
       }
       saveAchState();
       checkAllAchievements();
+      if (lvl.uid !== 'ed_temp_test' && typeof notifyFriendsLevelBeaten === 'function') {
+        notifyFriendsLevelBeaten(lvl, diff);
+      }
     }
 
     function buildAccountAchievementsDisplayList() {
@@ -11146,6 +11260,9 @@
           if (Array.isArray(data.onlineFriends) && typeof syncOnlineFriendsNotifications === 'function') {
             syncOnlineFriendsNotifications(data.onlineFriends, data.serverTime || Date.now(), data.nameKey || normalizeNameKey(accountState.username));
           }
+          if (Array.isArray(data.friendActivities) && typeof syncFriendActivityNotifications === 'function') {
+            syncFriendActivityNotifications(data.friendActivities, data.serverTime || Date.now(), data.nameKey || normalizeNameKey(accountState.username));
+          }
         }
       } catch (_) {
       } finally {
@@ -11326,9 +11443,10 @@
       }
       document.getElementById('btn-admin-chat-switch')?.classList.toggle('hidden', !isUlt);
       document.getElementById('admin-tab-deleted-levels')?.classList.toggle('hidden', !isUlt);
+      document.getElementById('admin-tab-groups')?.classList.toggle('hidden', !isUlt);
       const delOpt = document.querySelector('#admin-user-filter option[value="deleted"]');
       if (delOpt) delOpt.hidden = !isUlt;
-      if (!isUlt && typeof adminState !== 'undefined' && adminState.subTab === 'deleted-levels' && typeof setAdminSubTab === 'function') {
+      if (!isUlt && typeof adminState !== 'undefined' && (adminState.subTab === 'deleted-levels' || adminState.subTab === 'deletedLevels' || adminState.subTab === 'groups') && typeof setAdminSubTab === 'function') {
         setAdminSubTab('users');
       }
       const impBar = document.getElementById('admin-impersonate-bar');
@@ -11579,6 +11697,9 @@
       renderAdminUsers();
       renderAdminLevels();
       renderAdminDeletedLevels();
+      if (isUltimateAdminActive() && typeof loadAdminGroups === 'function') {
+        loadAdminGroups({ silent: true });
+      }
     }
 
     function playLevelByUidFromAdmin(uid) {
@@ -13055,6 +13176,7 @@
       document.getElementById('admin-levels-panel')?.classList.toggle('hidden', tab !== 'levels');
       document.getElementById('admin-deleted-levels-panel')?.classList.toggle('hidden', tab !== 'deletedLevels');
       document.getElementById('admin-messages-panel')?.classList.toggle('hidden', tab !== 'messages');
+      document.getElementById('admin-groups-panel')?.classList.toggle('hidden', tab !== 'groups');
       document.getElementById('admin-user-filter')?.classList.toggle('hidden', tab !== 'users');
       document.getElementById('admin-search')?.classList.toggle('hidden', tab === 'messages');
 
@@ -13064,13 +13186,18 @@
       const tLevels = document.getElementById('admin-tab-levels');
       const tDel = document.getElementById('admin-tab-deleted-levels');
       const tMsg = document.getElementById('admin-tab-messages');
+      const tGrp = document.getElementById('admin-tab-groups');
       if (tUsers) tUsers.className = tab === 'users' ? activeCls : idleCls;
       if (tLevels) tLevels.className = tab === 'levels' ? activeCls : idleCls;
       if (tDel) tDel.className = tab === 'deletedLevels' ? activeCls : idleCls;
       if (tMsg) tMsg.className = `${tab === 'messages' ? activeCls : idleCls} inline-flex items-center gap-1.5`;
+      if (tGrp) tGrp.className = `${!isUltimateAdminActive() ? 'hidden ' : ''}${tab === 'groups' ? activeCls : idleCls}`;
 
       if (tab === 'messages' && typeof refreshChatPane === 'function') {
         refreshChatPane('admin', { loadDirectory: true, loadConversations: true, loadThread: true });
+      }
+      if (tab === 'groups' && typeof loadAdminGroups === 'function') {
+        loadAdminGroups({ silent: false });
       }
     }
 
@@ -13078,11 +13205,13 @@
     document.getElementById('admin-tab-levels')?.addEventListener('click', () => setAdminSubTab('levels'));
     document.getElementById('admin-tab-deleted-levels')?.addEventListener('click', () => setAdminSubTab('deletedLevels'));
     document.getElementById('admin-tab-messages')?.addEventListener('click', () => setAdminSubTab('messages'));
+    document.getElementById('admin-tab-groups')?.addEventListener('click', () => setAdminSubTab('groups'));
     document.getElementById('btn-admin-unban-all')?.addEventListener('click', () => adminUnbanAllAccounts());
     document.getElementById('admin-search')?.addEventListener('input', () => {
       renderAdminUsers();
       renderAdminLevels();
       renderAdminDeletedLevels();
+      if (typeof renderAdminGroupsList === 'function') renderAdminGroupsList();
     });
     document.getElementById('admin-user-filter')?.addEventListener('change', () => renderAdminUsers());
 
@@ -13221,15 +13350,26 @@
       return String(key || '').trim().toLowerCase().startsWith('grp_');
     }
 
-    function createGroupAvatarNode(memberCount, isOnline, sizePx = 40) {
+    function createGroupAvatarNode(memberCount, isOnline, sizePx = 40, imageDataUrl = '') {
       const wrap = document.createElement('div');
       wrap.className = 'relative shrink-0 inline-flex';
-      const badge = document.createElement('div');
-      badge.style.width = `${sizePx}px`;
-      badge.style.height = `${sizePx}px`;
-      badge.className = 'rounded-full bg-gradient-to-br from-[#1ee3cf] via-[#38bdf8] to-[#a855f7] text-[#0b0e14] flex items-center justify-center border-2 border-[#2b3240] font-mono-code font-extrabold shadow-sm';
-      badge.innerHTML = `<svg width="${Math.round(sizePx * 0.52)}" height="${Math.round(sizePx * 0.52)}" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>`;
-      wrap.appendChild(badge);
+      const imgUrl = typeof imageDataUrl === 'string' && imageDataUrl.trim().startsWith('data:image/') ? imageDataUrl.trim() : '';
+      if (imgUrl) {
+        const img = document.createElement('img');
+        img.src = imgUrl;
+        img.alt = 'Group Image';
+        img.style.width = `${sizePx}px`;
+        img.style.height = `${sizePx}px`;
+        img.className = 'rounded-full object-cover border-2 border-[#1ee3cf]/80 bg-[#0d1016] shadow-sm';
+        wrap.appendChild(img);
+      } else {
+        const badge = document.createElement('div');
+        badge.style.width = `${sizePx}px`;
+        badge.style.height = `${sizePx}px`;
+        badge.className = 'rounded-full bg-gradient-to-br from-[#1ee3cf] via-[#38bdf8] to-[#a855f7] text-[#0b0e14] flex items-center justify-center border-2 border-[#2b3240] font-mono-code font-extrabold shadow-sm';
+        badge.innerHTML = `<svg width="${Math.round(sizePx * 0.52)}" height="${Math.round(sizePx * 0.52)}" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>`;
+        wrap.appendChild(badge);
+      }
       if (isOnline) {
         const dot = document.createElement('span');
         dot.className = 'absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#141821]';
@@ -13237,6 +13377,44 @@
         wrap.appendChild(dot);
       }
       return wrap;
+    }
+
+    function compressGroupAvatarFile(file, onDone) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const attempts = [
+            { sz: 128, q: 0.82 },
+            { sz: 112, q: 0.72 },
+            { sz: 96, q: 0.62 }
+          ];
+          const iw = img.width || 1;
+          const ih = img.height || 1;
+          const side = Math.min(iw, ih);
+          const sx = Math.floor((iw - side) / 2);
+          const sy = Math.floor((ih - side) / 2);
+          let best = '';
+          for (let i = 0; i < attempts.length; i++) {
+            const { sz, q } = attempts[i];
+            const cv = document.createElement('canvas');
+            cv.width = sz;
+            cv.height = sz;
+            const cctx = cv.getContext('2d');
+            cctx.fillStyle = '#0d1016';
+            cctx.fillRect(0, 0, sz, sz);
+            cctx.drawImage(img, sx, sy, side, side, 0, 0, sz, sz);
+            const url = cv.toDataURL('image/jpeg', q);
+            best = url;
+            if (url.length <= 18000) break;
+          }
+          onDone(best);
+        };
+        img.onerror = () => onDone('');
+        img.src = String(reader.result || '');
+      };
+      reader.onerror = () => onDone('');
+      reader.readAsDataURL(file);
     }
 
     function formatChatShortTime(ts, nowRef) {
@@ -13536,7 +13714,7 @@
             const isAct = activeKey && activeKey === normalizeNameKey(c.peerKey);
             row.className = `w-full text-left px-2.5 py-2 imsg-row flex items-center gap-2 cursor-pointer ${isAct ? 'active' : ''}`;
             const memCount = Array.isArray(c.groupMembers) ? c.groupMembers.length : 0;
-            row.appendChild(isGrp ? createGroupAvatarNode(memCount, c.peerOnline, 40) : createChatAvatarNode(c.peerShop, c.peerOnline, 40));
+            row.appendChild(isGrp ? createGroupAvatarNode(memCount, c.peerOnline, 40, c.groupImage || '') : createChatAvatarNode(c.peerShop, c.peerOnline, 40));
 
             const body = document.createElement('div');
             body.className = 'flex-1 min-w-0';
@@ -13580,7 +13758,11 @@
               isGroup: isGrp,
               groupMembers: c.groupMembers || [],
               groupMemberNames: c.groupMemberNames || [],
+              groupBannedMembers: c.groupBannedMembers || [],
+              groupBannedMemberNames: c.groupBannedMemberNames || [],
               groupCreatorKey: c.groupCreatorKey || '',
+              groupImage: c.groupImage || '',
+              groupImageLocked: !!c.groupImageLocked,
               shop: c.peerShop,
               isOnline: c.peerOnline,
               lastSeenAt: c.peerLastSeenAt,
@@ -13676,7 +13858,11 @@
             isGroup: isGrp,
             groupMembers: p.groupMembers || (c && c.groupMembers) || [],
             groupMemberNames: p.groupMemberNames || (c && c.groupMemberNames) || [],
+            groupBannedMembers: p.groupBannedMembers || (c && c.groupBannedMembers) || [],
+            groupBannedMemberNames: p.groupBannedMemberNames || (c && c.groupBannedMemberNames) || [],
             groupCreatorKey: p.groupCreatorKey || (c && c.groupCreatorKey) || '',
+            groupImage: p.groupImage || (c && c.groupImage) || '',
+            groupImageLocked: !!(p.groupImageLocked || (c && c.groupImageLocked)),
             shop: p.shop || p.peerShop || null,
             isOnline: !!(p.isOnline || p.peerOnline),
             lastSeenAt: Number(p.lastSeenAt || p.peerLastSeenAt) || 0,
@@ -13720,7 +13906,7 @@
         const row = document.createElement('button');
         row.type = 'button';
         row.className = `w-full text-left px-2.5 py-2 imsg-row flex items-center gap-2.5 ${isAct ? 'active' : ''}`;
-        row.appendChild(isGrp ? createGroupAvatarNode(memCount, it.isOnline, 40) : createChatAvatarNode(it.shop, it.isOnline, 40));
+        row.appendChild(isGrp ? createGroupAvatarNode(memCount, it.isOnline, 40, it.groupImage || '') : createChatAvatarNode(it.shop, it.isOnline, 40));
 
         const body = document.createElement('div');
         body.className = 'flex-1 min-w-0';
@@ -13841,11 +14027,13 @@
         if (statsEl) statsEl.innerHTML = '';
         if (mode === 'admin') {
           document.getElementById('adm-msg-block-btn')?.classList.add('hidden');
+          document.getElementById('adm-msg-group-img-btn')?.classList.add('hidden');
           document.getElementById('adm-msg-group-edit-btn')?.classList.add('hidden');
           document.getElementById('adm-msg-group-delete-btn')?.classList.add('hidden');
         }
         if (mode === 'account') {
           document.getElementById('msg-peer-star-btn')?.classList.add('hidden');
+          document.getElementById('msg-group-img-btn')?.classList.add('hidden');
           document.getElementById('msg-group-edit-btn')?.classList.add('hidden');
           document.getElementById('msg-group-delete-btn')?.classList.add('hidden');
         }
@@ -13864,11 +14052,12 @@
 
       if (avatarSlot) {
         avatarSlot.innerHTML = '';
-        avatarSlot.appendChild(isGroup ? createGroupAvatarNode(groupMembers.length, peer.isOnline, 40) : createChatAvatarNode(peer.shop, peer.isOnline, 40));
+        avatarSlot.appendChild(isGroup ? createGroupAvatarNode(groupMembers.length, peer.isOnline, 40, peer.groupImage || '') : createChatAvatarNode(peer.shop, peer.isOnline, 40));
       }
       if (nameEl) {
         if (isGroup) {
-          nameEl.innerHTML = `${escapeHtml(peer.username)} <span class="ml-1 px-1.5 py-0.5 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf]/60 text-[#1ee3cf] font-bold text-[9px] uppercase align-middle">Group</span>`;
+          const lockTag = peer.groupImageLocked ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/70 text-amber-300 font-bold text-[9px] uppercase align-middle">🔒 Photo Locked</span>' : '';
+          nameEl.innerHTML = `${escapeHtml(peer.username)} <span class="ml-1 px-1.5 py-0.5 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf]/60 text-[#1ee3cf] font-bold text-[9px] uppercase align-middle">Group</span>${lockTag}`;
         } else {
           nameEl.innerHTML = `${escapeHtml(peer.username)}${peer.isOwnerAdmin ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase align-middle">Owner</span>' : (peer.isAdmin ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase align-middle">Admin</span>' : '')}${mode === 'admin' && peer.chatBlocked ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-rose-950 border border-rose-400/70 text-rose-300 font-bold text-[9px] uppercase align-middle">Chat Blocked</span>' : ''}`;
         }
@@ -13896,9 +14085,20 @@
       }
       if (mode === 'account') {
         const starBtn = document.getElementById('msg-peer-star-btn');
+        const grpImgBtn = document.getElementById('msg-group-img-btn');
         const grpEditBtn = document.getElementById('msg-group-edit-btn');
         const grpDelBtn = document.getElementById('msg-group-delete-btn');
         const canAdminDelGrp = isGroup && typeof isUltimateAdminActive === 'function' && isUltimateAdminActive();
+        const imgLockedForUser = isGroup && !!peer.groupImageLocked && !canAdminDelGrp;
+        if (grpImgBtn) {
+          grpImgBtn.classList.toggle('hidden', !isGroup);
+          grpImgBtn.disabled = imgLockedForUser;
+          grpImgBtn.textContent = imgLockedForUser ? '🔒 Locked' : '📷 Photo';
+          grpImgBtn.title = imgLockedForUser ? 'Group chat image is locked by an Admin' : 'Change Group Chat Image';
+          grpImgBtn.className = imgLockedForUser
+            ? 'px-2.5 py-1 rounded-full bg-[#1a1f29] border border-amber-500/50 text-amber-300/80 font-mono-code font-bold text-[11px] shrink-0 cursor-not-allowed opacity-80'
+            : 'px-2.5 py-1 rounded-full bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#facc15] font-mono-code font-bold text-[11px] shrink-0';
+        }
         if (grpEditBtn) grpEditBtn.classList.toggle('hidden', !isGroup);
         if (grpDelBtn) grpDelBtn.classList.toggle('hidden', !canAdminDelGrp);
         if (starBtn) {
@@ -13920,9 +14120,17 @@
       }
       if (mode === 'admin') {
         const admBlkBtn = document.getElementById('adm-msg-block-btn');
+        const admGrpImgBtn = document.getElementById('adm-msg-group-img-btn');
         const admGrpEditBtn = document.getElementById('adm-msg-group-edit-btn');
         const admGrpDelBtn = document.getElementById('adm-msg-group-delete-btn');
         const canUltAdm = typeof isUltimateAdminActive === 'function' && isUltimateAdminActive();
+        const imgLockedForBasicAdm = isGroup && !!peer.groupImageLocked && !canUltAdm;
+        if (admGrpImgBtn) {
+          admGrpImgBtn.classList.toggle('hidden', !isGroup);
+          admGrpImgBtn.disabled = imgLockedForBasicAdm;
+          admGrpImgBtn.textContent = imgLockedForBasicAdm ? '🔒 Locked' : '📷 Photo';
+          admGrpImgBtn.title = imgLockedForBasicAdm ? 'Group chat image is locked by an Ultimate Admin' : 'Change Group Chat Image';
+        }
         if (admGrpEditBtn) admGrpEditBtn.classList.toggle('hidden', !isGroup);
         if (admGrpDelBtn) admGrpDelBtn.classList.toggle('hidden', !isGroup || !canUltAdm);
         if (admBlkBtn) {
@@ -14330,7 +14538,11 @@
             username: res.group.name || pane.activePeer.username,
             groupMembers: res.group.members || [],
             groupMemberNames: res.group.memberNames || [],
-            groupCreatorKey: res.group.creatorKey || ''
+            groupBannedMembers: res.group.bannedMembers || [],
+            groupBannedMemberNames: res.group.bannedMemberNames || [],
+            groupCreatorKey: res.group.creatorKey || '',
+            groupImage: typeof res.group.imageDataUrl === 'string' ? res.group.imageDataUrl : (pane.activePeer.groupImage || ''),
+            groupImageLocked: typeof res.group.imageLocked === 'boolean' ? !!res.group.imageLocked : !!pane.activePeer.groupImageLocked
           };
           (pane.conversations || []).forEach(c => {
             if (normalizeNameKey(c.peerKey) === targetPeerKey) {
@@ -14338,6 +14550,10 @@
               c.isGroup = true;
               c.groupMembers = res.group.members || [];
               c.groupMemberNames = res.group.memberNames || [];
+              c.groupBannedMembers = res.group.bannedMembers || [];
+              c.groupBannedMemberNames = res.group.bannedMemberNames || [];
+              if (typeof res.group.imageDataUrl === 'string') c.groupImage = res.group.imageDataUrl;
+              if (typeof res.group.imageLocked === 'boolean') c.groupImageLocked = !!res.group.imageLocked;
             }
           });
         }
@@ -14365,7 +14581,8 @@
         updateUnreadMessagesBadges(recalcUnread);
         renderChatSidebar(mode);
         renderChatThread(mode, forceScroll);
-      } else if (res && res.error === 'group_not_found') {
+      } else if (res && (res.error === 'group_not_found' || res.error === 'group_banned')) {
+        const wasBannedFromGroup = res.error === 'group_banned';
         pane.conversations = (pane.conversations || []).filter(c => normalizeNameKey(c.peerKey) !== targetPeerKey);
         if (pane.threadCache) delete pane.threadCache[targetPeerKey];
         pane.activePeer = null;
@@ -14375,15 +14592,15 @@
         if (listEl) {
           listEl.innerHTML = `
             <div class="h-full flex flex-col items-center justify-center text-center text-[#9aa4b2] text-sm px-6">
-              <div class="text-3xl mb-2">💬</div>
-              <div class="font-semibold text-[#e6edf3]">Group chat deleted</div>
+              <div class="text-3xl mb-2">${wasBannedFromGroup ? '🚫' : '💬'}</div>
+              <div class="font-semibold text-[#e6edf3]">${wasBannedFromGroup ? 'Banned from this group chat' : 'Group chat deleted'}</div>
               <div class="text-xs mt-1">Select a player or group on the left to chat.</div>
             </div>
           `;
         }
         renderChatSidebar(mode);
         renderChatThread(mode, false);
-        setChatPaneError(mode, 'This group chat was deleted by an Admin.');
+        setChatPaneError(mode, wasBannedFromGroup ? '🚫 You were banned from this group chat by an Admin.' : 'This group chat was deleted by an Admin.');
       } else if (res && res.error === 'auth_required') {
         setChatPaneError(mode, 'Sign in with your PIN in Account to chat.');
       }
@@ -14483,6 +14700,16 @@
             } else if (err === 'chat_disabled') {
               if (typeof applyGlobalChatEnabled === 'function') applyGlobalChatEnabled(false);
               setChatPaneError(mode, '🔒 Messages are currently turned off by an Admin.');
+            } else if (err === 'group_banned') {
+              pane.conversations = (pane.conversations || []).filter(c => normalizeNameKey(c.peerKey) !== peerKey);
+              if (pane.activePeer && normalizeNameKey(pane.activePeer.nameKey) === peerKey) {
+                pane.activePeer = null;
+                pane.messages = [];
+                pane.lastRenderSig = '';
+              }
+              renderChatSidebar(mode);
+              renderChatThread(mode, false);
+              setChatPaneError(mode, '🚫 You were banned from this group chat by an Admin.');
             } else if (err === 'chat_blocked') {
               accountState.chatBlocked = true;
               saveAccountState();
@@ -14971,8 +15198,95 @@
       editGroupId: '',
       existingMembers: new Set(),
       selectedMembers: new Set(),
-      memberNamesByKey: {}
+      memberNamesByKey: {},
+      imageDataUrl: '',
+      imageChanged: false,
+      imageLocked: false
     };
+
+    function renderNewGroupImagePreview() {
+      const prevEl = document.getElementById('new-grp-img-preview');
+      const subEl = document.getElementById('new-grp-img-sub');
+      const pickBtn = document.getElementById('btn-new-grp-pick-img');
+      const clearBtn = document.getElementById('btn-new-grp-clear-img');
+      const lockNote = document.getElementById('new-grp-img-locked-note');
+      const isUlt = typeof isUltimateAdminActive === 'function' && isUltimateAdminActive();
+      const lockedForMe = !!(newGroupState.editGroupId && newGroupState.imageLocked && !isUlt);
+      if (prevEl) {
+        prevEl.innerHTML = '';
+        prevEl.appendChild(createGroupAvatarNode(0, false, 46, newGroupState.imageDataUrl || ''));
+      }
+      if (subEl) {
+        subEl.textContent = lockedForMe
+          ? 'This group chat image is locked by an Admin.'
+          : (newGroupState.imageDataUrl ? 'Custom group image ready!' : 'Upload any custom image for this group chat');
+      }
+      if (lockNote) lockNote.classList.toggle('hidden', !lockedForMe);
+      if (pickBtn) pickBtn.classList.toggle('hidden', lockedForMe);
+      if (clearBtn) clearBtn.classList.toggle('hidden', lockedForMe || !newGroupState.imageDataUrl);
+    }
+
+    function syncGroupMetaEverywhere(g) {
+      if (!g || !g.groupId) return;
+      const gid = normalizeNameKey(g.groupId);
+      const imgUrl = typeof g.imageDataUrl === 'string' ? g.imageDataUrl : undefined;
+      const imgLocked = typeof g.imageLocked === 'boolean' ? !!g.imageLocked : undefined;
+
+      ['account', 'admin'].forEach(m => {
+        const pane = chatPanes[m];
+        if (!pane) return;
+        let touched = false;
+        (pane.conversations || []).forEach(c => {
+          if (normalizeNameKey(c.peerKey) === gid) {
+            if (g.name) c.peerUser = g.name;
+            if (Array.isArray(g.members)) c.groupMembers = g.members;
+            if (Array.isArray(g.memberNames)) c.groupMemberNames = g.memberNames;
+            if (Array.isArray(g.bannedMembers)) c.groupBannedMembers = g.bannedMembers;
+            if (Array.isArray(g.bannedMemberNames)) c.groupBannedMemberNames = g.bannedMemberNames;
+            if (imgUrl !== undefined) c.groupImage = imgUrl;
+            if (imgLocked !== undefined) c.groupImageLocked = imgLocked;
+            touched = true;
+          }
+        });
+        if (pane.activePeer && normalizeNameKey(pane.activePeer.nameKey) === gid) {
+          if (g.name) pane.activePeer.username = g.name;
+          if (Array.isArray(g.members)) pane.activePeer.groupMembers = g.members;
+          if (Array.isArray(g.memberNames)) pane.activePeer.groupMemberNames = g.memberNames;
+          if (Array.isArray(g.bannedMembers)) pane.activePeer.groupBannedMembers = g.bannedMembers;
+          if (Array.isArray(g.bannedMemberNames)) pane.activePeer.groupBannedMemberNames = g.bannedMemberNames;
+          if (imgUrl !== undefined) pane.activePeer.groupImage = imgUrl;
+          if (imgLocked !== undefined) pane.activePeer.groupImageLocked = imgLocked;
+          pane.lastRenderSig = '';
+          touched = true;
+        }
+        if (touched) {
+          renderChatSidebar(m);
+          renderChatThread(m, false);
+        }
+      });
+
+      if (typeof adminGroupsState !== 'undefined' && Array.isArray(adminGroupsState.groups)) {
+        const idx = adminGroupsState.groups.findIndex(x => normalizeNameKey(x.groupId) === gid);
+        if (idx >= 0) {
+          const cur = adminGroupsState.groups[idx];
+          adminGroupsState.groups[idx] = {
+            ...cur,
+            name: g.name || cur.name,
+            members: Array.isArray(g.members) ? g.members : cur.members,
+            memberNames: Array.isArray(g.memberNames) ? g.memberNames : cur.memberNames,
+            bannedMembers: Array.isArray(g.bannedMembers) ? g.bannedMembers : cur.bannedMembers,
+            bannedMemberNames: Array.isArray(g.bannedMemberNames) ? g.bannedMemberNames : cur.bannedMemberNames,
+            imageDataUrl: imgUrl !== undefined ? imgUrl : cur.imageDataUrl,
+            imageLocked: imgLocked !== undefined ? imgLocked : cur.imageLocked,
+            updatedAt: g.updatedAt || cur.updatedAt
+          };
+          if (typeof renderAdminGroupsList === 'function') renderAdminGroupsList();
+          if (normalizeNameKey(adminGroupsState.selectedId) === gid && typeof renderAdminGroupDetail === 'function') {
+            renderAdminGroupDetail();
+          }
+        }
+      }
+    }
 
     function setNewGroupStatus(msg, kind = 'info') {
       const el = document.getElementById('new-grp-status');
@@ -15143,6 +15457,9 @@
       newGroupState.existingMembers = new Set();
       newGroupState.selectedMembers = new Set();
       newGroupState.memberNamesByKey = {};
+      newGroupState.imageDataUrl = existingGroup ? String(existingGroup.groupImage || existingGroup.imageDataUrl || '') : '';
+      newGroupState.imageChanged = false;
+      newGroupState.imageLocked = !!(existingGroup && (existingGroup.groupImageLocked || existingGroup.imageLocked));
 
       if (existingGroup) {
         const mems = Array.isArray(existingGroup.groupMembers) ? existingGroup.groupMembers : [];
@@ -15171,6 +15488,7 @@
       setNewGroupStatus('');
 
       document.getElementById('new-group-chat-modal')?.classList.remove('hidden');
+      renderNewGroupImagePreview();
       renderNewGroupChips();
       renderNewGroupPlayersList();
       setTimeout(() => nameInp?.focus(), 30);
@@ -15210,9 +15528,14 @@
       if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = isEdit ? 'Saving...' : 'Creating...'; }
       setNewGroupStatus(isEdit ? `Saving "${groupName}"...` : `Creating group chat "${groupName}"...`, 'info');
 
+      const updatePayload = { groupId: newGroupState.editGroupId, groupName, addMembers: invitedKeys };
+      if (newGroupState.imageChanged) updatePayload.imageDataUrl = newGroupState.imageDataUrl || '';
+      const createPayload = { groupName, memberKeys: invitedKeys };
+      if (newGroupState.imageDataUrl) createPayload.imageDataUrl = newGroupState.imageDataUrl;
+
       const res = isEdit
-        ? await chatApiCall('updateGroupChat', { groupId: newGroupState.editGroupId, groupName, addMembers: invitedKeys }, mode, 4)
-        : await chatApiCall('createGroupChat', { groupName, memberKeys: invitedKeys }, mode, 4);
+        ? await chatApiCall('updateGroupChat', updatePayload, mode, 4)
+        : await chatApiCall('createGroupChat', createPayload, mode, 4);
 
       if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = origText; }
       if (res && res.ok && res.group) {
@@ -15224,32 +15547,31 @@
           isGroup: true,
           groupMembers: g.members || [],
           groupMemberNames: g.memberNames || [],
-          groupCreatorKey: g.creatorKey || ''
+          groupBannedMembers: g.bannedMembers || [],
+          groupBannedMemberNames: g.bannedMemberNames || [],
+          groupCreatorKey: g.creatorKey || '',
+          groupImage: g.imageDataUrl || '',
+          groupImageLocked: !!g.imageLocked
         };
         const ident = getChatIdentity(mode);
         if (!isEdit) {
           upsertLocalChatPreview(mode, peerObj, `Created group chat "${g.name}"!`, ident ? ident.nameKey : '', g.createdAt || Date.now());
         } else {
-          const pane = chatPanes[mode];
-          if (pane && pane.activePeer && normalizeNameKey(pane.activePeer.nameKey) === normalizeNameKey(g.groupId)) {
-            pane.activePeer = { ...pane.activePeer, ...peerObj };
-            pane.lastRenderSig = '';
-          }
-          (pane && pane.conversations || []).forEach(c => {
-            if (normalizeNameKey(c.peerKey) === normalizeNameKey(g.groupId)) {
-              c.peerUser = g.name;
-              c.groupMembers = g.members || [];
-              c.groupMemberNames = g.memberNames || [];
-            }
-          });
+          syncGroupMetaEverywhere(g);
         }
         if (mode === 'account') setAccountMessagesSidebarTab('chats');
         await openChatWithPeer(mode, peerObj);
         refreshChatPane(mode, { loadConversations: true, silent: true });
+        if (typeof isUltimateAdminActive === 'function' && isUltimateAdminActive() && typeof loadAdminGroups === 'function') {
+          loadAdminGroups({ silent: true });
+        }
       } else {
         const err = (res && res.error) || 'network';
         if (err === 'chat_disabled') setNewGroupStatus('Messages are currently turned off by an Admin.', 'error');
         else if (err === 'chat_blocked') setNewGroupStatus('You have been blocked from chat by an Admin.', 'error');
+        else if (err === 'group_banned') setNewGroupStatus('You were banned from this group chat by an Admin.', 'error');
+        else if (err === 'image_locked') setNewGroupStatus('🔒 This group chat image is locked by an Admin.', 'error');
+        else if (err === 'image_too_large') setNewGroupStatus('That image is too large. Try another image.', 'error');
         else if (err === 'need_members') setNewGroupStatus('Invite at least 1 account to create a group chat.', 'error');
         else setNewGroupStatus(`Could not save group chat (${err}). Check your internet and try again.`, 'error');
       }
@@ -15269,6 +15591,28 @@
     document.getElementById('btn-save-new-group-chat')?.addEventListener('click', saveNewGroupChat);
     document.getElementById('new-grp-name')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); saveNewGroupChat(); }
+    });
+    document.getElementById('btn-new-grp-pick-img')?.addEventListener('click', () => {
+      const inp = document.getElementById('new-grp-img-file');
+      if (inp) { inp.value = ''; inp.click(); }
+    });
+    document.getElementById('new-grp-img-file')?.addEventListener('change', (e) => {
+      const f = e.target && e.target.files && e.target.files[0];
+      if (!f) return;
+      compressGroupAvatarFile(f, (dataUrl) => {
+        if (!dataUrl) {
+          setNewGroupStatus('Could not read that image file.', 'error');
+          return;
+        }
+        newGroupState.imageDataUrl = dataUrl;
+        newGroupState.imageChanged = true;
+        renderNewGroupImagePreview();
+      });
+    });
+    document.getElementById('btn-new-grp-clear-img')?.addEventListener('click', () => {
+      newGroupState.imageDataUrl = '';
+      newGroupState.imageChanged = true;
+      renderNewGroupImagePreview();
     });
     document.getElementById('btn-delete-group-from-modal')?.addEventListener('click', () => {
       if (!newGroupState.editGroupId) return;
@@ -15346,6 +15690,15 @@
           notifState.items = notifState.items.filter(n => normalizeNameKey(n.groupId) !== gid);
           notifState.lastRenderSig = '';
           if (typeof renderChatNotifications === 'function') renderChatNotifications();
+        }
+        if (typeof adminGroupsState !== 'undefined' && Array.isArray(adminGroupsState.groups)) {
+          adminGroupsState.groups = adminGroupsState.groups.filter(x => normalizeNameKey(x.groupId) !== gid);
+          if (normalizeNameKey(adminGroupsState.selectedId) === gid) {
+            adminGroupsState.selectedId = '';
+            adminGroupsState.messages = [];
+          }
+          if (typeof renderAdminGroupsList === 'function') renderAdminGroupsList();
+          if (typeof renderAdminGroupDetail === 'function') renderAdminGroupDetail();
         }
         if (typeof setAdminStatus === 'function') {
           setAdminStatus(`Deleted group chat "${gName}".`, 'success');
@@ -15432,7 +15785,45 @@
       const peer = chatPanes.account && chatPanes.account.activePeer;
       if (peer && !peer.isGroup) toggleAccountFriend(peer.nameKey || peer.username);
     });
+    async function quickUploadGroupPhotoFromHeader(mode, file) {
+      const pane = chatPanes[mode];
+      const peer = pane && pane.activePeer;
+      if (!peer || !(peer.isGroup || isGroupKey(peer.nameKey)) || !file) return;
+      const gid = normalizeNameKey(peer.nameKey);
+      const isUlt = typeof isUltimateAdminActive === 'function' && isUltimateAdminActive();
+      if (peer.groupImageLocked && !isUlt) {
+        setChatPaneError(mode, '🔒 This group chat image is locked by an Admin.');
+        return;
+      }
+      compressGroupAvatarFile(file, async (dataUrl) => {
+        if (!dataUrl) {
+          setChatPaneError(mode, 'Could not read that image file.');
+          return;
+        }
+        setChatPaneError(mode, '');
+        const res = (mode === 'admin' && isUlt)
+          ? await adminApiCall('adminUpdateGroupImage', { groupId: gid, imageDataUrl: dataUrl })
+          : await chatApiCall('updateGroupChat', { groupId: gid, imageDataUrl: dataUrl }, mode, 4);
+        if (res && res.ok && res.group) {
+          syncGroupMetaEverywhere(res.group);
+        } else {
+          const err = (res && res.error) || 'error';
+          if (err === 'image_locked') setChatPaneError(mode, '🔒 This group chat image is locked by an Admin.');
+          else if (err === 'group_banned') setChatPaneError(mode, '🚫 You were banned from this group chat by an Admin.');
+          else setChatPaneError(mode, `Could not update group image (${err}).`);
+        }
+      });
+    }
+
     document.getElementById('msg-new-chat-btn')?.addEventListener('click', () => openNewGroupChatModal('account', null));
+    document.getElementById('msg-group-img-btn')?.addEventListener('click', () => {
+      const inp = document.getElementById('msg-group-img-file');
+      if (inp) { inp.value = ''; inp.click(); }
+    });
+    document.getElementById('msg-group-img-file')?.addEventListener('change', (e) => {
+      const f = e.target && e.target.files && e.target.files[0];
+      if (f) quickUploadGroupPhotoFromHeader('account', f);
+    });
     document.getElementById('msg-group-edit-btn')?.addEventListener('click', () => {
       const peer = chatPanes.account && chatPanes.account.activePeer;
       if (peer && (peer.isGroup || isGroupKey(peer.nameKey))) openNewGroupChatModal('account', peer);
@@ -15451,6 +15842,14 @@
 
     // Wire Admin Chat Panel controls
     document.getElementById('adm-msg-new-chat-btn')?.addEventListener('click', () => openNewGroupChatModal('admin', null));
+    document.getElementById('adm-msg-group-img-btn')?.addEventListener('click', () => {
+      const inp = document.getElementById('adm-msg-group-img-file');
+      if (inp) { inp.value = ''; inp.click(); }
+    });
+    document.getElementById('adm-msg-group-img-file')?.addEventListener('change', (e) => {
+      const f = e.target && e.target.files && e.target.files[0];
+      if (f) quickUploadGroupPhotoFromHeader('admin', f);
+    });
     document.getElementById('adm-msg-group-edit-btn')?.addEventListener('click', () => {
       const peer = chatPanes.admin && chatPanes.admin.activePeer;
       if (peer && (peer.isGroup || isGroupKey(peer.nameKey))) openNewGroupChatModal('admin', peer);
@@ -15458,6 +15857,460 @@
     document.getElementById('adm-msg-group-delete-btn')?.addEventListener('click', () => {
       const peer = chatPanes.admin && chatPanes.admin.activePeer;
       if (peer && (peer.isGroup || isGroupKey(peer.nameKey))) openAdminDeleteGroupModal('admin', peer);
+    });
+
+    // =========================================================================
+    // ADMIN GROUP CHATS TAB CONTROLLER (View All, Chat, Ban/Unban, Image & Lock, Delete)
+    // =========================================================================
+    var adminGroupsState = {
+      groups: [],
+      selectedId: '',
+      messages: [],
+      serverTime: 0,
+      loading: false,
+      loadingMsgs: false
+    };
+
+    function setAdminGroupDetailStatus(msg, kind = 'info') {
+      const el = document.getElementById('adm-grp-status');
+      if (!el) return;
+      if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+      el.classList.remove('hidden');
+      el.textContent = msg;
+      el.className = 'px-4 py-1.5 text-xs font-mono-code font-bold border-t border-[#2b3240] ' + (
+        kind === 'error' ? 'bg-rose-950/80 text-rose-300' :
+        kind === 'success' ? 'bg-emerald-950/70 text-emerald-300' :
+        'bg-[#141821] text-[#1ee3cf]'
+      );
+    }
+
+    function getSelectedAdminGroup() {
+      const sid = normalizeNameKey(adminGroupsState.selectedId);
+      if (!sid) return null;
+      return (adminGroupsState.groups || []).find(g => normalizeNameKey(g.groupId) === sid) || null;
+    }
+
+    async function loadAdminGroups(opts = {}) {
+      if (typeof isUltimateAdminActive !== 'function' || !isUltimateAdminActive()) return;
+      const silent = !!opts.silent;
+      const listEl = document.getElementById('admin-groups-list');
+      if (!silent && listEl && adminGroupsState.groups.length === 0) {
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#9aa4b2] font-mono-code">Loading all group chats...</div>`;
+      }
+      adminGroupsState.loading = true;
+      const res = await adminApiCall('adminListGroups');
+      adminGroupsState.loading = false;
+      if (res && res.ok) {
+        adminGroupsState.groups = Array.isArray(res.groups) ? res.groups : [];
+        adminGroupsState.serverTime = Number(res.serverTime) || Date.now();
+        const badge = document.getElementById('admin-groups-badge');
+        if (badge) badge.textContent = String(adminGroupsState.groups.length);
+        if (adminGroupsState.selectedId && !getSelectedAdminGroup()) {
+          adminGroupsState.selectedId = '';
+          adminGroupsState.messages = [];
+        }
+        if (!adminGroupsState.selectedId && adminGroupsState.groups.length > 0 && !silent) {
+          adminGroupsState.selectedId = adminGroupsState.groups[0].groupId;
+        }
+        renderAdminGroupsList();
+        renderAdminGroupDetail();
+        if (adminGroupsState.selectedId && !silent) {
+          loadAdminGroupMessages(adminGroupsState.selectedId, { scrollBottom: true });
+        }
+      } else if (!silent && listEl) {
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-rose-300 font-mono-code">Could not load group chats (${escapeHtml((res && res.error) || 'error')}).</div>`;
+      }
+    }
+
+    function renderAdminGroupsList() {
+      const listEl = document.getElementById('admin-groups-list');
+      const badge = document.getElementById('admin-groups-badge');
+      const all = adminGroupsState.groups || [];
+      if (badge) badge.textContent = String(all.length);
+      if (!listEl) return;
+
+      const q = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
+      const filtered = all.filter(g => {
+        if (!q) return true;
+        if (String(g.name || '').toLowerCase().includes(q)) return true;
+        if (String(g.creatorUser || g.creatorKey || '').toLowerCase().includes(q)) return true;
+        if ((g.memberNames || []).some(n => String(n).toLowerCase().includes(q))) return true;
+        if ((g.bannedMemberNames || []).some(n => String(n).toLowerCase().includes(q))) return true;
+        return false;
+      });
+
+      listEl.innerHTML = '';
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#9aa4b2] font-mono-code">${all.length === 0 ? 'No group chats exist yet. Click "+ New" to create one.' : `No group chats match "${escapeHtml(q)}".`}</div>`;
+        return;
+      }
+
+      const selId = normalizeNameKey(adminGroupsState.selectedId);
+      filtered.forEach(g => {
+        const isSel = selId && normalizeNameKey(g.groupId) === selId;
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.setAttribute('data-admin-group-id', g.groupId);
+        row.className = `w-full text-left p-2.5 rounded-lg border flex items-center gap-2.5 transition ${isSel ? 'bg-[#1ee3cf]/15 border-[#1ee3cf]' : 'bg-[#141821] border-[#2b3240] hover:border-[#1ee3cf]/60'}`;
+        row.appendChild(createGroupAvatarNode((g.members || []).length, false, 40, g.imageDataUrl || ''));
+
+        const info = document.createElement('div');
+        info.className = 'flex-1 min-w-0 font-mono-code';
+        const bannedCnt = (g.bannedMembers || []).length;
+        info.innerHTML = `
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-xs font-extrabold text-[#e6edf3] truncate">${escapeHtml(g.name)}</span>
+              ${g.imageLocked ? '<span class="text-[10px] text-amber-300 shrink-0" title="Image locked">🔒</span>' : ''}
+            </div>
+            <span class="text-[10px] text-[#9aa4b2] shrink-0">${formatChatShortTime(g.lastAt || g.updatedAt || g.createdAt, adminGroupsState.serverTime)}</span>
+          </div>
+          <div class="text-[10px] text-[#9aa4b2] truncate mt-0.5">
+            ${(g.members || []).length} members · ${g.messageCount || 0} msgs${bannedCnt ? ` · <span class="text-rose-400 font-bold">${bannedCnt} banned</span>` : ''}
+          </div>
+          <div class="text-[10px] text-[#7d8898] truncate mt-0.5">
+            ${g.lastText ? `${g.lastFromUser ? escapeHtml(g.lastFromUser) + ': ' : ''}${escapeHtml(g.lastText)}` : `Created by ${escapeHtml(g.creatorUser || g.creatorKey || 'Unknown')}`}
+          </div>
+        `;
+        row.appendChild(info);
+        row.addEventListener('click', () => selectAdminGroup(g.groupId));
+        listEl.appendChild(row);
+      });
+    }
+
+    function selectAdminGroup(groupId) {
+      adminGroupsState.selectedId = normalizeNameKey(groupId);
+      adminGroupsState.messages = [];
+      setAdminGroupDetailStatus('');
+      renderAdminGroupsList();
+      renderAdminGroupDetail();
+      loadAdminGroupMessages(adminGroupsState.selectedId, { scrollBottom: true });
+    }
+
+    function renderAdminGroupDetail() {
+      const emptyEl = document.getElementById('admin-group-detail-empty');
+      const actEl = document.getElementById('admin-group-detail-active');
+      const g = getSelectedAdminGroup();
+      if (!g) {
+        emptyEl?.classList.remove('hidden');
+        actEl?.classList.add('hidden');
+        return;
+      }
+      emptyEl?.classList.add('hidden');
+      actEl?.classList.remove('hidden');
+
+      const avSlot = document.getElementById('adm-grp-avatar');
+      if (avSlot) {
+        avSlot.innerHTML = '';
+        avSlot.appendChild(createGroupAvatarNode((g.members || []).length, false, 52, g.imageDataUrl || ''));
+      }
+      const nmEl = document.getElementById('adm-grp-name');
+      if (nmEl) nmEl.textContent = g.name || 'Group Chat';
+      const metaEl = document.getElementById('adm-grp-meta');
+      if (metaEl) {
+        metaEl.textContent = `By ${g.creatorUser || g.creatorKey || 'Unknown'} · ${(g.members || []).length} members · ${(g.bannedMembers || []).length} banned · ${g.messageCount || 0} messages`;
+      }
+      const lockBadge = document.getElementById('adm-grp-lock-badge');
+      if (lockBadge) lockBadge.classList.toggle('hidden', !g.imageLocked);
+
+      const clearBtn = document.getElementById('adm-grp-clear-img-btn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !g.imageDataUrl);
+
+      const lockBtn = document.getElementById('adm-grp-lock-img-btn');
+      if (lockBtn) {
+        lockBtn.textContent = g.imageLocked ? '🔓 Unlock Image' : '🔒 Lock Image';
+        lockBtn.className = g.imageLocked
+          ? 'px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/70 text-emerald-300 font-extrabold'
+          : 'px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/70 text-amber-300 font-extrabold';
+      }
+
+      const dl = document.getElementById('adm-grp-users-datalist');
+      if (dl) {
+        dl.innerHTML = '';
+        (adminState.users || []).forEach(u => {
+          if (!u || u.deleted || normalizeNameKey(u.nameKey || u.username) === ADMIN_USERNAME_KEY) return;
+          const opt = document.createElement('option');
+          opt.value = u.username || u.nameKey;
+          dl.appendChild(opt);
+        });
+      }
+
+      const memList = document.getElementById('adm-grp-members-list');
+      if (memList) {
+        memList.innerHTML = '';
+        const mems = g.members || [];
+        const names = g.memberNames || [];
+        if (mems.length === 0) {
+          memList.innerHTML = `<span class="text-[#7d8898] text-[10px]">No active members</span>`;
+        } else {
+          mems.forEach((mk, idx) => {
+            const disp = names[idx] || mk;
+            const isOwner = normalizeNameKey(mk) === ADMIN_USERNAME_KEY;
+            const chip = document.createElement('span');
+            chip.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#1a1f29] border border-[#2b3240] text-[#e6edf3] text-[11px] font-bold';
+            chip.innerHTML = `<span>${escapeHtml(disp)}${isOwner ? ' <span class="text-[#facc15] text-[9px]">(Owner)</span>' : ''}</span>`;
+            if (!isOwner) {
+              const banB = document.createElement('button');
+              banB.type = 'button';
+              banB.className = 'px-1.5 py-0 rounded bg-rose-600/80 hover:bg-rose-500 text-white text-[9px] font-extrabold uppercase';
+              banB.textContent = 'Ban';
+              banB.title = `Ban ${disp} from "${g.name}"`;
+              banB.addEventListener('click', () => adminGroupToggleBan(g.groupId, mk, disp, true));
+              chip.appendChild(banB);
+            }
+            memList.appendChild(chip);
+          });
+        }
+      }
+
+      const bannedWrap = document.getElementById('adm-grp-banned-wrap');
+      const bannedList = document.getElementById('adm-grp-banned-list');
+      const bMems = g.bannedMembers || [];
+      const bNames = g.bannedMemberNames || [];
+      if (bannedWrap) bannedWrap.classList.toggle('hidden', bMems.length === 0);
+      if (bannedList) {
+        bannedList.innerHTML = '';
+        bMems.forEach((bk, idx) => {
+          const disp = bNames[idx] || bk;
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-950/70 border border-rose-500/60 text-rose-200 text-[11px] font-bold';
+          chip.innerHTML = `<span>🚫 ${escapeHtml(disp)}</span>`;
+          const unbanB = document.createElement('button');
+          unbanB.type = 'button';
+          unbanB.className = 'px-1.5 py-0 rounded bg-emerald-500 hover:bg-emerald-400 text-[#0b0e14] text-[9px] font-extrabold uppercase';
+          unbanB.textContent = 'Unban';
+          unbanB.title = `Unban ${disp} from "${g.name}"`;
+          unbanB.addEventListener('click', () => adminGroupToggleBan(g.groupId, bk, disp, false));
+          chip.appendChild(unbanB);
+          bannedList.appendChild(chip);
+        });
+      }
+
+      renderAdminGroupMessages(false);
+    }
+
+    function renderAdminGroupMessages(scrollBottom = false) {
+      const listEl = document.getElementById('adm-grp-chat-list');
+      if (!listEl) return;
+      const g = getSelectedAdminGroup();
+      if (!g) { listEl.innerHTML = ''; return; }
+      const msgs = adminGroupsState.messages || [];
+      if (adminGroupsState.loadingMsgs && msgs.length === 0) {
+        listEl.innerHTML = `<div class="py-8 text-center text-xs text-[#9aa4b2] font-mono-code">Loading messages...</div>`;
+        return;
+      }
+      if (msgs.length === 0) {
+        listEl.innerHTML = `<div class="py-8 text-center text-xs text-[#9aa4b2] font-mono-code">No messages in "${escapeHtml(g.name)}" yet. Send a message below!</div>`;
+        return;
+      }
+      const ident = getChatIdentity('admin');
+      const selfKey = ident ? ident.nameKey : '';
+      listEl.innerHTML = '';
+      msgs.forEach(m => {
+        const isMine = normalizeNameKey(m.fromKey) === selfKey;
+        const row = document.createElement('div');
+        row.className = `flex flex-col ${isMine ? 'items-end' : 'items-start'}`;
+        const meta = document.createElement('div');
+        meta.className = 'text-[10px] font-mono-code text-[#9aa4b2] mb-0.5 px-1';
+        meta.textContent = `${m.fromUser || m.fromKey} · ${formatChatShortTime(m.createdAt, adminGroupsState.serverTime)}`;
+        const bubble = document.createElement('div');
+        bubble.className = `max-w-[82%] px-3 py-1.5 rounded-2xl text-xs break-words ${isMine ? 'bg-[#1ee3cf] text-[#0b0e14] font-semibold' : 'bg-[#1a1f29] border border-[#2b3240] text-[#e6edf3]'}`;
+        if (m.media && m.media.type === 'image' && m.media.dataUrl) {
+          const im = document.createElement('img');
+          im.src = m.media.dataUrl;
+          im.alt = 'Photo';
+          im.className = 'max-w-[200px] max-h-[180px] rounded-lg mb-1 block';
+          bubble.appendChild(im);
+        }
+        if (m.media && m.media.type === 'audio' && m.media.dataUrl) {
+          const au = document.createElement('audio');
+          au.controls = true;
+          au.src = m.media.dataUrl;
+          au.className = 'max-w-[220px] h-8 mb-1';
+          bubble.appendChild(au);
+        }
+        if (m.text) {
+          const tSpan = document.createElement('div');
+          tSpan.textContent = m.text;
+          bubble.appendChild(tSpan);
+        }
+        row.appendChild(meta);
+        row.appendChild(bubble);
+        listEl.appendChild(row);
+      });
+      if (scrollBottom) {
+        listEl.scrollTop = listEl.scrollHeight;
+      }
+    }
+
+    async function loadAdminGroupMessages(groupId, opts = {}) {
+      const gid = normalizeNameKey(groupId);
+      if (!gid) return;
+      adminGroupsState.loadingMsgs = true;
+      renderAdminGroupMessages(false);
+      const res = await chatApiCall('getChatMessages', { peerKey: gid, peerUsername: gid, markRead: false }, 'admin');
+      adminGroupsState.loadingMsgs = false;
+      if (normalizeNameKey(adminGroupsState.selectedId) !== gid) return;
+      if (res && res.ok) {
+        adminGroupsState.serverTime = Number(res.serverTime) || Date.now();
+        adminGroupsState.messages = Array.isArray(res.messages) ? res.messages : [];
+        if (res.group) syncGroupMetaEverywhere(res.group);
+        renderAdminGroupMessages(!!opts.scrollBottom);
+      } else {
+        setAdminGroupDetailStatus(`Could not load messages (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    async function sendAdminGroupChatMessage() {
+      const g = getSelectedAdminGroup();
+      const inp = document.getElementById('adm-grp-chat-input');
+      const sendBtn = document.getElementById('adm-grp-chat-send-btn');
+      if (!g || !inp) return;
+      const text = inp.value.trim();
+      if (!text) return;
+      const ident = getChatIdentity('admin');
+      if (!ident || !ident.nameKey) {
+        setAdminGroupDetailStatus('Admin session missing.', 'error');
+        return;
+      }
+      inp.value = '';
+      if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '...'; }
+      setAdminGroupDetailStatus('');
+
+      const res = await chatApiCall('sendMessage', {
+        fromKey: ident.nameKey,
+        fromUser: ident.username,
+        toKey: g.groupId,
+        toUser: g.name,
+        text
+      }, 'admin', 4);
+
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Send'; }
+      if (res && res.ok && res.message) {
+        adminGroupsState.messages.push(res.message);
+        g.messageCount = (Number(g.messageCount) || 0) + 1;
+        g.lastText = res.message.text;
+        g.lastFromUser = res.message.fromUser;
+        g.lastAt = res.message.createdAt || Date.now();
+        renderAdminGroupsList();
+        renderAdminGroupMessages(true);
+      } else {
+        inp.value = text;
+        setAdminGroupDetailStatus(`Could not send message (${(res && res.error) || 'error'}).`, 'error');
+      }
+      inp.focus();
+    }
+
+    async function adminGroupSetImage(groupId, dataUrl) {
+      const gid = normalizeNameKey(groupId);
+      if (!gid) return;
+      setAdminGroupDetailStatus(dataUrl ? 'Updating group chat image...' : 'Clearing group chat image...', 'info');
+      const res = await adminApiCall('adminUpdateGroupImage', { groupId: gid, imageDataUrl: dataUrl || '' });
+      if (res && res.ok && res.group) {
+        syncGroupMetaEverywhere(res.group);
+        setAdminGroupDetailStatus(dataUrl ? 'Group chat image updated!' : 'Group chat image cleared.', 'success');
+      } else {
+        setAdminGroupDetailStatus(`Could not update group image (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    async function adminGroupToggleImageLock(groupId) {
+      const g = (adminGroupsState.groups || []).find(x => normalizeNameKey(x.groupId) === normalizeNameKey(groupId));
+      if (!g) return;
+      const nextLock = !g.imageLocked;
+      setAdminGroupDetailStatus(nextLock ? 'Locking group image...' : 'Unlocking group image...', 'info');
+      const res = await adminApiCall('adminUpdateGroupImage', { groupId: g.groupId, imageLocked: nextLock });
+      if (res && res.ok && res.group) {
+        syncGroupMetaEverywhere(res.group);
+        setAdminGroupDetailStatus(nextLock ? '🔒 Group image locked (only Admins can change it).' : '🔓 Group image unlocked (members can change it).', 'success');
+      } else {
+        setAdminGroupDetailStatus(`Could not update lock (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    async function adminGroupToggleBan(groupId, targetKey, displayName, shouldBan) {
+      const gid = normalizeNameKey(groupId);
+      const tKey = normalizeNameKey(targetKey);
+      if (!gid || !tKey) return;
+      setAdminGroupDetailStatus(shouldBan ? `Banning ${displayName || tKey} from group...` : `Unbanning ${displayName || tKey}...`, 'info');
+      const res = await adminApiCall('adminGroupBan', { groupId: gid, targetKey: tKey, banned: !!shouldBan, readd: true });
+      if (res && res.ok && res.group) {
+        syncGroupMetaEverywhere(res.group);
+        setAdminGroupDetailStatus(
+          shouldBan ? `🚫 Banned ${displayName || tKey} from this group chat.` : `✅ Unbanned ${displayName || tKey} and restored access.`,
+          'success'
+        );
+      } else {
+        const err = (res && res.error) || 'error';
+        setAdminGroupDetailStatus(err === 'cannot_ban_owner' ? 'Cannot ban the Owner Admin.' : `Failed (${err}).`, 'error');
+      }
+    }
+
+    document.getElementById('adm-grps-refresh-btn')?.addEventListener('click', () => loadAdminGroups({ silent: false }));
+    document.getElementById('adm-grps-new-btn')?.addEventListener('click', () => openNewGroupChatModal('admin', null));
+    document.getElementById('adm-grp-change-img-btn')?.addEventListener('click', () => {
+      const inp = document.getElementById('adm-grp-img-file');
+      if (inp) { inp.value = ''; inp.click(); }
+    });
+    document.getElementById('adm-grp-img-file')?.addEventListener('change', (e) => {
+      const f = e.target && e.target.files && e.target.files[0];
+      const g = getSelectedAdminGroup();
+      if (!f || !g) return;
+      compressGroupAvatarFile(f, (dataUrl) => {
+        if (!dataUrl) { setAdminGroupDetailStatus('Could not read that image file.', 'error'); return; }
+        adminGroupSetImage(g.groupId, dataUrl);
+      });
+    });
+    document.getElementById('adm-grp-clear-img-btn')?.addEventListener('click', () => {
+      const g = getSelectedAdminGroup();
+      if (g) adminGroupSetImage(g.groupId, '');
+    });
+    document.getElementById('adm-grp-lock-img-btn')?.addEventListener('click', () => {
+      const g = getSelectedAdminGroup();
+      if (g) adminGroupToggleImageLock(g.groupId);
+    });
+    document.getElementById('adm-grp-delete-btn')?.addEventListener('click', () => {
+      const g = getSelectedAdminGroup();
+      if (g) openAdminDeleteGroupModal('admin', { nameKey: g.groupId, username: g.name });
+    });
+    document.getElementById('adm-grp-ban-btn')?.addEventListener('click', () => {
+      const g = getSelectedAdminGroup();
+      const inp = document.getElementById('adm-grp-ban-input');
+      const raw = (inp ? inp.value : '').trim();
+      if (!g || !raw) return;
+      const match = (adminState.users || []).find(u => normalizeNameKey(u.username) === normalizeNameKey(raw) || normalizeNameKey(u.nameKey) === normalizeNameKey(raw));
+      const tKey = match ? normalizeNameKey(match.nameKey || match.username) : normalizeNameKey(raw);
+      const disp = match ? (match.username || tKey) : raw;
+      if (inp) inp.value = '';
+      adminGroupToggleBan(g.groupId, tKey, disp, true);
+    });
+    document.getElementById('adm-grp-ban-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('adm-grp-ban-btn')?.click(); }
+    });
+    document.getElementById('adm-grp-refresh-chat-btn')?.addEventListener('click', () => {
+      const g = getSelectedAdminGroup();
+      if (g) loadAdminGroupMessages(g.groupId, { scrollBottom: true });
+    });
+    document.getElementById('adm-grp-open-full-chat-btn')?.addEventListener('click', () => {
+      const g = getSelectedAdminGroup();
+      if (!g) return;
+      setAdminSubTab('messages');
+      openChatWithPeer('admin', {
+        nameKey: g.groupId,
+        username: g.name,
+        isGroup: true,
+        groupMembers: g.members || [],
+        groupMemberNames: g.memberNames || [],
+        groupBannedMembers: g.bannedMembers || [],
+        groupBannedMemberNames: g.bannedMemberNames || [],
+        groupCreatorKey: g.creatorKey || '',
+        groupImage: g.imageDataUrl || '',
+        groupImageLocked: !!g.imageLocked
+      });
+    });
+    document.getElementById('adm-grp-chat-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendAdminGroupChatMessage();
     });
     document.getElementById('adm-msg-search-input')?.addEventListener('input', () => renderChatSidebar('admin'));
     document.getElementById('adm-msg-refresh-btn')?.addEventListener('click', () => refreshChatPane('admin', { loadDirectory: true, loadConversations: true, loadThread: true }));
@@ -15996,6 +16849,29 @@
       items: []
     };
 
+    const friendActivityNotifState = {
+      userKey: '',
+      items: [],
+      serverTime: 0,
+      ratedMap: {}
+    };
+
+    function notifyFriendsLevelBeaten(lvl, diff) {
+      if (!lvl || lvl.uid === 'ed_temp_test') return;
+      if (typeof accountState === 'undefined' || !accountState || !accountState.username) return;
+      const isComm = !!lvl.isCommunity;
+      const rawTitle = isComm
+        ? (lvl.title || lvl.name || 'Custom Level')
+        : (lvl.name || `Level ${lvl.id || ''}`);
+      const payload = {
+        levelUid: isComm ? String(lvl.uid || '') : '',
+        levelTitle: String(rawTitle || 'Level').trim().slice(0, 80),
+        levelDiff: String(diff || '').trim(),
+        levelId: isComm ? 0 : (Number(lvl.id) || 0)
+      };
+      chatApiCall('recordLevelBeaten', payload, 'account', 1).catch(() => {});
+    }
+
     function syncOnlineFriendsNotifications(onlineList, serverTime, userKey) {
       const uKey = normalizeNameKey(userKey || accountState.username);
       if (!uKey) return;
@@ -16008,12 +16884,19 @@
       const nextSet = new Set();
       const nowTs = Number(serverTime) || Date.now();
       let addedAny = false;
+      const seenSessKey = `sigmascript_seen_online_friends_${uKey}`;
+      let seenSess = {};
+      try { seenSess = JSON.parse(sessionStorage.getItem(seenSessKey) || '{}') || {}; } catch (_) { seenSess = {}; }
+
       (Array.isArray(onlineList) ? onlineList : []).forEach(f => {
         if (!f || !f.nameKey) return;
         const fk = normalizeNameKey(f.nameKey);
         if (!fk) return;
         nextSet.add(fk);
-        if (friendOnlineNotifState.initialized && !friendOnlineNotifState.onlineSet.has(fk)) {
+        const transitionedOnline = friendOnlineNotifState.initialized && !friendOnlineNotifState.onlineSet.has(fk);
+        const firstSeenThisSession = !friendOnlineNotifState.initialized && !seenSess[fk];
+        if (transitionedOnline || firstSeenThisSession) {
+          seenSess[fk] = nowTs;
           if (!friendOnlineNotifState.items.some(it => it.nameKey === fk)) {
             friendOnlineNotifState.items.push({
               id: 'fon_' + fk + '_' + nowTs,
@@ -16025,6 +16908,7 @@
           }
         }
       });
+      try { sessionStorage.setItem(seenSessKey, JSON.stringify(seenSess)); } catch (_) {}
       friendOnlineNotifState.onlineSet = nextSet;
       friendOnlineNotifState.initialized = true;
       if (addedAny) {
@@ -16040,17 +16924,103 @@
       renderChatNotifications();
     }
 
+    function syncFriendActivityNotifications(list, serverTime, userKey) {
+      const uKey = normalizeNameKey(userKey || accountState.username);
+      if (!uKey) {
+        friendActivityNotifState.userKey = '';
+        friendActivityNotifState.items = [];
+        notifState.lastRenderSig = '';
+        renderChatNotifications();
+        return;
+      }
+      friendActivityNotifState.userKey = uKey;
+      friendActivityNotifState.serverTime = Number(serverTime) || Date.now();
+      const filtered = (Array.isArray(list) ? list : []).filter(ev => ev && ev.eventId && !isLocalNotifDismissed(uKey, ev.eventId));
+      friendActivityNotifState.items = filtered;
+      renderChatNotifications();
+    }
+
+    async function dismissFriendActivityNotif(eventId) {
+      const uKey = friendActivityNotifState.userKey || notifState.userKey || normalizeNameKey(accountState.username);
+      if (!uKey || !eventId) return;
+      if (eventId === 'ALL') {
+        (friendActivityNotifState.items || []).forEach(ev => markLocalNotifDismissed(uKey, ev.eventId));
+        friendActivityNotifState.items = [];
+      } else {
+        markLocalNotifDismissed(uKey, eventId);
+        friendActivityNotifState.items = (friendActivityNotifState.items || []).filter(ev => ev.eventId !== eventId);
+      }
+      notifState.lastRenderSig = '';
+      renderChatNotifications();
+      if (eventId !== 'ALL') {
+        const mode = (state.view === 'admin' && isAdminActive()) ? 'admin' : 'account';
+        await chatApiCall('dismissNotification', { msgId: eventId }, mode, 2);
+      }
+    }
+
+    async function playLevelFromFriendNotification(ev) {
+      if (!ev) return;
+      // Close any open modals so Coder is visible immediately
+      document.getElementById('messages-modal')?.classList.add('hidden');
+      accountModalEl?.classList.add('hidden');
+      document.getElementById('player-levels-modal')?.classList.add('hidden');
+
+      if (ev.levelUid) {
+        syncCommunityLevelsIntoGame();
+        let idx = communityLevels.findIndex(c => String(c.uid) === String(ev.levelUid));
+        if (idx < 0 && typeof fetchCloudLevels === 'function') {
+          await fetchCloudLevels(false);
+          syncCommunityLevelsIntoGame();
+          idx = communityLevels.findIndex(c => String(c.uid) === String(ev.levelUid));
+        }
+        if (idx >= 0) {
+          switchView('coder');
+          loadLevel(CORE_LEVEL_COUNT + idx, true);
+        } else {
+          alert('Could not find that level (it may have been deleted).');
+        }
+        return;
+      }
+      if (Number(ev.levelId) > 0) {
+        const targetIdx = LEVELS.findIndex((l, i) => i < CORE_LEVEL_COUNT && Number(l.id) === Number(ev.levelId));
+        if (targetIdx >= 0) {
+          const canPlay = targetIdx <= (progressState.maxUnlockedIdx || 0) || (typeof isAdminActive === 'function' && isAdminActive());
+          switchView('coder');
+          if (canPlay) {
+            loadLevel(targetIdx, true);
+          } else {
+            appendLog(`[INFO] Beat earlier levels to unlock ${ev.levelTitle || ('Level ' + ev.levelId)}!`, 'info');
+          }
+        }
+      }
+    }
+
+    function getNotifDiffBadgeClass(diff) {
+      if (diff === 'Art') return 'bg-pink-500/20 border-pink-400/70 text-pink-300';
+      if (diff === 'Easy') return 'bg-sky-500/20 border-sky-400/70 text-sky-300';
+      if (diff === 'Medium') return 'bg-emerald-500/20 border-emerald-400/70 text-emerald-300';
+      if (diff === 'Hard') return 'bg-amber-500/20 border-amber-400/70 text-amber-300';
+      if (diff === 'Extreme') return 'bg-rose-500/20 border-rose-400/70 text-rose-300';
+      if (diff === 'Sigma Impossible') return 'bg-purple-500/20 border-purple-400/70 text-purple-300';
+      return 'bg-[#1f242e] border-[#2b3240] text-[#cbd5e1]';
+    }
+
     function renderChatNotifications() {
       const stack = document.getElementById('chat-notif-stack');
       if (!stack) return;
       const items = notifState.items || [];
       const friendItems = friendOnlineNotifState.items || [];
-      const sig = JSON.stringify(items.map(n => [n.msgId, n.fromUser, n.text, n.createdAt])) + '|' + JSON.stringify(friendItems.map(f => [f.id, f.username])) + '|' + notifState.userKey;
+      const activityItems = friendActivityNotifState.items || [];
+      const isAdmNow = typeof isAdminActive === 'function' && isAdminActive();
+      const sig = JSON.stringify(items.map(n => [n.msgId, n.fromUser, n.text, n.createdAt]))
+        + '|' + JSON.stringify(friendItems.map(f => [f.id, f.username]))
+        + '|' + JSON.stringify(activityItems.map(a => [a.eventId, a.type, a.levelTitle, a.suggestedDiff, friendActivityNotifState.ratedMap[a.eventId] || '']))
+        + '|' + notifState.userKey + '|' + (isAdmNow ? '1' : '0');
       if (sig === notifState.lastRenderSig) return;
       notifState.lastRenderSig = sig;
 
       stack.innerHTML = '';
-      const totalNotifs = items.length + friendItems.length;
+      const totalNotifs = items.length + friendItems.length + activityItems.length;
       if (totalNotifs === 0) return;
 
       if (totalNotifs > 1) {
@@ -16062,6 +17032,7 @@
         clearBtn.textContent = `Close All (${totalNotifs})`;
         clearBtn.addEventListener('click', () => {
           dismissFriendOnlineNotif('ALL');
+          dismissFriendActivityNotif('ALL');
           dismissChatNotification('ALL');
         });
         bar.appendChild(clearBtn);
@@ -16110,6 +17081,99 @@
             await openChatWithPeer('account', peerObj);
             refreshChatPane('account', { loadConversations: true, loadDirectory: true, silent: true });
           }
+        });
+        stack.appendChild(card);
+      });
+
+      // Render Friend Activity notifications (Made a Level & Beat a Level)
+      activityItems.forEach(ev => {
+        const isMade = ev.type === 'level_made';
+        const timeLabel = formatChatDividerTime(ev.createdAt, friendActivityNotifState.serverTime || notifState.serverTime || Date.now());
+        const card = document.createElement('div');
+        card.className = `pointer-events-auto imsg-shell rounded-2xl border-2 px-3.5 py-3 shadow-2xl ${isMade ? 'border-[#facc15]/85' : 'border-[#c084fc]/85'}`;
+        card.style.background = isMade ? 'rgba(28, 24, 14, 0.96)' : 'rgba(24, 16, 36, 0.96)';
+        card.style.backdropFilter = 'blur(16px)';
+        card.setAttribute('data-friend-activity-notif', ev.eventId);
+        card.setAttribute('data-friend-activity-type', ev.type || '');
+
+        const diffText = ev.suggestedDiff || 'Medium';
+        const diffCls = getNotifDiffBadgeClass(diffText);
+        const ratedDiff = friendActivityNotifState.ratedMap[ev.eventId] || '';
+        const canRate = isMade && isAdmNow && !!ev.levelUid;
+        const canPlay = !!(ev.levelUid || Number(ev.levelId) > 0);
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-[10px] font-bold uppercase tracking-wider shrink-0 ${isMade ? 'text-[#facc15]' : 'text-[#c084fc]'}">${isMade ? '🛠️ Friend Made a Level' : '🏆 Friend Beat a Level'}</span>
+              <span class="text-[11px] text-[#9aa4b2] truncate">· ${escapeHtml(timeLabel)}</span>
+            </div>
+            <button type="button" class="fact-close-btn w-6 h-6 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] text-xs font-bold inline-flex items-center justify-center shrink-0" aria-label="Close notification">✕</button>
+          </div>
+          <div class="mt-1.5 space-y-1">
+            <div class="text-sm font-bold text-[#e6edf3] break-words">
+              ${isMade
+                ? `${escapeHtml(ev.actorUser)} made <span class="text-[#1ee3cf]">"${escapeHtml(ev.levelTitle)}"</span>!`
+                : `${escapeHtml(ev.actorUser)} beat <span class="text-[#1ee3cf]">"${escapeHtml(ev.levelTitle)}"</span>!`}
+            </div>
+            ${isMade
+              ? `<div class="flex items-center gap-1.5 flex-wrap text-[11px] font-mono-code">
+                   <span class="text-[#9aa4b2]">Suggested Difficulty:</span>
+                   <span class="px-2 py-0.5 rounded border font-extrabold text-[10px] ${diffCls}">${escapeHtml(diffText)}</span>
+                   ${ratedDiff ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 font-extrabold text-[10px]">✓ Rated ${escapeHtml(ratedDiff)}</span>` : ''}
+                 </div>`
+              : (ev.suggestedDiff ? `<div class="text-[11px] font-mono-code text-[#cbd5e1] flex items-center gap-1.5"><span>Difficulty:</span><span class="px-2 py-0.5 rounded border font-extrabold text-[10px] ${diffCls}">${escapeHtml(ev.suggestedDiff)}</span></div>` : '')}
+          </div>
+          <div class="mt-2.5 flex flex-wrap items-center gap-2">
+            ${canPlay ? `<button type="button" class="fact-play-btn px-3 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">▶ Play Level</button>` : ''}
+            ${canRate ? `<button type="button" class="fact-rate-toggle-btn px-3 py-1 rounded-full bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">${ratedDiff ? `★ Rated: ${escapeHtml(ratedDiff)}` : '★ Rate Level'}</button>` : ''}
+          </div>
+          ${canRate ? `<div class="fact-rate-picker hidden mt-2 pt-2 border-t border-[#2b3240] space-y-1.5">
+            <div class="text-[10px] font-mono-code font-bold uppercase tracking-wider text-[#9aa4b2]">Pick Official Difficulty:</div>
+            <div class="flex flex-wrap gap-1">
+              ${['Art', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible'].map(d => `<button type="button" data-rate-diff="${d}" class="fact-rate-opt px-2 py-0.5 rounded border font-mono-code font-extrabold text-[10px] hover:brightness-125 transition ${getNotifDiffBadgeClass(d)}">${d}</button>`).join('')}
+            </div>
+            <div class="fact-rate-status text-[10px] font-mono-code font-bold text-[#1ee3cf] min-h-[14px]"></div>
+          </div>` : ''}
+        `;
+
+        card.querySelector('.fact-close-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          dismissFriendActivityNotif(ev.eventId);
+        });
+        card.querySelector('.fact-play-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          playLevelFromFriendNotification(ev);
+        });
+        const rateToggleBtn = card.querySelector('.fact-rate-toggle-btn');
+        const ratePicker = card.querySelector('.fact-rate-picker');
+        rateToggleBtn?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          ratePicker?.classList.toggle('hidden');
+        });
+        card.querySelectorAll('.fact-rate-opt').forEach(optBtn => {
+          optBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const chosenDiff = optBtn.getAttribute('data-rate-diff');
+            const stEl = card.querySelector('.fact-rate-status');
+            if (!chosenDiff || !ev.levelUid) return;
+            if (stEl) stEl.textContent = `Rating as ${chosenDiff}...`;
+            const res = await adminApiCall('adminRateDifficulty', { uid: ev.levelUid, difficulty: chosenDiff });
+            if (res && res.ok) {
+              friendActivityNotifState.ratedMap[ev.eventId] = chosenDiff;
+              const match = communityLevels.find(c => String(c.uid) === String(ev.levelUid));
+              if (match) {
+                match.difficulty = chosenDiff;
+                match.adminRated = true;
+                renderCommunityLevels();
+              }
+              notifState.lastRenderSig = '';
+              renderChatNotifications();
+            } else if (stEl) {
+              stEl.textContent = `Could not rate (${(res && res.error) || 'error'}).`;
+              stEl.className = 'fact-rate-status text-[10px] font-mono-code font-bold text-rose-300 min-h-[14px]';
+            }
+          });
         });
         stack.appendChild(card);
       });
