@@ -1072,7 +1072,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.23',
+        version: '2.24',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins',
@@ -2278,7 +2278,7 @@ function doPost(e) {
           byKey[nKey] = {
             nameKey: nKey,
             username: String(displayName || nKey).trim(),
-            pin: '',
+            hasPin: false,
             ownerToken: String(ownerToken || '').trim(),
             hasCloudSave: false,
             updatedAt: 0,
@@ -2329,7 +2329,7 @@ function doPost(e) {
         const rec = ensureUser_(key, rUser || key, rTok);
         rec.hasCloudSave = true;
         if (rUser) rec.username = rUser;
-        if (rPin) rec.pin = rPin;
+        if (rPin) rec.hasPin = true;
         if (rTok) { rec.ownerToken = rTok; tokenToKey[rTok] = key; }
         if (rUpd > rec.updatedAt) rec.updatedAt = rUpd;
 
@@ -2369,8 +2369,8 @@ function doPost(e) {
                 customUploadDataUrl: String(shop.customUploadDataUrl || ''),
                 customDrawDataUrl: String(shop.customDrawDataUrl || '')
               };
-              if (!rec.pin && sd.account && sd.account.pin) {
-                rec.pin = String(sd.account.pin).trim();
+              if (!rec.hasPin && sd.account && sd.account.pin) {
+                rec.hasPin = true;
               }
             }
           } catch (_) {}
@@ -2468,7 +2468,7 @@ function doPost(e) {
             deleted: true,
             deletedAt: d.deletedAt || 0,
             deletedBy: d.deletedBy || '',
-            pin: '',
+            hasPin: false,
             ownerToken: '',
             hasCloudSave: false,
             updatedAt: d.deletedAt || 0,
@@ -2536,12 +2536,15 @@ function doPost(e) {
         const rJson = saveRows[idx][5];
         let sd = null;
         try { sd = rJson ? JSON.parse(rJson) : null; } catch (_) { sd = null; }
-        if (!sd || typeof sd !== 'object') sd = buildStarterSaveData_(rUser, rTok, rPin);
+        if (!sd || typeof sd !== 'object') sd = buildStarterSaveData_(rUser, rTok, '');
+        if (sd.account && typeof sd.account === 'object') {
+          sd.account.pin = '';
+        }
         return jsonOut_({
           ok: true,
           username: rUser,
           nameKey: normalizeName_(rUser),
-          pin: rPin,
+          pin: '',
           ownerToken: rTok,
           hasCloudSave: true,
           saveData: sd

@@ -1337,7 +1337,7 @@
           </button>
         </div>
         <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
-          <input id="admin-search" type="text" placeholder="Search username, password, or level..." autocomplete="off" class="flex-1 sm:w-64 px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-xs focus:outline-none" />
+          <input id="admin-search" type="text" placeholder="Search username, group, or level..." autocomplete="off" class="flex-1 sm:w-64 px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-xs focus:outline-none" />
           <select id="admin-user-filter" class="px-2.5 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] text-[#e6edf3] font-mono-code text-xs font-bold">
             <option value="all">All Users</option>
             <option value="online">Online Now</option>
@@ -11609,7 +11609,7 @@
       if (!isAdminActive()) return;
       const btn = document.getElementById('btn-admin-refresh');
       if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
-      setAdminStatus('Loading all users, passwords, icons, stats, and online levels from Cloud...', 'info');
+      setAdminStatus('Loading all users, icons, stats, and online levels from Cloud...', 'info');
       const res = await adminApiCall('adminList');
       if (btn) { btn.disabled = false; btn.textContent = 'Refresh Data'; }
 
@@ -11878,7 +11878,7 @@
         if (filter === 'saved' && !u.hasCloudSave) return false;
         if (!q) return true;
         const hay = [
-          u.username, u.originalUsername || '', u.nameKey, u.pin, u.banReason, getSkinDisplayName(u.shop),
+          u.username, u.originalUsername || '', u.nameKey, u.banReason, getSkinDisplayName(u.shop),
           u.isOnline ? 'online now' : 'offline',
           u.lockName ? 'name locked' : '',
           u.lockPin ? 'password pin locked' : '',
@@ -11949,7 +11949,7 @@
         const topRow = document.createElement('div');
         topRow.className = 'flex flex-wrap items-start justify-between gap-3';
 
-        // Left: Icon + Identity + Password
+        // Left: Icon + Identity
         const leftBox = document.createElement('div');
         leftBox.className = 'flex items-center gap-3.5 min-w-0';
 
@@ -11986,10 +11986,6 @@
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-base font-extrabold text-[#e6edf3] break-all">${escapeHtml(u.username)}</span>
             ${badges.join('')}
-          </div>
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="text-[#9aa4b2]">Password:</span>
-            <span class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] font-bold break-all ${u.pin ? 'text-[#facc15]' : 'text-[#64748b]'}">${u.pin ? escapeHtml(u.pin) : '(none)'}</span>
           </div>
           ${presenceHtml}
           ${u.banned && u.banReason ? `<div class="text-[11px] text-rose-400">Ban reason: ${escapeHtml(u.banReason)}</div>` : ''}
@@ -12079,7 +12075,7 @@
             ? 'adm-basic-admin-btn indie-btn px-2.5 py-1.5 bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold ring-2 ring-white/80'
             : 'adm-basic-admin-btn indie-btn px-2.5 py-1.5 bg-[#1a2533] hover:bg-[#223247] border border-[#38bdf8]/60 text-[#38bdf8] font-extrabold';
           btnBasicAdm.textContent = 'Basic Admin';
-          btnBasicAdm.title = isBasicAdmin ? 'Currently Basic Admin (click to remove)' : 'Make Basic Admin (rate levels, view accounts & passwords, verify/post levels)';
+          btnBasicAdm.title = isBasicAdmin ? 'Currently Basic Admin (click to remove)' : 'Make Basic Admin (rate levels, view accounts, verify/post levels)';
           btnBasicAdm.addEventListener('click', () => adminToggleAdminRole(u, isBasicAdmin ? '' : 'basic'));
           actions.appendChild(btnBasicAdm);
 
@@ -12722,7 +12718,7 @@
       const inp = document.getElementById('admin-pin-input');
       const st = document.getElementById('admin-pin-status');
       if (nameEl) nameEl.textContent = user.username;
-      if (inp) inp.value = user.pin || '';
+      if (inp) inp.value = '';
       if (st) { st.textContent = ''; st.className = 'text-[11px] font-bold text-[#9aa4b2] min-h-[16px]'; }
       document.getElementById('admin-pin-modal')?.classList.remove('hidden');
       setTimeout(() => inp?.focus(), 30);
@@ -12754,7 +12750,7 @@
       });
       if (btn) { btn.disabled = false; btn.textContent = 'Save Password'; }
       if (res && res.ok) {
-        target.pin = newPin;
+        target.hasPin = !!newPin;
         target.hasCloudSave = true;
         const sess = getAdminSession();
         if (sess && normalizeNameKey(sess.adminUser) === normalizeNameKey(target.nameKey)) {
