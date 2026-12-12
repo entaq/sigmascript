@@ -639,6 +639,8 @@ function buildPublicPlayersMap_() {
         currentLevel: 1,
         currentFloor: 1,
         levelsMadeCount: 0,
+        shareStats: true,
+        joinedAt: 0,
         shop: { equipped: 'default', solidColor: '#1ee3cf', solidHue: 174, selectedBossSkin: 'boss_kid', selectedMemeId: 'm1', customUploadDataUrl: '', customDrawDataUrl: '' },
         updatedAt: 0,
         lastSeenAt: 0,
@@ -659,12 +661,18 @@ function buildPublicPlayersMap_() {
     if (!rec) continue;
     if (rUser) rec.username = rUser;
     if (rUpd > rec.updatedAt) rec.updatedAt = rUpd;
+    if (rUpd > 0 && (!rec.joinedAt || rUpd < rec.joinedAt)) rec.joinedAt = rUpd;
     if (rJson) {
       try {
         const sd = JSON.parse(rJson);
         if (sd && typeof sd === 'object') {
           const prog = sd.progress || {};
           const shop = sd.shop || {};
+          const acc = sd.account || {};
+          const accSettings = (acc.settings && typeof acc.settings === 'object') ? acc.settings : {};
+          rec.shareStats = accSettings.shareStats !== false;
+          const accJoined = Number(acc.joinedAt) || 0;
+          if (accJoined > 0 && (!rec.joinedAt || accJoined < rec.joinedAt)) rec.joinedAt = accJoined;
           const mu = Math.max(0, Number(prog.maxUnlockedIdx) || 0);
           const lvlNum = Math.min(68, mu + 1);
           const flr = Math.min(7, Math.max(1, Number(prog.highestFloor) || (Math.floor((lvlNum - 1) / 10) + 1)));
@@ -693,6 +701,7 @@ function buildPublicPlayersMap_() {
     if (!rec) continue;
     if (uDisp) rec.username = uDisp;
     if (!rec.updatedAt && uAt) rec.updatedAt = uAt;
+    if (uAt > 0 && (!rec.joinedAt || uAt < rec.joinedAt)) rec.joinedAt = uAt;
   }
 
   for (let i = 0; i < allLevels.length; i++) {
@@ -701,7 +710,9 @@ function buildPublicPlayersMap_() {
     const rec = ensurePlayer_(aKey, lv.author);
     if (!rec) continue;
     rec.levelsMadeCount++;
-    if ((Number(lv.postedAt) || 0) > rec.updatedAt) rec.updatedAt = Number(lv.postedAt) || rec.updatedAt;
+    const pAt = Number(lv.postedAt) || 0;
+    if (pAt > rec.updatedAt) rec.updatedAt = pAt;
+    if (pAt > 0 && (!rec.joinedAt || pAt < rec.joinedAt)) rec.joinedAt = pAt;
   }
 
   Object.keys(presenceMap).forEach(function (pk) {
@@ -720,6 +731,13 @@ function buildPublicPlayersMap_() {
     rec.adminRole = aRole;
     rec.lastSeenAt = lastSeenAt;
     rec.isOnline = lastSeenAt > 0 && (nowTs - lastSeenAt) <= ONLINE_WINDOW_MS;
+    if (!rec.joinedAt && lastSeenAt > 0) rec.joinedAt = lastSeenAt;
+    if (rec.shareStats === false) {
+      rec.aura = null;
+      rec.currentLevel = null;
+      rec.currentFloor = null;
+      rec.joinedAt = null;
+    }
   });
 
   return byKey;
@@ -1072,7 +1090,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.25',
+        version: '2.26',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins',
@@ -1194,7 +1212,22 @@ function doGet(e) {
     }
 
     const levels = collectDeduplicatedLevels_();
-    return jsonOut_({ ok: true, levels: levels });
+    const playersMapL = getCachedPublicPlayersMap_();
+    const authorStats = {};
+    levels.forEach(function (lv) {
+      const aKey = normalizeName_(lv && lv.author);
+      if (!aKey || authorStats[aKey]) return;
+      const pl = playersMapL[aKey];
+      if (pl) {
+        authorStats[aKey] = {
+          shareStats: pl.shareStats !== false,
+          aura: pl.shareStats !== false ? (Number(pl.aura) || 0) : null,
+          currentLevel: pl.shareStats !== false ? (Number(pl.currentLevel) || 1) : null,
+          joinedAt: pl.shareStats !== false ? (Number(pl.joinedAt) || 0) : null
+        };
+      }
+    });
+    return jsonOut_({ ok: true, levels: levels, authorStats: authorStats });
   } catch (err) {
     return jsonOut_({ ok: false, error: 'server_error', message: String(err && err.message || err) });
   }
@@ -3467,6 +3500,7 @@ function doPost(e) {
         const keepTok = existingTok || tok;
         sh.getRange(rowByName + 1, 1, 1, 6).setValues([[nKey, uname || rows[rowByName][1], keepPin, keepTok, Date.now(), rawJson]]);
         if (nKey && !adminOverride) touchPresence_(nKey, uname || rows[rowByName][1], keepTok);
+        invalidatePublicPlayersCache_();
         return jsonOut_({ ok: true });
       }
 

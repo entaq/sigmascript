@@ -1607,6 +1607,9 @@
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <span id="acc-required-pill" class="hidden px-2.5 py-1 rounded bg-[#facc15]/20 border border-[#facc15] text-[#facc15] font-mono-code font-extrabold text-[11px] uppercase">Account Required</span>
+          <button id="btn-open-account-settings" type="button" class="indie-btn px-3 py-1.5 bg-[#1a2230] hover:bg-[#243044] border border-[#1ee3cf]/60 text-[#1ee3cf] font-mono-code font-extrabold text-xs inline-flex items-center gap-1">
+            <span>⚙</span><span>Settings</span>
+          </button>
           <button id="btn-close-account" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">
             Close
           </button>
@@ -1762,6 +1765,68 @@
             <!-- Populated dynamically by renderAchievementsInAccount() -->
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCOUNT SETTINGS MODAL (Notifications + Share Stats Privacy) -->
+  <div id="account-settings-modal" class="hidden fixed inset-0 z-[76] bg-black/80 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-md bg-[#141821] border-2 border-[#1ee3cf] rounded-xl overflow-hidden flex flex-col" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-4 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-mono-code text-sm sm:text-base font-extrabold text-[#1ee3cf] uppercase tracking-wide">⚙ Account Settings</h2>
+          <p class="text-[11px] text-[#9aa4b2]">Choose your notifications and stats privacy.</p>
+        </div>
+        <button id="btn-close-account-settings" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">Close</button>
+      </div>
+      <div class="p-4 space-y-4 font-mono-code text-xs overflow-y-auto max-h-[75vh]">
+        <div class="space-y-2">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#facc15]">Notifications</div>
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-[#0d1016] border border-[#2b3240] hover:border-[#1ee3cf]/60 cursor-pointer">
+            <div class="min-w-0">
+              <div class="font-bold text-[#e6edf3]">💬 Chat Messages</div>
+              <div class="text-[10px] text-[#9aa4b2]">Notify when someone texts you or a group chat</div>
+            </div>
+            <input id="set-notif-chat" type="checkbox" checked class="w-4 h-4 accent-[#1ee3cf] cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-[#0d1016] border border-[#2b3240] hover:border-[#1ee3cf]/60 cursor-pointer">
+            <div class="min-w-0">
+              <div class="font-bold text-[#e6edf3]">★ Friends Coming Online</div>
+              <div class="text-[10px] text-[#9aa4b2]">Notify when a friend comes online</div>
+            </div>
+            <input id="set-notif-friend-online" type="checkbox" checked class="w-4 h-4 accent-[#1ee3cf] cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-[#0d1016] border border-[#2b3240] hover:border-[#1ee3cf]/60 cursor-pointer">
+            <div class="min-w-0">
+              <div class="font-bold text-[#e6edf3]">🛠️ Friends Making Levels</div>
+              <div class="text-[10px] text-[#9aa4b2]">Notify when a friend posts a new level</div>
+            </div>
+            <input id="set-notif-friend-made" type="checkbox" checked class="w-4 h-4 accent-[#1ee3cf] cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-[#0d1016] border border-[#2b3240] hover:border-[#1ee3cf]/60 cursor-pointer">
+            <div class="min-w-0">
+              <div class="font-bold text-[#e6edf3]">🏆 Friends Beating Levels</div>
+              <div class="text-[10px] text-[#9aa4b2]">Notify when a friend beats a level</div>
+            </div>
+            <input id="set-notif-friend-beaten" type="checkbox" checked class="w-4 h-4 accent-[#1ee3cf] cursor-pointer shrink-0" />
+          </label>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-[#2b3240]">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#c084fc]">Privacy</div>
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-[#0d1016] border border-[#2b3240] hover:border-[#c084fc]/60 cursor-pointer">
+            <div class="min-w-0">
+              <div class="font-bold text-[#e6edf3]">📊 Tell people my stats</div>
+              <div class="text-[10px] text-[#9aa4b2]">Show your Aura, Level, and Joined Date on your Player Levels &amp; Chat</div>
+            </div>
+            <input id="set-share-stats" type="checkbox" checked class="w-4 h-4 accent-[#c084fc] cursor-pointer shrink-0" />
+          </label>
+        </div>
+
+        <div id="acc-settings-status" class="text-[11px] font-bold text-emerald-300 min-h-[16px]"></div>
+      </div>
+      <div class="px-4 py-3 bg-[#1a1f29] border-t border-[#2b3240] flex items-center justify-end">
+        <button id="btn-done-account-settings" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs">Done</button>
       </div>
     </div>
   </div>
@@ -4637,6 +4702,7 @@
       bossDropIdx: 0,
       thrownSpellAnim: null,
       potionPos: null,
+      immunityPotions: [],
       potionIdx: 0,
       hasImmunity: false,
       liveGuards: [],
@@ -4892,7 +4958,14 @@
           }
           if (state.boss.kind === 'melee' || state.boss.kind === 'chase') {
             spellEl.classList.add('hidden');
-            immEl.classList.add('hidden');
+            const hasAnyImm = state.hasImmunity || !!state.potionPos || (Array.isArray(state.immunityPotions) && state.immunityPotions.length > 0);
+            immEl.classList.toggle('hidden', !hasAnyImm);
+            if (hasAnyImm) {
+              immEl.textContent = state.hasImmunity ? 'Immunity: ACTIVE' : 'Potion: Grab (drinkPotion)';
+              immEl.className = state.hasImmunity
+                ? 'px-2.5 py-1 rounded bg-emerald-950 border border-emerald-400 text-emerald-300 font-bold'
+                : 'px-2.5 py-1 rounded bg-amber-950/80 border border-amber-400 text-amber-200 font-semibold';
+            }
           } else if (state.boss.kind === 'wall67') {
             spellEl.classList.add('hidden');
             immEl.classList.remove('hidden');
@@ -4904,7 +4977,14 @@
               immEl.className = 'px-2.5 py-1 rounded bg-amber-950/80 border border-amber-400 text-amber-200 font-semibold';
             }
           } else {
-            immEl.classList.add('hidden');
+            const hasAnyImm = state.hasImmunity || !!state.potionPos || (Array.isArray(state.immunityPotions) && state.immunityPotions.length > 0);
+            immEl.classList.toggle('hidden', !hasAnyImm);
+            if (hasAnyImm) {
+              immEl.textContent = state.hasImmunity ? 'Immunity: ACTIVE' : 'Potion: Grab (drinkPotion)';
+              immEl.className = state.hasImmunity
+                ? 'px-2.5 py-1 rounded bg-emerald-950 border border-emerald-400 text-emerald-300 font-bold'
+                : 'px-2.5 py-1 rounded bg-amber-950/80 border border-amber-400 text-amber-200 font-semibold';
+            }
             spellEl.classList.remove('hidden');
             if (state.hasSpell) {
               spellEl.textContent = 'Spell: READY (throwSpell)';
@@ -4920,7 +5000,14 @@
         } else {
           bossEl.classList.add('hidden');
           spellEl.classList.add('hidden');
-          immEl.classList.add('hidden');
+          const hasAnyImmNoBoss = state.hasImmunity || !!state.potionPos || (Array.isArray(state.immunityPotions) && state.immunityPotions.length > 0);
+          immEl.classList.toggle('hidden', !hasAnyImmNoBoss);
+          if (hasAnyImmNoBoss) {
+            immEl.textContent = state.hasImmunity ? 'Immunity: ACTIVE' : 'Potion: Grab (drinkPotion)';
+            immEl.className = state.hasImmunity
+              ? 'px-2.5 py-1 rounded bg-emerald-950 border border-emerald-400 text-emerald-300 font-bold'
+              : 'px-2.5 py-1 rounded bg-amber-950/80 border border-amber-400 text-amber-200 font-semibold';
+          }
         }
       }
 
@@ -5078,7 +5165,39 @@
       state.activeJsLine = -1;
       state.particles = [];
 
+      function resolveValidPotionSpot(levelObj, spot) {
+        if (!levelObj || !Array.isArray(levelObj.grid) || !spot) return null;
+        const rows = levelObj.grid.length;
+        const cols = (levelObj.grid[0] || '').length;
+        const isSafeTile = (x, y, allowWall67 = false) => {
+          if (x < 0 || y < 0 || y >= rows || x >= cols) return false;
+          const ch = getTile(levelObj, x, y);
+          if (ch === '#' || ch === 'S' || ch === 'H') return false;
+          if (state.boss && state.boss.hp > 0 && state.boss.x === x && state.boss.y === y) return false;
+          if (!allowWall67 && isInWall67(x, y)) return false;
+          return true;
+        };
+        if (isSafeTile(spot.x, spot.y, false)) return { x: spot.x, y: spot.y };
+        for (let rad = 1; rad <= 10; rad++) {
+          for (let dy = -rad; dy <= rad; dy++) {
+            for (let dx = -rad; dx <= rad; dx++) {
+              if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+              if (isSafeTile(spot.x + dx, spot.y + dy, false)) return { x: spot.x + dx, y: spot.y + dy };
+            }
+          }
+        }
+        for (let rad = 0; rad <= 10; rad++) {
+          for (let dy = -rad; dy <= rad; dy++) {
+            for (let dx = -rad; dx <= rad; dx++) {
+              if (isSafeTile(spot.x + dx, spot.y + dy, true)) return { x: spot.x + dx, y: spot.y + dy };
+            }
+          }
+        }
+        return { x: spot.x, y: spot.y };
+      }
+
       state.camAutoFollow = true;
+      const rawImmList = Array.isArray(lvl.immunityPotions) ? lvl.immunityPotions.map(p => ({ x: p.x, y: p.y })) : [];
       if (lvl.boss) {
         state.boss = { ...lvl.boss, hp: lvl.boss.maxHp };
         state.brainrotSpells = [];
@@ -5087,8 +5206,20 @@
         state.bossTurn = 0;
         state.bossDropIdx = 1;
         state.thrownSpellAnim = null;
-        state.potionPos = (lvl.boss.kind === 'wall67' && lvl.boss.potionSpots && lvl.boss.potionSpots.length > 0) ? { ...lvl.boss.potionSpots[0] } : ((lvl.immunityPotions && lvl.immunityPotions.length > 0) ? { ...lvl.immunityPotions[0] } : null);
-        state.potionIdx = 1;
+        if (lvl.isCommunity && rawImmList.length > 0) {
+          // Custom Editor level: keep EVERY placed Immunity Potion on the floor simultaneously!
+          state.immunityPotions = rawImmList;
+          state.potionPos = null;
+          state.potionIdx = 0;
+        } else if (lvl.boss.kind === 'wall67' && lvl.boss.potionSpots && lvl.boss.potionSpots.length > 0) {
+          state.immunityPotions = [];
+          state.potionPos = resolveValidPotionSpot(lvl, lvl.boss.potionSpots[0]);
+          state.potionIdx = 1;
+        } else {
+          state.immunityPotions = rawImmList;
+          state.potionPos = null;
+          state.potionIdx = 0;
+        }
         state.hasImmunity = false;
       } else {
         state.boss = null;
@@ -5098,7 +5229,8 @@
         state.bossTurn = 0;
         state.bossDropIdx = 0;
         state.thrownSpellAnim = null;
-        state.potionPos = (lvl.immunityPotions && lvl.immunityPotions.length > 0) ? { ...lvl.immunityPotions[0] } : null;
+        state.immunityPotions = rawImmList;
+        state.potionPos = null;
         state.potionIdx = 0;
         state.hasImmunity = false;
       }
@@ -5431,15 +5563,20 @@
         state.activeJsLine = action.jsLineIdx;
         renderCompiledJS();
         state.steps += 1;
+        const floorImmIdx = Array.isArray(state.immunityPotions)
+          ? state.immunityPotions.findIndex(p => p && p.x === state.player.x && p.y === state.player.y)
+          : -1;
+        const onBossImmPotion = !!(state.potionPos && state.potionPos.x === state.player.x && state.potionPos.y === state.player.y);
         if (state.strongPotionPos && state.strongPotionPos.x === state.player.x && state.strongPotionPos.y === state.player.y && !state.hasStrongPotion) {
           state.hasStrongPotion = true;
           state.strongPotionPos = null;
           addAura(200);
           spawnParticles(state.player.x, state.player.y, '#fb923c', 22);
           appendLog(`[JS] sigma.drinkStrongPotion() -> Strong Potion ACTIVE! You can now kill Goblins with slayGoblin()! (+200 Aura)`, 'success');
-        } else if (state.potionPos && state.potionPos.x === state.player.x && state.potionPos.y === state.player.y && !state.hasImmunity) {
+        } else if ((onBossImmPotion || floorImmIdx >= 0) && !state.hasImmunity) {
           state.hasImmunity = true;
-          state.potionPos = null;
+          if (onBossImmPotion) state.potionPos = null;
+          if (floorImmIdx >= 0) state.immunityPotions.splice(floorImmIdx, 1);
           addAura(200);
           spawnParticles(state.player.x, state.player.y, '#34d399', 22);
           appendLog(`[JS] sigma.drinkPotion() -> Immunity Potion ACTIVE! You can now cross the Wall of 67s and hit ${state.boss ? state.boss.name : 'the boss'}! (+200 Aura)`, 'success');
@@ -5571,10 +5708,29 @@
 
         if (state.boss.hp > 0) {
           state.hasImmunity = false;
-          if (state.boss.potionSpots && state.boss.potionSpots.length > 0) {
-            const spot = state.boss.potionSpots[state.potionIdx % state.boss.potionSpots.length];
+          const remainingFloorPotions = Array.isArray(state.immunityPotions) ? state.immunityPotions.length : 0;
+          if (remainingFloorPotions === 0 && state.boss.potionSpots && state.boss.potionSpots.length > 0) {
+            const rawSpot = state.boss.potionSpots[state.potionIdx % state.boss.potionSpots.length];
             state.potionIdx += 1;
-            state.potionPos = { x: spot.x, y: spot.y };
+            const rowsL = lvl.grid.length;
+            const colsL = (lvl.grid[0] || '').length;
+            let chosen = { x: rawSpot.x, y: rawSpot.y };
+            const okTile = (tx, ty) => tx >= 0 && ty >= 0 && ty < rowsL && tx < colsL && getTile(lvl, tx, ty) !== '#' && getTile(lvl, tx, ty) !== 'S' && getTile(lvl, tx, ty) !== 'H' && !(state.boss.x === tx && state.boss.y === ty);
+            if (!okTile(chosen.x, chosen.y)) {
+              let foundSafe = false;
+              for (let rad = 1; rad <= 10 && !foundSafe; rad++) {
+                for (let dy = -rad; dy <= rad && !foundSafe; dy++) {
+                  for (let dx = -rad; dx <= rad && !foundSafe; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+                    if (okTile(rawSpot.x + dx, rawSpot.y + dy) && !isInWall67(rawSpot.x + dx, rawSpot.y + dy)) {
+                      chosen = { x: rawSpot.x + dx, y: rawSpot.y + dy };
+                      foundSafe = true;
+                    }
+                  }
+                }
+              }
+            }
+            state.potionPos = chosen;
           }
           appendLog(`[JS] sigma.hitBoss() -> HIT ${state.boss.name} (${state.boss.hp}/${state.boss.maxHp} HP left)! Bounced back ${kb} spaces to (${bx}, ${by})! (+400 Aura)`, 'success');
         } else {
@@ -6805,13 +6961,25 @@
             }
           }
         }
+      }
 
-        // Immunity Potion pickup on floor
-        if (state.potionPos) {
-          const pxP = (state.potionPos.x + 0.5) * ts;
-          const pyP = (state.potionPos.y + 0.5) * ts;
+      // 2.55 Draw ALL Immunity Potions on floor (works both with AND without a boss!)
+      {
+        const drawPotions = [];
+        const seenP = new Set();
+        const addP = (pt) => {
+          if (!pt || typeof pt.x !== 'number' || typeof pt.y !== 'number') return;
+          const pk = `${pt.x},${pt.y}`;
+          if (seenP.has(pk)) return;
+          seenP.add(pk);
+          drawPotions.push(pt);
+        };
+        if (state.potionPos) addP(state.potionPos);
+        if (Array.isArray(state.immunityPotions)) state.immunityPotions.forEach(addP);
+        drawPotions.forEach(pt => {
+          const pxP = (pt.x + 0.5) * ts;
+          const pyP = (pt.y + 0.5) * ts;
           ctx.save();
-          // Potion flask body
           ctx.fillStyle = '#065f46';
           ctx.strokeStyle = '#34d399';
           ctx.lineWidth = 2;
@@ -6819,7 +6987,6 @@
           ctx.arc(pxP, pyP + ts * 0.08, ts * 0.24, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          // Flask neck
           ctx.fillStyle = '#34d399';
           ctx.fillRect(pxP - ts * 0.08, pyP - ts * 0.26, ts * 0.16, ts * 0.14);
           ctx.fillStyle = '#fde047';
@@ -6830,7 +6997,7 @@
           ctx.textBaseline = 'middle';
           ctx.fillText('IMM', pxP, pyP + ts * 0.09);
           ctx.restore();
-        }
+        });
       }
 
       // 2.6 Draw Boss Sprite & Spells
@@ -7677,6 +7844,9 @@
         const res = await fetch(`${CLOUD_API_URL}?action=list&_=${Date.now()}`, { method: 'GET', cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
+        if (data && data.authorStats && typeof data.authorStats === 'object') {
+          window.cloudAuthorStatsByKey = { ...(window.cloudAuthorStatsByKey || {}), ...data.authorStats };
+        }
         if (data && Array.isArray(data.levels)) {
           const localOnly = communityLevels.filter(cl => cl.uid === 'ed_temp_test' || cl.imported);
           const cloudMap = new Map();
@@ -8784,6 +8954,44 @@
         return;
       }
 
+      const formatJoinedDate = (ts) => {
+        const n = Number(ts) || 0;
+        if (!n) return '';
+        try {
+          return new Date(n).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        } catch (_) {
+          return '';
+        }
+      };
+
+      const lookupCreatorStats = (authorName) => {
+        const aKey = normalizeNameKey(authorName);
+        if (!aKey) return null;
+        if (window.cloudAuthorStatsByKey && window.cloudAuthorStatsByKey[aKey]) {
+          return window.cloudAuthorStatsByKey[aKey];
+        }
+        if (typeof accountState !== 'undefined' && accountState && normalizeNameKey(accountState.username) === aKey) {
+          const st = typeof getAccountSettings === 'function' ? getAccountSettings() : { shareStats: true };
+          return {
+            shareStats: st.shareStats !== false,
+            aura: Number(shopState && shopState.totalAura) || 0,
+            currentLevel: Math.min(68, (Number(progressState && progressState.maxUnlockedIdx) || 0) + 1),
+            joinedAt: Number(accountState.joinedAt) || Date.now()
+          };
+        }
+        const dir = (typeof chatPanes !== 'undefined' && chatPanes.account && Array.isArray(chatPanes.account.directory)) ? chatPanes.account.directory : [];
+        const dm = dir.find(p => p && normalizeNameKey(p.nameKey || p.username) === aKey);
+        if (dm) {
+          return {
+            shareStats: dm.shareStats !== false,
+            aura: dm.shareStats !== false ? (Number(dm.aura) || 0) : null,
+            currentLevel: dm.shareStats !== false ? (Number(dm.currentLevel) || 1) : null,
+            joinedAt: dm.shareStats !== false ? (Number(dm.joinedAt) || 0) : null
+          };
+        }
+        return null;
+      };
+
       visible.forEach((item, rIdx) => {
         const bg = rIdx % 2 === 0 ? '#181e29' : '#1f2634';
         const row = document.createElement('div');
@@ -8823,6 +9031,21 @@
               <div class="font-mono-code text-xs sm:text-sm font-extrabold text-[#fde047] truncate" style="text-shadow: 0 1.5px 0 #000;">
                 ${item.isPlayer ? `BY ${safeAuthor.toUpperCase()}` : 'OFFICIAL'}
               </div>
+              ${item.isPlayer ? (() => {
+                const cs = lookupCreatorStats(item.author);
+                if (!cs) return '';
+                if (cs.shareStats === false) {
+                  return `<div class="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono-code text-[10px] font-bold"><span class="px-1.5 py-0.5 rounded bg-[#0d1016]/90 border border-[#2b3240] text-[#9aa4b2]">🔒 Creator stats hidden</span></div>`;
+                }
+                const auraTxt = (Number(cs.aura) || 0).toLocaleString();
+                const lvlTxt = Math.max(1, Number(cs.currentLevel) || 1);
+                const joinTxt = formatJoinedDate(cs.joinedAt);
+                return `<div class="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono-code text-[10px] font-extrabold">
+                  <span class="px-1.5 py-0.5 rounded bg-[#0d1016]/90 border border-[#facc15]/50 text-[#fde047]">✨ ${auraTxt} Aura</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[#0d1016]/90 border border-[#1ee3cf]/50 text-[#24e5f0]">⚡ Level ${lvlTxt}</span>
+                  ${joinTxt ? `<span class="px-1.5 py-0.5 rounded bg-[#0d1016]/90 border border-emerald-400/45 text-emerald-300">📅 Joined ${escapeHtml(joinTxt)}</span>` : ''}
+                </div>`;
+              })() : ''}
               <div class="font-mono-code text-[11px] sm:text-xs font-bold text-[#f0abfc] truncate mt-0.5" style="text-shadow: 0 1.5px 0 #000;">
                 ${safeSub}
               </div>
@@ -9284,11 +9507,28 @@
     function generateOwnerToken() {
       return 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
     }
+    const DEFAULT_ACCOUNT_SETTINGS = {
+      notifChat: true,
+      notifFriendOnline: true,
+      notifFriendLevelMade: true,
+      notifFriendLevelBeaten: true,
+      shareStats: true
+    };
+    function normalizeAccountSettings(raw) {
+      const s = (raw && typeof raw === 'object') ? raw : {};
+      return {
+        notifChat: s.notifChat !== false,
+        notifFriendOnline: s.notifFriendOnline !== false,
+        notifFriendLevelMade: s.notifFriendLevelMade !== false,
+        notifFriendLevelBeaten: s.notifFriendLevelBeaten !== false,
+        shareStats: s.shareStats !== false
+      };
+    }
     function loadAccountState() {
       try {
         const raw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
         if (!raw) {
-          const fresh = { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false, friends: [], lastAdminSyncAt: 0 };
+          const fresh = { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false, friends: [], lastAdminSyncAt: 0, joinedAt: Date.now(), settings: { ...DEFAULT_ACCOUNT_SETTINGS } };
           localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(fresh));
           return fresh;
         }
@@ -9307,15 +9547,21 @@
           lockPin: !!p.lockPin,
           chatBlocked: !!p.chatBlocked,
           friends: cleanFriends,
-          lastAdminSyncAt: Number(p.lastAdminSyncAt) || 0
+          lastAdminSyncAt: Number(p.lastAdminSyncAt) || 0,
+          joinedAt: Number(p.joinedAt) || Date.now(),
+          settings: normalizeAccountSettings(p.settings)
         };
         if (!p.ownerToken) localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(out));
         return out;
       } catch (e) {
-        return { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false, friends: [], lastAdminSyncAt: 0 };
+        return { username: '', ownerToken: generateOwnerToken(), pin: '', isAdmin: false, lockName: false, lockPin: false, chatBlocked: false, friends: [], lastAdminSyncAt: 0, joinedAt: Date.now(), settings: { ...DEFAULT_ACCOUNT_SETTINGS } };
       }
     }
     const accountState = loadAccountState();
+    function getAccountSettings() {
+      accountState.settings = normalizeAccountSettings(accountState.settings);
+      return accountState.settings;
+    }
     function hasSignedInAccount() {
       try {
         return !!(accountState && String(accountState.username || '').trim());
@@ -10475,6 +10721,8 @@
           accountState.friends = Array.isArray(sd.account.friends)
             ? [...new Set(sd.account.friends.map(f => normalizeNameKey(f)).filter(Boolean))]
             : [];
+          accountState.settings = normalizeAccountSettings(sd.account.settings);
+          if (Number(sd.account.joinedAt) > 0) accountState.joinedAt = Number(sd.account.joinedAt);
         }
         accountState.lastAdminSyncAt = incomingAdminSyncAt;
         if (typeof sd.levelIdx === 'number' && sd.levelIdx >= 0 && sd.levelIdx < CORE_LEVEL_COUNT) {
@@ -10581,6 +10829,12 @@
                 changed = true;
               }
             });
+          }
+          if (sd.account.settings && typeof sd.account.settings === 'object') {
+            accountState.settings = normalizeAccountSettings(sd.account.settings);
+          }
+          if (Number(sd.account.joinedAt) > 0 && (!accountState.joinedAt || Number(sd.account.joinedAt) < accountState.joinedAt)) {
+            accountState.joinedAt = Number(sd.account.joinedAt);
           }
         }
       }
@@ -13668,7 +13922,7 @@
                 <span class="text-[13px] font-semibold truncate">${escapeHtml(p.username)}</span>
                 ${p.isOwnerAdmin ? '<span class="px-1 py-0 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Owner</span>' : (p.isAdmin ? '<span class="px-1 py-0 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Admin</span>' : '')}
               </div>
-              <div class="text-[11px] text-[#9aa4b2] imsg-muted truncate">Lvl ${p.currentLevel || 1} · ${(Number(p.aura) || 0).toLocaleString()} Aura · ${p.levelsMadeCount || 0} lvls</div>
+              <div class="text-[11px] text-[#9aa4b2] imsg-muted truncate">${p.shareStats === false ? '🔒 Stats hidden' : `Lvl ${p.currentLevel || 1} · ${(Number(p.aura) || 0).toLocaleString()} Aura`} · ${p.levelsMadeCount || 0} lvls</div>
               <div class="text-[10px] text-[#9aa4b2] imsg-muted truncate">${statusLine}</div>
             `;
             left.appendChild(info);
@@ -13825,7 +14079,7 @@
               ${isSelf ? '<span class="px-1.5 py-0 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf]/60 text-[#1ee3cf] font-bold text-[9px] uppercase shrink-0">You</span>' : ''}
               ${p.isOwnerAdmin ? '<span class="px-1 py-0 rounded bg-[#facc15] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Owner</span>' : (p.isAdmin ? '<span class="px-1 py-0 rounded bg-[#c084fc] text-[#0b0e14] font-bold text-[9px] uppercase shrink-0">Admin</span>' : '')}
             </div>
-            <div class="text-[11px] text-[#9aa4b2] imsg-muted truncate">Lvl ${p.currentLevel || 1} · ${(Number(p.aura) || 0).toLocaleString()} Aura · ${p.levelsMadeCount || 0} lvls</div>
+            <div class="text-[11px] text-[#9aa4b2] imsg-muted truncate">${p.shareStats === false ? '🔒 Stats hidden' : `Lvl ${p.currentLevel || 1} · ${(Number(p.aura) || 0).toLocaleString()} Aura`} · ${p.levelsMadeCount || 0} lvls</div>
             <div class="text-[10px] text-[#9aa4b2] imsg-muted truncate">${statusLine}</div>
           `;
           left.appendChild(info);
@@ -14085,6 +14339,8 @@
       if (statsEl) {
         if (isGroup) {
           statsEl.innerHTML = '';
+        } else if (peer.shareStats === false) {
+          statsEl.innerHTML = `<span class="px-2 py-0.5 rounded-full bg-[#0d1016] border border-[#2b3240] text-[#9aa4b2] font-semibold">🔒 Stats hidden</span>`;
         } else {
           statsEl.innerHTML = `
             <span class="px-2 py-0.5 rounded-full bg-[#0d1016] border border-[#2b3240] text-[#1ee3cf] font-semibold">Lvl ${peer.currentLevel || 1}</span>
@@ -17017,14 +17273,21 @@
     function renderChatNotifications() {
       const stack = document.getElementById('chat-notif-stack');
       if (!stack) return;
-      const items = notifState.items || [];
-      const friendItems = friendOnlineNotifState.items || [];
-      const activityItems = friendActivityNotifState.items || [];
+      const stPrefs = typeof getAccountSettings === 'function' ? getAccountSettings() : { notifChat: true, notifFriendOnline: true, notifFriendLevelMade: true, notifFriendLevelBeaten: true };
+      const items = stPrefs.notifChat ? (notifState.items || []) : [];
+      const friendItems = stPrefs.notifFriendOnline ? (friendOnlineNotifState.items || []) : [];
+      const activityItems = (friendActivityNotifState.items || []).filter(ev => {
+        if (!ev) return false;
+        if (ev.type === 'level_made') return stPrefs.notifFriendLevelMade;
+        if (ev.type === 'level_beaten') return stPrefs.notifFriendLevelBeaten;
+        return true;
+      });
       const isAdmNow = typeof isAdminActive === 'function' && isAdminActive();
       const sig = JSON.stringify(items.map(n => [n.msgId, n.fromUser, n.text, n.createdAt]))
         + '|' + JSON.stringify(friendItems.map(f => [f.id, f.username]))
         + '|' + JSON.stringify(activityItems.map(a => [a.eventId, a.type, a.levelTitle, a.suggestedDiff, friendActivityNotifState.ratedMap[a.eventId] || '']))
-        + '|' + notifState.userKey + '|' + (isAdmNow ? '1' : '0');
+        + '|' + notifState.userKey + '|' + (isAdmNow ? '1' : '0')
+        + '|' + JSON.stringify(stPrefs);
       if (sig === notifState.lastRenderSig) return;
       notifState.lastRenderSig = sig;
 
@@ -17275,6 +17538,69 @@
       const mode = (state.view === 'admin' && isAdminActive()) ? 'admin' : 'account';
       await chatApiCall('dismissNotification', { msgId }, mode, 2);
     }
+
+    // --- Account Settings Modal Controller (Notifications + Share Stats) ---
+    function syncAccountSettingsModalInputs() {
+      const st = getAccountSettings();
+      const map = {
+        'set-notif-chat': st.notifChat,
+        'set-notif-friend-online': st.notifFriendOnline,
+        'set-notif-friend-made': st.notifFriendLevelMade,
+        'set-notif-friend-beaten': st.notifFriendLevelBeaten,
+        'set-share-stats': st.shareStats
+      };
+      Object.keys(map).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.checked = !!map[id];
+      });
+    }
+    function openAccountSettingsModal() {
+      syncAccountSettingsModalInputs();
+      const stEl = document.getElementById('acc-settings-status');
+      if (stEl) stEl.textContent = '';
+      document.getElementById('account-settings-modal')?.classList.remove('hidden');
+    }
+    function saveAccountSettingsFromUI() {
+      const st = getAccountSettings();
+      const cChat = document.getElementById('set-notif-chat');
+      const cFon = document.getElementById('set-notif-friend-online');
+      const cMade = document.getElementById('set-notif-friend-made');
+      const cBeat = document.getElementById('set-notif-friend-beaten');
+      const cShare = document.getElementById('set-share-stats');
+      st.notifChat = cChat ? !!cChat.checked : true;
+      st.notifFriendOnline = cFon ? !!cFon.checked : true;
+      st.notifFriendLevelMade = cMade ? !!cMade.checked : true;
+      st.notifFriendLevelBeaten = cBeat ? !!cBeat.checked : true;
+      st.shareStats = cShare ? !!cShare.checked : true;
+      accountState.settings = st;
+      saveAccountState();
+      const selfKey = normalizeNameKey(accountState.username);
+      if (selfKey && window.cloudAuthorStatsByKey && window.cloudAuthorStatsByKey[selfKey]) {
+        window.cloudAuthorStatsByKey[selfKey].shareStats = st.shareStats;
+      }
+      if (typeof renderCommunityLevels === 'function') renderCommunityLevels();
+      notifState.lastRenderSig = '';
+      renderChatNotifications();
+      const stEl = document.getElementById('acc-settings-status');
+      if (stEl) stEl.textContent = '✓ Settings saved!';
+      if (hasSignedInAccount() && typeof saveProgressToCloud === 'function') {
+        saveProgressToCloud();
+      }
+    }
+    document.getElementById('btn-open-account-settings')?.addEventListener('click', openAccountSettingsModal);
+    ['btn-close-account-settings', 'btn-done-account-settings'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        document.getElementById('account-settings-modal')?.classList.add('hidden');
+      });
+    });
+    document.getElementById('account-settings-modal')?.addEventListener('click', (e) => {
+      if (e.target === document.getElementById('account-settings-modal')) {
+        document.getElementById('account-settings-modal')?.classList.add('hidden');
+      }
+    });
+    ['set-notif-chat', 'set-notif-friend-online', 'set-notif-friend-made', 'set-notif-friend-beaten', 'set-share-stats'].forEach(id => {
+      document.getElementById(id)?.addEventListener('change', saveAccountSettingsFromUI);
+    });
 
     restoreBackupFromWindowOrSession();
     syncCommunityLevelsIntoGame();
