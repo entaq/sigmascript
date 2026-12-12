@@ -1652,6 +1652,9 @@
             <div class="font-mono-code text-[11px] uppercase tracking-wider text-[#1ee3cf] font-bold">Cloud Save &amp; Sign In (Works Across Tabs &amp; Chromebooks)</div>
             <div class="flex flex-wrap items-center gap-2">
               <input id="acc-pin-input" type="password" placeholder="Secret PIN / Password..." class="flex-1 min-w-[140px] px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
+              <button id="btn-toggle-acc-pin" type="button" class="indie-btn px-2.5 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#cbd5e1] font-mono-code font-bold text-xs">
+                Show Password
+              </button>
               <button id="acc-cloud-save-btn" type="button" class="indie-btn px-3 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-xs">
                 Save to Cloud
               </button>
@@ -1672,6 +1675,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <input id="acc-new-username" type="text" maxlength="28" placeholder="New Username..." autocomplete="off" class="flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#c084fc] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
                 <input id="acc-new-pin" type="password" placeholder="New PIN / Password..." autocomplete="new-password" class="flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#c084fc] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
+                <button id="btn-toggle-acc-new-pin" type="button" class="indie-btn px-2 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#cbd5e1] font-mono-code font-bold text-[11px]">Show Password</button>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div id="acc-new-status" class="font-mono-code text-[11px] font-bold text-[#9aa4b2]"></div>
@@ -1691,6 +1695,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <input id="acc-switch-name" type="text" maxlength="28" placeholder="Username..." autocomplete="username" class="flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
                 <input id="acc-switch-pin" type="password" placeholder="PIN / Password..." autocomplete="current-password" class="flex-1 min-w-[125px] px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
+                <button id="btn-toggle-acc-switch-pin" type="button" class="indie-btn px-2 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#cbd5e1] font-mono-code font-bold text-[11px]">Show Password</button>
               </div>
               <div class="flex items-center justify-end gap-1.5">
                 <button id="acc-switch-cancel-btn" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-[11px]">
@@ -10929,14 +10934,23 @@
     async function signInAndLoadFromCloud(username, pin) {
       if (!CLOUD_API_URL) return { ok: false, error: 'no_cloud' };
       try {
-        const url = `${CLOUD_API_URL}?action=loadProgress&nameKey=${encodeURIComponent(normalizeNameKey(username))}&pin=${encodeURIComponent(pin || '')}&ownerToken=${encodeURIComponent(accountState.ownerToken || '')}&_=${Date.now()}`;
-        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+        const cleanPin = String(pin || '').trim();
+        const res = await fetch(CLOUD_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'loadProgress',
+            nameKey: normalizeNameKey(username),
+            username: String(username || '').trim(),
+            pin: cleanPin,
+            ownerToken: accountState.ownerToken || ''
+          })
+        });
         if (!res.ok) return { ok: false, error: 'network' };
         const data = await res.json();
         if (data && data.ok && data.saveData) {
           if (typeof clearAdminSession === 'function') clearAdminSession();
           accountState.username = (data.username && String(data.username).trim()) ? String(data.username).trim() : username;
-          accountState.pin = pin || '';
           const isOwnerU = normalizeNameKey(accountState.username) === 'therealdevan';
           const loadedRole = isOwnerU ? 'owner' : (data.adminRole ? String(data.adminRole).toLowerCase() : (data.isAdmin ? 'ultimate' : ''));
           accountState.isAdmin = !!loadedRole;
@@ -10949,6 +10963,9 @@
           }
           if (data.ownerToken) accountState.ownerToken = data.ownerToken;
           applySaveSnapshot(data.saveData, true);
+          // Always keep the exact verified password the user just signed in with (never overwrite with empty/stale snapshot PIN)
+          if (cleanPin) accountState.pin = cleanPin;
+          accountModalAutoOpenedForNewVisitor = false;
           flushAllSaves();
           if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
           if (typeof chatPanes !== 'undefined' && chatPanes.account) {
@@ -11187,7 +11204,10 @@
         }
         return;
       }
-      const uname = ((nameInp && nameInp.value.trim()) || accountState.username || '').trim();
+      const nameEditRow = document.getElementById('acc-name-edit-row');
+      const isNameEditOpen = !!(nameEditRow && !nameEditRow.classList.contains('hidden'));
+      const typedName = (isNameEditOpen && nameInp) ? nameInp.value.trim() : '';
+      const uname = (typedName || accountState.username || (nameInp ? nameInp.value.trim() : '') || '').trim();
       const pinVal = (pinInp ? pinInp.value : '').trim();
       if (!uname) {
         document.getElementById('acc-name-edit-row')?.classList.remove('hidden');
@@ -13648,9 +13668,10 @@
         const img = new Image();
         img.onload = () => {
           const attempts = [
-            { sz: 128, q: 0.82 },
-            { sz: 112, q: 0.72 },
-            { sz: 96, q: 0.62 }
+            { sz: 128, q: 0.80 },
+            { sz: 112, q: 0.70 },
+            { sz: 96, q: 0.60 },
+            { sz: 72, q: 0.52 }
           ];
           const iw = img.width || 1;
           const ih = img.height || 1;
@@ -13669,7 +13690,7 @@
             cctx.drawImage(img, sx, sy, side, side, 0, 0, sz, sz);
             const url = cv.toDataURL('image/jpeg', q);
             best = url;
-            if (url.length <= 18000) break;
+            if (url.length <= 24000) break;
           }
           onDone(best);
         };
@@ -14356,13 +14377,12 @@
         const canAdminDelGrp = isGroup && typeof isUltimateAdminActive === 'function' && isUltimateAdminActive();
         const imgLockedForUser = isGroup && !!peer.groupImageLocked && !canAdminDelGrp;
         if (grpImgBtn) {
-          grpImgBtn.classList.toggle('hidden', !isGroup);
           grpImgBtn.disabled = imgLockedForUser;
           grpImgBtn.textContent = imgLockedForUser ? '🔒 Locked' : '📷 Photo';
           grpImgBtn.title = imgLockedForUser ? 'Group chat image is locked by an Admin' : 'Change Group Chat Image';
-          grpImgBtn.className = imgLockedForUser
+          grpImgBtn.className = (!isGroup ? 'hidden ' : '') + (imgLockedForUser
             ? 'px-2.5 py-1 rounded-full bg-[#1a1f29] border border-amber-500/50 text-amber-300/80 font-mono-code font-bold text-[11px] shrink-0 cursor-not-allowed opacity-80'
-            : 'px-2.5 py-1 rounded-full bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#facc15] font-mono-code font-bold text-[11px] shrink-0';
+            : 'px-2.5 py-1 rounded-full bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#facc15] font-mono-code font-bold text-[11px] shrink-0');
         }
         if (grpEditBtn) grpEditBtn.classList.toggle('hidden', !isGroup);
         if (grpDelBtn) grpDelBtn.classList.toggle('hidden', !canAdminDelGrp);
@@ -16056,25 +16076,47 @@
       if (!peer || !(peer.isGroup || isGroupKey(peer.nameKey)) || !file) return;
       const gid = normalizeNameKey(peer.nameKey);
       const isUlt = typeof isUltimateAdminActive === 'function' && isUltimateAdminActive();
+      const btnId = mode === 'admin' ? 'adm-msg-group-img-btn' : 'msg-group-img-btn';
+      const btnEl = document.getElementById(btnId);
       if (peer.groupImageLocked && !isUlt) {
         setChatPaneError(mode, '🔒 This group chat image is locked by an Admin.');
         return;
       }
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Saving...'; }
       compressGroupAvatarFile(file, async (dataUrl) => {
         if (!dataUrl) {
-          setChatPaneError(mode, 'Could not read that image file.');
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = '📷 Photo'; }
+          setChatPaneError(mode, 'Could not read that image file. Try a PNG or JPG image.');
           return;
         }
         setChatPaneError(mode, '');
-        const res = (mode === 'admin' && isUlt)
-          ? await adminApiCall('adminUpdateGroupImage', { groupId: gid, imageDataUrl: dataUrl })
-          : await chatApiCall('updateGroupChat', { groupId: gid, imageDataUrl: dataUrl }, mode, 4);
+        let res = null;
+        if (mode === 'admin' && isUlt) {
+          res = await adminApiCall('adminUpdateGroupImage', { groupId: gid, imageDataUrl: dataUrl });
+          if ((!res || !res.ok) && res && res.error === 'unauthorized') {
+            res = await chatApiCall('updateGroupChat', { groupId: gid, imageDataUrl: dataUrl }, mode, 4);
+          }
+        } else {
+          res = await chatApiCall('updateGroupChat', { groupId: gid, imageDataUrl: dataUrl }, mode, 4);
+        }
         if (res && res.ok && res.group) {
           syncGroupMetaEverywhere(res.group);
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = '✓ Updated!';
+            setTimeout(() => {
+              const curP = chatPanes[mode] && chatPanes[mode].activePeer;
+              if (curP && (curP.isGroup || isGroupKey(curP.nameKey)) && btnEl.textContent === '✓ Updated!') {
+                btnEl.textContent = '📷 Photo';
+              }
+            }, 1500);
+          }
         } else {
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = '📷 Photo'; }
           const err = (res && res.error) || 'error';
           if (err === 'image_locked') setChatPaneError(mode, '🔒 This group chat image is locked by an Admin.');
           else if (err === 'group_banned') setChatPaneError(mode, '🚫 You were banned from this group chat by an Admin.');
+          else if (err === 'image_too_large') setChatPaneError(mode, 'That image was too large. Try a smaller PNG or JPG image.');
           else setChatPaneError(mode, `Could not update group image (${err}).`);
         }
       });
@@ -17538,6 +17580,22 @@
       const mode = (state.view === 'admin' && isAdminActive()) ? 'admin' : 'account';
       await chatApiCall('dismissNotification', { msgId }, mode, 2);
     }
+
+    // --- Show / Hide Password toggle buttons in Account modal ---
+    [
+      ['btn-toggle-acc-pin', 'acc-pin-input'],
+      ['btn-toggle-acc-new-pin', 'acc-new-pin'],
+      ['btn-toggle-acc-switch-pin', 'acc-switch-pin']
+    ].forEach(([btnId, inpId]) => {
+      document.getElementById(btnId)?.addEventListener('click', () => {
+        const inp = document.getElementById(inpId);
+        const btn = document.getElementById(btnId);
+        if (!inp || !btn) return;
+        const showing = inp.type === 'text';
+        inp.type = showing ? 'password' : 'text';
+        btn.textContent = showing ? 'Show Password' : 'Hide Password';
+      });
+    });
 
     // --- Account Settings Modal Controller (Notifications + Share Stats) ---
     function syncAccountSettingsModalInputs() {
