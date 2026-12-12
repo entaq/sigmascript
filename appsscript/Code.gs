@@ -526,6 +526,23 @@ function pinsMatch_(providedPin, colPin, rawJson) {
   return false;
 }
 
+function getVoiceChunksSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('VoiceChunks');
+  if (!sh) {
+    sh = ss.insertSheet('VoiceChunks');
+    sh.appendRow(['voiceId', 'chunkIndex', 'totalChunks', 'data', 'createdAt']);
+  }
+  return sh;
+}
+
+function formatVoiceDurationText_(secs) {
+  const s = Math.max(0, Math.round(Number(secs) || 0));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return m + ':' + (rem < 10 ? '0' : '') + rem;
+}
+
 function getSavesMetaRows_() {
   const sh = getSavesSheet_();
   const lastRow = sh.getLastRow();
@@ -566,17 +583,27 @@ function verifyChatSender_(nameKey, ownerToken, pin, adminUser, adminPin) {
   const tok = String(ownerToken || '').trim();
   const p = String(pin || '').trim();
   const saveRows = getSavesMetaRows_();
-  for (let i = 0; i < saveRows.length; i++) {
+  let matchedIdx = -1;
+  for (let i = saveRows.length - 1; i >= 0; i--) {
     if (normalizeName_(saveRows[i][0] || saveRows[i][1]) === nKey) {
+      if (matchedIdx < 0 || (Number(saveRows[i][4]) || 0) > (Number(saveRows[matchedIdx][4]) || 0)) {
+        matchedIdx = i;
+      }
       const existingPin = String(saveRows[i][2] || '').trim();
       const existingTok = String(saveRows[i][3] || '').trim();
       const rawJson = saveRows[i][5] || '';
       const hasStoredPin = !!(existingPin || extractJsonPin_(rawJson));
       if (hasStoredPin && p && pinsMatch_(p, existingPin, rawJson)) return { ok: true, isAdmin: false };
       if (existingTok && tok && tok === existingTok) return { ok: true, isAdmin: false };
-      if (!hasStoredPin && !existingTok) return { ok: true, isAdmin: false };
-      return { ok: false, error: 'auth_required' };
     }
+  }
+  if (matchedIdx >= 0) {
+    const existingPin = String(saveRows[matchedIdx][2] || '').trim();
+    const existingTok = String(saveRows[matchedIdx][3] || '').trim();
+    const rawJson = saveRows[matchedIdx][5] || '';
+    const hasStoredPin = !!(existingPin || extractJsonPin_(rawJson));
+    if (!hasStoredPin && !existingTok) return { ok: true, isAdmin: false };
+    return { ok: false, error: 'auth_required' };
   }
   const userRows = getUsersSheet_().getDataRange().getValues();
   for (let i = 1; i < userRows.length; i++) {
@@ -971,17 +998,20 @@ function verifyAdmin_(adminUser, adminPin, requireUltimate) {
     if (ban.banned) return { ok: false, error: 'banned', reason: ban.reason };
   }
   const rows = getSavesMetaRows_();
-  let storedPin = '';
-  let storedJson = '';
-  let found = false;
-  for (let i = 0; i < rows.length; i++) {
+  let bestIdx = -1;
+  let bestUpd = -1;
+  for (let i = rows.length - 1; i >= 0; i--) {
     if (normalizeName_(rows[i][0]) === uKey) {
-      found = true;
-      storedPin = String(rows[i][2] || '').trim();
-      storedJson = rows[i][5] || '';
-      break;
+      const upd = Number(rows[i][4]) || 0;
+      if (bestIdx < 0 || upd > bestUpd) {
+        bestIdx = i;
+        bestUpd = upd;
+      }
     }
   }
+  const found = bestIdx >= 0;
+  const storedPin = found ? String(rows[bestIdx][2] || '').trim() : '';
+  const storedJson = found ? (rows[bestIdx][5] || '') : '';
   const hasAnyPin = !!(storedPin || extractJsonPin_(storedJson));
   if (!found || !hasAnyPin) {
     return { ok: false, error: 'admin_pin_not_set' };
@@ -1116,10 +1146,10 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.27',
+        version: '2.28',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
-          'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins',
+          'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
           'adminList', 'adminListGroups', 'adminUpdateGroupImage', 'adminGroupBan', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
           'adminRenameUser', 'adminSetLocks'
@@ -1182,83 +1212,119 @@ function handleLoadProgress_(p) {
     return jsonOut_({ ok: false, error: 'banned', reason: preBan.reason });
   }
 
-  for (let i = 1; i < rows.length; i++) {
+  // Find latest matching row for nKey (by highest updatedAt, then bottom-most row) to avoid stale duplicate-row PIN mismatches!
+  let matchedByName = [];
+  let matchedByTok = -1;
+  let matchedByTokUpd = -1;
+  for (let i = rows.length - 1; i >= 1; i--) {
     const rKey = normalizeName_(rows[i][0]);
-    const rUser = String(rows[i][1] || '').trim();
-    const rPin = String(rows[i][2] || '').trim();
     const rTok = String(rows[i][3] || '').trim();
+    const rUpd = Number(rows[i][4]) || 0;
     const rJson = rows[i][5];
     if (!rJson) continue;
     if (nKey && rKey === nKey) {
-      const rowBan = isBanned_(rKey, rTok, bannedMap);
-      if (rowBan.banned) {
-        return jsonOut_({ ok: false, error: 'banned', reason: rowBan.reason });
-      }
-      const hasAnyPin = !!(rPin || extractJsonPin_(rJson));
-      if (hasAnyPin) {
-        const pinOk = pin && pinsMatch_(pin, rPin, rJson);
-        const autoRestoreOk = !pin && tok && rTok === tok;
-        if (!pinOk && !autoRestoreOk) {
-          return jsonOut_({ ok: false, error: 'wrong_pin' });
-        }
-        // Auto-heal Col C as plain text if Google Sheets previously converted numeric PIN to scientific notation
-        if (pinOk && rPin !== pin) {
-          try {
-            sh.getRange(i + 1, 3).setNumberFormat('@').setValue(pin);
-          } catch (_) {}
-        }
-      }
-      const lk = locksMap[rKey] || { lockName: false, lockPin: false, chatBlocked: false };
-      const rRole = getAdminRole_(rKey, adminsMap);
-      try {
-        return jsonOut_({
-          ok: true,
-          username: rUser,
-          ownerToken: rTok,
-          isAdmin: !!rRole,
-          adminRole: rRole,
-          isUltimateAdmin: isUltimateAdminRole_(rRole),
-          isOwnerAdmin: rKey === ADMIN_NAME_KEY_,
-          lockName: !!lk.lockName,
-          lockPin: !!lk.lockPin,
-          chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
-          chatEnabled: isGlobalChatEnabled_(),
-          serverTime: Date.now(),
-          unreadMessages: countUnreadForUser_(rKey),
-          notifications: getPendingNotificationsForUser_(rKey),
-          saveData: JSON.parse(rJson)
-        });
-      } catch (_) {
-        return jsonOut_({ ok: false, error: 'corrupt_save' });
-      }
+      matchedByName.push({ idx: i, upd: rUpd });
     } else if (!nKey && tok && rTok === tok) {
-      const rowBan = isBanned_(rKey, rTok, bannedMap);
-      if (rowBan.banned) {
-        return jsonOut_({ ok: false, error: 'banned', reason: rowBan.reason });
+      if (matchedByTok < 0 || rUpd > matchedByTokUpd) {
+        matchedByTok = i;
+        matchedByTokUpd = rUpd;
       }
-      const lk = locksMap[rKey] || { lockName: false, lockPin: false, chatBlocked: false };
-      const rRole = getAdminRole_(rKey, adminsMap);
-      try {
-        return jsonOut_({
-          ok: true,
-          username: rUser,
-          ownerToken: rTok,
-          isAdmin: !!rRole,
-          adminRole: rRole,
-          isUltimateAdmin: isUltimateAdminRole_(rRole),
-          isOwnerAdmin: rKey === ADMIN_NAME_KEY_,
-          lockName: !!lk.lockName,
-          lockPin: !!lk.lockPin,
-          chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
-          chatEnabled: isGlobalChatEnabled_(),
-          serverTime: Date.now(),
-          unreadMessages: countUnreadForUser_(rKey),
-          notifications: getPendingNotificationsForUser_(rKey),
-          saveData: JSON.parse(rJson)
-        });
-      } catch (_) {
-        return jsonOut_({ ok: false, error: 'corrupt_save' });
+    }
+  }
+
+  if (nKey && matchedByName.length > 0) {
+    matchedByName.sort(function (a, b) {
+      if (b.upd !== a.upd) return b.upd - a.upd;
+      return b.idx - a.idx;
+    });
+    const bestRowIdx = matchedByName[0].idx;
+    const rKey = normalizeName_(rows[bestRowIdx][0]);
+    const rUser = String(rows[bestRowIdx][1] || '').trim();
+    const rPin = String(rows[bestRowIdx][2] || '').trim();
+    const rTok = String(rows[bestRowIdx][3] || '').trim();
+    const rJson = rows[bestRowIdx][5];
+    const rowBan = isBanned_(rKey, rTok, bannedMap);
+    if (rowBan.banned) {
+      return jsonOut_({ ok: false, error: 'banned', reason: rowBan.reason });
+    }
+    const hasAnyPin = !!(rPin || extractJsonPin_(rJson));
+    if (hasAnyPin) {
+      let pinOk = !!(pin && (pinsMatch_(pin, rPin, rJson) || matchedByName.some(function (m) {
+        return pinsMatch_(pin, String(rows[m.idx][2] || '').trim(), rows[m.idx][5]);
+      })));
+      if (!pinOk && pin) {
+        try {
+          pinOk = matchedByName.some(function (m) {
+            const dispPin = String(sh.getRange(m.idx + 1, 3).getDisplayValue() || '').trim();
+            return dispPin && dispPin === pin;
+          });
+        } catch (_) {}
       }
+      const autoRestoreOk = !pin && tok && (rTok === tok || matchedByName.some(function (m) {
+        return String(rows[m.idx][3] || '').trim() === tok;
+      }));
+      if (!pinOk && !autoRestoreOk) {
+        return jsonOut_({ ok: false, error: 'wrong_pin' });
+      }
+      if (pinOk && rPin !== pin) {
+        try { sh.getRange(bestRowIdx + 1, 3).setNumberFormat('@').setValue(pin); } catch (_) {}
+      }
+    }
+    const lk = locksMap[rKey] || { lockName: false, lockPin: false, chatBlocked: false };
+    const rRole = getAdminRole_(rKey, adminsMap);
+    try {
+      return jsonOut_({
+        ok: true,
+        username: rUser,
+        ownerToken: rTok,
+        isAdmin: !!rRole,
+        adminRole: rRole,
+        isUltimateAdmin: isUltimateAdminRole_(rRole),
+        isOwnerAdmin: rKey === ADMIN_NAME_KEY_,
+        lockName: !!lk.lockName,
+        lockPin: !!lk.lockPin,
+        chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+        chatEnabled: isGlobalChatEnabled_(),
+        serverTime: Date.now(),
+        unreadMessages: countUnreadForUser_(rKey),
+        notifications: getPendingNotificationsForUser_(rKey),
+        saveData: JSON.parse(rJson)
+      });
+    } catch (_) {
+      return jsonOut_({ ok: false, error: 'corrupt_save' });
+    }
+  } else if (!nKey && matchedByTok >= 1) {
+    const i = matchedByTok;
+    const rKey = normalizeName_(rows[i][0]);
+    const rUser = String(rows[i][1] || '').trim();
+    const rTok = String(rows[i][3] || '').trim();
+    const rJson = rows[i][5];
+    const rowBan = isBanned_(rKey, rTok, bannedMap);
+    if (rowBan.banned) {
+      return jsonOut_({ ok: false, error: 'banned', reason: rowBan.reason });
+    }
+    const lk = locksMap[rKey] || { lockName: false, lockPin: false, chatBlocked: false };
+    const rRole = getAdminRole_(rKey, adminsMap);
+    try {
+      return jsonOut_({
+        ok: true,
+        username: rUser,
+        ownerToken: rTok,
+        isAdmin: !!rRole,
+        adminRole: rRole,
+        isUltimateAdmin: isUltimateAdminRole_(rRole),
+        isOwnerAdmin: rKey === ADMIN_NAME_KEY_,
+        lockName: !!lk.lockName,
+        lockPin: !!lk.lockPin,
+        chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+        chatEnabled: isGlobalChatEnabled_(),
+        serverTime: Date.now(),
+        unreadMessages: countUnreadForUser_(rKey),
+        notifications: getPendingNotificationsForUser_(rKey),
+        saveData: JSON.parse(rJson)
+      });
+    } catch (_) {
+      return jsonOut_({ ok: false, error: 'corrupt_save' });
     }
   }
   if (nKey) {
@@ -1503,7 +1569,11 @@ function doPost(e) {
           if (rows[i][10]) {
             try {
               const parsedM = JSON.parse(String(rows[i][10]));
-              if (parsedM && (((parsedM.type === 'image' || parsedM.type === 'audio') && typeof parsedM.dataUrl === 'string') || (parsedM.type === 'level' && parsedM.levelData && typeof parsedM.levelData === 'object'))) {
+              if (parsedM && (
+                (parsedM.type === 'image' && typeof parsedM.dataUrl === 'string') ||
+                (parsedM.type === 'audio' && (typeof parsedM.dataUrl === 'string' || typeof parsedM.voiceId === 'string')) ||
+                (parsedM.type === 'level' && parsedM.levelData && typeof parsedM.levelData === 'object')
+              )) {
                 mediaObj = parsedM;
               }
             } catch (_) {}
@@ -1556,6 +1626,45 @@ function doPost(e) {
       });
     }
 
+    if (body.action === 'uploadVoiceChunk') {
+      const selfKey = normalizeName_(body.nameKey || body.username || body.fromKey);
+      if (!selfKey) return jsonOut_({ ok: false, error: 'no_username' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+      const voiceId = String(body.voiceId || '').trim();
+      const chunkIndex = Math.max(0, Math.floor(Number(body.chunkIndex) || 0));
+      const totalChunks = Math.max(1, Math.min(250, Math.floor(Number(body.totalChunks) || 1)));
+      const chunkData = String(body.data || '');
+      if (!voiceId || voiceId.indexOf('v_') !== 0 || !chunkData || chunkData.length > MAX_CELL_CHARS_) {
+        return jsonOut_({ ok: false, error: 'invalid_chunk' });
+      }
+      const vSh = getVoiceChunksSheet_();
+      vSh.appendRow([voiceId, chunkIndex, totalChunks, chunkData, Date.now()]);
+      return jsonOut_({ ok: true, voiceId: voiceId, chunkIndex: chunkIndex });
+    }
+
+    if (body.action === 'getVoiceAudio') {
+      const voiceId = String(body.voiceId || '').trim();
+      if (!voiceId || voiceId.indexOf('v_') !== 0) return jsonOut_({ ok: false, error: 'invalid_voice_id' });
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const vSh = ss.getSheetByName('VoiceChunks');
+      if (!vSh) return jsonOut_({ ok: false, error: 'not_found' });
+      const vRows = vSh.getDataRange().getValues();
+      const parts = {};
+      let expected = 0;
+      for (let i = 1; i < vRows.length; i++) {
+        if (String(vRows[i][0] || '').trim() === voiceId) {
+          const ci = Number(vRows[i][1]) || 0;
+          expected = Math.max(expected, Number(vRows[i][2]) || 0);
+          parts[ci] = String(vRows[i][3] || '');
+        }
+      }
+      const keys = Object.keys(parts).map(Number).sort(function (a, b) { return a - b; });
+      if (keys.length === 0) return jsonOut_({ ok: false, error: 'not_found' });
+      const fullDataUrl = keys.map(function (k) { return parts[k]; }).join('');
+      return jsonOut_({ ok: true, voiceId: voiceId, chunks: keys.length, expected: expected, dataUrl: fullDataUrl });
+    }
+
     if (body.action === 'sendMessage') {
       const fromKey = normalizeName_(body.fromKey || body.fromUser);
       const fromUser = String(body.fromUser || fromKey).trim().replace(/\s+/g, ' ');
@@ -1571,7 +1680,14 @@ function doPost(e) {
         if (mType === 'image' && mUrl.indexOf('data:image/') === 0) {
           mediaObj = { type: 'image', dataUrl: mUrl };
         } else if (mType === 'audio' && mUrl.indexOf('data:audio/') === 0) {
-          mediaObj = { type: 'audio', dataUrl: mUrl, durationSec: Math.max(0, Math.min(30, Number(body.media.durationSec) || 0)) };
+          mediaObj = { type: 'audio', dataUrl: mUrl, durationSec: Math.max(0, Math.min(36000, Number(body.media.durationSec) || 0)) };
+        } else if (mType === 'audio' && typeof body.media.voiceId === 'string' && body.media.voiceId.indexOf('v_') === 0) {
+          mediaObj = {
+            type: 'audio',
+            voiceId: String(body.media.voiceId).trim(),
+            totalChunks: Math.max(1, Math.floor(Number(body.media.totalChunks) || 1)),
+            durationSec: Math.max(0, Math.min(36000, Number(body.media.durationSec) || 0))
+          };
         } else if (mType === 'level' && body.media.levelData && typeof body.media.levelData === 'object' && Array.isArray(body.media.levelData.grid)) {
           const lvMode = String(body.media.mode || 'share').trim();
           mediaObj = {
@@ -1597,7 +1713,7 @@ function doPost(e) {
         if (mediaObj.type === 'image') text = '📷 Photo';
         else if (mediaObj.type === 'audio') {
           const secs = Math.round(mediaObj.durationSec || 0);
-          text = secs > 0 ? ('🎤 Voice message (0:' + (secs < 10 ? '0' : '') + secs + ')') : '🎤 Voice message';
+          text = secs > 0 ? ('🎤 Voice message (' + formatVoiceDurationText_(secs) + ')') : '🎤 Voice message';
         } else if (mediaObj.type === 'level') {
           const lvTitle = String((mediaObj.levelData && mediaObj.levelData.title) || 'Custom Level').trim();
           if (mediaObj.mode === 'verify') text = '🎮 Verify my level: ' + lvTitle;
@@ -2691,6 +2807,12 @@ function doPost(e) {
         if (rawJson.length > MAX_CELL_CHARS_) return jsonOut_({ ok: false, error: 'payload_too_large' });
         savesSh.getRange(idx + 1, 3).setNumberFormat('@');
         savesSh.getRange(idx + 1, 1, 1, 6).setValues([[targetKey, rUser, newPin, rTok, Date.now(), rawJson]]);
+        // Sync any duplicate rows for this same username so PIN stays 100% consistent
+        for (let di = 1; di < saveRows.length; di++) {
+          if (di !== idx && normalizeName_(saveRows[di][0]) === targetKey) {
+            savesSh.getRange(di + 1, 3).setNumberFormat('@').setValue(newPin);
+          }
+        }
         return jsonOut_({ ok: true, pin: newPin });
       }
 
@@ -3547,6 +3669,12 @@ function doPost(e) {
         const keepTok = existingTok || tok;
         sh.getRange(rowByName + 1, 3).setNumberFormat('@');
         sh.getRange(rowByName + 1, 1, 1, 6).setValues([[nKey, uname || rows[rowByName][1], keepPin, keepTok, Date.now(), rawJson]]);
+        // Remove any stale older duplicate rows for the same nameKey so login always hits one clean row
+        for (let di = rows.length - 1; di >= 1; di--) {
+          if (di !== rowByName && normalizeName_(rows[di][0]) === nKey) {
+            try { sh.deleteRow(di + 1); } catch (_) {}
+          }
+        }
         if (nKey && !adminOverride) touchPresence_(nKey, uname || rows[rowByName][1], keepTok);
         invalidatePublicPlayersCache_();
         return jsonOut_({ ok: true });

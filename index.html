@@ -2100,9 +2100,12 @@
         <div class="w-3 sm:w-4 border-r-[4px] border-[#0b0e14] shrink-0 bg-[#1f2634]"></div>
 
         <div class="flex-1 flex flex-col min-h-0 bg-[#141821]">
-          <!-- Search Bar + Source Tabs + Difficulty Filter -->
+          <!-- Search Bar + Difficulty Filter (Instant Level Name Search!) -->
           <div class="px-3 sm:px-4 py-2.5 bg-[#12151c] border-b-[3px] border-[#0b0e14] flex flex-wrap items-center gap-2">
-            <input id="pl-search-input" type="text" placeholder="Search level name or creator..." autocomplete="off" class="flex-1 min-w-[180px] px-3 py-1.5 rounded bg-[#0d1016] border-2 border-[#2b3240] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-xs font-bold focus:outline-none focus:border-[#1ee3cf]" />
+            <div class="relative flex-1 min-w-[190px]">
+              <input id="pl-search-input" type="text" placeholder="Search levels by name or creator..." autocomplete="off" class="w-full pl-3 pr-8 py-1.5 rounded bg-[#0d1016] border-2 border-[#2b3240] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-xs font-bold focus:outline-none focus:border-[#1ee3cf]" />
+              <button id="pl-search-clear" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[#9aa4b2] hover:text-white font-mono-code font-extrabold text-xs" aria-label="Clear search">✕</button>
+            </div>
             <select id="pl-diff-filter" class="px-2.5 py-1.5 rounded bg-[#0d1016] border-2 border-[#2b3240] text-[#e6edf3] font-mono-code text-xs font-bold">
               <option value="All">All Difficulties</option>
               <option value="Unrated">Unrated</option>
@@ -2113,16 +2116,6 @@
               <option value="Extreme">Extreme</option>
               <option value="Sigma Impossible">Sigma Impossible</option>
             </select>
-          </div>
-
-          <!-- Compact Import Share Code Strip -->
-          <div class="px-3 sm:px-4 py-1.5 bg-[#0f131a] border-b-[3px] border-[#0b0e14] flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2 flex-1">
-              <input id="ed-import-input" type="text" placeholder="Paste Share Code (SIGMA:...) to import..." class="flex-1 min-w-[170px] px-2.5 py-1 rounded bg-[#0b0e14] border-2 border-[#2b3240] text-[#e6edf3] placeholder-[#64748b] font-mono-code text-[11px] focus:outline-none focus:border-[#1ee3cf]" />
-              <button id="ed-btn-import" type="button" class="indie-btn px-3 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] font-mono-code font-extrabold text-[11px] text-[#0b0e14] uppercase cursor-pointer">
-                Import
-              </button>
-            </div>
             <span id="pl-status" class="font-mono-code text-[11px] font-bold text-[#1ee3cf]"></span>
           </div>
 
@@ -5491,6 +5484,20 @@
         renderCompiledJS();
         state.steps += 1;
         const posKey = `${state.player.x},${state.player.y}`;
+        // Bad Keys (Killer Keys) ONLY kill you when you pick them up with yoinkKey(), NOT when walking onto the tile!
+        if ((lvl.killerKeys || []).some(kk => kk.x === state.player.x && kk.y === state.player.y)) {
+          state.status = 'failed';
+          spawnParticles(state.player.x, state.player.y, '#ef4444', 26);
+          appendLog(`[KEY TRAP] Cooked! You picked up a Corrupted Bad Key with yoinkKey() at (${state.player.x}, ${state.player.y})!`, 'error');
+          showOverlay({
+            title: 'Cooked by a Bad Key!',
+            msg: 'That golden key was a trap! Walking over bad keys is safe — just don\'t pick them up with yoinkKey()!',
+            primaryText: 'Try Again',
+            onPrimary: () => resetLevelState()
+          });
+          updateHUD();
+          return;
+        }
         if (hasUncollectedKeyAt(lvl, state.player.x, state.player.y)) {
           state.collectedKeys.add(posKey);
           state.droppedKeys.delete(posKey);
@@ -5938,19 +5945,7 @@
           updateHUD();
         }
 
-        // Hidden Killer Key check (looks identical to a normal golden key!)
-        if ((lvl.killerKeys || []).some(kk => kk.x === toX && kk.y === toY)) {
-          state.status = 'failed';
-          spawnParticles(toX, toY, '#ef4444', 24);
-          appendLog(`[KEY TRAP] Cooked by a hidden Corrupted Killer Key at (${toX}, ${toY})!`, 'error');
-          showOverlay({
-            title: 'Cooked by a Killer Key!',
-            msg: 'Some keys in that wall are hidden killers! Try a different row to find a safe key, or npcJumpRight() over the wall!',
-            primaryText: 'Try Again',
-            onPrimary: () => resetLevelState()
-          });
-          return;
-        }
+        // Note: Bad Keys (lvl.killerKeys) only kill when picked up via yoinkKey(), walking onto them is safe!
 
         // Goblin collision check
         if ((lvl.goblins || []).some(gb => isGoblinAlive(gb.x, gb.y) && gb.x === toX && gb.y === toY)) {
@@ -8954,8 +8949,15 @@
         return true;
       });
 
+      const clearSearchBtn = document.getElementById('pl-search-clear');
+      if (clearSearchBtn) clearSearchBtn.classList.toggle('hidden', !q);
+      const plStEl = document.getElementById('pl-status');
+      if (plStEl && !cloudSyncInFlight) {
+        plStEl.textContent = q ? `${visible.length} match${visible.length === 1 ? '' : 'es'}` : `${visible.length} level${visible.length === 1 ? '' : 's'}`;
+      }
+
       if (visible.length === 0) {
-        gridEl.innerHTML = `<div class="p-8 text-center font-mono-code text-sm font-bold text-[#fde047]" style="background:#181e29;">No player levels yet — build and post one in The Editor, or import a Share Code!</div>`;
+        gridEl.innerHTML = `<div class="p-8 text-center font-mono-code text-sm font-bold text-[#fde047]" style="background:#181e29;">${q ? `No levels found matching "${escapeHtml(q)}".` : 'No player levels yet — build and post one in The Editor!'}</div>`;
         return;
       }
 
@@ -9074,7 +9076,6 @@
                 ` : ''}
                 ${canCurrentPlayerDeleteLevel(item) ? `<button type="button" data-rename-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#facc15] font-mono-code font-bold text-[10px]">Rename</button>` : ''}
                 <button type="button" data-chat-send-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#38bdf8] font-mono-code font-bold text-[10px]">Send</button>
-                <button type="button" data-share-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-[#272f3d] text-[#1ee3cf] font-mono-code font-bold text-[10px]">Share</button>
                 ${canCurrentPlayerDeleteLevel(item) ? `<button type="button" data-del-cl="${item.origIdx}" class="px-2 py-1 rounded border-2 border-black bg-[#141821] hover:bg-rose-950 text-rose-400 font-mono-code font-bold text-[10px]">Del</button>` : ''}
               </div>
             ` : ''}
@@ -9386,6 +9387,11 @@
     plModalEl?.addEventListener('click', (e) => { if (e.target === plModalEl) plModalEl.classList.add('hidden'); });
     document.getElementById('pl-diff-filter')?.addEventListener('change', renderCommunityLevels);
     document.getElementById('pl-search-input')?.addEventListener('input', renderCommunityLevels);
+    document.getElementById('pl-search-clear')?.addEventListener('click', () => {
+      const inp = document.getElementById('pl-search-input');
+      if (inp) { inp.value = ''; inp.focus(); }
+      renderCommunityLevels();
+    });
 
     // Palette tools (click + drag-and-drop)
     document.querySelectorAll('.ed-tool-btn').forEach(btn => {
@@ -9634,7 +9640,9 @@
       }
       const pinInp = document.getElementById('acc-pin-input');
       if (pinInp) {
-        pinInp.value = accountState.pin || '';
+        if (document.activeElement !== pinInp) {
+          pinInp.value = accountState.pin || '';
+        }
         pinInp.disabled = lockedPin;
         pinInp.classList.toggle('opacity-60', lockedPin);
         pinInp.classList.toggle('cursor-not-allowed', lockedPin);
@@ -9937,8 +9945,15 @@
           if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
           taken.add(newKey);
           saveTakenNamesSet(taken);
+          const typedPin = (document.getElementById('acc-pin-input')?.value || '').trim();
+          if (!oldName && typedPin && typeof handleAccountSignInClick === 'function') {
+            await handleAccountSignInClick(cleaned, typedPin, document.getElementById('acc-cloud-load-btn'));
+            return;
+          }
           if (errEl) {
-            errEl.textContent = `"${cleaned}" (or a capitalization variation of it) is already taken by another player! Pick a different username.`;
+            errEl.textContent = !oldName
+              ? `"${cleaned}" already exists! If this is your account, type your password below and click "Sign In / Load". Otherwise pick a different name.`
+              : `"${cleaned}" (or a capitalization variation of it) is already taken by another player! Pick a different username.`;
             errEl.classList.remove('hidden');
           }
           return;
@@ -9980,8 +9995,15 @@
       if (cloudRes && cloudRes.ok === false && cloudRes.error === 'taken') {
         taken.add(newKey);
         saveTakenNamesSet(taken);
+        const typedPin = (document.getElementById('acc-pin-input')?.value || '').trim();
+        if (!oldName && typedPin && typeof handleAccountSignInClick === 'function') {
+          await handleAccountSignInClick(cleaned, typedPin, document.getElementById('acc-cloud-load-btn'));
+          return;
+        }
         if (errEl) {
-          errEl.textContent = `"${cleaned}" (or a capitalization variation of it) is already taken by another player! Pick a different username.`;
+          errEl.textContent = !oldName
+            ? `"${cleaned}" already exists! If this is your account, type your password below and click "Sign In / Load". Otherwise pick a different name.`
+            : `"${cleaned}" (or a capitalization variation of it) is already taken by another player! Pick a different username.`;
           errEl.classList.remove('hidden');
         }
         return;
@@ -11082,6 +11104,28 @@
         return;
       }
       if (!accountState.username && nameInp && nameInp.value.trim()) {
+        // First check if the user is trying to log into an EXISTING account using Name + Password + Save to Cloud
+        if (pinVal && CLOUD_API_URL) {
+          const tryName = nameInp.value.trim();
+          const trySignIn = await signInAndLoadFromCloud(tryName, pinVal);
+          if (trySignIn && trySignIn.ok) {
+            document.getElementById('acc-name-edit-row')?.classList.add('hidden');
+            const errEl = document.getElementById('acc-name-error');
+            if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+            renderAccountModal();
+            if (st) {
+              st.textContent = `Signed in & loaded "${accountState.username}" from Cloud! (Level ${progressState.maxUnlockedIdx + 1} · ${shopState.totalAura.toLocaleString()} Aura)`;
+              st.className = 'font-mono-code text-[11px] font-bold text-emerald-400';
+            }
+            return;
+          } else if (trySignIn && trySignIn.error === 'wrong_pin') {
+            if (st) {
+              st.textContent = `Account "${tryName}" already exists, but that password didn't match. Click "Show Password" to check it, then click "Sign In / Load"!`;
+              st.className = 'font-mono-code text-[11px] font-bold text-rose-400';
+            }
+            return;
+          }
+        }
         await commitAccountName();
       }
       if (!accountState.username) {
@@ -11238,7 +11282,19 @@
     document.getElementById('acc-switch-name')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') document.getElementById('acc-switch-pin')?.focus();
     });
+    document.getElementById('acc-pin-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!accountState.username) {
+          document.getElementById('acc-cloud-save-btn')?.click();
+        } else {
+          document.getElementById('acc-cloud-load-btn')?.click();
+        }
+      }
+    });
+
     document.getElementById('acc-switch-go-btn')?.addEventListener('click', async () => {
+      const swBtn = document.getElementById('acc-switch-go-btn');
       const swName = (document.getElementById('acc-switch-name')?.value || '').trim();
       const swPin = (document.getElementById('acc-switch-pin')?.value || '').trim();
       const st = document.getElementById('acc-cloud-status');
@@ -11247,13 +11303,15 @@
         document.getElementById('acc-switch-name')?.focus();
         return;
       }
+      if (swBtn) { swBtn.disabled = true; swBtn.textContent = 'Loading...'; }
+      if (st) { st.textContent = `Signing into "${swName}"...`; st.className = 'font-mono-code text-[11px] text-[#1ee3cf]'; }
       // Safely back up current account to Cloud before switching away (if signed in and not impersonating)
       const prevName = (accountState.username || '').trim();
       const wasImpersonating = !!(typeof getAdminSession === 'function' && getAdminSession());
       if (prevName && !wasImpersonating && normalizeNameKey(prevName) !== normalizeNameKey(swName) && CLOUD_API_URL) {
         try { await saveProgressToCloudDetailed(); } catch (_) {}
       }
-      await handleAccountSignInClick(swName, swPin, document.getElementById('acc-switch-go-btn'));
+      await handleAccountSignInClick(swName, swPin, swBtn);
     });
     document.getElementById('acc-switch-pin')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') document.getElementById('acc-switch-go-btn')?.click();
@@ -14523,7 +14581,7 @@
             wrap.appendChild(capBubble);
           }
           row.appendChild(wrap);
-        } else if (media && media.type === 'audio' && media.dataUrl) {
+        } else if (media && media.type === 'audio' && (media.dataUrl || media.voiceId)) {
           const bubble = document.createElement('div');
           bubble.className = `imsg-bubble ${isMe ? 'imsg-bubble-me' : 'imsg-bubble-them'} ${!sameNext ? 'imsg-tail' : ''} ${m.pending ? 'opacity-75' : ''} flex items-center gap-2.5 min-w-[180px]`;
           const playBtn = document.createElement('button');
@@ -14544,14 +14602,36 @@
           });
 
           const durSec = Math.max(0, Math.round(Number(media.durationSec) || 0));
+          const formatVoiceDur = (s) => `${Math.floor(s / 60)}:${(s % 60) < 10 ? '0' : ''}${s % 60}`;
           const durEl = document.createElement('span');
           durEl.className = `text-[11px] font-semibold tabular-nums shrink-0 ${isMe ? 'text-[#0b0e14]' : 'text-[#e6edf3]'}`;
-          durEl.textContent = durSec > 0 ? `0:${durSec < 10 ? '0' : ''}${durSec}` : 'Voice';
+          durEl.textContent = durSec > 0 ? formatVoiceDur(durSec) : 'Voice';
 
           const audioEl = document.createElement('audio');
-          audioEl.src = media.dataUrl;
+          if (media.dataUrl) audioEl.src = media.dataUrl;
           audioEl.preload = 'none';
-          playBtn.addEventListener('click', () => {
+          let loadingChunkedAudio = false;
+          playBtn.addEventListener('click', async () => {
+            if (!audioEl.src && media.voiceId) {
+              if (loadingChunkedAudio) return;
+              window._voiceAudioCache = window._voiceAudioCache || {};
+              if (window._voiceAudioCache[media.voiceId]) {
+                audioEl.src = window._voiceAudioCache[media.voiceId];
+              } else {
+                loadingChunkedAudio = true;
+                playBtn.textContent = '…';
+                const vRes = await chatApiCall('getVoiceAudio', { voiceId: media.voiceId }, mode, 2);
+                loadingChunkedAudio = false;
+                if (vRes && vRes.ok && vRes.dataUrl) {
+                  window._voiceAudioCache[media.voiceId] = vRes.dataUrl;
+                  audioEl.src = vRes.dataUrl;
+                } else {
+                  playBtn.textContent = '▶';
+                  setChatPaneError(mode, 'Could not load voice message.');
+                  return;
+                }
+              }
+            }
             if (audioEl.paused) {
               audioEl.play().catch(() => {});
               playBtn.textContent = '❚❚';
@@ -15054,7 +15134,9 @@
         if (media.type === 'image') displayText = '📷 Photo';
         else if (media.type === 'audio') {
           const secs = Math.round(media.durationSec || 0);
-          displayText = secs > 0 ? `🎤 Voice message (0:${secs < 10 ? '0' : ''}${secs})` : '🎤 Voice message';
+          const m = Math.floor(secs / 60);
+          const rem = secs % 60;
+          displayText = secs > 0 ? `🎤 Voice message (${m}:${rem < 10 ? '0' : ''}${rem})` : '🎤 Voice message';
         }
       }
 
@@ -16429,12 +16511,48 @@
           im.className = 'max-w-[200px] max-h-[180px] rounded-lg mb-1 block';
           bubble.appendChild(im);
         }
-        if (m.media && m.media.type === 'audio' && m.media.dataUrl) {
-          const au = document.createElement('audio');
-          au.controls = true;
-          au.src = m.media.dataUrl;
-          au.className = 'max-w-[220px] h-8 mb-1';
-          bubble.appendChild(au);
+        if (m.media && m.media.type === 'audio' && (m.media.dataUrl || m.media.voiceId)) {
+          if (m.media.dataUrl) {
+            const au = document.createElement('audio');
+            au.controls = true;
+            au.src = m.media.dataUrl;
+            au.className = 'max-w-[220px] h-8 mb-1';
+            bubble.appendChild(au);
+          } else {
+            const vWrap = document.createElement('div');
+            vWrap.className = 'mb-1';
+            const loadBtn = document.createElement('button');
+            loadBtn.type = 'button';
+            loadBtn.className = 'px-2.5 py-1 rounded bg-[#0b0e14] text-[#1ee3cf] font-mono-code text-[11px] font-bold hover:opacity-90';
+            loadBtn.textContent = '▶ Play Voice';
+            loadBtn.addEventListener('click', async () => {
+              loadBtn.disabled = true;
+              loadBtn.textContent = 'Loading...';
+              window._voiceAudioCache = window._voiceAudioCache || {};
+              let url = window._voiceAudioCache[m.media.voiceId] || '';
+              if (!url) {
+                const vRes = await chatApiCall('getVoiceAudio', { voiceId: m.media.voiceId }, 'admin', 2);
+                if (vRes && vRes.ok && vRes.dataUrl) {
+                  url = vRes.dataUrl;
+                  window._voiceAudioCache[m.media.voiceId] = url;
+                }
+              }
+              if (url) {
+                const au = document.createElement('audio');
+                au.controls = true;
+                au.src = url;
+                au.className = 'max-w-[220px] h-8';
+                vWrap.innerHTML = '';
+                vWrap.appendChild(au);
+                au.play().catch(() => {});
+              } else {
+                loadBtn.disabled = false;
+                loadBtn.textContent = '▶ Retry Voice';
+              }
+            });
+            vWrap.appendChild(loadBtn);
+            bubble.appendChild(vWrap);
+          }
         }
         if (m.text) {
           const tSpan = document.createElement('div');
@@ -16842,7 +16960,7 @@
       reader.readAsDataURL(file);
     }
 
-    // --- Voice Message Recorder (Playable Audio Bubble up to 15s) ---
+    // --- Voice Message Recorder (Unlimited Duration with Automatic Multi-Chunk Cloud Upload!) ---
     const chatVoiceRec = {
       activeMode: null,
       recorder: null,
@@ -16853,13 +16971,20 @@
       discardOnStop: false
     };
 
+    function formatVoiceClock(totalSec) {
+      const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${m}:${rem < 10 ? '0' : ''}${rem}`;
+    }
+
     function resetChatVoiceUi(mode) {
       if (!mode || !chatPanes[mode]) return;
       const p = chatPanes[mode].prefix;
       document.getElementById(`${p}-voice-bar`)?.classList.add('hidden');
       document.getElementById(`${p}-voice-btn`)?.classList.remove('recording');
       const tEl = document.getElementById(`${p}-voice-timer`);
-      if (tEl) tEl.textContent = 'Recording voice 0:00 / 0:15';
+      if (tEl) tEl.textContent = 'Recording voice 0:00';
     }
 
     function stopChatVoiceRecording(discard = false) {
@@ -16879,6 +17004,43 @@
         resetChatVoiceUi(mode);
         chatVoiceRec.activeMode = null;
       }
+    }
+
+    async function sendChunkedVoiceMessage(mode, dataUrl, durSec) {
+      const CHUNK_SIZE = 42000;
+      const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
+      const voiceId = 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      setChatPaneError(mode, `Uploading voice message (${formatVoiceClock(durSec)})... 0/${totalChunks}`);
+      let uploaded = 0;
+      const BATCH = 3;
+      for (let start = 0; start < totalChunks; start += BATCH) {
+        const batchJobs = [];
+        for (let ci = start; ci < Math.min(totalChunks, start + BATCH); ci++) {
+          const slice = dataUrl.slice(ci * CHUNK_SIZE, (ci + 1) * CHUNK_SIZE);
+          batchJobs.push(
+            chatApiCall('uploadVoiceChunk', {
+              voiceId,
+              chunkIndex: ci,
+              totalChunks,
+              data: slice
+            }, mode, 3).then(r => {
+              if (!r || !r.ok) throw new Error((r && r.error) || 'upload_failed');
+              uploaded++;
+              setChatPaneError(mode, `Uploading voice message (${formatVoiceClock(durSec)})... ${uploaded}/${totalChunks}`);
+            })
+          );
+        }
+        try {
+          await Promise.all(batchJobs);
+        } catch (err) {
+          setChatPaneError(mode, `Could not finish uploading voice message (${err && err.message || 'error'}). Try again.`);
+          return;
+        }
+      }
+      window._voiceAudioCache = window._voiceAudioCache || {};
+      window._voiceAudioCache[voiceId] = dataUrl;
+      setChatPaneError(mode, '');
+      sendChatMessage(mode, { type: 'audio', voiceId, totalChunks, durationSec: durSec });
     }
 
     async function toggleChatVoiceRecording(mode) {
@@ -16906,7 +17068,7 @@
             mimeType = mt;
           }
         });
-        const opts = { audioBitsPerSecond: 14000 };
+        const opts = { audioBitsPerSecond: 12000 };
         if (mimeType) opts.mimeType = mimeType;
         const recorder = new MediaRecorder(stream, opts);
 
@@ -16923,7 +17085,7 @@
         recorder.onstop = () => {
           const recMode = chatVoiceRec.activeMode;
           const discard = chatVoiceRec.discardOnStop;
-          const durSec = Math.max(1, Math.min(15, Math.round((Date.now() - chatVoiceRec.startedAt) / 1000)));
+          const durSec = Math.max(1, Math.round((Date.now() - chatVoiceRec.startedAt) / 1000));
           const chunks = chatVoiceRec.chunks.slice();
           const finalMime = recorder.mimeType || mimeType || 'audio/webm';
           if (chatVoiceRec.stream) {
@@ -16944,11 +17106,11 @@
               setChatPaneError(recMode, 'Could not encode voice message. Try again.');
               return;
             }
-            if (dataUrl.length > 42000) {
-              setChatPaneError(recMode, 'Voice message was a bit too long — try a shorter clip (under 10s).');
-              return;
+            if (dataUrl.length <= 42000) {
+              sendChatMessage(recMode, { type: 'audio', dataUrl, durationSec: durSec });
+            } else {
+              sendChunkedVoiceMessage(recMode, dataUrl, durSec);
             }
-            sendChatMessage(recMode, { type: 'audio', dataUrl, durationSec: durSec });
           };
           reader.readAsDataURL(blob);
         };
@@ -16958,10 +17120,9 @@
         document.getElementById(`${p}-voice-bar`)?.classList.remove('hidden');
         document.getElementById(`${p}-voice-btn`)?.classList.add('recording');
         const updateTimer = () => {
-          const sec = Math.min(15, Math.floor((Date.now() - chatVoiceRec.startedAt) / 1000));
+          const sec = Math.floor((Date.now() - chatVoiceRec.startedAt) / 1000);
           const tEl = document.getElementById(`${p}-voice-timer`);
-          if (tEl) tEl.textContent = `Recording voice 0:${sec < 10 ? '0' : ''}${sec} / 0:15`;
-          if (sec >= 15) stopChatVoiceRecording(false);
+          if (tEl) tEl.textContent = `Recording voice ${formatVoiceClock(sec)}`;
         };
         updateTimer();
         chatVoiceRec.timerId = setInterval(updateTimer, 500);
