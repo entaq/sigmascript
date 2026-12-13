@@ -729,11 +729,17 @@
           <button id="ed-btn-player-levels" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#c084fc] font-mono-code font-bold text-xs">
             Player Levels
           </button>
+          <button id="ed-btn-collabs" type="button" class="indie-btn px-3 py-1.5 bg-[#7c3aed] hover:bg-[#8b5cf6] text-white font-mono-code font-extrabold text-xs">
+            🤝 Collabs
+          </button>
           <button id="ed-btn-clear" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">
             Clear Map
           </button>
           <button id="ed-btn-test" type="button" class="indie-btn px-3.5 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-bold text-xs">
             Test in Coder
+          </button>
+          <button id="ed-btn-send-collab" type="button" class="indie-btn px-3.5 py-1.5 bg-[#a855f7] hover:bg-[#c084fc] text-[#0b0e14] font-mono-code font-extrabold text-xs">
+            🤝 Send Collab
           </button>
           <button id="ed-btn-send-verify" type="button" class="indie-btn px-3.5 py-1.5 bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-mono-code font-extrabold text-xs">
             Send to Verify
@@ -744,6 +750,25 @@
           <button id="ed-btn-post" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-xs sm:text-sm">
             Post Level
           </button>
+        </div>
+      </div>
+
+      <div id="ed-collab-bar" class="hidden px-4 py-2.5 rounded-lg border-2 border-[#a855f7] bg-[#171127] font-mono-code text-xs space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-[#a855f7] text-[#0b0e14] font-extrabold text-[10px] uppercase shrink-0">🤝 Live Collab</span>
+            <span id="ed-collab-title" class="font-extrabold text-[#e6edf3] truncate">Untitled Collab</span>
+            <span id="ed-collab-owner" class="text-[11px] text-[#facc15] font-bold"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button id="ed-collab-invite-btn" type="button" class="px-2.5 py-1 rounded bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-extrabold text-[11px]">+ Invite</button>
+            <button id="ed-collab-delete-btn" type="button" class="hidden px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[11px]">Delete Collab</button>
+            <button id="ed-collab-exit-btn" type="button" class="px-2.5 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] text-[#cbd5e1] font-bold text-[11px]">Exit Collab</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div id="ed-collab-presence" class="text-emerald-300 font-bold">🟢 Syncing live...</div>
+          <div id="ed-collab-last-edit" class="text-[#9aa4b2] truncate"></div>
         </div>
       </div>
 
@@ -1335,6 +1360,9 @@
           <button id="admin-tab-groups" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold">
             Group Chats (<span id="admin-groups-badge">0</span>)
           </button>
+          <button id="admin-tab-collabs" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold">
+            🤝 Collabs (<span id="admin-collabs-badge">0</span>)
+          </button>
         </div>
         <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
           <input id="admin-search" type="text" placeholder="Search username, group, or level..." autocomplete="off" class="flex-1 sm:w-64 px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-xs focus:outline-none" />
@@ -1370,6 +1398,18 @@
         <div id="admin-deleted-levels-list" class="space-y-2.5">
           <!-- Populated dynamically by renderAdminDeletedLevels() -->
         </div>
+      </div>
+
+      <!-- ADMIN ALL COLLABS PANEL (See Every Collab, Open, Claim Ownership, Delete) -->
+      <div id="admin-collabs-panel" class="hidden space-y-3">
+        <div class="p-3 rounded-lg bg-[#141821] border-2 border-[#a855f7]/60 flex flex-wrap items-center justify-between gap-2 font-mono-code text-xs">
+          <div>
+            <div class="font-extrabold text-[#c084fc] uppercase">🤝 All Collab Levels</div>
+            <div class="text-[11px] text-[#9aa4b2]">Admins can view any collab, work on it live, take ownership, or delete it.</div>
+          </div>
+          <button id="adm-collabs-refresh-btn" type="button" class="indie-btn px-3 py-1 bg-[#a855f7] hover:bg-[#c084fc] text-[#0b0e14] font-extrabold text-xs">Refresh Collabs</button>
+        </div>
+        <div id="admin-collabs-list" class="space-y-2.5"></div>
       </div>
 
       <!-- ADMIN ALL GROUP CHATS MODERATION & LIVE CHAT PANEL -->
@@ -1815,6 +1855,13 @@
             </div>
             <input id="set-notif-friend-beaten" type="checkbox" checked class="w-4 h-4 accent-[#1ee3cf] cursor-pointer shrink-0" />
           </label>
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-[#0d1016] border border-[#2b3240] hover:border-[#1ee3cf]/60 cursor-pointer">
+            <div class="min-w-0">
+              <div class="font-bold text-[#e6edf3]">🔔 Other</div>
+              <div class="text-[10px] text-[#9aa4b2]">Collabs (working on your level, edits, invites) &amp; any other notifications</div>
+            </div>
+            <input id="set-notif-other" type="checkbox" checked class="w-4 h-4 accent-[#1ee3cf] cursor-pointer shrink-0" />
+          </label>
         </div>
 
         <div class="space-y-2 pt-2 border-t border-[#2b3240]">
@@ -1989,7 +2036,7 @@
           <input id="send-lv-note" type="text" maxlength="160" placeholder="Can you verify my level?" class="w-full px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#38bdf8] text-[#e6edf3] text-xs focus:outline-none" />
         </div>
         <div id="send-lv-status" class="hidden px-3 py-2 rounded border font-mono-code text-xs font-bold"></div>
-        <div class="p-2.5 rounded-lg bg-[#19150d] border border-[#facc15]/60 flex flex-wrap items-center justify-between gap-2">
+        <div id="send-lv-all-admins-box" class="p-2.5 rounded-lg bg-[#19150d] border border-[#facc15]/60 flex flex-wrap items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="font-mono-code text-xs font-extrabold text-[#facc15]">Ask Every Admin to Allow Posting</div>
             <div class="text-[10px] text-[#9aa4b2]">Sends this level to every single Admin &amp; adds it to their Admin Tab queue.</div>
@@ -2002,6 +2049,26 @@
           <input id="send-lv-search" type="text" placeholder="Search friends or players..." autocomplete="off" class="w-full px-3 py-1.5 text-xs imsg-search" />
           <div id="send-lv-players-list" class="max-h-[240px] overflow-y-auto custom-scroll space-y-1.5"></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MY COLLABS MODAL (View, Open, Invite, or Delete Your Collab Levels) -->
+  <div id="my-collabs-modal" class="hidden fixed inset-0 z-[71] bg-black/80 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-2xl max-h-[86vh] bg-[#141821] border-2 border-[#a855f7] rounded-xl flex flex-col overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-4 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="font-mono-code text-sm sm:text-base font-extrabold text-[#c084fc] uppercase tracking-wide truncate">🤝 Your Collab Levels</h2>
+          <p class="text-[11px] text-[#9aa4b2] truncate">Build levels live together! See who is working on your level and what they place in real time.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-refresh-my-collabs" type="button" class="indie-btn px-2.5 py-1 bg-[#a855f7] hover:bg-[#c084fc] text-[#0b0e14] font-mono-code font-extrabold text-xs">Refresh</button>
+          <button id="btn-close-my-collabs" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">Close</button>
+        </div>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto custom-scroll flex-1">
+        <div id="my-collabs-status" class="font-mono-code text-[11px] text-[#9aa4b2]"></div>
+        <div id="my-collabs-list" class="space-y-2.5"></div>
       </div>
     </div>
   </div>
@@ -6449,9 +6516,9 @@
           } else {
             // Cracked stone dungeon floor (semi-transparent when custom background is active)
             if (useCustomBg) {
-              ctx.fillStyle = ((x + y) % 2 === 0) ? 'rgba(11, 14, 20, 0.26)' : 'rgba(15, 20, 30, 0.34)';
+              ctx.fillStyle = ((x + y) % 2 === 0) ? 'rgba(11, 14, 20, 0.10)' : 'rgba(15, 20, 30, 0.16)';
               ctx.fillRect(px, py, ts, ts);
-              ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
               ctx.lineWidth = 1;
               ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
             } else {
@@ -6473,7 +6540,7 @@
 
             // Iron Floor Spikes ('S')
             if (ch === 'S') {
-              ctx.fillStyle = '#0c0e14';
+              ctx.fillStyle = useCustomBg ? 'rgba(12, 14, 20, 0.22)' : '#0c0e14';
               ctx.fillRect(px + ts * 0.12, py + ts * 0.14, ts * 0.76, ts * 0.72);
               const pts = [[0.28, 0.35], [0.5, 0.35], [0.72, 0.35], [0.35, 0.7], [0.65, 0.7]];
               pts.forEach(([sx, sy]) => {
@@ -6538,7 +6605,7 @@
             if (ch === 'C') {
               const active = state.checkpointActive;
               ctx.save();
-              ctx.fillStyle = '#252b37';
+              ctx.fillStyle = useCustomBg ? 'rgba(37, 43, 55, 0.45)' : '#252b37';
               ctx.beginPath();
               ctx.arc(px + ts / 2, py + ts / 2, ts * 0.34, 0, Math.PI * 2);
               ctx.fill();
@@ -8314,6 +8381,7 @@
         }
         updateEditorCounts();
         drawEditorCanvas();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('bossPath', x, y);
         return;
       }
       if (tool === 'spellTrack') {
@@ -8324,6 +8392,7 @@
         }
         updateEditorCounts();
         drawEditorCanvas();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('spellTrack', x, y);
         return;
       }
 
@@ -8341,6 +8410,7 @@
         });
         updateEditorCounts();
         drawEditorCanvas();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('deco', x, y);
         return;
       }
 
@@ -8357,6 +8427,7 @@
         edState.sigmaTexts.push({ x, y, text: textVal, size: sizeVal });
         updateEditorCounts();
         drawEditorCanvas();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('sigmaText', x, y);
         return;
       }
 
@@ -8364,6 +8435,7 @@
         edState.sigmaTexts = edState.sigmaTexts.filter(t => !(t.x === x && t.y === y));
         updateEditorCounts();
         drawEditorCanvas();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('eraseTextOnly', x, y);
         return;
       }
 
@@ -8374,6 +8446,7 @@
         edState.cells.delete(key);
         updateEditorCounts();
         drawEditorCanvas();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('erase', x, y);
         return;
       }
 
@@ -8449,6 +8522,7 @@
 
       updateEditorCounts();
       drawEditorCanvas();
+      if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent(tool, x, y);
     }
 
     function drawEditorCanvas() {
@@ -8473,9 +8547,18 @@
       edCanvas.height = Math.round(ch * dpr);
       ectx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const useEdCustomBg = hasCustomCanvasBackground(edState.bgId, edState.bgCustomColor);
+      let activeEdBgId = edState.bgId || 'bg_01';
+      let activeEdBgCol = edState.bgCustomColor || '';
+      if (!hasCustomCanvasBackground(activeEdBgId, activeEdBgCol) && typeof shopState !== 'undefined' && shopState.owned && shopState.owned.includes('custom_bg')) {
+        if (shopState.bgMode === 'color' && shopState.bgColor) {
+          activeEdBgCol = shopState.bgColor;
+        } else if (shopState.bgMode === 'preset' && shopState.bgId && shopState.bgId !== 'bg_01') {
+          activeEdBgId = shopState.bgId;
+        }
+      }
+      const useEdCustomBg = hasCustomCanvasBackground(activeEdBgId, activeEdBgCol);
       if (useEdCustomBg) {
-        drawLevelBackground(ectx, cw, ch, edState.bgId, edState.bgCustomColor, edState.camX * ts, edState.camY * ts, 0);
+        drawLevelBackground(ectx, cw, ch, activeEdBgId, activeEdBgCol, edState.camX * ts, edState.camY * ts, 0);
       }
 
       for (let vy = 0; vy < vRows; vy++) {
@@ -8491,9 +8574,9 @@
             ectx.strokeStyle = '#1e293b';
             ectx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
           } else if (useEdCustomBg) {
-            ectx.fillStyle = ((wx + wy) & 1) === 0 ? 'rgba(11, 14, 20, 0.24)' : 'rgba(15, 20, 30, 0.34)';
+            ectx.fillStyle = ((wx + wy) & 1) === 0 ? 'rgba(11, 14, 20, 0.08)' : 'rgba(15, 20, 30, 0.14)';
             ectx.fillRect(px, py, ts, ts);
-            ectx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+            ectx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
             ectx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
           } else {
             ectx.fillStyle = ((wx + wy) & 1) === 0 ? '#181e29' : '#141923';
@@ -8735,6 +8818,70 @@
         ectx.lineWidth = 2;
         ectx.strokeRect(sx + 2, sy + 2, ts - 4, ts - 4);
         ectx.lineWidth = 1;
+      }
+
+      // Live Collab Floating Tile Callouts (e.g. "SigmaTestBot placed a spike" — stays on the tile for 3 seconds!)
+      if (typeof collabState !== 'undefined' && Array.isArray(collabState.floatingLabels) && collabState.floatingLabels.length > 0) {
+        const nowDraw = Date.now();
+        collabState.floatingLabels = collabState.floatingLabels.filter(lb => lb && lb.expiresAt > nowDraw);
+        collabState.floatingLabels.forEach(lb => {
+          const remaining = lb.expiresAt - nowDraw;
+          const alpha = remaining < 500 ? Math.max(0, remaining / 500) : 1;
+          const { sx, sy } = toScreen(lb.x, lb.y);
+          ectx.save();
+          ectx.globalAlpha = alpha;
+          // Highlight ring directly around the edited tile
+          ectx.strokeStyle = '#1ee3cf';
+          ectx.lineWidth = 2.5;
+          ectx.strokeRect(sx + 1, sy + 1, ts - 2, ts - 2);
+          // Floating pill directly above/on the tile
+          ectx.font = '700 11px "JetBrains Mono", monospace';
+          const textStr = String(lb.text || '');
+          const tw = ectx.measureText(textStr).width;
+          const padX = 9;
+          const boxW = Math.ceil(tw + padX * 2);
+          const boxH = 22;
+          const tileCx = sx + ts * 0.5;
+          const boxX = Math.max(6, Math.min(edCanvas.width - boxW - 6, Math.round(tileCx - boxW / 2)));
+          let boxY = Math.round(sy - boxH - 6);
+          let belowTile = false;
+          if (boxY < 6) {
+            boxY = Math.min(edCanvas.height - boxH - 6, Math.round(sy + ts + 6));
+            belowTile = true;
+          }
+          ectx.fillStyle = 'rgba(11, 14, 20, 0.93)';
+          ectx.strokeStyle = '#1ee3cf';
+          ectx.lineWidth = 1.8;
+          ectx.beginPath();
+          if (typeof ectx.roundRect === 'function') {
+            ectx.roundRect(boxX, boxY, boxW, boxH, 7);
+          } else {
+            ectx.rect(boxX, boxY, boxW, boxH);
+          }
+          ectx.fill();
+          ectx.stroke();
+          // Small pointer triangle toward the edited tile
+          const triX = Math.max(boxX + 10, Math.min(boxX + boxW - 10, tileCx));
+          ectx.fillStyle = '#1ee3cf';
+          ectx.beginPath();
+          if (!belowTile) {
+            ectx.moveTo(triX - 5, boxY + boxH);
+            ectx.lineTo(triX + 5, boxY + boxH);
+            ectx.lineTo(triX, boxY + boxH + 5);
+          } else {
+            ectx.moveTo(triX - 5, boxY);
+            ectx.lineTo(triX + 5, boxY);
+            ectx.lineTo(triX, boxY - 5);
+          }
+          ectx.closePath();
+          ectx.fill();
+          // Callout text
+          ectx.fillStyle = '#e6edf3';
+          ectx.textAlign = 'center';
+          ectx.textBaseline = 'middle';
+          ectx.fillText(textStr, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
+          ectx.restore();
+        });
       }
     }
 
@@ -9341,11 +9488,13 @@
       edState.bossPath = [];
       updateEditorCounts();
       drawEditorCanvas();
+      if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('clearBossPath', 0, 0);
     });
     document.getElementById('ed-clear-spell-track')?.addEventListener('click', () => {
       edState.spellTrack = [];
       updateEditorCounts();
       drawEditorCanvas();
+      if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('clearSpellTrack', 0, 0);
     });
 
     // Editor POV pan & zoom buttons
@@ -9512,6 +9661,7 @@
     document.getElementById('ed-btn-clear')?.addEventListener('click', () => {
       initEditorWorld();
       setEditorStatus('Infinite map reset to starter canvas.', 'info');
+      if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('clearMap', 2, 4);
     });
 
     const ACCOUNT_STORAGE_KEY = 'sigmascript_account_v1';
@@ -9523,6 +9673,7 @@
       notifFriendOnline: true,
       notifFriendLevelMade: true,
       notifFriendLevelBeaten: true,
+      notifOther: true,
       shareStats: true
     };
     function normalizeAccountSettings(raw) {
@@ -9532,6 +9683,7 @@
         notifFriendOnline: s.notifFriendOnline !== false,
         notifFriendLevelMade: s.notifFriendLevelMade !== false,
         notifFriendLevelBeaten: s.notifFriendLevelBeaten !== false,
+        notifOther: s.notifOther !== false,
         shareStats: s.shareStats !== false
       };
     }
@@ -10361,42 +10513,98 @@
     });
 
     const EDITOR_DRAFT_KEY = 'sigmascript_editor_draft_v1';
+    function serializeEditorDraftObject() {
+      const draftPacked = packLevelImages({
+        boss: edState.boss,
+        customDecals: edState.customDecals
+      });
+      return {
+        cells: Array.from(edState.cells.entries()),
+        guards: edState.guards,
+        goblins: edState.goblins,
+        strongPotion: edState.strongPotion,
+        boss: draftPacked.boss || null,
+        bossPath: edState.bossPath,
+        spellTrack: edState.spellTrack,
+        spellDrops: edState.spellDrops,
+        imagePalette: draftPacked.imagePalette || [],
+        customDecals: draftPacked.customDecals || [],
+        decorations: edState.decorations || [],
+        bgId: edState.bgId || 'bg_01',
+        bgCustomColor: edState.bgCustomColor || '',
+        bgHue: Number(edState.bgHue) || 188,
+        sigmaTexts: edState.sigmaTexts,
+        killerKeys: edState.killerKeys,
+        immPotions: edState.immPotions,
+        camX: edState.camX,
+        camY: edState.camY,
+        zoom: edState.zoom,
+        levelName: document.getElementById('ed-level-name')?.value || '',
+        difficulty: document.getElementById('ed-difficulty')?.value || 'Medium',
+        spellName: document.getElementById('ed-spell-name')?.value || 'SKIBIDI',
+        sigmaTextDraft: document.getElementById('ed-sigma-text-input')?.value || 'SIGMA',
+        sigmaTextSize: document.getElementById('ed-sigma-text-size')?.value || 'md',
+        verifiedSig: edState.verifiedSig || '',
+        verifiedBy: edState.verifiedBy || ''
+      };
+    }
+
+    function applyEditorDraftObject(d, opts = {}) {
+      if (!d || !Array.isArray(d.cells)) return false;
+      edState.cells = new Map(d.cells);
+      edState.guards = Array.isArray(d.guards) ? d.guards : [];
+      edState.goblins = Array.isArray(d.goblins) ? d.goblins : [];
+      edState.strongPotion = d.strongPotion || null;
+      if (d.boss && typeof d.boss === 'object') {
+        const bossCopy = { ...d.boss };
+        const bossImg = resolveLevelBossImg(d, bossCopy);
+        if (bossImg) bossCopy.customImage = bossImg;
+        delete bossCopy.customImageIdx;
+        edState.boss = bossCopy;
+      } else {
+        edState.boss = null;
+      }
+      edState.bossPath = Array.isArray(d.bossPath) ? d.bossPath : [];
+      edState.spellTrack = Array.isArray(d.spellTrack) ? d.spellTrack : [];
+      edState.spellDrops = Array.isArray(d.spellDrops) ? d.spellDrops : [];
+      edState.customDecals = Array.isArray(d.customDecals)
+        ? d.customDecals.map(dc => ({ x: dc.x, y: dc.y, img: resolveLevelDecalImg(d, dc) })).filter(dc => dc.img)
+        : [];
+      edState.decorations = Array.isArray(d.decorations) ? d.decorations : [];
+      edState.bgId = (typeof d.bgId === 'string' && LEVEL_BACKGROUNDS.some(b => b.id === d.bgId)) ? d.bgId : 'bg_01';
+      edState.bgCustomColor = typeof d.bgCustomColor === 'string' ? d.bgCustomColor : '';
+      edState.bgHue = typeof d.bgHue === 'number' ? d.bgHue : 188;
+      if (typeof syncEditorBgControls === 'function') syncEditorBgControls();
+      edState.sigmaTexts = Array.isArray(d.sigmaTexts) ? d.sigmaTexts : [];
+      edState.killerKeys = Array.isArray(d.killerKeys) ? d.killerKeys : [];
+      edState.immPotions = Array.isArray(d.immPotions) ? d.immPotions : [];
+      if (!opts.preserveCamera) {
+        edState.camX = typeof d.camX === 'number' ? d.camX : -1;
+        edState.camY = typeof d.camY === 'number' ? d.camY : -1;
+        edState.zoom = typeof d.zoom === 'number' ? d.zoom : 1.0;
+      }
+      edState.verifiedSig = typeof d.verifiedSig === 'string' ? d.verifiedSig : '';
+      edState.verifiedBy = typeof d.verifiedBy === 'string' ? d.verifiedBy : '';
+      if (!opts.preserveVerifyReq) edState.verifyRequest = null;
+      const ln = document.getElementById('ed-level-name');
+      if (ln && d.levelName && document.activeElement !== ln) ln.value = d.levelName;
+      const df = document.getElementById('ed-difficulty');
+      if (df && d.difficulty && document.activeElement !== df) df.value = d.difficulty;
+      const sn = document.getElementById('ed-spell-name');
+      if (sn && d.spellName && document.activeElement !== sn) sn.value = d.spellName;
+      if (!opts.preserveCamera) {
+        const stInp = document.getElementById('ed-sigma-text-input'); if (stInp && d.sigmaTextDraft) stInp.value = String(d.sigmaTextDraft).slice(0, SIGMA_TEXT_MAX_CHARS);
+        const stSz = document.getElementById('ed-sigma-text-size'); if (stSz && d.sigmaTextSize) stSz.value = d.sigmaTextSize;
+        updateSigmaTextCharCounter();
+      }
+      updateEditorCounts();
+      drawEditorCanvas();
+      return true;
+    }
+
     function saveEditorDraft() {
       try {
-        const draftPacked = packLevelImages({
-          boss: edState.boss,
-          customDecals: edState.customDecals
-        });
-        const payload = {
-          cells: Array.from(edState.cells.entries()),
-          guards: edState.guards,
-          goblins: edState.goblins,
-          strongPotion: edState.strongPotion,
-          boss: draftPacked.boss || null,
-          bossPath: edState.bossPath,
-          spellTrack: edState.spellTrack,
-          spellDrops: edState.spellDrops,
-          imagePalette: draftPacked.imagePalette || [],
-          customDecals: draftPacked.customDecals || [],
-          decorations: edState.decorations || [],
-          bgId: edState.bgId || 'bg_01',
-          bgCustomColor: edState.bgCustomColor || '',
-          bgHue: Number(edState.bgHue) || 188,
-          sigmaTexts: edState.sigmaTexts,
-          killerKeys: edState.killerKeys,
-          immPotions: edState.immPotions,
-          camX: edState.camX,
-          camY: edState.camY,
-          zoom: edState.zoom,
-          levelName: document.getElementById('ed-level-name')?.value || '',
-          difficulty: document.getElementById('ed-difficulty')?.value || 'Medium',
-          spellName: document.getElementById('ed-spell-name')?.value || 'SKIBIDI',
-          sigmaTextDraft: document.getElementById('ed-sigma-text-input')?.value || 'SIGMA',
-          sigmaTextSize: document.getElementById('ed-sigma-text-size')?.value || 'md',
-          verifiedSig: edState.verifiedSig || '',
-          verifiedBy: edState.verifiedBy || ''
-        };
-        localStorage.setItem(EDITOR_DRAFT_KEY, JSON.stringify(payload));
+        localStorage.setItem(EDITOR_DRAFT_KEY, JSON.stringify(serializeEditorDraftObject()));
       } catch (e) {}
     }
 
@@ -10405,49 +10613,7 @@
         const raw = localStorage.getItem(EDITOR_DRAFT_KEY);
         if (!raw) return false;
         const d = JSON.parse(raw);
-        if (!d || !Array.isArray(d.cells)) return false;
-        edState.cells = new Map(d.cells);
-        edState.guards = Array.isArray(d.guards) ? d.guards : [];
-        edState.goblins = Array.isArray(d.goblins) ? d.goblins : [];
-        edState.strongPotion = d.strongPotion || null;
-        if (d.boss && typeof d.boss === 'object') {
-          const bossCopy = { ...d.boss };
-          const bossImg = resolveLevelBossImg(d, bossCopy);
-          if (bossImg) bossCopy.customImage = bossImg;
-          delete bossCopy.customImageIdx;
-          edState.boss = bossCopy;
-        } else {
-          edState.boss = null;
-        }
-        edState.bossPath = Array.isArray(d.bossPath) ? d.bossPath : [];
-        edState.spellTrack = Array.isArray(d.spellTrack) ? d.spellTrack : [];
-        edState.spellDrops = Array.isArray(d.spellDrops) ? d.spellDrops : [];
-        edState.customDecals = Array.isArray(d.customDecals)
-          ? d.customDecals.map(dc => ({ x: dc.x, y: dc.y, img: resolveLevelDecalImg(d, dc) })).filter(dc => dc.img)
-          : [];
-        edState.decorations = Array.isArray(d.decorations) ? d.decorations : [];
-        edState.bgId = (typeof d.bgId === 'string' && LEVEL_BACKGROUNDS.some(b => b.id === d.bgId)) ? d.bgId : 'bg_01';
-        edState.bgCustomColor = typeof d.bgCustomColor === 'string' ? d.bgCustomColor : '';
-        edState.bgHue = typeof d.bgHue === 'number' ? d.bgHue : 188;
-        if (typeof syncEditorBgControls === 'function') syncEditorBgControls();
-        edState.sigmaTexts = Array.isArray(d.sigmaTexts) ? d.sigmaTexts : [];
-        edState.killerKeys = Array.isArray(d.killerKeys) ? d.killerKeys : [];
-        edState.immPotions = Array.isArray(d.immPotions) ? d.immPotions : [];
-        edState.camX = typeof d.camX === 'number' ? d.camX : -1;
-        edState.camY = typeof d.camY === 'number' ? d.camY : -1;
-        edState.zoom = typeof d.zoom === 'number' ? d.zoom : 1.0;
-        edState.verifiedSig = typeof d.verifiedSig === 'string' ? d.verifiedSig : '';
-        edState.verifiedBy = typeof d.verifiedBy === 'string' ? d.verifiedBy : '';
-        edState.verifyRequest = null;
-        const ln = document.getElementById('ed-level-name'); if (ln && d.levelName) ln.value = d.levelName;
-        const df = document.getElementById('ed-difficulty'); if (df && d.difficulty) df.value = d.difficulty;
-        const sn = document.getElementById('ed-spell-name'); if (sn && d.spellName) sn.value = d.spellName;
-        const stInp = document.getElementById('ed-sigma-text-input'); if (stInp && d.sigmaTextDraft) stInp.value = String(d.sigmaTextDraft).slice(0, SIGMA_TEXT_MAX_CHARS);
-        const stSz = document.getElementById('ed-sigma-text-size'); if (stSz && d.sigmaTextSize) stSz.value = d.sigmaTextSize;
-        updateSigmaTextCharCounter();
-        updateEditorCounts();
-        drawEditorCanvas();
-        return true;
+        return applyEditorDraftObject(d, { preserveCamera: false });
       } catch (e) {
         return false;
       }
@@ -10487,6 +10653,7 @@
         syncEditorBgControls();
         drawEditorCanvas();
         saveEditorDraft();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('background', 2, 4);
       };
       sel?.addEventListener('change', () => {
         edState.bgId = sel.value || 'bg_01';
@@ -10494,6 +10661,7 @@
         syncEditorBgControls();
         drawEditorCanvas();
         saveEditorDraft();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('background', 2, 4);
       });
       document.getElementById('ed-bg-slider')?.addEventListener('input', (e) => {
         setPresetBgByIndex(Number(e.target.value) || 1);
@@ -10517,18 +10685,21 @@
         syncEditorBgControls();
         drawEditorCanvas();
         saveEditorDraft();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('background', 2, 4);
       });
       document.getElementById('ed-bg-color-input')?.addEventListener('input', (e) => {
         edState.bgCustomColor = e.target.value || '';
         syncEditorBgControls();
         drawEditorCanvas();
         saveEditorDraft();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('background', 2, 4);
       });
       document.getElementById('ed-bg-clear-color')?.addEventListener('click', () => {
         edState.bgCustomColor = '';
         syncEditorBgControls();
         drawEditorCanvas();
         saveEditorDraft();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('background', 2, 4);
       });
 
       // Populate Deco grid (All 7 Difficulties + All 156 extracted transparent sprites)
@@ -10719,6 +10890,10 @@
         shopState.solidHue = typeof sh.solidHue === 'number' ? sh.solidHue : 174;
         shopState.selectedBossSkin = sh.selectedBossSkin || 'boss_kid';
         shopState.selectedMemeId = sh.selectedMemeId || 'm1';
+        shopState.bgMode = sh.bgMode || 'default';
+        shopState.bgId = sh.bgId || 'bg_01';
+        shopState.bgHue = typeof sh.bgHue === 'number' ? sh.bgHue : 188;
+        shopState.bgColor = sh.bgColor || '#0e293d';
         shopState.customUploadDataUrl = sh.customUploadDataUrl || '';
         if (typeof SHOP_CUSTOM_IMG !== 'undefined') SHOP_CUSTOM_IMG.src = shopState.customUploadDataUrl || '';
         shopState.customDrawDataUrl = sh.customDrawDataUrl || '';
@@ -11002,6 +11177,9 @@
           if (typeof syncChatNotifications === 'function') {
             syncChatNotifications(Array.isArray(data.notifications) ? data.notifications : [], data.serverTime || Date.now(), normalizeNameKey(accountState.username));
           }
+          if (typeof syncOtherNotifications === 'function') {
+            syncOtherNotifications(Array.isArray(data.otherNotifications) ? data.otherNotifications : [], data.serverTime || Date.now(), normalizeNameKey(accountState.username));
+          }
           if (typeof sendPresenceHeartbeat === 'function') sendPresenceHeartbeat();
           return { ok: true };
         }
@@ -11058,6 +11236,9 @@
           }
           if (Array.isArray(data.notifications) && typeof syncChatNotifications === 'function') {
             syncChatNotifications(data.notifications, data.serverTime || Date.now(), normalizeNameKey(accountState.username));
+          }
+          if (Array.isArray(data.otherNotifications) && typeof syncOtherNotifications === 'function') {
+            syncOtherNotifications(data.otherNotifications, data.serverTime || Date.now(), normalizeNameKey(accountState.username));
           }
         } else if (accountState.username) {
           await refreshAdminStatusFromCloud();
@@ -11595,6 +11776,9 @@
           if (Array.isArray(data.friendActivities) && typeof syncFriendActivityNotifications === 'function') {
             syncFriendActivityNotifications(data.friendActivities, data.serverTime || Date.now(), data.nameKey || normalizeNameKey(accountState.username));
           }
+          if (Array.isArray(data.otherNotifications) && typeof syncOtherNotifications === 'function') {
+            syncOtherNotifications(data.otherNotifications, data.serverTime || Date.now(), data.nameKey || normalizeNameKey(accountState.username));
+          }
         }
       } catch (_) {
       } finally {
@@ -11687,8 +11871,20 @@
       try { sessionStorage.removeItem(ADMIN_SESSION_KEY || 'sigmascript_admin_session_v1'); } catch (_) {}
     }
 
+    function isImpersonatingOtherUser() {
+      const sess = getAdminSession();
+      return !!(sess && String(sess.adminUser || '').trim() && accountState && normalizeNameKey(accountState.username) !== normalizeNameKey(sess.adminUser));
+    }
+
     function getActiveAdminRole() {
       try {
+        // When logged into another user's account via Admin Impersonation, show the Admin Panel exactly as THAT user's role sees it!
+        if (isImpersonatingOtherUser()) {
+          if (normalizeNameKey(accountState.username) === 'therealdevan') return 'owner';
+          if (accountState.adminRole === 'basic' || accountState.adminRole === 'ultimate' || accountState.adminRole === 'owner') return accountState.adminRole;
+          if (accountState.isAdmin) return 'ultimate';
+          return '';
+        }
         const sess = getAdminSession();
         if (sess && String(sess.adminUser || '').trim()) {
           if (normalizeNameKey(sess.adminUser) === 'therealdevan') return 'owner';
@@ -11782,7 +11978,7 @@
       }
       const delOpt = document.querySelector('#admin-user-filter option[value="deleted"]');
       if (delOpt) delOpt.hidden = !isUlt;
-      if (!isUlt && typeof adminState !== 'undefined' && (adminState.subTab === 'deleted-levels' || adminState.subTab === 'deletedLevels' || adminState.subTab === 'groups') && typeof setAdminSubTab === 'function') {
+      if (!isUlt && typeof adminState !== 'undefined' && (adminState.activeTab === 'deleted-levels' || adminState.activeTab === 'deletedLevels' || adminState.activeTab === 'groups') && typeof setAdminSubTab === 'function') {
         setAdminSubTab('users');
       }
       const impBar = document.getElementById('admin-impersonate-bar');
@@ -12036,6 +12232,9 @@
       if (isUltimateAdminActive() && typeof loadAdminGroups === 'function') {
         loadAdminGroups({ silent: true });
       }
+      if (typeof loadAdminCollabs === 'function') {
+        loadAdminCollabs({ silent: true });
+      }
     }
 
     function playLevelByUidFromAdmin(uid) {
@@ -12119,13 +12318,22 @@
 
       accountState.username = res.username || user.username;
       accountState.pin = res.pin || '';
-      const targetRole = normalizeNameKey(accountState.username) === ADMIN_USERNAME_KEY ? 'owner' : (user.adminRole || (user.isAdmin ? 'ultimate' : ''));
-      accountState.isAdmin = !!targetRole;
-      accountState.adminRole = targetRole;
+      const rawTargetRole = String(res.adminRole || user.adminRole || '').trim().toLowerCase();
+      const targetRole = normalizeNameKey(accountState.username) === ADMIN_USERNAME_KEY
+        ? 'owner'
+        : ((rawTargetRole === 'basic' || rawTargetRole === 'ultimate' || rawTargetRole === 'owner')
+            ? rawTargetRole
+            : ((res.isAdmin || user.isAdmin) ? 'ultimate' : ''));
       if (res.ownerToken) accountState.ownerToken = res.ownerToken;
       applySaveSnapshot(res.saveData, true);
+      accountState.username = res.username || user.username;
+      accountState.isAdmin = !!targetRole;
+      accountState.adminRole = targetRole;
       flushAllSaves();
       updateAdminVisibility();
+      if (targetRole && typeof renderAdminDashboard === 'function') {
+        renderAdminDashboard();
+      }
 
       if (normalizeNameKey(accountState.username) === normalizeNameKey(currentAdminUser)) {
         clearAdminSession();
@@ -12147,6 +12355,7 @@
       accountState.username = origAdminUser;
       accountState.pin = sess.adminPin || accountState.pin || '';
       accountState.isAdmin = true;
+      accountState.adminRole = normalizeNameKey(origAdminUser) === ADMIN_USERNAME_KEY ? 'owner' : (sess.adminRole || 'ultimate');
       if (sess.adminOwnerToken) accountState.ownerToken = sess.adminOwnerToken;
       flushAllSaves();
       updateAdminVisibility();
@@ -13518,6 +13727,7 @@
       document.getElementById('admin-deleted-levels-panel')?.classList.toggle('hidden', tab !== 'deletedLevels');
       document.getElementById('admin-messages-panel')?.classList.toggle('hidden', tab !== 'messages');
       document.getElementById('admin-groups-panel')?.classList.toggle('hidden', tab !== 'groups');
+      document.getElementById('admin-collabs-panel')?.classList.toggle('hidden', tab !== 'collabs');
       document.getElementById('admin-user-filter')?.classList.toggle('hidden', tab !== 'users');
       document.getElementById('admin-search')?.classList.toggle('hidden', tab === 'messages');
 
@@ -13528,17 +13738,22 @@
       const tDel = document.getElementById('admin-tab-deleted-levels');
       const tMsg = document.getElementById('admin-tab-messages');
       const tGrp = document.getElementById('admin-tab-groups');
+      const tCol = document.getElementById('admin-tab-collabs');
       if (tUsers) tUsers.className = tab === 'users' ? activeCls : idleCls;
       if (tLevels) tLevels.className = tab === 'levels' ? activeCls : idleCls;
       if (tDel) tDel.className = tab === 'deletedLevels' ? activeCls : idleCls;
       if (tMsg) tMsg.className = `${tab === 'messages' ? activeCls : idleCls} inline-flex items-center gap-1.5`;
       if (tGrp) tGrp.className = `${!isUltimateAdminActive() ? 'hidden ' : ''}${tab === 'groups' ? activeCls : idleCls}`;
+      if (tCol) tCol.className = tab === 'collabs' ? activeCls : idleCls;
 
       if (tab === 'messages' && typeof refreshChatPane === 'function') {
         refreshChatPane('admin', { loadDirectory: true, loadConversations: true, loadThread: true });
       }
       if (tab === 'groups' && typeof loadAdminGroups === 'function') {
         loadAdminGroups({ silent: false });
+      }
+      if (tab === 'collabs' && typeof loadAdminCollabs === 'function') {
+        loadAdminCollabs({ silent: false });
       }
     }
 
@@ -13547,12 +13762,14 @@
     document.getElementById('admin-tab-deleted-levels')?.addEventListener('click', () => setAdminSubTab('deletedLevels'));
     document.getElementById('admin-tab-messages')?.addEventListener('click', () => setAdminSubTab('messages'));
     document.getElementById('admin-tab-groups')?.addEventListener('click', () => setAdminSubTab('groups'));
+    document.getElementById('admin-tab-collabs')?.addEventListener('click', () => setAdminSubTab('collabs'));
     document.getElementById('btn-admin-unban-all')?.addEventListener('click', () => adminUnbanAllAccounts());
     document.getElementById('admin-search')?.addEventListener('input', () => {
       renderAdminUsers();
       renderAdminLevels();
       renderAdminDeletedLevels();
       if (typeof renderAdminGroupsList === 'function') renderAdminGroupsList();
+      if (typeof renderAdminCollabs === 'function') renderAdminCollabs();
     });
     document.getElementById('admin-user-filter')?.addEventListener('change', () => renderAdminUsers());
 
@@ -14743,6 +14960,39 @@
             wrap.appendChild(capBubble);
           }
           row.appendChild(wrap);
+        } else if (media && media.type === 'collab' && media.collabId) {
+          const wrap = document.createElement('div');
+          wrap.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'} gap-1 max-w-[82%] ${m.pending ? 'opacity-75' : ''}`;
+          const card = document.createElement('div');
+          card.setAttribute('role', 'button');
+          card.tabIndex = 0;
+          card.className = 'w-[245px] sm:w-[275px] rounded-2xl border-2 border-[#a855f7]/80 bg-[#171127] hover:brightness-110 transition p-3 cursor-pointer shadow-lg select-none';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-[#a855f7] text-[#0b0e14] font-mono-code font-extrabold text-[9px] uppercase">🤝 Live Collab</span>
+              <span class="font-mono-code text-[10px] text-[#facc15] font-bold truncate">Owner: ${escapeHtml(media.ownerUser || m.fromUser || 'Player')}</span>
+            </div>
+            <div class="font-mono-code text-sm font-extrabold text-[#e6edf3] truncate">${escapeHtml(media.title || 'Collab Level')}</div>
+            ${media.summary ? `<div class="text-[10px] text-[#9aa4b2] truncate mt-0.5">${escapeHtml(media.summary)}</div>` : '<div class="text-[10px] text-[#c4b5fd] mt-0.5">Work on this level together in real time!</div>'}
+            <div class="mt-2.5 w-full py-1.5 px-2.5 rounded-lg bg-[#a855f7] text-[#0b0e14] font-mono-code font-extrabold text-[11px] text-center">🤝 Open Collab in Editor →</div>
+          `;
+          const openHandler = () => {
+            if (typeof openCollabInEditor === 'function') openCollabInEditor(media.collabId);
+          };
+          card.addEventListener('click', openHandler);
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHandler(); }
+          });
+          wrap.appendChild(card);
+          const cap = String(m.text || '').trim();
+          if (cap && !cap.startsWith('🤝 Work on my collab level') && !cap.startsWith('🤝 Collab invite:')) {
+            const capBubble = document.createElement('div');
+            capBubble.className = `imsg-bubble ${isMe ? 'imsg-bubble-me' : 'imsg-bubble-them'} ${!sameNext ? 'imsg-tail' : ''}`;
+            capBubble.style.maxWidth = '100%';
+            capBubble.textContent = cap;
+            wrap.appendChild(capBubble);
+          }
+          row.appendChild(wrap);
         } else {
           const bubble = document.createElement('div');
           bubble.className = `imsg-bubble ${isMe ? 'imsg-bubble-me' : 'imsg-bubble-them'} ${!sameNext ? 'imsg-tail' : ''} ${m.pending ? 'opacity-75' : ''}`;
@@ -15362,8 +15612,10 @@
 
         const sendBtn = document.createElement('button');
         sendBtn.type = 'button';
-        sendBtn.className = 'px-3 py-1 rounded-full bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-mono-code font-extrabold text-[11px] shrink-0';
-        sendBtn.textContent = sendLevelState.mode === 'verify' ? 'Send to Verify' : 'Send';
+        sendBtn.className = sendLevelState.mode === 'collab'
+          ? 'px-3 py-1 rounded-full bg-[#a855f7] hover:bg-[#c084fc] text-[#0b0e14] font-mono-code font-extrabold text-[11px] shrink-0'
+          : 'px-3 py-1 rounded-full bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-mono-code font-extrabold text-[11px] shrink-0';
+        sendBtn.textContent = sendLevelState.mode === 'collab' ? 'Send Collab' : (sendLevelState.mode === 'verify' ? 'Send to Verify' : 'Send');
         sendBtn.addEventListener('click', () => sendLevelToPeerInChat(p, sendBtn));
 
         row.appendChild(left);
@@ -15387,6 +15639,43 @@
         setSendLevelStatus('You have been blocked from sending chat messages by an Admin.', 'error');
         return;
       }
+      if (sendLevelState.mode === 'collab') {
+        const title = (document.getElementById('ed-level-name')?.value || '').trim() || (sendLevelState.levelData && sendLevelState.levelData.title) || 'Untitled Collab';
+        const note = (document.getElementById('send-lv-note')?.value || '').trim();
+        const summary = (sendLevelState.levelData && sendLevelState.levelData.summary) || '';
+        const draftObj = serializeEditorDraftObject();
+        draftObj.levelName = title;
+        const draftJson = JSON.stringify(draftObj);
+        const origText = btnEl ? btnEl.textContent : 'Send Collab';
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Starting...'; }
+        setSendLevelStatus(`Sending live Collab "${title}" to ${peer.username}...`, 'info');
+        const res = await chatApiCall('createOrInviteCollab', {
+          collabId: sendLevelState.collabId || (collabState.active ? collabState.collabId : ''),
+          fromKey: ident.nameKey,
+          fromUser: ident.username,
+          toKey: normalizeNameKey(peer.nameKey),
+          toUser: peer.username,
+          title,
+          summary,
+          note,
+          draftJson
+        }, 'account', 5);
+        if (res && res.ok && res.collab) {
+          if (btnEl) {
+            btnEl.textContent = '✓ Sent!';
+            btnEl.className = 'px-3 py-1 rounded-full bg-emerald-400 text-[#0b0e14] font-mono-code font-extrabold text-[11px] shrink-0';
+          }
+          sendLevelState.collabId = res.collab.collabId;
+          activateCollabSession(res.collab, '');
+          setSendLevelStatus(`✓ Live Collab "${res.collab.title}" sent to ${peer.username}! Anything they place will appear live on your screen.`, 'success');
+        } else {
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
+          const err = (res && res.error) || 'network';
+          setSendLevelStatus(err === 'draft_too_large' ? 'This level has too many large custom images for a Collab.' : `Could not send collab (${err}). Try again.`, 'error');
+        }
+        return;
+      }
+
       const lv = sendLevelState.levelData;
       const note = (document.getElementById('send-lv-note')?.value || '').trim();
       const modeLabel = sendLevelState.mode === 'verify'
@@ -15453,6 +15742,7 @@
       const packed = packLevelImages({ ...levelObj });
       sendLevelState.levelData = packed;
       sendLevelState.mode = mode;
+      sendLevelState.collabId = extra.collabId || '';
       sendLevelState.verifySig = extra.verifySig || computeLevelVerifySig(packed);
       sendLevelState.verifiedBy = extra.verifiedBy || packed.verifiedBy || '';
 
@@ -15461,26 +15751,32 @@
       const noteEl = document.getElementById('send-lv-note');
       const prevEl = document.getElementById('send-lv-preview');
       const searchEl = document.getElementById('send-lv-search');
+      const allAdminsBox = document.getElementById('send-lv-all-admins-box');
+      if (allAdminsBox) allAdminsBox.classList.toggle('hidden', mode === 'collab');
       if (titleEl) {
-        titleEl.textContent = mode === 'verify' ? 'Send Level to Verify' : 'Send Level in Chat';
+        titleEl.textContent = mode === 'collab' ? '🤝 Send Live Collab' : (mode === 'verify' ? 'Send Level to Verify' : 'Send Level in Chat');
       }
       if (subEl) {
-        subEl.textContent = mode === 'verify'
-          ? 'Send to another player so they can beat & verify it for you in The Editor!'
-          : 'Send this finished level to anyone in Chat — clicking it opens it in The Editor!';
+        subEl.textContent = mode === 'collab'
+          ? 'Send to someone so you can build this level together in real time! You stay the Owner.'
+          : (mode === 'verify'
+            ? 'Send to another player so they can beat & verify it for you in The Editor!'
+            : 'Send this finished level to anyone in Chat — clicking it opens it in The Editor!');
       }
       if (noteEl) {
         noteEl.value = '';
-        noteEl.placeholder = mode === 'verify' ? 'Can you verify my level for me?' : 'Check out this level!';
+        noteEl.placeholder = mode === 'collab' ? 'Want to collab on this level with me?' : (mode === 'verify' ? 'Can you verify my level for me?' : 'Check out this level!');
       }
       if (searchEl) searchEl.value = '';
       if (prevEl) {
         const dims = `${(packed.grid[0] || '').length}×${packed.grid.length}`;
-        const badge = mode === 'verify'
-          ? '<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase">Needs Verification</span>'
-          : (mode === 'verified'
-              ? '<span class="px-1.5 py-0.5 rounded bg-emerald-400 text-[#0b0e14] font-extrabold text-[10px] uppercase">✓ Verified Level</span>'
-              : '<span class="px-1.5 py-0.5 rounded bg-[#1ee3cf] text-[#0b0e14] font-extrabold text-[10px] uppercase">Finished Level</span>');
+        const badge = mode === 'collab'
+          ? '<span class="px-1.5 py-0.5 rounded bg-[#a855f7] text-[#0b0e14] font-extrabold text-[10px] uppercase">🤝 Live Collab</span>'
+          : (mode === 'verify'
+            ? '<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase">Needs Verification</span>'
+            : (mode === 'verified'
+                ? '<span class="px-1.5 py-0.5 rounded bg-emerald-400 text-[#0b0e14] font-extrabold text-[10px] uppercase">✓ Verified Level</span>'
+                : '<span class="px-1.5 py-0.5 rounded bg-[#1ee3cf] text-[#0b0e14] font-extrabold text-[10px] uppercase">Finished Level</span>'));
         prevEl.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold text-[#e6edf3] truncate">${escapeHtml(packed.title || 'Custom Level')}</span>
@@ -17473,29 +17769,67 @@
       return 'bg-[#1f242e] border-[#2b3240] text-[#cbd5e1]';
     }
 
+    const otherNotifState = {
+      userKey: '',
+      items: [],
+      serverTime: 0
+    };
+
+    function syncOtherNotifications(list, serverTime, userKey) {
+      const uKey = normalizeNameKey(userKey || accountState.username);
+      if (!uKey) {
+        otherNotifState.userKey = '';
+        otherNotifState.items = [];
+        renderChatNotifications();
+        return;
+      }
+      otherNotifState.userKey = uKey;
+      otherNotifState.serverTime = Number(serverTime) || Date.now();
+      otherNotifState.items = (Array.isArray(list) ? list : []).filter(n => n && n.notifId && !isLocalNotifDismissed(uKey, n.notifId));
+      renderChatNotifications();
+    }
+
+    async function dismissOtherNotification(notifId) {
+      const uKey = otherNotifState.userKey || normalizeNameKey(accountState.username);
+      if (!uKey || !notifId) return;
+      if (notifId === 'ALL') {
+        (otherNotifState.items || []).forEach(n => markLocalNotifDismissed(uKey, n.notifId));
+        otherNotifState.items = [];
+      } else {
+        markLocalNotifDismissed(uKey, notifId);
+        otherNotifState.items = (otherNotifState.items || []).filter(n => n.notifId !== notifId);
+      }
+      notifState.lastRenderSig = '';
+      renderChatNotifications();
+      const mode = (state.view === 'admin' && isAdminActive()) ? 'admin' : 'account';
+      await chatApiCall('dismissOtherNotification', { notifId }, mode, 2);
+    }
+
     function renderChatNotifications() {
       const stack = document.getElementById('chat-notif-stack');
       if (!stack) return;
-      const stPrefs = typeof getAccountSettings === 'function' ? getAccountSettings() : { notifChat: true, notifFriendOnline: true, notifFriendLevelMade: true, notifFriendLevelBeaten: true };
+      const stPrefs = typeof getAccountSettings === 'function' ? getAccountSettings() : { notifChat: true, notifFriendOnline: true, notifFriendLevelMade: true, notifFriendLevelBeaten: true, notifOther: true };
       const items = stPrefs.notifChat ? (notifState.items || []) : [];
       const friendItems = stPrefs.notifFriendOnline ? (friendOnlineNotifState.items || []) : [];
       const activityItems = (friendActivityNotifState.items || []).filter(ev => {
         if (!ev) return false;
         if (ev.type === 'level_made') return stPrefs.notifFriendLevelMade;
         if (ev.type === 'level_beaten') return stPrefs.notifFriendLevelBeaten;
-        return true;
+        return stPrefs.notifOther;
       });
+      const otherItems = stPrefs.notifOther ? (otherNotifState.items || []) : [];
       const isAdmNow = typeof isAdminActive === 'function' && isAdminActive();
       const sig = JSON.stringify(items.map(n => [n.msgId, n.fromUser, n.text, n.createdAt]))
         + '|' + JSON.stringify(friendItems.map(f => [f.id, f.username]))
         + '|' + JSON.stringify(activityItems.map(a => [a.eventId, a.type, a.levelTitle, a.suggestedDiff, friendActivityNotifState.ratedMap[a.eventId] || '']))
+        + '|' + JSON.stringify(otherItems.map(o => [o.notifId, o.title, o.body, o.createdAt, o.meta && o.meta.editCount]))
         + '|' + notifState.userKey + '|' + (isAdmNow ? '1' : '0')
         + '|' + JSON.stringify(stPrefs);
       if (sig === notifState.lastRenderSig) return;
       notifState.lastRenderSig = sig;
 
       stack.innerHTML = '';
-      const totalNotifs = items.length + friendItems.length + activityItems.length;
+      const totalNotifs = items.length + friendItems.length + activityItems.length + otherItems.length;
       if (totalNotifs === 0) return;
 
       if (totalNotifs > 1) {
@@ -17508,11 +17842,50 @@
         clearBtn.addEventListener('click', () => {
           dismissFriendOnlineNotif('ALL');
           dismissFriendActivityNotif('ALL');
+          dismissOtherNotification('ALL');
           dismissChatNotification('ALL');
         });
         bar.appendChild(clearBtn);
         stack.appendChild(bar);
       }
+
+      // Render Other notifications (Collabs & any other misc notifications)
+      otherItems.forEach(on => {
+        const card = document.createElement('div');
+        const isCollab = String(on.category || '').startsWith('collab');
+        card.className = `pointer-events-auto imsg-shell rounded-2xl border-2 px-3.5 py-3 shadow-2xl ${isCollab ? 'border-[#38bdf8]/85' : 'border-[#c084fc]/85'}`;
+        card.style.background = isCollab ? 'rgba(13, 24, 38, 0.96)' : 'rgba(24, 18, 36, 0.96)';
+        card.style.backdropFilter = 'blur(16px)';
+        card.setAttribute('data-other-notif', on.notifId);
+        const timeLabel = formatChatDividerTime(on.createdAt, otherNotifState.serverTime || notifState.serverTime || Date.now());
+        const collabId = on.meta && on.meta.collabId ? String(on.meta.collabId) : '';
+        const editCount = on.meta && Number(on.meta.editCount) > 1 ? Number(on.meta.editCount) : 0;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-[10px] font-bold uppercase tracking-wider shrink-0 ${isCollab ? 'text-[#38bdf8]' : 'text-[#c084fc]'}">${isCollab ? '🤝 Collab · Other' : '🔔 Other'}</span>
+              <span class="text-[11px] text-[#9aa4b2] truncate">· ${escapeHtml(timeLabel)}</span>
+            </div>
+            <button type="button" class="onotif-close-btn w-6 h-6 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] text-xs font-bold inline-flex items-center justify-center shrink-0" aria-label="Close notification">✕</button>
+          </div>
+          <div class="mt-1.5 space-y-0.5">
+            <div class="text-sm font-bold text-[#e6edf3] break-words">${escapeHtml(on.title || 'Notification')}</div>
+            <div class="text-xs text-[#cbd5e1] leading-snug break-words">${escapeHtml(on.body || '')}${editCount > 1 ? ` <span class="text-[#38bdf8] font-mono-code font-bold">(${editCount} edits)</span>` : ''}</div>
+          </div>
+          ${collabId ? `<div class="mt-2.5 flex items-center gap-2"><button type="button" class="onotif-open-collab px-3 py-1 rounded-full bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">🤝 Open Collab</button></div>` : ''}
+        `;
+        card.querySelector('.onotif-close-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          dismissOtherNotification(on.notifId);
+        });
+        card.querySelector('.onotif-open-collab')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (collabId && typeof openCollabInEditor === 'function') {
+            openCollabInEditor(collabId);
+          }
+        });
+        stack.appendChild(card);
+      });
 
       // Render Friend Online notifications
       friendItems.forEach(fn => {
@@ -17758,6 +18131,596 @@
       });
     });
 
+    // =========================================================================
+    // LIVE COLLAB ENGINE (Real-Time Shared Editing, 3s Tile Labels, My Collabs & Admin Collabs)
+    // =========================================================================
+    const collabState = {
+      active: false,
+      collabId: '',
+      title: '',
+      ownerKey: '',
+      ownerUser: '',
+      members: [],
+      activeEditors: [],
+      version: 0,
+      lastEventId: '',
+      lastEditSummary: '',
+      floatingLabels: [],      // [{ id, text, x, y, expiresAt }]
+      seenEventIds: new Set(),
+      pendingEvents: [],
+      flushTimer: null,
+      pushInFlight: false,
+      pollTimer: null,
+      pollInFlight: false,
+      labelRafId: null
+    };
+
+    const myCollabsState = {
+      list: [],
+      loading: false,
+      serverTime: 0
+    };
+
+    const adminCollabsState = {
+      list: [],
+      loading: false,
+      serverTime: 0
+    };
+
+    function describeEditorToolAction(tool) {
+      const map = {
+        spike: 'placed a spike',
+        wall: 'placed a stone wall',
+        floor: 'placed floor',
+        hole: 'placed a hole',
+        key: 'placed a golden key',
+        killerKey: 'placed a bad key',
+        start: 'moved player start',
+        exit: 'moved the exit',
+        guard: 'placed a guard',
+        goblin: 'placed a goblin',
+        strong: 'placed a strong potion',
+        immPotion: 'placed an immunity potion',
+        checkpoint: 'placed a checkpoint',
+        boss: 'placed a boss',
+        bossPath: 'edited boss path',
+        spellTrack: 'edited spell track',
+        spellDrop: 'placed a spell drop',
+        deco: 'placed a deco',
+        sigmaText: 'placed text',
+        customImg: 'placed a custom image',
+        erase: 'erased a tile',
+        eraseTextOnly: 'erased text',
+        clearBossPath: 'cleared boss path',
+        clearSpellTrack: 'cleared spell track',
+        clearMap: 'cleared the map',
+        background: 'changed the background',
+        title: 'renamed the level'
+      };
+      return map[tool] || `placed ${tool || 'a tile'}`;
+    }
+
+    function scheduleCollabLabelRedraw() {
+      if (collabState.labelRafId) return;
+      const tick = () => {
+        const now = Date.now();
+        collabState.floatingLabels = (collabState.floatingLabels || []).filter(lb => lb && lb.expiresAt > now);
+        if (state.view === 'editor') drawEditorCanvas();
+        if (collabState.floatingLabels.length > 0) {
+          collabState.labelRafId = setTimeout(tick, 60);
+        } else {
+          collabState.labelRafId = null;
+        }
+      };
+      collabState.labelRafId = setTimeout(tick, 40);
+    }
+
+    function addCollabFloatingLabel(eventId, text, x, y) {
+      const now = Date.now();
+      const id = eventId || ('fl_' + now + '_' + Math.random().toString(36).slice(2, 6));
+      // Replace any older label at the exact same tile so text never overlaps
+      collabState.floatingLabels = (collabState.floatingLabels || []).filter(lb => !(lb.x === x && lb.y === y));
+      collabState.floatingLabels.push({
+        id,
+        text,
+        x: Number(x) || 0,
+        y: Number(y) || 0,
+        expiresAt: now + 3000
+      });
+      if (state.view === 'editor') drawEditorCanvas();
+      scheduleCollabLabelRedraw();
+    }
+
+    function renderCollabBar() {
+      const bar = document.getElementById('ed-collab-bar');
+      if (!bar) return;
+      if (!collabState.active || !collabState.collabId) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const titleEl = document.getElementById('ed-collab-title');
+      const ownerEl = document.getElementById('ed-collab-owner');
+      const presEl = document.getElementById('ed-collab-presence');
+      const lastEl = document.getElementById('ed-collab-last-edit');
+      const delBtn = document.getElementById('ed-collab-delete-btn');
+
+      const selfKey = normalizeNameKey(accountState.username);
+      const isAdm = typeof isAdminActive === 'function' && isAdminActive();
+      const isOwner = collabState.ownerKey && collabState.ownerKey === selfKey;
+      const canDelete = isOwner || isAdm;
+
+      if (titleEl) titleEl.textContent = collabState.title || 'Untitled Collab';
+      if (ownerEl) ownerEl.textContent = `👑 Owner: ${collabState.ownerUser || collabState.ownerKey}${isOwner ? ' (You)' : ''}`;
+      if (delBtn) delBtn.classList.toggle('hidden', !canDelete);
+
+      const othersActive = (collabState.activeEditors || []).filter(e => normalizeNameKey(e.nameKey) !== selfKey);
+      const memberNames = (collabState.members || []).map(m => m.username || m.nameKey);
+      if (presEl) {
+        if (othersActive.length > 0) {
+          presEl.textContent = `🟢 Working now: ${othersActive.map(e => e.username).join(', ')} · Team: ${memberNames.join(', ')}`;
+          presEl.className = 'text-emerald-300 font-bold';
+        } else {
+          presEl.textContent = `👥 Collaborators: ${memberNames.join(', ') || 'Only you'} (live sync ready)`;
+          presEl.className = 'text-[#c4b5fd] font-bold';
+        }
+      }
+      if (lastEl) {
+        lastEl.textContent = collabState.lastEditSummary ? `Last: ${collabState.lastEditSummary}` : '';
+      }
+    }
+
+    function activateCollabSession(collabObj, lastEventId = '') {
+      if (!collabObj || !collabObj.collabId) return;
+      collabState.active = true;
+      collabState.collabId = collabObj.collabId;
+      collabState.title = collabObj.title || 'Untitled Collab';
+      collabState.ownerKey = normalizeNameKey(collabObj.ownerKey);
+      collabState.ownerUser = collabObj.ownerUser || collabObj.ownerKey;
+      collabState.members = Array.isArray(collabObj.members) ? collabObj.members : [];
+      collabState.activeEditors = Array.isArray(collabObj.activeEditors) ? collabObj.activeEditors : [];
+      collabState.version = Number(collabObj.version) || 1;
+      collabState.lastEventId = lastEventId || '';
+      collabState.lastEditSummary = collabObj.lastEditSummary || '';
+      collabState.floatingLabels = [];
+      collabState.seenEventIds = new Set();
+      collabState.pendingEvents = [];
+      renderCollabBar();
+      startCollabPolling();
+    }
+
+    function exitCollabMode(statusMsg = '') {
+      collabState.active = false;
+      collabState.collabId = '';
+      collabState.pendingEvents = [];
+      collabState.floatingLabels = [];
+      if (collabState.flushTimer) { clearTimeout(collabState.flushTimer); collabState.flushTimer = null; }
+      if (collabState.pollTimer) { clearInterval(collabState.pollTimer); collabState.pollTimer = null; }
+      if (collabState.labelRafId) { clearTimeout(collabState.labelRafId); collabState.labelRafId = null; }
+      renderCollabBar();
+      drawEditorCanvas();
+      if (statusMsg) setEditorStatus(statusMsg, 'info');
+    }
+
+    function startCollabPolling() {
+      if (collabState.pollTimer) clearInterval(collabState.pollTimer);
+      collabState.pollTimer = setInterval(() => {
+        if (!collabState.active || !collabState.collabId) return;
+        if (document.visibilityState !== 'visible') return;
+        if (state.view !== 'editor') return;
+        pollActiveCollab();
+      }, 1800);
+    }
+
+    function queueCollabEditEvent(tool, x, y) {
+      if (!collabState.active || !collabState.collabId) return;
+      collabState.pendingEvents.push({
+        actionText: describeEditorToolAction(tool),
+        x: Number(x) || 0,
+        y: Number(y) || 0,
+        tileType: String(tool || '')
+      });
+      if (collabState.flushTimer) clearTimeout(collabState.flushTimer);
+      collabState.flushTimer = setTimeout(() => {
+        collabState.flushTimer = null;
+        flushCollabEditQueue();
+      }, 320);
+    }
+
+    async function flushCollabEditQueue() {
+      if (!collabState.active || !collabState.collabId) return;
+      if (collabState.pushInFlight || collabState.pendingEvents.length === 0) return;
+      const mode = (typeof isAdminActive === 'function' && isAdminActive()) ? 'admin' : 'account';
+      const ident = getChatIdentity(mode) || getChatIdentity('account');
+      if (!ident || !ident.nameKey) return;
+
+      const batch = collabState.pendingEvents.splice(0, 25);
+      const title = (document.getElementById('ed-level-name')?.value || '').trim() || collabState.title || 'Untitled Collab';
+      const draftObj = serializeEditorDraftObject();
+      draftObj.levelName = title;
+      const draftJson = JSON.stringify(draftObj);
+
+      collabState.pushInFlight = true;
+      try {
+        const res = await chatApiCall('pushCollabEdit', {
+          collabId: collabState.collabId,
+          nameKey: ident.nameKey,
+          username: ident.username,
+          title,
+          draftJson,
+          events: batch
+        }, mode, 3);
+        if (res && res.ok) {
+          collabState.version = Math.max(collabState.version, Number(res.version) || collabState.version);
+          if (res.lastEventId) {
+            collabState.lastEventId = res.lastEventId;
+            collabState.seenEventIds.add(res.lastEventId);
+          }
+          if (Array.isArray(res.activeEditors)) collabState.activeEditors = res.activeEditors;
+          if (res.lastEditSummary) collabState.lastEditSummary = res.lastEditSummary;
+          collabState.title = title;
+          renderCollabBar();
+        } else if (res && res.error === 'not_found') {
+          exitCollabMode('This collab was deleted by the owner or an Admin.');
+        }
+      } finally {
+        collabState.pushInFlight = false;
+        if (collabState.pendingEvents.length > 0 && collabState.active) {
+          flushCollabEditQueue();
+        }
+      }
+    }
+
+    async function pollActiveCollab() {
+      if (!collabState.active || !collabState.collabId || collabState.pollInFlight || collabState.pushInFlight) return;
+      const mode = (typeof isAdminActive === 'function' && isAdminActive()) ? 'admin' : 'account';
+      const ident = getChatIdentity(mode) || getChatIdentity('account');
+      if (!ident || !ident.nameKey) return;
+
+      collabState.pollInFlight = true;
+      try {
+        const res = await chatApiCall('pollCollab', {
+          collabId: collabState.collabId,
+          nameKey: ident.nameKey,
+          username: ident.username,
+          sinceVersion: collabState.version,
+          sinceEventId: collabState.lastEventId
+        }, mode, 2);
+        if (!res || !res.ok || !collabState.active) return;
+        if (res.deleted) {
+          exitCollabMode('This collab was deleted by the owner or an Admin.');
+          return;
+        }
+        collabState.title = res.title || collabState.title;
+        collabState.ownerKey = normalizeNameKey(res.ownerKey || collabState.ownerKey);
+        collabState.ownerUser = res.ownerUser || collabState.ownerUser;
+        if (Array.isArray(res.members)) collabState.members = res.members;
+        if (Array.isArray(res.activeEditors)) collabState.activeEditors = res.activeEditors;
+        if (res.lastEditSummary) collabState.lastEditSummary = res.lastEditSummary;
+
+        // Apply remote level changes if version advanced and we aren't actively dragging or flushing our own edits
+        if (res.draftJson && Number(res.version) > collabState.version && !edState.isPainting && collabState.pendingEvents.length === 0) {
+          try {
+            const remoteDraft = JSON.parse(res.draftJson);
+            applyEditorDraftObject(remoteDraft, { preserveCamera: true, preserveVerifyReq: true });
+            collabState.version = Number(res.version);
+          } catch (_) {}
+        } else if (Number(res.version) > collabState.version) {
+          collabState.version = Number(res.version);
+        }
+
+        if (res.lastEventId) collabState.lastEventId = res.lastEventId;
+
+        const selfKey = normalizeNameKey(ident.nameKey);
+        if (Array.isArray(res.events) && res.events.length > 0) {
+          res.events.forEach(ev => {
+            if (!ev || !ev.eventId || collabState.seenEventIds.has(ev.eventId)) return;
+            collabState.seenEventIds.add(ev.eventId);
+            if (normalizeNameKey(ev.actorKey) !== selfKey) {
+              addCollabFloatingLabel(ev.eventId, `${ev.actorUser} ${ev.actionText}`, ev.x, ev.y);
+            }
+          });
+        }
+        renderCollabBar();
+      } finally {
+        collabState.pollInFlight = false;
+      }
+    }
+
+    async function openCollabInEditor(collabId) {
+      if (!collabId) return;
+      const mode = (typeof isAdminActive === 'function' && isAdminActive()) ? 'admin' : 'account';
+      const ident = getChatIdentity(mode) || getChatIdentity('account');
+      if (!ident || !ident.nameKey) {
+        openAccountModal(true);
+        return;
+      }
+      // Close modals and switch straight to The Editor
+      document.getElementById('messages-modal')?.classList.add('hidden');
+      document.getElementById('my-collabs-modal')?.classList.add('hidden');
+      document.getElementById('send-level-modal')?.classList.add('hidden');
+      document.getElementById('player-levels-modal')?.classList.add('hidden');
+      accountModalEl?.classList.add('hidden');
+      switchView('editor');
+      setEditorStatus('Loading live Collab...', 'info');
+
+      const res = await chatApiCall('getCollab', {
+        collabId,
+        nameKey: ident.nameKey,
+        username: ident.username
+      }, mode, 3);
+      if (res && res.ok && res.collab) {
+        try {
+          if (res.collab.draftJson) {
+            const parsedDraft = JSON.parse(res.collab.draftJson);
+            applyEditorDraftObject(parsedDraft, { preserveCamera: false });
+          }
+        } catch (_) {}
+        const ln = document.getElementById('ed-level-name');
+        if (ln && res.collab.title) ln.value = res.collab.title;
+        activateCollabSession(res.collab, res.lastEventId || '');
+        setEditorStatus(`🤝 Joined live Collab "${res.collab.title}" (Owner: ${res.collab.ownerUser})! Anything anyone places appears live.`, 'success');
+      } else {
+        const err = (res && res.error) || 'error';
+        setEditorStatus(err === 'not_found' ? 'That collab no longer exists (it may have been deleted).' : `Could not open collab (${err}).`, 'error');
+      }
+    }
+
+    async function deleteCollabById(collabId, titleLabel, opts = {}) {
+      if (!collabId) return false;
+      if (!opts.skipConfirm && !confirm(`Delete collab "${titleLabel || collabId}" permanently?`)) return false;
+      const mode = (opts.asAdmin || (typeof isAdminActive === 'function' && isAdminActive())) ? 'admin' : 'account';
+      const ident = getChatIdentity(mode) || getChatIdentity('account');
+      const res = await chatApiCall('deleteCollab', {
+        collabId,
+        nameKey: ident ? ident.nameKey : '',
+        username: ident ? ident.username : ''
+      }, mode, 3);
+      if (res && res.ok) {
+        if (collabState.active && collabState.collabId === collabId) {
+          exitCollabMode(`Deleted collab "${titleLabel || 'Collab'}".`);
+        }
+        return true;
+      }
+      const err = (res && res.error) || 'error';
+      if (opts.onError) opts.onError(err);
+      else alert(err === 'owner_only' ? 'Only the collab owner (or an Admin) can delete this collab.' : `Could not delete collab (${err}).`);
+      return false;
+    }
+
+    // --- My Collabs Modal ---
+    async function openMyCollabsModal() {
+      if (!(accountState.username || '').trim()) {
+        openAccountModal(true);
+        return;
+      }
+      document.getElementById('my-collabs-modal')?.classList.remove('hidden');
+      await loadMyCollabs();
+    }
+
+    async function loadMyCollabs() {
+      const stEl = document.getElementById('my-collabs-status');
+      const listEl = document.getElementById('my-collabs-list');
+      myCollabsState.loading = true;
+      if (stEl) stEl.textContent = 'Loading your collabs...';
+      const ident = getChatIdentity('account');
+      const res = await chatApiCall('listMyCollabs', {
+        nameKey: ident ? ident.nameKey : '',
+        username: ident ? ident.username : ''
+      }, 'account', 3);
+      myCollabsState.loading = false;
+      if (res && res.ok) {
+        myCollabsState.list = Array.isArray(res.collabs) ? res.collabs : [];
+        myCollabsState.serverTime = Number(res.serverTime) || Date.now();
+        if (stEl) stEl.textContent = myCollabsState.list.length ? `${myCollabsState.list.length} collab${myCollabsState.list.length === 1 ? '' : 's'}` : 'No collabs yet — click "🤝 Send Collab" in The Editor to start one with a friend!';
+        renderMyCollabsList();
+      } else if (stEl) {
+        stEl.textContent = `Could not load collabs (${(res && res.error) || 'network'}).`;
+        if (listEl) listEl.innerHTML = '';
+      }
+    }
+
+    function renderMyCollabsList() {
+      const listEl = document.getElementById('my-collabs-list');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+      const isAdm = typeof isAdminActive === 'function' && isAdminActive();
+      const selfKey = normalizeNameKey(accountState.username);
+      (myCollabsState.list || []).forEach(c => {
+        const isOwner = !!c.isOwner || normalizeNameKey(c.ownerKey) === selfKey;
+        const canDel = isOwner || isAdm;
+        const activeNames = (c.activeEditors || []).map(e => e.username || e.nameKey);
+        const memNames = (c.members || []).map(m => m.username || m.nameKey);
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-lg bg-[#0d1016] border border-[#2b3240] hover:border-[#a855f7]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 font-mono-code text-xs';
+        card.setAttribute('data-collab-card', c.collabId);
+        card.innerHTML = `
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-extrabold text-sm text-[#e6edf3] truncate">${escapeHtml(c.title)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-[#facc15]/20 border border-[#facc15]/60 text-[#facc15] text-[10px] font-bold">👑 ${escapeHtml(c.ownerUser)}${isOwner ? ' (You)' : ''}</span>
+              ${activeNames.length > 0 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 text-[10px] font-bold">🟢 Active: ${escapeHtml(activeNames.join(', '))}</span>` : ''}
+            </div>
+            <div class="text-[11px] text-[#9aa4b2] truncate">Team (${memNames.length}): ${escapeHtml(memNames.join(', '))}</div>
+            ${c.lastEditSummary ? `<div class="text-[10px] text-[#c4b5fd] truncate">Last: ${escapeHtml(c.lastEditSummary)}</div>` : ''}
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" class="mc-open-btn px-3 py-1.5 rounded bg-[#a855f7] hover:bg-[#c084fc] text-[#0b0e14] font-extrabold text-[11px]">Open &amp; Work</button>
+            ${canDel ? `<button type="button" class="mc-del-btn px-2.5 py-1.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[11px]">Delete</button>` : ''}
+          </div>
+        `;
+        card.querySelector('.mc-open-btn')?.addEventListener('click', () => openCollabInEditor(c.collabId));
+        card.querySelector('.mc-del-btn')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          btn.textContent = 'Deleting...';
+          const ok = await deleteCollabById(c.collabId, c.title, { asAdmin: isAdm });
+          if (ok) await loadMyCollabs();
+          else { btn.disabled = false; btn.textContent = 'Delete'; }
+        });
+        listEl.appendChild(card);
+      });
+    }
+
+    // --- Admin All Collabs Panel ---
+    async function loadAdminCollabs(opts = {}) {
+      if (typeof isAdminActive !== 'function' || !isAdminActive()) return;
+      adminCollabsState.loading = true;
+      if (!opts.silent) setAdminStatus('Loading all collabs...', 'info');
+      const res = await adminApiCall('adminListCollabs', {});
+      adminCollabsState.loading = false;
+      if (res && res.ok) {
+        adminCollabsState.list = Array.isArray(res.collabs) ? res.collabs : [];
+        adminCollabsState.serverTime = Number(res.serverTime) || Date.now();
+        const badge = document.getElementById('admin-collabs-badge');
+        if (badge) badge.textContent = String(adminCollabsState.list.length);
+        renderAdminCollabs();
+        if (!opts.silent) setAdminStatus(`Loaded ${adminCollabsState.list.length} collab${adminCollabsState.list.length === 1 ? '' : 's'}.`, 'success');
+      } else if (!opts.silent) {
+        setAdminStatus(`Could not load collabs (${(res && res.error) || 'error'}).`, 'error');
+      }
+    }
+
+    function renderAdminCollabs() {
+      const listEl = document.getElementById('admin-collabs-list');
+      if (!listEl) return;
+      const q = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
+      const all = adminCollabsState.list || [];
+      const filtered = all.filter(c => {
+        if (!q) return true;
+        if (String(c.title || '').toLowerCase().includes(q)) return true;
+        if (String(c.ownerUser || c.ownerKey || '').toLowerCase().includes(q)) return true;
+        if ((c.members || []).some(m => String(m.username || m.nameKey || '').toLowerCase().includes(q))) return true;
+        return false;
+      });
+      listEl.innerHTML = '';
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-6 rounded-lg bg-[#141821] border border-[#2b3240] text-center font-mono-code text-xs text-[#9aa4b2]">${all.length === 0 ? 'No collabs exist yet.' : `No collabs match "${escapeHtml(q)}".`}</div>`;
+        return;
+      }
+      const adminCreds = (typeof getAdminCredentials === 'function') ? getAdminCredentials() : null;
+      const myAdminKey = normalizeNameKey((adminCreds && adminCreds.adminUser) || accountState.username);
+
+      filtered.forEach(c => {
+        const alreadyOwner = normalizeNameKey(c.ownerKey) === myAdminKey;
+        const activeNames = (c.activeEditors || []).map(e => e.username || e.nameKey);
+        const memNames = (c.members || []).map(m => m.username || m.nameKey);
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-lg bg-[#141821] border-2 border-[#2b3240] hover:border-[#a855f7]/70 flex flex-col md:flex-row md:items-center justify-between gap-3 font-mono-code text-xs';
+        card.setAttribute('data-admin-collab-id', c.collabId);
+        card.innerHTML = `
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-extrabold text-sm text-[#e6edf3] truncate">${escapeHtml(c.title)}</span>
+              <span class="px-2 py-0.5 rounded bg-[#facc15]/20 border border-[#facc15]/70 text-[#facc15] text-[10px] font-extrabold">👑 Owner: ${escapeHtml(c.ownerUser)}${alreadyOwner ? ' (You)' : ''}</span>
+              ${activeNames.length > 0 ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 text-[10px] font-extrabold">🟢 Working now: ${escapeHtml(activeNames.join(', '))}</span>` : ''}
+            </div>
+            <div class="text-[11px] text-[#9aa4b2] break-words">Collaborators (${memNames.length}): ${escapeHtml(memNames.join(', '))} · v${c.version || 1}</div>
+            ${c.lastEditSummary ? `<div class="text-[11px] text-[#c4b5fd]">Last edit: ${escapeHtml(c.lastEditSummary)}</div>` : ''}
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" class="adm-col-open px-3 py-1.5 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-[11px]">Open in Editor</button>
+            <button type="button" class="adm-col-claim px-3 py-1.5 rounded ${alreadyOwner ? 'bg-[#1f242e] text-[#9aa4b2] cursor-default' : 'bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14]'} font-extrabold text-[11px]" ${alreadyOwner ? 'disabled' : ''}>${alreadyOwner ? '👑 You Own This' : '👑 Take Ownership'}</button>
+            <button type="button" class="adm-col-del px-3 py-1.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[11px]">Delete</button>
+          </div>
+        `;
+        card.querySelector('.adm-col-open')?.addEventListener('click', () => openCollabInEditor(c.collabId));
+        card.querySelector('.adm-col-claim')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          btn.textContent = 'Claiming...';
+          setAdminStatus(`Taking ownership of collab "${c.title}"...`, 'info');
+          const res = await adminApiCall('adminClaimCollab', { collabId: c.collabId });
+          if (res && res.ok) {
+            c.ownerKey = res.ownerKey;
+            c.ownerUser = res.ownerUser;
+            if (Array.isArray(res.members)) c.members = res.members;
+            if (collabState.active && collabState.collabId === c.collabId) {
+              collabState.ownerKey = normalizeNameKey(res.ownerKey);
+              collabState.ownerUser = res.ownerUser;
+              renderCollabBar();
+            }
+            renderAdminCollabs();
+            setAdminStatus(`👑 You now own collab "${c.title}"!`, 'success');
+          } else {
+            btn.disabled = false;
+            btn.textContent = '👑 Take Ownership';
+            setAdminStatus(`Could not claim ownership (${(res && res.error) || 'error'}).`, 'error');
+          }
+        });
+        card.querySelector('.adm-col-del')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          btn.textContent = 'Deleting...';
+          const ok = await deleteCollabById(c.collabId, c.title, {
+            asAdmin: true,
+            onError: (err) => setAdminStatus(`Could not delete collab (${err}).`, 'error')
+          });
+          if (ok) {
+            adminCollabsState.list = (adminCollabsState.list || []).filter(item => item.collabId !== c.collabId);
+            const badge = document.getElementById('admin-collabs-badge');
+            if (badge) badge.textContent = String(adminCollabsState.list.length);
+            renderAdminCollabs();
+            setAdminStatus(`Deleted collab "${c.title}".`, 'success');
+          } else {
+            btn.disabled = false;
+            btn.textContent = 'Delete';
+          }
+        });
+        listEl.appendChild(card);
+      });
+    }
+
+    // Wire Editor Collab Buttons & Modals
+    document.getElementById('ed-btn-collabs')?.addEventListener('click', openMyCollabsModal);
+    document.getElementById('btn-refresh-my-collabs')?.addEventListener('click', loadMyCollabs);
+    document.getElementById('btn-close-my-collabs')?.addEventListener('click', () => {
+      document.getElementById('my-collabs-modal')?.classList.add('hidden');
+    });
+    document.getElementById('my-collabs-modal')?.addEventListener('click', (e) => {
+      if (e.target === document.getElementById('my-collabs-modal')) {
+        document.getElementById('my-collabs-modal')?.classList.add('hidden');
+      }
+    });
+    document.getElementById('adm-collabs-refresh-btn')?.addEventListener('click', () => loadAdminCollabs({ silent: false }));
+
+    function openSendCollabPicker(existingCollabId = '') {
+      const title = (document.getElementById('ed-level-name')?.value || '').trim() || collabState.title || 'Untitled Collab';
+      const author = (accountState.username || '').trim();
+      const diff = document.getElementById('ed-difficulty')?.value || 'Medium';
+      if (!author) {
+        setEditorStatus('Set your Player Name in Account first so you can start a Collab!', 'error');
+        openAccountModal(true);
+        return;
+      }
+      let levelPreview = null;
+      const built = buildLevelObjectFromEditor(title, author, diff);
+      if (!built.error && built.level) {
+        levelPreview = built.level;
+      } else {
+        // Allow starting a collab even before placing Start/Exit!
+        levelPreview = {
+          title,
+          author,
+          requestedDifficulty: diff,
+          summary: `${edState.cells.size} tiles`,
+          grid: ['...', '...', '...']
+        };
+      }
+      openSendLevelModal(levelPreview, 'collab', { collabId: existingCollabId || (collabState.active ? collabState.collabId : '') });
+    }
+
+    document.getElementById('ed-btn-send-collab')?.addEventListener('click', () => openSendCollabPicker(''));
+    document.getElementById('ed-collab-invite-btn')?.addEventListener('click', () => openSendCollabPicker(collabState.collabId));
+    document.getElementById('ed-collab-exit-btn')?.addEventListener('click', () => exitCollabMode('Exited Collab view (your collab is still saved in 🤝 Collabs).'));
+    document.getElementById('ed-collab-delete-btn')?.addEventListener('click', async () => {
+      if (!collabState.active || !collabState.collabId) return;
+      await deleteCollabById(collabState.collabId, collabState.title, { asAdmin: typeof isAdminActive === 'function' && isAdminActive() });
+    });
+    document.getElementById('ed-level-name')?.addEventListener('change', () => {
+      if (collabState.active) queueCollabEditEvent('title', 0, 0);
+    });
+
     // --- Account Settings Modal Controller (Notifications + Share Stats) ---
     function syncAccountSettingsModalInputs() {
       const st = getAccountSettings();
@@ -17766,6 +18729,7 @@
         'set-notif-friend-online': st.notifFriendOnline,
         'set-notif-friend-made': st.notifFriendLevelMade,
         'set-notif-friend-beaten': st.notifFriendLevelBeaten,
+        'set-notif-other': st.notifOther,
         'set-share-stats': st.shareStats
       };
       Object.keys(map).forEach(id => {
@@ -17785,11 +18749,13 @@
       const cFon = document.getElementById('set-notif-friend-online');
       const cMade = document.getElementById('set-notif-friend-made');
       const cBeat = document.getElementById('set-notif-friend-beaten');
+      const cOther = document.getElementById('set-notif-other');
       const cShare = document.getElementById('set-share-stats');
       st.notifChat = cChat ? !!cChat.checked : true;
       st.notifFriendOnline = cFon ? !!cFon.checked : true;
       st.notifFriendLevelMade = cMade ? !!cMade.checked : true;
       st.notifFriendLevelBeaten = cBeat ? !!cBeat.checked : true;
+      st.notifOther = cOther ? !!cOther.checked : true;
       st.shareStats = cShare ? !!cShare.checked : true;
       accountState.settings = st;
       saveAccountState();
@@ -17817,7 +18783,7 @@
         document.getElementById('account-settings-modal')?.classList.add('hidden');
       }
     });
-    ['set-notif-chat', 'set-notif-friend-online', 'set-notif-friend-made', 'set-notif-friend-beaten', 'set-share-stats'].forEach(id => {
+    ['set-notif-chat', 'set-notif-friend-online', 'set-notif-friend-made', 'set-notif-friend-beaten', 'set-notif-other', 'set-share-stats'].forEach(id => {
       document.getElementById(id)?.addEventListener('change', saveAccountSettingsFromUI);
     });
 

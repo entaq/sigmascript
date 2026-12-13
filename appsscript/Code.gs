@@ -543,6 +543,239 @@ function formatVoiceDurationText_(secs) {
   return m + ':' + (rem < 10 ? '0' : '') + rem;
 }
 
+// --- COLLAB & OTHER NOTIFICATIONS DATABASE ---
+const COLLAB_ACTIVE_WINDOW_MS_ = 25000;
+
+function getCollabsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Collabs');
+  if (!sh) {
+    sh = ss.insertSheet('Collabs');
+    sh.appendRow(['collabId', 'title', 'ownerKey', 'ownerUser', 'membersJson', 'draftJson', 'version', 'activeEditorsJson', 'lastEditSummary', 'createdAt', 'updatedAt']);
+  }
+  return sh;
+}
+
+function getCollabEditsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('CollabEdits');
+  if (!sh) {
+    sh = ss.insertSheet('CollabEdits');
+    sh.appendRow(['eventId', 'collabId', 'actorKey', 'actorUser', 'actionText', 'x', 'y', 'tileType', 'createdAt']);
+  }
+  return sh;
+}
+
+function getOtherNotificationsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('OtherNotifications');
+  if (!sh) {
+    sh = ss.insertSheet('OtherNotifications');
+    sh.appendRow(['notifId', 'targetKey', 'category', 'title', 'body', 'actorKey', 'actorUser', 'metaJson', 'createdAt', 'dismissed']);
+  }
+  return sh;
+}
+
+function parseCollabRow_(row, nowOpt) {
+  const nowTs = nowOpt || Date.now();
+  const collabId = String(row[0] || '').trim();
+  const title = String(row[1] || 'Untitled Collab').trim() || 'Untitled Collab';
+  const ownerKey = normalizeName_(row[2]);
+  const ownerUser = String(row[3] || ownerKey).trim() || ownerKey;
+  let members = [];
+  try {
+    const parsedM = row[4] ? JSON.parse(String(row[4])) : [];
+    if (Array.isArray(parsedM)) {
+      const seen = {};
+      parsedM.forEach(function (m) {
+        const mk = normalizeName_(typeof m === 'string' ? m : (m && (m.nameKey || m.username)));
+        const mu = String(typeof m === 'string' ? m : ((m && m.username) || mk)).trim() || mk;
+        if (mk && !seen[mk]) {
+          seen[mk] = true;
+          members.push({ nameKey: mk, username: mu });
+        }
+      });
+    }
+  } catch (_) {}
+  if (ownerKey && !members.some(function (m) { return m.nameKey === ownerKey; })) {
+    members.unshift({ nameKey: ownerKey, username: ownerUser });
+  }
+  const draftJson = String(row[5] || '');
+  const version = Math.max(1, Number(row[6]) || 1);
+  let activeMap = {};
+  try {
+    const rawA = row[7] ? JSON.parse(String(row[7])) : {};
+    if (rawA && typeof rawA === 'object') activeMap = rawA;
+  } catch (_) {}
+  const activeEditors = [];
+  const prunedActiveMap = {};
+  Object.keys(activeMap).forEach(function (ak) {
+    const item = activeMap[ak];
+    const at = Number(item && item.at) || 0;
+    if (at > 0 && (nowTs - at) <= COLLAB_ACTIVE_WINDOW_MS_) {
+      const nk = normalizeName_(ak);
+      const nu = String((item && item.username) || nk).trim() || nk;
+      prunedActiveMap[nk] = { username: nu, at: at };
+      activeEditors.push({ nameKey: nk, username: nu, at: at });
+    }
+  });
+  return {
+    collabId: collabId,
+    title: title,
+    ownerKey: ownerKey,
+    ownerUser: ownerUser,
+    members: members,
+    draftJson: draftJson,
+    version: version,
+    activeMap: prunedActiveMap,
+    activeEditors: activeEditors,
+    lastEditSummary: String(row[8] || '').trim(),
+    createdAt: Number(row[9]) || 0,
+    updatedAt: Number(row[10]) || 0
+  };
+}
+
+function findCollabRow_(sh, collabId) {
+  const targetId = String(collabId || '').trim();
+  if (!targetId) return null;
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim() === targetId) {
+      return { rowIdx: i + 1, row: rows[i], parsed: parseCollabRow_(rows[i]) };
+    }
+  }
+  return null;
+}
+
+function isCollabMember_(collabObj, userKey) {
+  const nk = normalizeName_(userKey);
+  if (!nk || !collabObj) return false;
+  if (collabObj.ownerKey === nk) return true;
+  return (collabObj.members || []).some(function (m) { return m.nameKey === nk; });
+}
+
+function pushOtherNotification_(targetKey, category, title, bodyText, actorKey, actorUser, metaObj, coalesceKey) {
+  const tKey = normalizeName_(targetKey);
+  if (!tKey) return '';
+  const sh = getOtherNotificationsSheet_();
+  const nowTs = Date.now();
+  const meta = (metaObj && typeof metaObj === 'object') ? metaObj : {};
+  if (coalesceKey) meta.coalesceKey = String(coalesceKey);
+
+  // Coalesce rapid updates for the same undismissed notification within 10 minutes
+  if (coalesceKey) {
+    const lastRow = sh.getLastRow();
+    if (lastRow >= 2) {
+      const scanCount = Math.min(120, lastRow - 1);
+      const startRow = lastRow - scanCount + 1;
+      const rows = sh.getRange(startRow, 1, scanCount, 10).getValues();
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const r = rows[i];
+        const dismissed = String(r[9] || '').trim();
+        if (dismissed === '1' || dismissed === 'true') continue;
+        if (normalizeName_(r[1]) !== tKey) continue;
+        if (String(r[2] || '').trim() !== String(category || 'other')) continue;
+        const createdAt = Number(r[8]) || 0;
+        if (nowTs - createdAt > 600000) continue;
+        let oldMeta = {};
+        try { oldMeta = r[7] ? JSON.parse(String(r[7])) : {}; } catch (_) {}
+        if (oldMeta && oldMeta.coalesceKey === String(coalesceKey)) {
+          const prevCount = Math.max(1, Number(oldMeta.editCount) || 1);
+          meta.editCount = prevCount + 1;
+          const sheetRow = startRow + i;
+          sh.getRange(sheetRow, 4, 1, 6).setValues([[
+            String(title || '').slice(0, 120),
+            String(bodyText || '').slice(0, 400),
+            normalizeName_(actorKey),
+            String(actorUser || actorKey || '').slice(0, 60),
+            JSON.stringify(meta),
+            nowTs
+          ]]);
+          return String(r[0] || '');
+        }
+      }
+    }
+  }
+
+  const notifId = 'on_' + nowTs.toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  sh.appendRow([
+    notifId,
+    tKey,
+    String(category || 'other').slice(0, 40),
+    String(title || 'Notification').slice(0, 120),
+    String(bodyText || '').slice(0, 400),
+    normalizeName_(actorKey),
+    String(actorUser || actorKey || '').slice(0, 60),
+    JSON.stringify(meta),
+    nowTs,
+    '0'
+  ]);
+  // Light pruning if sheet grows large
+  try {
+    const total = sh.getLastRow();
+    if (total > 800) {
+      sh.deleteRows(2, total - 500);
+    }
+  } catch (_) {}
+  return notifId;
+}
+
+function getPendingOtherNotificationsForUser_(nameKey) {
+  const nKey = normalizeName_(nameKey);
+  if (!nKey) return [];
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('OtherNotifications');
+  if (!sh) return [];
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return [];
+  const scanCount = Math.min(250, lastRow - 1);
+  const startRow = lastRow - scanCount + 1;
+  const rows = sh.getRange(startRow, 1, scanCount, 10).getValues();
+  const out = [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (normalizeName_(r[1]) !== nKey) continue;
+    const dism = String(r[9] || '').trim();
+    if (dism === '1' || dism === 'true') continue;
+    let meta = {};
+    try { meta = r[7] ? JSON.parse(String(r[7])) : {}; } catch (_) {}
+    out.push({
+      notifId: String(r[0] || '').trim(),
+      category: String(r[2] || 'other').trim(),
+      title: String(r[3] || 'Notification').trim(),
+      body: String(r[4] || '').trim(),
+      actorKey: normalizeName_(r[5]),
+      actorUser: String(r[6] || '').trim(),
+      meta: meta,
+      createdAt: Number(r[8]) || 0
+    });
+    if (out.length >= 25) break;
+  }
+  return out;
+}
+
+function dismissOtherNotificationsForUser_(nameKey, notifId) {
+  const nKey = normalizeName_(nameKey);
+  if (!nKey) return 0;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('OtherNotifications');
+  if (!sh) return 0;
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return 0;
+  const rows = sh.getRange(2, 1, lastRow - 1, 10).getValues();
+  let count = 0;
+  for (let i = 0; i < rows.length; i++) {
+    if (normalizeName_(rows[i][1]) !== nKey) continue;
+    const dism = String(rows[i][9] || '').trim();
+    if (dism === '1' || dism === 'true') continue;
+    if (notifId === 'ALL' || String(rows[i][0] || '').trim() === String(notifId || '').trim()) {
+      sh.getRange(i + 2, 10).setValue('1');
+      count++;
+    }
+  }
+  return count;
+}
+
 function getSavesMetaRows_() {
   const sh = getSavesSheet_();
   const lastRow = sh.getLastRow();
@@ -1146,10 +1379,11 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.28',
+        version: '2.29',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
+          'createOrInviteCollab', 'listMyCollabs', 'getCollab', 'pollCollab', 'pushCollabEdit', 'deleteCollab', 'adminListCollabs', 'adminClaimCollab', 'dismissOtherNotification',
           'adminList', 'adminListGroups', 'adminUpdateGroupImage', 'adminGroupBan', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
           'adminRenameUser', 'adminSetLocks'
@@ -1288,6 +1522,7 @@ function handleLoadProgress_(p) {
         serverTime: Date.now(),
         unreadMessages: countUnreadForUser_(rKey),
         notifications: getPendingNotificationsForUser_(rKey),
+        otherNotifications: getPendingOtherNotificationsForUser_(rKey),
         saveData: JSON.parse(rJson)
       });
     } catch (_) {
@@ -1321,6 +1556,7 @@ function handleLoadProgress_(p) {
         serverTime: Date.now(),
         unreadMessages: countUnreadForUser_(rKey),
         notifications: getPendingNotificationsForUser_(rKey),
+        otherNotifications: getPendingOtherNotificationsForUser_(rKey),
         saveData: JSON.parse(rJson)
       });
     } catch (_) {
@@ -1697,6 +1933,14 @@ function doPost(e) {
             verifySig: String(body.media.verifySig || '').trim(),
             verifiedBy: String(body.media.verifiedBy || '').trim()
           };
+        } else if (mType === 'collab' && body.media.collabId) {
+          mediaObj = {
+            type: 'collab',
+            collabId: String(body.media.collabId || '').trim(),
+            title: String(body.media.title || 'Collab Level').trim().slice(0, 80),
+            ownerUser: String(body.media.ownerUser || fromUser).trim().slice(0, 40),
+            summary: String(body.media.summary || '').trim().slice(0, 140)
+          };
         } else {
           return jsonOut_({ ok: false, error: 'invalid_media' });
         }
@@ -1719,6 +1963,8 @@ function doPost(e) {
           if (mediaObj.mode === 'verify') text = '🎮 Verify my level: ' + lvTitle;
           else if (mediaObj.mode === 'verified') text = '✅ Verified level: ' + lvTitle;
           else text = '🗺️ Level: ' + lvTitle;
+        } else if (mediaObj.type === 'collab') {
+          text = '🤝 Collab invite: ' + String(mediaObj.title || 'Collab Level');
         }
       }
 
@@ -1869,7 +2115,614 @@ function doPost(e) {
         onlineFriends: onlineFriends,
         friendActivities: (resolvedKey && Array.isArray(body.friendKeys) && body.friendKeys.length > 0) ? getPendingFriendActivityForUser_(resolvedKey, body.friendKeys) : [],
         unreadMessages: resolvedKey ? countUnreadForUser_(resolvedKey) : 0,
-        notifications: resolvedKey ? getPendingNotificationsForUser_(resolvedKey) : []
+        notifications: resolvedKey ? getPendingNotificationsForUser_(resolvedKey) : [],
+        otherNotifications: resolvedKey ? getPendingOtherNotificationsForUser_(resolvedKey) : []
+      });
+    }
+
+    // --- LIVE COLLAB & OTHER NOTIFICATIONS API (Fast-path) ---
+    if (body.action === 'dismissOtherNotification') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      if (!selfKey) return jsonOut_({ ok: false, error: 'no_username' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+      const targetId = String(body.notifId || '').trim();
+      if (!targetId) return jsonOut_({ ok: false, error: 'invalid_notif_id' });
+      const dismissed = dismissOtherNotificationsForUser_(selfKey, targetId);
+      return jsonOut_({ ok: true, dismissed: dismissed });
+    }
+
+    if (body.action === 'createOrInviteCollab') {
+      const fromKey = normalizeName_(body.fromKey || body.nameKey || body.username);
+      const fromUser = String(body.fromUser || body.username || fromKey).trim().replace(/\s+/g, ' ');
+      if (!fromKey) return jsonOut_({ ok: false, error: 'no_username' });
+      const idCheck = verifyChatSender_(fromKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+      if (!idCheck.isAdmin) {
+        const ban = isBanned_(fromKey, body.ownerToken);
+        if (ban.banned) return jsonOut_({ ok: false, error: 'banned', reason: ban.reason });
+      }
+
+      const toKey = normalizeName_(body.toKey || body.toUser);
+      const toUser = String(body.toUser || toKey).trim().replace(/\s+/g, ' ');
+      if (!toKey || toKey === fromKey) return jsonOut_({ ok: false, error: 'invalid_peer' });
+
+      const draftStr = typeof body.draftJson === 'string' ? body.draftJson : JSON.stringify(body.draft || {});
+      if (draftStr.length > MAX_CELL_CHARS_) {
+        return jsonOut_({ ok: false, error: 'draft_too_large' });
+      }
+      const title = String(body.title || 'Collab Level').trim().slice(0, 60) || 'Collab Level';
+      const note = String(body.note || '').trim().slice(0, 200);
+      const summary = String(body.summary || '').trim().slice(0, 140);
+      const nowTs = Date.now();
+      const sh = getCollabsSheet_();
+
+      let collabId = String(body.collabId || '').trim();
+      let collabOut = null;
+      if (collabId) {
+        const found = findCollabRow_(sh, collabId);
+        if (!found) return jsonOut_({ ok: false, error: 'not_found' });
+        const c = found.parsed;
+        if (!idCheck.isAdmin && !isCollabMember_(c, fromKey)) {
+          return jsonOut_({ ok: false, error: 'forbidden' });
+        }
+        const members = c.members.slice();
+        if (!members.some(function (m) { return m.nameKey === toKey; })) {
+          members.push({ nameKey: toKey, username: toUser });
+        }
+        const nextVer = c.version + 1;
+        const activeMap = c.activeMap || {};
+        activeMap[fromKey] = { username: fromUser, at: nowTs };
+        const finalDraft = (draftStr && draftStr.length > 4) ? draftStr : c.draftJson;
+        const finalTitle = title || c.title;
+        sh.getRange(found.rowIdx, 2, 1, 10).setValues([[
+          finalTitle,
+          c.ownerKey,
+          c.ownerUser,
+          JSON.stringify(members),
+          finalDraft,
+          nextVer,
+          JSON.stringify(activeMap),
+          fromUser + ' invited ' + toUser,
+          c.createdAt || nowTs,
+          nowTs
+        ]]);
+        collabOut = {
+          collabId: collabId,
+          title: finalTitle,
+          ownerKey: c.ownerKey,
+          ownerUser: c.ownerUser,
+          members: members,
+          version: nextVer,
+          activeEditors: Object.keys(activeMap).map(function (k) { return { nameKey: k, username: activeMap[k].username, at: activeMap[k].at }; }),
+          lastEditSummary: fromUser + ' invited ' + toUser,
+          createdAt: c.createdAt || nowTs,
+          updatedAt: nowTs
+        };
+      } else {
+        collabId = 'col_' + nowTs.toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        const members = [
+          { nameKey: fromKey, username: fromUser },
+          { nameKey: toKey, username: toUser }
+        ];
+        const activeMap = {};
+        activeMap[fromKey] = { username: fromUser, at: nowTs };
+        sh.appendRow([
+          collabId,
+          title,
+          fromKey,
+          fromUser,
+          JSON.stringify(members),
+          draftStr,
+          1,
+          JSON.stringify(activeMap),
+          fromUser + ' started this collab with ' + toUser,
+          nowTs,
+          nowTs
+        ]);
+        collabOut = {
+          collabId: collabId,
+          title: title,
+          ownerKey: fromKey,
+          ownerUser: fromUser,
+          members: members,
+          version: 1,
+          activeEditors: [{ nameKey: fromKey, username: fromUser, at: nowTs }],
+          lastEditSummary: fromUser + ' started this collab with ' + toUser,
+          createdAt: nowTs,
+          updatedAt: nowTs
+        };
+      }
+
+      // Send a Chat card to the invited player so they can click straight into the Collab from Chat too
+      try {
+        const msgId = 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        const convoKey = makeConvoKey_(fromKey, toKey);
+        const chatMedia = {
+          type: 'collab',
+          collabId: collabId,
+          title: collabOut.title,
+          ownerUser: collabOut.ownerUser,
+          summary: summary
+        };
+        const chatText = note ? ('🤝 Collab "' + collabOut.title + '": ' + note) : ('🤝 Work on my collab level "' + collabOut.title + '" with me!');
+        const msgSh = getMessagesSheet_();
+        if (msgSh.getLastColumn() < 11) msgSh.getRange(1, 11).setValue('mediaJson');
+        msgSh.appendRow([msgId, convoKey, fromKey, fromUser, toKey, toUser, chatText, nowTs, 0, 0, JSON.stringify(chatMedia)]);
+      } catch (_) {}
+
+      // Also push an "Other" notification for the invited player
+      try {
+        pushOtherNotification_(
+          toKey,
+          'collab_invite',
+          '🤝 Collab Invite: ' + collabOut.title,
+          fromUser + ' sent you "' + collabOut.title + '" to work on together!' + (note ? (' "' + note + '"') : ''),
+          fromKey,
+          fromUser,
+          { collabId: collabId, collabTitle: collabOut.title, ownerUser: collabOut.ownerUser },
+          'invite:' + collabId + ':' + toKey
+        );
+      } catch (_) {}
+
+      return jsonOut_({ ok: true, serverTime: nowTs, collab: collabOut });
+    }
+
+    if (body.action === 'listMyCollabs') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      if (!selfKey) return jsonOut_({ ok: false, error: 'no_username' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sh = ss.getSheetByName('Collabs');
+      const nowTs = Date.now();
+      const list = [];
+      if (sh && sh.getLastRow() >= 2) {
+        const rows = sh.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+          const c = parseCollabRow_(rows[i], nowTs);
+          if (!c.collabId) continue;
+          if (!isCollabMember_(c, selfKey)) continue;
+          list.push({
+            collabId: c.collabId,
+            title: c.title,
+            ownerKey: c.ownerKey,
+            ownerUser: c.ownerUser,
+            isOwner: c.ownerKey === selfKey,
+            members: c.members,
+            version: c.version,
+            activeEditors: c.activeEditors,
+            lastEditSummary: c.lastEditSummary,
+            createdAt: c.createdAt,
+            updatedAt: c.updatedAt
+          });
+        }
+      }
+      list.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      return jsonOut_({ ok: true, serverTime: nowTs, collabs: list });
+    }
+
+    if (body.action === 'getCollab') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const selfUser = String(body.username || selfKey).trim().replace(/\s+/g, ' ');
+      const collabId = String(body.collabId || '').trim();
+      if (!collabId) return jsonOut_({ ok: false, error: 'invalid_collab_id' });
+      let isAdm = false;
+      if (body.adminUser && body.adminPin) {
+        const aCheck = verifyAdmin_(body.adminUser, body.adminPin, false);
+        if (aCheck.ok) isAdm = true;
+      }
+      if (!isAdm) {
+        if (!selfKey) return jsonOut_({ ok: false, error: 'no_username' });
+        const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+        if (!idCheck.ok) return jsonOut_(idCheck);
+        if (idCheck.isAdmin) isAdm = true;
+      }
+      const sh = getCollabsSheet_();
+      const found = findCollabRow_(sh, collabId);
+      if (!found) return jsonOut_({ ok: false, error: 'not_found' });
+      const c = found.parsed;
+      const actorKey = selfKey || normalizeName_(body.adminUser);
+      const actorUser = selfUser || String(body.adminUser || actorKey).trim();
+      if (!isAdm && !isCollabMember_(c, actorKey)) {
+        return jsonOut_({ ok: false, error: 'forbidden' });
+      }
+      const nowTs = Date.now();
+      const activeMap = c.activeMap || {};
+      const wasActiveBefore = !!(activeMap[actorKey] && (nowTs - Number(activeMap[actorKey].at || 0)) <= COLLAB_ACTIVE_WINDOW_MS_);
+      activeMap[actorKey] = { username: actorUser, at: nowTs };
+      try {
+        sh.getRange(found.rowIdx, 8).setValue(JSON.stringify(activeMap));
+      } catch (_) {}
+
+      // Notify owner & other collaborators when someone starts working on the collab!
+      if (!wasActiveBefore && !body.silentJoin) {
+        const recipients = {};
+        if (c.ownerKey && c.ownerKey !== actorKey) recipients[c.ownerKey] = true;
+        (c.members || []).forEach(function (m) {
+          if (m.nameKey && m.nameKey !== actorKey) recipients[m.nameKey] = true;
+        });
+        Object.keys(recipients).forEach(function (rk) {
+          try {
+            pushOtherNotification_(
+              rk,
+              'collab_working',
+              '🤝 Working on "' + c.title + '"',
+              actorUser + ' is working on your collab "' + c.title + '" right now!',
+              actorKey,
+              actorUser,
+              { collabId: c.collabId, collabTitle: c.title },
+              'work:' + c.collabId + ':' + actorKey
+            );
+          } catch (_) {}
+        });
+      }
+
+      // Find latest eventId cursor for this collab so subsequent pollCollab only fetches new edits
+      let latestEventId = '';
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const eSh = ss.getSheetByName('CollabEdits');
+      if (eSh && eSh.getLastRow() >= 2) {
+        const lastR = eSh.getLastRow();
+        const scanN = Math.min(100, lastR - 1);
+        const eRows = eSh.getRange(lastR - scanN + 1, 1, scanN, 9).getValues();
+        for (let i = eRows.length - 1; i >= 0; i--) {
+          if (String(eRows[i][1] || '').trim() === collabId) {
+            latestEventId = String(eRows[i][0] || '').trim();
+            break;
+          }
+        }
+      }
+
+      const activeList = Object.keys(activeMap).map(function (k) {
+        return { nameKey: k, username: activeMap[k].username, at: activeMap[k].at };
+      });
+      return jsonOut_({
+        ok: true,
+        serverTime: nowTs,
+        lastEventId: latestEventId,
+        collab: {
+          collabId: c.collabId,
+          title: c.title,
+          ownerKey: c.ownerKey,
+          ownerUser: c.ownerUser,
+          isOwner: c.ownerKey === actorKey,
+          canDelete: c.ownerKey === actorKey || isAdm,
+          members: c.members,
+          draftJson: c.draftJson,
+          version: c.version,
+          activeEditors: activeList,
+          lastEditSummary: c.lastEditSummary,
+          createdAt: c.createdAt,
+          updatedAt: c.updatedAt
+        }
+      });
+    }
+
+    if (body.action === 'pollCollab') {
+      const selfKey = normalizeName_(body.nameKey || body.username || body.adminUser);
+      const selfUser = String(body.username || body.adminUser || selfKey).trim().replace(/\s+/g, ' ');
+      const collabId = String(body.collabId || '').trim();
+      const sinceVer = Number(body.sinceVersion) || 0;
+      const sinceEventId = String(body.sinceEventId || '').trim();
+      if (!collabId || !selfKey) return jsonOut_({ ok: false, error: 'invalid_request' });
+
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sh = ss.getSheetByName('Collabs');
+      if (!sh) return jsonOut_({ ok: true, deleted: true });
+      const found = findCollabRow_(sh, collabId);
+      if (!found) return jsonOut_({ ok: true, deleted: true });
+      const c = found.parsed;
+      const isAdm = isAdminUserKey_(selfKey);
+      if (!isAdm && !isCollabMember_(c, selfKey)) {
+        return jsonOut_({ ok: false, error: 'forbidden' });
+      }
+
+      const nowTs = Date.now();
+      const activeMap = c.activeMap || {};
+      const prevAt = (activeMap[selfKey] && Number(activeMap[selfKey].at)) || 0;
+      activeMap[selfKey] = { username: selfUser, at: nowTs };
+      // Throttle presence cell writes to once every 6 seconds so polling stays fast
+      if (nowTs - prevAt >= 6000) {
+        try { sh.getRange(found.rowIdx, 8).setValue(JSON.stringify(activeMap)); } catch (_) {}
+      }
+
+      const newEvents = [];
+      let latestEventId = sinceEventId;
+      const eSh = ss.getSheetByName('CollabEdits');
+      if (eSh && eSh.getLastRow() >= 2) {
+        const lastR = eSh.getLastRow();
+        const scanN = Math.min(80, lastR - 1);
+        const eRows = eSh.getRange(lastR - scanN + 1, 1, scanN, 9).getValues();
+        let passedCursor = !sinceEventId;
+        let foundCursor = false;
+        if (sinceEventId) {
+          for (let j = 0; j < eRows.length; j++) {
+            if (String(eRows[j][0] || '').trim() === sinceEventId) {
+              foundCursor = true;
+              break;
+            }
+          }
+        }
+        for (let i = 0; i < eRows.length; i++) {
+          const r = eRows[i];
+          const eid = String(r[0] || '').trim();
+          if (sinceEventId && foundCursor) {
+            if (!passedCursor) {
+              if (eid === sinceEventId) passedCursor = true;
+              continue;
+            }
+          } else if (sinceEventId && !foundCursor) {
+            // Cursor fell off window — only return very recent events (< 6 seconds old)
+            if (nowTs - (Number(r[8]) || 0) > 6000) continue;
+          }
+          if (String(r[1] || '').trim() !== collabId) continue;
+          const evAt = Number(r[8]) || 0;
+          if (!sinceEventId && nowTs - evAt > 6000) continue;
+          latestEventId = eid;
+          newEvents.push({
+            eventId: eid,
+            actorKey: normalizeName_(r[2]),
+            actorUser: String(r[3] || '').trim(),
+            actionText: String(r[4] || '').trim(),
+            x: Number(r[5]),
+            y: Number(r[6]),
+            tileType: String(r[7] || '').trim(),
+            createdAt: evAt
+          });
+        }
+      }
+
+      const activeList = Object.keys(activeMap).map(function (k) {
+        return { nameKey: k, username: activeMap[k].username, at: activeMap[k].at };
+      });
+      return jsonOut_({
+        ok: true,
+        deleted: false,
+        serverTime: nowTs,
+        version: c.version,
+        title: c.title,
+        ownerKey: c.ownerKey,
+        ownerUser: c.ownerUser,
+        isOwner: c.ownerKey === selfKey,
+        canDelete: c.ownerKey === selfKey || isAdm,
+        members: c.members,
+        activeEditors: activeList,
+        lastEditSummary: c.lastEditSummary,
+        draftJson: (c.version > sinceVer) ? c.draftJson : null,
+        lastEventId: latestEventId,
+        events: newEvents
+      });
+    }
+
+    if (body.action === 'pushCollabEdit') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const selfUser = String(body.username || selfKey).trim().replace(/\s+/g, ' ');
+      const collabId = String(body.collabId || '').trim();
+      if (!collabId || !selfKey) return jsonOut_({ ok: false, error: 'invalid_request' });
+
+      let isAdm = false;
+      if (body.adminUser && body.adminPin) {
+        const aCheck = verifyAdmin_(body.adminUser, body.adminPin, false);
+        if (aCheck.ok) isAdm = true;
+      }
+      if (!isAdm) {
+        const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+        if (!idCheck.ok) return jsonOut_(idCheck);
+        if (idCheck.isAdmin) isAdm = true;
+      }
+
+      const draftStr = typeof body.draftJson === 'string' ? body.draftJson : JSON.stringify(body.draft || {});
+      if (!draftStr || draftStr.length > MAX_CELL_CHARS_) {
+        return jsonOut_({ ok: false, error: 'draft_too_large' });
+      }
+
+      const sh = getCollabsSheet_();
+      const found = findCollabRow_(sh, collabId);
+      if (!found) return jsonOut_({ ok: false, error: 'not_found' });
+      const c = found.parsed;
+      if (!isAdm && !isCollabMember_(c, selfKey)) {
+        return jsonOut_({ ok: false, error: 'forbidden' });
+      }
+
+      const nowTs = Date.now();
+      const nextVer = c.version + 1;
+      const nextTitle = String(body.title || c.title || 'Collab Level').trim().slice(0, 60) || c.title;
+      const activeMap = c.activeMap || {};
+      activeMap[selfKey] = { username: selfUser, at: nowTs };
+
+      const rawEvents = Array.isArray(body.events) ? body.events.slice(-25) : [];
+      const eSh = getCollabEditsSheet_();
+      let lastEventId = '';
+      let lastActionDesc = 'edited the level';
+      const rowsToAppend = [];
+      rawEvents.forEach(function (ev, idx) {
+        if (!ev || typeof ev !== 'object') return;
+        const eid = 'ce_' + nowTs.toString(36) + '_' + idx + '_' + Math.random().toString(36).slice(2, 5);
+        const actText = String(ev.actionText || 'edited a tile').trim().slice(0, 80);
+        const ex = isFinite(Number(ev.x)) ? Math.round(Number(ev.x)) : 0;
+        const ey = isFinite(Number(ev.y)) ? Math.round(Number(ev.y)) : 0;
+        const tType = String(ev.tileType || '').trim().slice(0, 30);
+        rowsToAppend.push([eid, collabId, selfKey, selfUser, actText, ex, ey, tType, nowTs]);
+        lastEventId = eid;
+        lastActionDesc = actText;
+      });
+      if (rowsToAppend.length > 0) {
+        const startRow = eSh.getLastRow() + 1;
+        eSh.getRange(startRow, 1, rowsToAppend.length, 9).setValues(rowsToAppend);
+        try {
+          const totalE = eSh.getLastRow();
+          if (totalE > 500) {
+            eSh.deleteRows(2, totalE - 300);
+          }
+        } catch (_) {}
+      }
+
+      const summaryLine = selfUser + ' ' + lastActionDesc;
+      sh.getRange(found.rowIdx, 2, 1, 10).setValues([[
+        nextTitle,
+        c.ownerKey,
+        c.ownerUser,
+        JSON.stringify(c.members),
+        draftStr,
+        nextVer,
+        JSON.stringify(activeMap),
+        summaryLine,
+        c.createdAt || nowTs,
+        nowTs
+      ]]);
+
+      // Notify owner & collaborators of what was added (coalesced into 1 tidy notification per actor+collab!)
+      const recipients = {};
+      if (c.ownerKey && c.ownerKey !== selfKey) recipients[c.ownerKey] = true;
+      (c.members || []).forEach(function (m) {
+        if (m.nameKey && m.nameKey !== selfKey) recipients[m.nameKey] = true;
+      });
+      Object.keys(recipients).forEach(function (rk) {
+        try {
+          pushOtherNotification_(
+            rk,
+            'collab_edit',
+            '🤝 Collab Update: ' + nextTitle,
+            selfUser + ' is working on "' + nextTitle + '" — ' + lastActionDesc + '!',
+            selfKey,
+            selfUser,
+            { collabId: collabId, collabTitle: nextTitle, lastAction: lastActionDesc },
+            'edit:' + collabId + ':' + selfKey
+          );
+        } catch (_) {}
+      });
+
+      const activeList = Object.keys(activeMap).map(function (k) {
+        return { nameKey: k, username: activeMap[k].username, at: activeMap[k].at };
+      });
+      return jsonOut_({
+        ok: true,
+        serverTime: nowTs,
+        version: nextVer,
+        lastEventId: lastEventId,
+        activeEditors: activeList,
+        lastEditSummary: summaryLine
+      });
+    }
+
+    if (body.action === 'deleteCollab') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const collabId = String(body.collabId || '').trim();
+      if (!collabId) return jsonOut_({ ok: false, error: 'invalid_collab_id' });
+      let isAdm = false;
+      if (body.adminUser && body.adminPin) {
+        const aCheck = verifyAdmin_(body.adminUser, body.adminPin, false);
+        if (aCheck.ok) isAdm = true;
+      }
+      if (!isAdm) {
+        if (!selfKey) return jsonOut_({ ok: false, error: 'no_username' });
+        const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+        if (!idCheck.ok) return jsonOut_(idCheck);
+        if (idCheck.isAdmin) isAdm = true;
+      }
+      const sh = getCollabsSheet_();
+      const found = findCollabRow_(sh, collabId);
+      if (!found) return jsonOut_({ ok: false, error: 'not_found' });
+      const c = found.parsed;
+      if (!isAdm && c.ownerKey !== selfKey) {
+        return jsonOut_({ ok: false, error: 'owner_only' });
+      }
+      sh.deleteRow(found.rowIdx);
+      try {
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
+        const eSh = ss.getSheetByName('CollabEdits');
+        if (eSh && eSh.getLastRow() >= 2) {
+          const eRows = eSh.getDataRange().getValues();
+          for (let i = eRows.length - 1; i >= 1; i--) {
+            if (String(eRows[i][1] || '').trim() === collabId) {
+              eSh.deleteRow(i + 1);
+            }
+          }
+        }
+      } catch (_) {}
+      return jsonOut_({ ok: true, deleted: true, collabId: collabId });
+    }
+
+    if (body.action === 'adminListCollabs') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, false);
+      if (!auth.ok) return jsonOut_(auth);
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sh = ss.getSheetByName('Collabs');
+      const nowTs = Date.now();
+      const list = [];
+      if (sh && sh.getLastRow() >= 2) {
+        const rows = sh.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+          const c = parseCollabRow_(rows[i], nowTs);
+          if (!c.collabId) continue;
+          list.push({
+            collabId: c.collabId,
+            title: c.title,
+            ownerKey: c.ownerKey,
+            ownerUser: c.ownerUser,
+            members: c.members,
+            version: c.version,
+            activeEditors: c.activeEditors,
+            lastEditSummary: c.lastEditSummary,
+            createdAt: c.createdAt,
+            updatedAt: c.updatedAt
+          });
+        }
+      }
+      list.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      return jsonOut_({ ok: true, serverTime: nowTs, collabs: list });
+    }
+
+    if (body.action === 'adminClaimCollab') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, false);
+      if (!auth.ok) return jsonOut_(auth);
+      const collabId = String(body.collabId || '').trim();
+      if (!collabId) return jsonOut_({ ok: false, error: 'invalid_collab_id' });
+      const sh = getCollabsSheet_();
+      const found = findCollabRow_(sh, collabId);
+      if (!found) return jsonOut_({ ok: false, error: 'not_found' });
+      const c = found.parsed;
+      const newOwnerKey = normalizeName_(body.adminUser);
+      const newOwnerUser = String(body.adminUser || newOwnerKey).trim();
+      const prevOwnerKey = c.ownerKey;
+      const members = c.members.slice();
+      if (!members.some(function (m) { return m.nameKey === newOwnerKey; })) {
+        members.unshift({ nameKey: newOwnerKey, username: newOwnerUser });
+      }
+      const nowTs = Date.now();
+      const summaryLine = newOwnerUser + ' took ownership of this collab';
+      sh.getRange(found.rowIdx, 3, 1, 9).setValues([[
+        newOwnerKey,
+        newOwnerUser,
+        JSON.stringify(members),
+        c.draftJson,
+        c.version + 1,
+        JSON.stringify(c.activeMap || {}),
+        summaryLine,
+        c.createdAt || nowTs,
+        nowTs
+      ]]);
+      if (prevOwnerKey && prevOwnerKey !== newOwnerKey) {
+        try {
+          pushOtherNotification_(
+            prevOwnerKey,
+            'collab_ownership',
+            '👑 Collab Ownership Changed',
+            newOwnerUser + ' (Admin) took ownership of collab "' + c.title + '".',
+            newOwnerKey,
+            newOwnerUser,
+            { collabId: c.collabId, collabTitle: c.title },
+            'owner:' + c.collabId
+          );
+        } catch (_) {}
+      }
+      return jsonOut_({
+        ok: true,
+        collabId: c.collabId,
+        ownerKey: newOwnerKey,
+        ownerUser: newOwnerUser,
+        members: members
       });
     }
 
@@ -2741,12 +3594,16 @@ function doPost(e) {
         if (sd.account && typeof sd.account === 'object') {
           sd.account.pin = '';
         }
+        const rKeyNorm = normalizeName_(rUser);
+        const targetRole = getAdminRole_(rKeyNorm);
         return jsonOut_({
           ok: true,
           username: rUser,
-          nameKey: normalizeName_(rUser),
+          nameKey: rKeyNorm,
           pin: '',
           ownerToken: rTok,
+          isAdmin: !!targetRole,
+          adminRole: targetRole,
           hasCloudSave: true,
           saveData: sd
         });
@@ -2765,12 +3622,16 @@ function doPost(e) {
         }
       }
       if (!uTok) uTok = 'adm_' + Date.now();
+      const uKeyNorm = normalizeName_(uName);
+      const uRole = getAdminRole_(uKeyNorm);
       return jsonOut_({
         ok: true,
         username: uName,
-        nameKey: normalizeName_(uName),
+        nameKey: uKeyNorm,
         pin: '',
         ownerToken: uTok,
+        isAdmin: !!uRole,
+        adminRole: uRole,
         hasCloudSave: false,
         saveData: buildStarterSaveData_(uName, uTok, '')
       });
