@@ -450,7 +450,7 @@
         <span class="font-mono-code font-bold text-lg tracking-wide text-[#24e5f0] group-hover:text-white transition">SigmaScript</span>
       </button>
 
-      <nav class="flex items-center gap-2 sm:gap-3 font-mono-code text-xs sm:text-sm font-semibold">
+      <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2.5 font-mono-code text-xs sm:text-sm font-semibold">
         <button data-view="backstory" type="button" class="nav-tab nav-link-glow px-2.5 py-1.5 rounded">Backstory</button>
         <span class="text-[#3a4454] select-none">|</span>
         <button data-view="coder" type="button" class="nav-tab nav-link-glow px-2.5 py-1.5 rounded">Coder</button>
@@ -458,6 +458,13 @@
         <button data-view="editor" type="button" class="nav-tab nav-link-glow px-2.5 py-1.5 rounded">The Editor</button>
         <span class="text-[#3a4454] select-none">|</span>
         <button data-view="howto" type="button" class="nav-tab nav-link-glow px-2.5 py-1.5 rounded">How to code</button>
+        <span class="text-[#3a4454] select-none">|</span>
+        <button id="header-nav-stats" type="button" class="nav-link-glow px-2.5 py-1.5 rounded">Stats</button>
+        <span class="text-[#3a4454] select-none">|</span>
+        <button id="header-nav-chat" type="button" class="nav-link-glow px-2.5 py-1.5 rounded inline-flex items-center gap-1.5">
+          <span>Chat</span>
+          <span id="header-chat-unread-badge" class="hidden px-1.5 py-0 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-tight">0</span>
+        </button>
         <span id="header-nav-admin-sep" class="hidden text-[#3a4454] select-none">|</span>
         <button id="header-nav-admin" data-view="admin" type="button" class="hidden nav-tab nav-link-glow px-2.5 py-1.5 rounded text-[#facc15]">Admin</button>
       </nav>
@@ -732,8 +739,8 @@
           <button id="ed-btn-collabs" type="button" class="indie-btn px-3 py-1.5 bg-[#7c3aed] hover:bg-[#8b5cf6] text-white font-mono-code font-extrabold text-xs">
             🤝 Collabs
           </button>
-          <button id="ed-btn-stats" type="button" class="indie-btn px-3 py-1.5 bg-[#f59e0b] hover:bg-[#fbbf24] text-[#0b0e14] font-mono-code font-extrabold text-xs">
-            🏆 Stats
+          <button id="ed-btn-stats" type="button" class="indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-xs">
+            Stats
           </button>
           <button id="ed-btn-clear" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">
             Clear Map
@@ -2087,48 +2094,37 @@
     </div>
   </div>
 
-  <!-- GD-STYLE EDITOR STATS / LEADERBOARD MODAL -->
-  <div id="ed-stats-modal" class="hidden fixed inset-0 z-[71] bg-black/85 flex items-center justify-center p-3 sm:p-6">
-    <div class="w-full max-w-3xl max-h-[88vh] bg-[#0f172a] border-2 border-[#facc15] rounded-2xl flex flex-col overflow-hidden" style="box-shadow: 0 0 28px rgba(250, 204, 21, 0.25), 6px 6px 0 rgba(0,0,0,0.85);">
-      <div class="px-4 py-3 bg-gradient-to-r from-[#1e1b4b] via-[#172554] to-[#1e1b4b] border-b-2 border-[#facc15]/60 flex items-center justify-between gap-3">
-        <div class="min-w-0 flex items-center gap-2.5">
-          <span class="text-2xl leading-none select-none">🏆</span>
-          <div class="min-w-0">
-            <h2 class="font-mono-code text-base sm:text-lg font-extrabold text-[#facc15] uppercase tracking-wider truncate" style="text-shadow: 2px 2px 0 #0b0e14;">SigmaScript Leaderboards</h2>
-            <p class="text-[11px] text-[#cbd5e1] truncate">Top players across Aura, Levels Beaten, Achievements, and Coder Campaign!</p>
-          </div>
+  <!-- STATS / LEADERBOARD MODAL (SigmaScript Indie Style) -->
+  <div id="ed-stats-modal" class="hidden fixed inset-0 z-[71] bg-black/80 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-3xl max-h-[86vh] bg-[#141821] border-2 border-[#0b0e14] rounded-md flex flex-col overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-4 py-3 bg-[#1a1f29] border-b-2 border-[#0b0e14] flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="font-mono-code text-base sm:text-lg font-extrabold text-[#1ee3cf] uppercase tracking-wider truncate" style="text-shadow: 2px 2px 0 #0b0e14;">Stats</h2>
+          <p class="font-mono-code text-[11px] text-[#9aa4b2] truncate">Top players by Aura, Levels Beaten, Achievements, and Coder Levels</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-refresh-ed-stats" type="button" class="indie-btn px-2.5 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs">Refresh</button>
-          <button id="btn-close-ed-stats" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">Close</button>
+          <button id="btn-refresh-ed-stats" type="button" class="indie-btn px-3 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs">Refresh</button>
+          <button id="btn-close-ed-stats" type="button" class="indie-btn px-3 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">Close</button>
         </div>
       </div>
 
-      <!-- 4 GD-Style Category Tabs -->
-      <div id="ed-stats-tabs" class="px-4 pt-3 pb-2 bg-[#0b1220] border-b border-[#2b3240] grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono-code text-xs">
-        <button type="button" data-stats-tab="aura" class="ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 border-[#facc15] bg-[#2a2210] text-[#fde047] font-extrabold transition flex items-center justify-center gap-1.5">
-          <span>⚡</span><span>Most Aura</span>
-        </button>
-        <button type="button" data-stats-tab="levelsBeaten" class="ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 border-[#2b3240] bg-[#141c2f] text-[#cbd5e1] font-bold transition flex items-center justify-center gap-1.5">
-          <span>⭐</span><span>Most Levels Beaten</span>
-        </button>
-        <button type="button" data-stats-tab="achievements" class="ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 border-[#2b3240] bg-[#141c2f] text-[#cbd5e1] font-bold transition flex items-center justify-center gap-1.5">
-          <span>🏅</span><span>Most Achievements</span>
-        </button>
-        <button type="button" data-stats-tab="coderLevelsBeaten" class="ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 border-[#2b3240] bg-[#141c2f] text-[#cbd5e1] font-bold transition flex items-center justify-center gap-1.5">
-          <span>💻</span><span>Coder Levels</span>
-        </button>
+      <!-- 4 Category Tabs -->
+      <div id="ed-stats-tabs" class="px-4 py-2.5 bg-[#12151c] border-b-2 border-[#0b0e14] grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono-code text-xs">
+        <button type="button" data-stats-tab="aura" class="ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#facc15] text-[#0b0e14] font-extrabold text-center">Most Aura</button>
+        <button type="button" data-stats-tab="levelsBeaten" class="ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-center">Levels Beaten</button>
+        <button type="button" data-stats-tab="achievements" class="ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-center">Achievements</button>
+        <button type="button" data-stats-tab="coderLevelsBeaten" class="ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-center">Coder Levels</button>
       </div>
 
       <!-- Your Rank Bar + Player Search -->
-      <div class="px-4 py-2.5 bg-[#0e1526] border-b border-[#2b3240] flex flex-wrap items-center justify-between gap-2 font-mono-code text-xs">
-        <div id="ed-stats-my-rank" class="text-[#1ee3cf] font-bold">Loading your rank...</div>
-        <input id="ed-stats-search" type="text" placeholder="Filter player name..." autocomplete="off" class="w-44 sm:w-56 px-2.5 py-1 rounded-lg bg-[#090e1a] border border-[#334155] focus:border-[#facc15] text-[#e6edf3] text-xs font-mono-code focus:outline-none" />
+      <div class="px-4 py-2 bg-[#0d1016] border-b border-[#2b3240] flex flex-wrap items-center justify-between gap-2 font-mono-code text-xs">
+        <div id="ed-stats-my-rank" class="text-[#1ee3cf] font-bold">Loading rank...</div>
+        <input id="ed-stats-search" type="text" placeholder="Search player..." autocomplete="off" class="w-44 sm:w-52 px-2.5 py-1 rounded bg-[#141821] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] text-xs font-mono-code focus:outline-none" />
       </div>
 
-      <div class="p-4 space-y-2.5 overflow-y-auto custom-scroll flex-1 bg-[#0b1120]">
-        <div id="ed-stats-status" class="font-mono-code text-xs text-[#9aa4b2]"></div>
-        <div id="ed-stats-list" class="space-y-2"></div>
+      <div class="p-3.5 space-y-2 overflow-y-auto custom-scroll flex-1 bg-[#141821]">
+        <div id="ed-stats-status" class="font-mono-code text-[11px] text-[#9aa4b2]"></div>
+        <div id="ed-stats-list" class="space-y-1.5"></div>
       </div>
     </div>
   </div>
@@ -14566,7 +14562,7 @@
     function updateUnreadMessagesBadges(count) {
       const n = Math.max(0, Number(count) || 0);
       const label = n > 99 ? '99+' : String(n);
-      ['home-account-unread-badge', 'acc-msg-unread-badge', 'admin-msg-unread-badge'].forEach(id => {
+      ['home-account-unread-badge', 'acc-msg-unread-badge', 'admin-msg-unread-badge', 'header-chat-unread-badge'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         el.textContent = label;
@@ -19505,43 +19501,23 @@
     const ED_STATS_TABS = {
       aura: {
         label: 'Most Aura',
-        icon: '⚡',
-        unit: 'Aura',
-        accentBorder: 'border-[#facc15]',
-        accentBg: 'bg-[#2a2210]',
-        accentText: 'text-[#fde047]',
-        pillClass: 'bg-amber-950/90 border-amber-400 text-amber-200',
-        formatVal: (v) => `⚡ ${Number(v || 0).toLocaleString()}`
+        valClass: 'text-[#facc15]',
+        formatVal: (v) => `${Number(v || 0).toLocaleString()} Aura`
       },
       levelsBeaten: {
-        label: 'Most Levels Beaten',
-        icon: '⭐',
-        unit: 'Levels',
-        accentBorder: 'border-[#1ee3cf]',
-        accentBg: 'bg-[#0e2a2d]',
-        accentText: 'text-[#5eead4]',
-        pillClass: 'bg-teal-950/90 border-teal-400 text-teal-200',
-        formatVal: (v) => `⭐ ${Number(v || 0).toLocaleString()}`
+        label: 'Levels Beaten',
+        valClass: 'text-[#1ee3cf]',
+        formatVal: (v) => `${Number(v || 0).toLocaleString()} Beaten`
       },
       achievements: {
-        label: 'Most Achievements',
-        icon: '🏅',
-        unit: 'Achievements',
-        accentBorder: 'border-[#c084fc]',
-        accentBg: 'bg-[#241238]',
-        accentText: 'text-[#e9d5ff]',
-        pillClass: 'bg-purple-950/90 border-purple-400 text-purple-200',
-        formatVal: (v) => `🏅 ${Number(v || 0).toLocaleString()}`
+        label: 'Achievements',
+        valClass: 'text-[#e6edf3]',
+        formatVal: (v) => `${Number(v || 0).toLocaleString()} Ach`
       },
       coderLevelsBeaten: {
-        label: 'Most Coder Levels Beaten',
-        icon: '💻',
-        unit: 'Coder Levels',
-        accentBorder: 'border-[#38bdf8]',
-        accentBg: 'bg-[#0c2438]',
-        accentText: 'text-[#7dd3fc]',
-        pillClass: 'bg-sky-950/90 border-sky-400 text-sky-200',
-        formatVal: (v) => `💻 ${Number(v || 0)} / 68`
+        label: 'Coder Levels',
+        valClass: 'text-[#38bdf8]',
+        formatVal: (v) => `${Number(v || 0)} / 68`
       }
     };
 
@@ -19569,6 +19545,8 @@
         levelsMadeCount: Number(achState.levelsMadeTotal) || 0,
         equipped: shopState.equipped || 'default',
         solidColor: shopState.solidColor || '#1ee3cf',
+        selectedBossSkin: shopState.selectedBossSkin || 'boss_kid',
+        selectedMemeId: shopState.selectedMemeId || 'm1',
         isOnline: true
       };
     }
@@ -19577,11 +19555,10 @@
       const tabBtns = document.querySelectorAll('#ed-stats-tabs .ed-stats-tab-btn');
       tabBtns.forEach(btn => {
         const key = btn.dataset.statsTab || 'aura';
-        const cfg = ED_STATS_TABS[key] || ED_STATS_TABS.aura;
         const active = key === edStatsState.activeTab;
         btn.className = active
-          ? `ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 ${cfg.accentBorder} ${cfg.accentBg} ${cfg.accentText} font-extrabold transition flex items-center justify-center gap-1.5 shadow-lg`
-          : 'ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 border-[#2b3240] bg-[#141c2f] hover:bg-[#1e293b] text-[#9aa4b2] hover:text-[#e6edf3] font-bold transition flex items-center justify-center gap-1.5';
+          ? 'ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#facc15] text-[#0b0e14] font-extrabold text-center'
+          : 'ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#cbd5e1] font-bold text-center';
       });
     }
 
@@ -19594,7 +19571,6 @@
       const myRankEl = document.getElementById('ed-stats-my-rank');
       if (!listEl) return;
 
-      // Merge live local player stats into the cloud list so the player sees their up-to-date rank immediately
       const mergedMap = new Map();
       (edStatsState.players || []).forEach(p => {
         if (!p || !p.nameKey) return;
@@ -19612,6 +19588,10 @@
             levelsBeaten: Math.max(Number(existing.levelsBeaten) || 0, selfLocal.levelsBeaten),
             achievements: Math.max(Number(existing.achievements) || 0, selfLocal.achievements),
             coderLevelsBeaten: Math.max(Number(existing.coderLevelsBeaten) || 0, selfLocal.coderLevelsBeaten),
+            equipped: selfLocal.equipped || existing.equipped,
+            solidColor: selfLocal.solidColor || existing.solidColor,
+            selectedBossSkin: selfLocal.selectedBossSkin || existing.selectedBossSkin,
+            selectedMemeId: selfLocal.selectedMemeId || existing.selectedMemeId,
             isOnline: true
           });
         } else {
@@ -19632,11 +19612,11 @@
       if (myRankEl) {
         if (myIdx >= 0) {
           const me = ranked[myIdx];
-          myRankEl.innerHTML = `Your Rank (${cfg.label}): <span class="text-[#facc15] font-extrabold">#${myIdx + 1}</span> <span class="text-[#9aa4b2]">of ${ranked.length}</span> · <span class="text-white font-extrabold">${cfg.formatVal(me[tabKey])}</span>`;
+          myRankEl.innerHTML = `Your Rank (${cfg.label}): <span class="text-[#facc15] font-extrabold">#${myIdx + 1}</span> <span class="text-[#9aa4b2]">/ ${ranked.length}</span> · <span class="text-[#e6edf3] font-extrabold">${cfg.formatVal(me[tabKey])}</span>`;
         } else if (!selfKey) {
-          myRankEl.textContent = 'Sign in to an Account to appear on the Leaderboards!';
+          myRankEl.textContent = 'Sign in to an Account to see your rank.';
         } else {
-          myRankEl.textContent = `Showing ${ranked.length} ranked players`;
+          myRankEl.textContent = `${ranked.length} players ranked`;
         }
       }
 
@@ -19651,47 +19631,61 @@
 
       if (statusEl) {
         statusEl.textContent = edStatsState.loading
-          ? 'Loading global leaderboards from Cloud...'
+          ? 'Loading stats...'
           : (filtered.length === 0
-              ? (q ? `No players matched "${edStatsState.search}".` : 'No leaderboard data yet.')
-              : `Top ${filtered.length} players ranked by ${cfg.label}${q ? ` (matching "${edStatsState.search}")` : ''}`);
+              ? (q ? `No players matched "${edStatsState.search}".` : 'No players yet.')
+              : `Showing ${filtered.length} player${filtered.length === 1 ? '' : 's'} · Sorted by ${cfg.label}`);
       }
 
       listEl.innerHTML = '';
       filtered.forEach(({ player: p, rank }) => {
         const isMe = selfKey && p.nameKey === selfKey;
-        const rankStyle = rank === 1
-          ? { badge: 'bg-gradient-to-br from-[#fde047] to-[#d97706] text-[#0b0e14] border-[#fef08a]', row: 'border-[#facc15] bg-gradient-to-r from-[#261d09] via-[#191b27] to-[#141a2b]', crown: '👑 ' }
+        const badgeCls = rank === 1
+          ? 'bg-[#facc15] text-[#0b0e14] border-[#0b0e14]'
           : rank === 2
-            ? { badge: 'bg-gradient-to-br from-[#e2e8f0] to-[#94a3b8] text-[#0b0e14] border-[#f8fafc]', row: 'border-[#94a3b8]/80 bg-gradient-to-r from-[#1c2333] via-[#151c2c] to-[#121826]', crown: '🥈 ' }
+            ? 'bg-[#cbd5e1] text-[#0b0e14] border-[#0b0e14]'
             : rank === 3
-              ? { badge: 'bg-gradient-to-br from-[#fb923c] to-[#9a3412] text-[#fff7ed] border-[#fdba74]', row: 'border-[#fb923c]/80 bg-gradient-to-r from-[#241710] via-[#171b28] to-[#121826]', crown: '🥉 ' }
-              : { badge: 'bg-[#1e293b] text-[#cbd5e1] border-[#334155]', row: isMe ? 'border-[#1ee3cf] bg-[#0e222a]' : 'border-[#263147] bg-[#131b2e]', crown: '' };
+              ? 'bg-[#d97706] text-[#0b0e14] border-[#0b0e14]'
+              : 'bg-[#0d1016] text-[#9aa4b2] border-[#2b3240]';
+        const rowBorder = isMe
+          ? 'border-[#1ee3cf] bg-[#162129]'
+          : (rank === 1 ? 'border-[#facc15]/80 bg-[#1a1f29]' : 'border-[#2b3240] bg-[#1a1f29]');
 
         const row = document.createElement('div');
-        row.className = `px-3 py-2.5 rounded-xl border-2 ${rankStyle.row} flex items-center justify-between gap-3 transition`;
+        row.className = `px-3 py-2 rounded border-2 ${rowBorder} flex items-center justify-between gap-3`;
 
         const left = document.createElement('div');
-        left.className = 'flex items-center gap-3 min-w-0';
+        left.className = 'flex items-center gap-2.5 min-w-0';
 
-        const rankBadge = document.createElement('div');
-        rankBadge.className = `w-10 h-10 rounded-lg border-2 ${rankStyle.badge} font-mono-code font-extrabold text-sm flex items-center justify-center shrink-0`;
-        rankBadge.textContent = `#${rank}`;
+        const rankBox = document.createElement('div');
+        rankBox.className = `w-9 h-9 rounded border-2 ${badgeCls} font-mono-code font-extrabold text-xs flex items-center justify-center shrink-0`;
+        rankBox.textContent = `#${rank}`;
 
-        const avatarDot = document.createElement('div');
-        avatarDot.className = 'w-8 h-8 rounded-full border-2 border-[#0b0e14] flex items-center justify-center font-mono-code font-extrabold text-[11px] shrink-0 shadow';
-        avatarDot.style.background = p.solidColor || '#1ee3cf';
-        avatarDot.style.color = '#0b0e14';
-        avatarDot.textContent = '67';
+        let avatarEl;
+        if (typeof createIconPreviewElement === 'function') {
+          avatarEl = createIconPreviewElement({
+            equipped: p.equipped || 'default',
+            solidColor: p.solidColor || '#1ee3cf',
+            selectedBossSkin: p.selectedBossSkin || 'boss_kid',
+            selectedMemeId: p.selectedMemeId || 'm1'
+          }, 34);
+          avatarEl.classList.add('shrink-0');
+        } else {
+          avatarEl = document.createElement('div');
+          avatarEl.className = 'w-8 h-8 rounded-full border-2 border-[#0b0e14] flex items-center justify-center font-mono-code font-extrabold text-[11px] shrink-0';
+          avatarEl.style.background = p.solidColor || '#1ee3cf';
+          avatarEl.style.color = '#0b0e14';
+          avatarEl.textContent = '67';
+        }
 
         const info = document.createElement('div');
         info.className = 'min-w-0';
 
         const nameLine = document.createElement('div');
-        nameLine.className = 'flex items-center gap-1.5 flex-wrap font-mono-code text-sm font-extrabold text-[#f8fafc]';
+        nameLine.className = 'flex items-center gap-1.5 flex-wrap font-mono-code text-xs sm:text-sm font-extrabold text-[#e6edf3]';
         const nameTxt = document.createElement('span');
-        nameTxt.className = 'truncate max-w-[180px] sm:max-w-[260px]';
-        nameTxt.textContent = `${rankStyle.crown}${p.username || p.nameKey}`;
+        nameTxt.className = 'truncate max-w-[170px] sm:max-w-[260px]';
+        nameTxt.textContent = p.username || p.nameKey;
         nameLine.appendChild(nameTxt);
         if (p.isOnline) {
           const onDot = document.createElement('span');
@@ -19701,34 +19695,34 @@
         }
         if (isMe) {
           const youTag = document.createElement('span');
-          youTag.className = 'px-1.5 py-0.5 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf] text-[#1ee3cf] text-[9px] uppercase font-extrabold';
+          youTag.className = 'px-1.5 py-0.5 rounded bg-[#0d1016] border border-[#1ee3cf] text-[#1ee3cf] text-[9px] uppercase font-extrabold';
           youTag.textContent = 'YOU';
           nameLine.appendChild(youTag);
         }
         if (p.isOwnerAdmin) {
           const admTag = document.createElement('span');
-          admTag.className = 'px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-300 text-[9px] uppercase font-extrabold';
-          admTag.textContent = 'CREATOR';
+          admTag.className = 'px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] text-[9px] uppercase font-extrabold';
+          admTag.textContent = 'OWNER';
           nameLine.appendChild(admTag);
         } else if (p.isAdmin) {
           const admTag = document.createElement('span');
-          admTag.className = 'px-1.5 py-0.5 rounded bg-purple-500/20 border border-purple-400 text-purple-200 text-[9px] uppercase font-extrabold';
+          admTag.className = 'px-1.5 py-0.5 rounded bg-[#0d1016] border border-[#facc15]/70 text-[#facc15] text-[9px] uppercase font-extrabold';
           admTag.textContent = 'ADMIN';
           nameLine.appendChild(admTag);
         }
 
         const subLine = document.createElement('div');
-        subLine.className = 'font-mono-code text-[10px] text-[#94a3b8] truncate';
-        subLine.textContent = `⚡ ${(Number(p.aura) || 0).toLocaleString()} · ⭐ ${Number(p.levelsBeaten) || 0} beaten · 🏅 ${Number(p.achievements) || 0} ach · 💻 ${Number(p.coderLevelsBeaten) || 0}/68`;
+        subLine.className = 'font-mono-code text-[10px] text-[#9aa4b2] truncate';
+        subLine.textContent = `${(Number(p.aura) || 0).toLocaleString()} aura · ${Number(p.levelsBeaten) || 0} beaten · ${Number(p.achievements) || 0} ach · ${Number(p.coderLevelsBeaten) || 0}/68 coder`;
 
         info.appendChild(nameLine);
         info.appendChild(subLine);
-        left.appendChild(rankBadge);
-        left.appendChild(avatarDot);
+        left.appendChild(rankBox);
+        left.appendChild(avatarEl);
         left.appendChild(info);
 
         const right = document.createElement('div');
-        right.className = `px-3 py-1.5 rounded-lg border-2 ${cfg.pillClass} font-mono-code text-xs sm:text-sm font-extrabold shrink-0 whitespace-nowrap`;
+        right.className = `px-2.5 py-1 rounded bg-[#0d1016] border border-[#2b3240] font-mono-code text-xs sm:text-sm font-extrabold ${cfg.valClass} shrink-0 whitespace-nowrap`;
         right.textContent = cfg.formatVal(p[tabKey]);
 
         row.appendChild(left);
@@ -19770,6 +19764,14 @@
     }
 
     document.getElementById('ed-btn-stats')?.addEventListener('click', openEditorStatsModal);
+    document.getElementById('header-nav-stats')?.addEventListener('click', openEditorStatsModal);
+    document.getElementById('header-nav-chat')?.addEventListener('click', () => {
+      if (typeof hasSignedInAccount === 'function' && !hasSignedInAccount()) {
+        if (typeof openAccountModal === 'function') openAccountModal(true);
+        return;
+      }
+      openMessagesModalFromAccount(null);
+    });
     document.getElementById('btn-refresh-ed-stats')?.addEventListener('click', () => loadEditorStatsLeaderboard(true));
     document.getElementById('btn-close-ed-stats')?.addEventListener('click', () => {
       document.getElementById('ed-stats-modal')?.classList.add('hidden');
