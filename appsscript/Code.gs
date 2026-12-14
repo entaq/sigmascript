@@ -733,6 +733,7 @@ function getPendingOtherNotificationsForUser_(nameKey) {
   if (!sh) return [];
   const lastRow = sh.getLastRow();
   if (lastRow < 2) return [];
+  const callerIsUltimate = isUltimateAdminRole_(getAdminRole_(nKey));
   const scanCount = Math.min(250, lastRow - 1);
   const startRow = lastRow - scanCount + 1;
   const rows = sh.getRange(startRow, 1, scanCount, 10).getValues();
@@ -742,11 +743,13 @@ function getPendingOtherNotificationsForUser_(nameKey) {
     if (normalizeName_(r[1]) !== nKey) continue;
     const dism = String(r[9] || '').trim();
     if (dism === '1' || dism === 'true') continue;
+    const cat = String(r[2] || 'other').trim();
+    if (cat === 'admin_chat_monitor' && !callerIsUltimate) continue;
     let meta = {};
     try { meta = r[7] ? JSON.parse(String(r[7])) : {}; } catch (_) {}
     out.push({
       notifId: String(r[0] || '').trim(),
-      category: String(r[2] || 'other').trim(),
+      category: cat,
       title: String(r[3] || 'Notification').trim(),
       body: String(r[4] || '').trim(),
       actorKey: normalizeName_(r[5]),
@@ -1835,7 +1838,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.32',
+        version: '2.33',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
@@ -2462,9 +2465,10 @@ function doPost(e) {
 
       const isGroupTarget = toKey.indexOf('grp_') === 0;
       let resolvedToUser = toUser;
+      let grpSend = null;
       if (isGroupTarget) {
         const gMapSend = getGroupsMap_();
-        const grpSend = gMapSend[toKey];
+        grpSend = gMapSend[toKey];
         if (!grpSend) return jsonOut_({ ok: false, error: 'group_not_found' });
         if (!idCheck.isUltimateAdmin) {
           if (grpSend.bannedMembers.indexOf(fromKey) >= 0) {
@@ -2499,6 +2503,31 @@ function doPost(e) {
       if (appendErr) {
         return jsonOut_({ ok: false, error: 'server_error', message: String(appendErr && appendErr.message || appendErr) });
       }
+
+      // Notify every Ultimate Admin whenever anyone texts anybody else (DM or Group Chat) for chat safety monitoring!
+      try {
+        const adminsMapM = getAdminsMap_();
+        const monitorTitle = isGroupTarget
+          ? (fromUser + ' texted group "' + resolvedToUser + '"')
+          : (fromUser + ' texted ' + resolvedToUser);
+        const monitorMeta = {
+          msgId: msgId,
+          fromKey: fromKey,
+          fromUser: fromUser,
+          toKey: toKey,
+          toUser: resolvedToUser,
+          isGroup: isGroupTarget,
+          groupId: isGroupTarget ? toKey : ''
+        };
+        Object.keys(adminsMapM).forEach(function (admKey) {
+          const adm = adminsMapM[admKey];
+          if (!adm || !isUltimateAdminRole_(adm.role)) return;
+          if (admKey === fromKey) return;
+          if (!isGroupTarget && admKey === toKey) return;
+          if (isGroupTarget && grpSend && Array.isArray(grpSend.members) && grpSend.members.indexOf(admKey) >= 0) return;
+          addOtherNotification_(admKey, 'admin_chat_monitor', monitorTitle, text, fromKey, fromUser, monitorMeta);
+        });
+      } catch (_) {}
 
       return jsonOut_({
         ok: true,

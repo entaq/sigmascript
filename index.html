@@ -18596,13 +18596,18 @@
         if (ev.type === 'level_beaten') return stPrefs.notifFriendLevelBeaten;
         return stPrefs.notifOther;
       });
-      const otherItems = stPrefs.notifOther ? (otherNotifState.items || []) : [];
       const isAdmNow = typeof isAdminActive === 'function' && isAdminActive();
+      const isUltAdmNow = typeof isUltimateAdminActive === 'function' && isUltimateAdminActive();
+      const otherItems = (otherNotifState.items || []).filter(o => {
+        if (!o) return false;
+        if (o.category === 'admin_chat_monitor') return isUltAdmNow && stPrefs.notifChat !== false;
+        return stPrefs.notifOther;
+      });
       const sig = JSON.stringify(items.map(n => [n.msgId, n.fromUser, n.text, n.createdAt]))
         + '|' + JSON.stringify(friendItems.map(f => [f.id, f.username]))
         + '|' + JSON.stringify(activityItems.map(a => [a.eventId, a.type, a.levelTitle, a.suggestedDiff, friendActivityNotifState.ratedMap[a.eventId] || '']))
-        + '|' + JSON.stringify(otherItems.map(o => [o.notifId, o.title, o.body, o.createdAt, o.meta && o.meta.editCount]))
-        + '|' + notifState.userKey + '|' + (isAdmNow ? '1' : '0')
+        + '|' + JSON.stringify(otherItems.map(o => [o.notifId, o.category, o.title, o.body, o.createdAt, o.meta && o.meta.editCount]))
+        + '|' + notifState.userKey + '|' + (isAdmNow ? '1' : '0') + '|' + (isUltAdmNow ? '1' : '0')
         + '|' + JSON.stringify(stPrefs);
       if (sig === notifState.lastRenderSig) return;
       notifState.lastRenderSig = sig;
@@ -18629,30 +18634,43 @@
         stack.appendChild(bar);
       }
 
-      // Render Other notifications (Collabs & any other misc notifications)
+      // Render Other & Ultimate Admin Chat Monitor notifications
       otherItems.forEach(on => {
         const card = document.createElement('div');
+        const isChatMonitor = on.category === 'admin_chat_monitor';
         const isCollab = String(on.category || '').startsWith('collab');
-        card.className = `pointer-events-auto imsg-shell rounded-2xl border-2 px-3.5 py-3 shadow-2xl ${isCollab ? 'border-[#38bdf8]/85' : 'border-[#c084fc]/85'}`;
-        card.style.background = isCollab ? 'rgba(13, 24, 38, 0.96)' : 'rgba(24, 18, 36, 0.96)';
+        card.className = `pointer-events-auto imsg-shell rounded-2xl border-2 px-3.5 py-3 shadow-2xl ${isChatMonitor ? 'border-[#facc15]/90' : (isCollab ? 'border-[#38bdf8]/85' : 'border-[#c084fc]/85')}`;
+        card.style.background = isChatMonitor
+          ? 'rgba(32, 22, 10, 0.97)'
+          : (isCollab ? 'rgba(13, 24, 38, 0.96)' : 'rgba(24, 18, 36, 0.96)');
         card.style.backdropFilter = 'blur(16px)';
         card.setAttribute('data-other-notif', on.notifId);
         const timeLabel = formatChatDividerTime(on.createdAt, otherNotifState.serverTime || notifState.serverTime || Date.now());
         const collabId = on.meta && on.meta.collabId ? String(on.meta.collabId) : '';
         const editCount = on.meta && Number(on.meta.editCount) > 1 ? Number(on.meta.editCount) : 0;
+        const monFrom = on.meta && on.meta.fromUser ? String(on.meta.fromUser) : (on.actorUser || 'Player');
+        const monTo = on.meta && on.meta.toUser ? String(on.meta.toUser) : '';
+        const monIsGrp = !!(on.meta && on.meta.isGroup);
+        const titleHtml = isChatMonitor && monTo
+          ? `<span class="text-[#fde047]">${escapeHtml(monFrom)}</span> <span class="text-[#9aa4b2] font-normal">texted${monIsGrp ? ' group' : ''}</span> <span class="text-[#1ee3cf]">${escapeHtml(monTo)}</span>`
+          : escapeHtml(on.title || 'Notification');
+        const bodyHtml = isChatMonitor
+          ? `<div class="mt-1 px-2.5 py-1.5 rounded-lg bg-[#0d1016]/85 border border-[#facc15]/30 text-[13px] text-[#f8fafc] leading-snug break-words whitespace-pre-wrap">"${escapeHtml(on.body || '')}"</div>`
+          : `<div class="text-xs text-[#cbd5e1] leading-snug break-words">${escapeHtml(on.body || '')}${editCount > 1 ? ` <span class="text-[#38bdf8] font-mono-code font-bold">(${editCount} edits)</span>` : ''}</div>`;
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[10px] font-bold uppercase tracking-wider shrink-0 ${isCollab ? 'text-[#38bdf8]' : 'text-[#c084fc]'}">${isCollab ? '🤝 Collab · Other' : '🔔 Other'}</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider shrink-0 ${isChatMonitor ? 'text-[#facc15]' : (isCollab ? 'text-[#38bdf8]' : 'text-[#c084fc]')}">${isChatMonitor ? '🛡️ Chat Monitor' : (isCollab ? '🤝 Collab · Other' : '🔔 Other')}</span>
               <span class="text-[11px] text-[#9aa4b2] truncate">· ${escapeHtml(timeLabel)}</span>
             </div>
             <button type="button" class="onotif-close-btn w-6 h-6 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] text-xs font-bold inline-flex items-center justify-center shrink-0" aria-label="Close notification">✕</button>
           </div>
           <div class="mt-1.5 space-y-0.5">
-            <div class="text-sm font-bold text-[#e6edf3] break-words">${escapeHtml(on.title || 'Notification')}</div>
-            <div class="text-xs text-[#cbd5e1] leading-snug break-words">${escapeHtml(on.body || '')}${editCount > 1 ? ` <span class="text-[#38bdf8] font-mono-code font-bold">(${editCount} edits)</span>` : ''}</div>
+            <div class="text-sm font-bold text-[#e6edf3] break-words">${titleHtml}</div>
+            ${bodyHtml}
           </div>
           ${collabId ? `<div class="mt-2.5 flex items-center gap-2"><button type="button" class="onotif-open-collab px-3 py-1 rounded-full bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">🤝 Open Collab</button></div>` : ''}
+          ${isChatMonitor ? `<div class="mt-2 flex items-center gap-2"><button type="button" class="onotif-open-admin px-3 py-1 rounded-full bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">🛡️ Inspect ${escapeHtml(monFrom)} in Admin</button></div>` : ''}
         `;
         card.querySelector('.onotif-close-btn')?.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -18664,6 +18682,17 @@
           e.stopPropagation();
           if (collabId && typeof openCollabInEditor === 'function') {
             openCollabInEditor(collabId);
+          }
+        });
+        card.querySelector('.onotif-open-admin')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof switchView === 'function' && typeof isAdminActive === 'function' && isAdminActive()) {
+            switchView('admin');
+            const sInp = document.getElementById('admin-search');
+            if (sInp) {
+              sInp.value = monFrom;
+              if (typeof renderAdminDashboard === 'function') renderAdminDashboard();
+            }
           }
         });
         stack.appendChild(card);
