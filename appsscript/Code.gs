@@ -803,7 +803,159 @@ function getCachedPublicPlayersMap_() {
 }
 
 function invalidatePublicPlayersCache_() {
-  try { CacheService.getScriptCache().remove('PUBLIC_PLAYERS_V1'); } catch (_) {}
+  try {
+    const cache = CacheService.getScriptCache();
+    cache.remove('PUBLIC_PLAYERS_V1');
+    cache.remove('LEADERBOARD_STATS_V1');
+  } catch (_) {}
+}
+
+function getCachedLeaderboardStats_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    const cached = cache.get('LEADERBOARD_STATS_V1');
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (_) {}
+  const fresh = buildLeaderboardStats_();
+  try {
+    const raw = JSON.stringify(fresh);
+    if (raw.length < 95000) {
+      CacheService.getScriptCache().put('LEADERBOARD_STATS_V1', raw, 25);
+    }
+  } catch (_) {}
+  return fresh;
+}
+
+function buildLeaderboardStats_() {
+  const saveRows = getSavesSheet_().getDataRange().getValues();
+  const userRows = getUsersSheet_().getDataRange().getValues();
+  const allLevels = collectDeduplicatedLevels_();
+  const adminsMap = getAdminsMap_();
+  const deletedMap = getDeletedAccountsMap_();
+  const presenceMap = getPresenceMap_();
+  const bannedMap = getBannedMap_();
+  const nowTs = Date.now();
+  const ONLINE_WINDOW_MS = 90000;
+  const byKey = {};
+
+  function ensureEntry_(nKey, displayName) {
+    if (!nKey || deletedMap[nKey]) return null;
+    if (isBanned_(nKey, '', bannedMap).banned) return null;
+    if (!byKey[nKey]) {
+      byKey[nKey] = {
+        nameKey: nKey,
+        username: String(displayName || nKey).trim(),
+        isOwnerAdmin: nKey === ADMIN_NAME_KEY_,
+        isAdmin: false,
+        adminRole: '',
+        aura: 0,
+        levelsBeaten: 0,
+        achievements: 0,
+        coderLevelsBeaten: 0,
+        currentLevel: 1,
+        levelsMadeCount: 0,
+        equipped: 'default',
+        solidColor: '#1ee3cf',
+        selectedBossSkin: 'boss_kid',
+        selectedMemeId: 'm1',
+        joinedAt: 0,
+        isOnline: false,
+        _bestSaveUpd: -1
+      };
+    } else if (displayName && (!byKey[nKey].username || byKey[nKey].username === nKey)) {
+      byKey[nKey].username = String(displayName).trim();
+    }
+    return byKey[nKey];
+  }
+
+  for (let i = 1; i < saveRows.length; i++) {
+    const rKey = normalizeName_(saveRows[i][0] || saveRows[i][1]);
+    const rUser = String(saveRows[i][1] || '').trim();
+    const rTok = String(saveRows[i][3] || '').trim();
+    const rUpd = Number(saveRows[i][4]) || 0;
+    const rJson = saveRows[i][5];
+    if (!rKey || deletedMap[rKey]) continue;
+    if (isBanned_(rKey, rTok, bannedMap).banned) {
+      delete byKey[rKey];
+      continue;
+    }
+    const rec = ensureEntry_(rKey, rUser || rKey);
+    if (!rec) continue;
+    if (rUpd > 0 && (!rec.joinedAt || rUpd < rec.joinedAt)) rec.joinedAt = rUpd;
+    if (rUpd < rec._bestSaveUpd) continue;
+    rec._bestSaveUpd = rUpd;
+    if (rUser) rec.username = rUser;
+    if (rJson) {
+      try {
+        const sd = JSON.parse(rJson);
+        if (sd && typeof sd === 'object') {
+          const prog = sd.progress || {};
+          const shop = sd.shop || {};
+          const ach = sd.achievements || {};
+          const acc = sd.account || {};
+          const accJoined = Number(acc.joinedAt) || 0;
+          if (accJoined > 0 && (!rec.joinedAt || accJoined < rec.joinedAt)) rec.joinedAt = accJoined;
+          const mu = Math.max(0, Number(prog.maxUnlockedIdx) || 0);
+          let coderBeaten = Math.min(67, mu);
+          if (prog.ultimateExitCompleted) coderBeaten = 68;
+          else if (ach.citadelCompleted || prog.hasMasterKey) coderBeaten = Math.max(coderBeaten, 67);
+          const beatenByDiff = (ach.beatenByDiff && typeof ach.beatenByDiff === 'object') ? ach.beatenByDiff : {};
+          let diffSum = 0;
+          Object.keys(beatenByDiff).forEach(function (dk) {
+            diffSum += Math.max(0, Number(beatenByDiff[dk]) || 0);
+          });
+          const unlockedObj = (ach.unlocked && typeof ach.unlocked === 'object') ? ach.unlocked : {};
+          let achCount = 0;
+          Object.keys(unlockedObj).forEach(function (ak) {
+            if (unlockedObj[ak]) achCount++;
+          });
+          rec.aura = Math.max(0, Number(shop.totalAura) || 0);
+          rec.coderLevelsBeaten = coderBeaten;
+          rec.levelsBeaten = Math.max(diffSum, coderBeaten);
+          rec.achievements = achCount;
+          rec.currentLevel = Math.min(68, mu + 1);
+          rec.equipped = String(shop.equipped || 'default');
+          rec.solidColor = String(shop.solidColor || '#1ee3cf');
+          rec.selectedBossSkin = String(shop.selectedBossSkin || 'boss_kid');
+          rec.selectedMemeId = String(shop.selectedMemeId || 'm1');
+        }
+      } catch (_) {}
+    }
+  }
+
+  for (let i = 1; i < userRows.length; i++) {
+    const uKey = normalizeName_(userRows[i][0] || userRows[i][1]);
+    const uDisp = String(userRows[i][1] || '').trim();
+    const uAt = Number(userRows[i][3]) || 0;
+    const rec = ensureEntry_(uKey, uDisp || uKey);
+    if (!rec) continue;
+    if (uAt > 0 && (!rec.joinedAt || uAt < rec.joinedAt)) rec.joinedAt = uAt;
+  }
+
+  for (let i = 0; i < allLevels.length; i++) {
+    const lv = allLevels[i];
+    const aKey = normalizeName_(lv.author);
+    const rec = ensureEntry_(aKey, lv.author);
+    if (!rec) continue;
+    rec.levelsMadeCount++;
+  }
+
+  const out = [];
+  Object.keys(byKey).forEach(function (k) {
+    const rec = byKey[k];
+    const pres = presenceMap[k];
+    const lastSeenAt = Math.max(Number(pres && pres.lastSeenAt) || 0, Number(rec._bestSaveUpd) || 0);
+    rec.isOnline = lastSeenAt > 0 && (nowTs - lastSeenAt) <= ONLINE_WINDOW_MS;
+    const role = getAdminRole_(k, adminsMap);
+    rec.isAdmin = !!role;
+    rec.adminRole = role || '';
+    delete rec._bestSaveUpd;
+    out.push(rec);
+  });
+  return out;
 }
 
 function verifyChatSender_(nameKey, ownerToken, pin, adminUser, adminPin) {
@@ -849,7 +1001,7 @@ function verifyChatSender_(nameKey, ownerToken, pin, adminUser, adminPin) {
   return { ok: true, isAdmin: false };
 }
 
-function writeAdminSyncMeta_(targetKey, sd) {
+function writeAdminSyncMeta_(targetKey, sd, kindOpt) {
   const k = normalizeName_(targetKey);
   if (!k || !sd || typeof sd !== 'object') return;
   try {
@@ -857,13 +1009,18 @@ function writeAdminSyncMeta_(targetKey, sd) {
     const shop = sd.shop || {};
     const payload = {
       at: Number(sd.adminSyncAt) || Date.now(),
-      aura: Math.max(0, Number(shop.totalAura) || 0),
-      maxUnlockedIdx: Math.max(0, Number(prog.maxUnlockedIdx) || 0),
-      highestFloor: Math.min(7, Math.max(1, Number(prog.highestFloor) || 1)),
-      levelIdx: typeof sd.levelIdx === 'number' ? Math.max(0, Math.min(67, Math.round(sd.levelIdx))) : Math.max(0, Number(prog.maxUnlockedIdx) || 0),
-      hasMasterKey: !!prog.hasMasterKey,
-      ultimateExitCompleted: !!prog.ultimateExitCompleted
+      kind: kindOpt || 'all'
     };
+    if (!kindOpt || kindOpt === 'all' || kindOpt === 'aura') {
+      payload.aura = Math.max(0, Number(shop.totalAura) || 0);
+    }
+    if (!kindOpt || kindOpt === 'all' || kindOpt === 'level') {
+      payload.maxUnlockedIdx = Math.max(0, Number(prog.maxUnlockedIdx) || 0);
+      payload.highestFloor = Math.min(7, Math.max(1, Number(prog.highestFloor) || 1));
+      payload.levelIdx = typeof sd.levelIdx === 'number' ? Math.max(0, Math.min(67, Math.round(sd.levelIdx))) : Math.max(0, Number(prog.maxUnlockedIdx) || 0);
+      payload.hasMasterKey = !!prog.hasMasterKey;
+      payload.ultimateExitCompleted = !!prog.ultimateExitCompleted;
+    }
     PropertiesService.getScriptProperties().setProperty('ADMSYNC_' + k, JSON.stringify(payload));
   } catch (_) {}
 }
@@ -1379,15 +1536,23 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.29',
+        version: '2.30',
         actions: [
-          'list', 'loadProgress', 'checkAdmin', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
+          'list', 'loadProgress', 'checkAdmin', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
           'createOrInviteCollab', 'listMyCollabs', 'getCollab', 'pollCollab', 'pushCollabEdit', 'deleteCollab', 'adminListCollabs', 'adminClaimCollab', 'dismissOtherNotification',
           'adminList', 'adminListGroups', 'adminUpdateGroupImage', 'adminGroupBan', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
           'adminRenameUser', 'adminSetLocks'
         ]
+      });
+    }
+
+    if (p.action === 'getLeaderboardStats') {
+      return jsonOut_({
+        ok: true,
+        serverTime: Date.now(),
+        players: getCachedLeaderboardStats_()
       });
     }
 
@@ -1591,6 +1756,13 @@ function doPost(e) {
   // FAST LOCK-FREE CHAT READ PATH & LOW-LOCK SEND PATH (v2.14)
   // =========================================================================
   try {
+    if (body.action === 'getLeaderboardStats') {
+      return jsonOut_({
+        ok: true,
+        serverTime: Date.now(),
+        players: getCachedLeaderboardStats_()
+      });
+    }
     if (body.action === 'searchPlayers') {
       const q = String(body.query || '').trim().toLowerCase();
       const playersMap = getCachedPublicPlayersMap_();
@@ -3791,7 +3963,7 @@ function doPost(e) {
       } else {
         savesSh.appendRow([targetKey, rUser, rPin, rTok, nowTs, rawJson]);
       }
-      writeAdminSyncMeta_(targetKey, sd);
+      writeAdminSyncMeta_(targetKey, sd, 'aura');
       invalidatePublicPlayersCache_();
       return jsonOut_({ ok: true, aura: nextAura, added: addAmount, adminSyncAt: nowTs });
     }
@@ -3852,7 +4024,7 @@ function doPost(e) {
       } else {
         savesSh.appendRow([targetKey, rUser, rPin, rTok, nowTs, rawJson]);
       }
-      writeAdminSyncMeta_(targetKey, sd);
+      writeAdminSyncMeta_(targetKey, sd, 'level');
       invalidatePublicPlayersCache_();
       return jsonOut_({
         ok: true,
@@ -4479,19 +4651,26 @@ function doPost(e) {
         if (banCheck.banned) return jsonOut_({ ok: false, error: 'banned', reason: banCheck.reason });
       }
 
+      let syncedAdminAt = Number((body.saveData && body.saveData.adminSyncAt) || (body.saveData && body.saveData.account && body.saveData.account.lastAdminSyncAt) || 0);
       if (!adminOverride && nKey) {
         const admSync = readAdminSyncMeta_(nKey);
-        const clientSyncAt = Number((body.saveData && body.saveData.adminSyncAt) || (body.saveData && body.saveData.account && body.saveData.account.lastAdminSyncAt) || 0);
-        if (admSync && Number(admSync.at) > clientSyncAt) {
+        const clientProgAt = Number((body.saveData && body.saveData.lastProgressAt) || (body.saveData && body.saveData.progress && body.saveData.progress.updatedAt) || 0);
+        const clientShopAt = Number((body.saveData && body.saveData.shop && body.saveData.shop.updatedAt) || 0);
+        if (admSync && Number(admSync.at) > syncedAdminAt) {
           if (!body.saveData.shop || typeof body.saveData.shop !== 'object') body.saveData.shop = {};
           if (!body.saveData.progress || typeof body.saveData.progress !== 'object') body.saveData.progress = {};
-          if (typeof admSync.aura === 'number') body.saveData.shop.totalAura = admSync.aura;
-          if (typeof admSync.maxUnlockedIdx === 'number') body.saveData.progress.maxUnlockedIdx = admSync.maxUnlockedIdx;
-          if (typeof admSync.highestFloor === 'number') body.saveData.progress.highestFloor = admSync.highestFloor;
-          if (typeof admSync.hasMasterKey === 'boolean') body.saveData.progress.hasMasterKey = admSync.hasMasterKey;
-          if (typeof admSync.ultimateExitCompleted === 'boolean') body.saveData.progress.ultimateExitCompleted = admSync.ultimateExitCompleted;
-          if (typeof admSync.levelIdx === 'number') body.saveData.levelIdx = admSync.levelIdx;
-          body.saveData.adminSyncAt = Number(admSync.at);
+          if (typeof admSync.aura === 'number' && Number(admSync.at) > clientShopAt) {
+            body.saveData.shop.totalAura = admSync.aura;
+          }
+          if (typeof admSync.maxUnlockedIdx === 'number' && Number(admSync.at) > clientProgAt) {
+            body.saveData.progress.maxUnlockedIdx = admSync.maxUnlockedIdx;
+            if (typeof admSync.highestFloor === 'number') body.saveData.progress.highestFloor = admSync.highestFloor;
+            if (typeof admSync.hasMasterKey === 'boolean') body.saveData.progress.hasMasterKey = admSync.hasMasterKey;
+            if (typeof admSync.ultimateExitCompleted === 'boolean') body.saveData.progress.ultimateExitCompleted = admSync.ultimateExitCompleted;
+            if (typeof admSync.levelIdx === 'number') body.saveData.levelIdx = admSync.levelIdx;
+          }
+          syncedAdminAt = Number(admSync.at);
+          body.saveData.adminSyncAt = syncedAdminAt;
         }
       }
 
@@ -4538,7 +4717,7 @@ function doPost(e) {
         }
         if (nKey && !adminOverride) touchPresence_(nKey, uname || rows[rowByName][1], keepTok);
         invalidatePublicPlayersCache_();
-        return jsonOut_({ ok: true });
+        return jsonOut_({ ok: true, adminSyncAt: syncedAdminAt });
       }
 
       if (rowByToken >= 1) {

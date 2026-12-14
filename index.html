@@ -732,6 +732,9 @@
           <button id="ed-btn-collabs" type="button" class="indie-btn px-3 py-1.5 bg-[#7c3aed] hover:bg-[#8b5cf6] text-white font-mono-code font-extrabold text-xs">
             🤝 Collabs
           </button>
+          <button id="ed-btn-stats" type="button" class="indie-btn px-3 py-1.5 bg-[#f59e0b] hover:bg-[#fbbf24] text-[#0b0e14] font-mono-code font-extrabold text-xs">
+            🏆 Stats
+          </button>
           <button id="ed-btn-clear" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">
             Clear Map
           </button>
@@ -807,8 +810,9 @@
             <button type="button" data-ed-tool="hole" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#e6edf3] font-bold flex items-center gap-1.5 text-left">
               <span class="w-3 h-3 rounded-sm bg-[#030406] border border-slate-400 shrink-0"></span>Hole
             </button>
-            <button type="button" data-ed-tool="guard" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#e6edf3] font-bold flex items-center gap-1.5 text-left">
-              <span class="w-3 h-3 rounded-sm bg-rose-500 shrink-0"></span>Guard
+            <button type="button" data-ed-tool="guard" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#e6edf3] font-bold flex items-center justify-between gap-1 text-left">
+              <span class="flex items-center gap-1.5 min-w-0"><span class="w-3 h-3 rounded-sm bg-rose-500 shrink-0"></span>Guard</span>
+              <span id="ed-pal-guard-dir" class="px-1.5 py-0.5 rounded bg-rose-950/80 border border-rose-500/60 text-rose-200 text-[9px] font-extrabold shrink-0" title="Guard facing direction">← Left</span>
             </button>
             <button type="button" data-ed-tool="goblin" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#e6edf3] font-bold flex items-center gap-1.5 text-left">
               <span class="w-3 h-3 rounded-sm bg-lime-500 shrink-0"></span>Goblin
@@ -828,8 +832,9 @@
             <button type="button" data-ed-tool="checkpoint" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#e6edf3] font-bold flex items-center gap-1.5 text-left">
               <span class="w-3 h-3 rounded-full border-2 border-emerald-300 shrink-0"></span>Checkpoint
             </button>
-            <button type="button" data-ed-tool="boss" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#e6edf3] font-bold flex items-center gap-1.5 text-left">
-              <span class="w-3 h-3 rounded-sm bg-purple-500 shrink-0"></span>Boss
+            <button type="button" data-ed-tool="boss" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#e6edf3] font-bold flex items-center justify-between gap-1 text-left">
+              <span class="flex items-center gap-1.5 min-w-0"><span class="w-3 h-3 rounded-sm bg-purple-500 shrink-0"></span>Boss</span>
+              <span id="ed-pal-boss-count" class="px-1.5 py-0.5 rounded bg-purple-950/80 border border-purple-400/60 text-purple-200 text-[9px] font-extrabold shrink-0" title="You can place multiple bosses!">0</span>
             </button>
             <button type="button" data-ed-tool="bossPath" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#facc15] font-bold flex items-center gap-1.5 text-left">
               <span class="w-3 h-3 rounded-full border-2 border-dashed border-[#facc15] shrink-0"></span>Boss Path
@@ -843,12 +848,22 @@
             <button type="button" data-ed-tool="customImg" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#fb7185] font-bold flex items-center gap-1.5 text-left">
               <span class="w-3 h-3 rounded-sm bg-[#fb7185] shrink-0"></span>Custom Image
             </button>
-            <button type="button" data-ed-tool="sigmaText" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#24e5f0] font-bold flex items-center justify-center gap-1.5" style="text-shadow: 1.5px 1.5px 0 #0b0e14;">
-              <span class="font-mono-code font-extrabold text-xs text-[#24e5f0]">Aa</span>Sigma Text
+            <button type="button" data-ed-tool="sigmaText" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-[#24e5f0] font-bold flex items-center justify-between gap-1 text-left" style="text-shadow: 1.5px 1.5px 0 #0b0e14;">
+              <span class="flex items-center gap-1 shrink-0"><span class="font-mono-code font-extrabold text-xs text-[#24e5f0]">Aa</span>Text</span>
+              <span id="ed-pal-text-preview" class="px-1.5 py-0.5 rounded bg-[#0d1016] border border-[#24e5f0]/50 text-[#24e5f0] text-[9px] font-bold truncate max-w-[78px]" style="text-shadow:none;" title="Current SigmaScript Text">"SIGMA"</span>
             </button>
             <button type="button" data-ed-tool="deco" class="ed-tool-btn px-2 py-1.5 rounded border-2 border-[#2b3240] bg-[#141821] text-pink-300 font-bold flex items-center justify-center gap-1.5">
               <span class="text-xs leading-none">✦</span>Deco
             </button>
+          </div>
+
+          <!-- Block Designs Picker (12 Styles for Walls / Blocks) -->
+          <div id="ed-block-design-panel" class="p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-2 font-mono-code text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[#facc15] font-extrabold uppercase tracking-wider">Block Designs</span>
+              <span id="ed-block-design-label" class="text-[#1ee3cf] font-bold text-[10px]">Classic Stone</span>
+            </div>
+            <div id="ed-block-design-grid" class="grid grid-cols-4 gap-1.5"></div>
           </div>
 
           <!-- Level Background Picker (50 Backgrounds + Rainbow Color Dragger) -->
@@ -998,12 +1013,24 @@
             <div class="pt-2 border-t border-[#2b3240] space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[#24e5f0] font-bold" style="text-shadow: 1.5px 1.5px 0 #0b0e14;">SigmaScript Text:</span>
-                <select id="ed-sigma-text-size" class="px-2 py-0.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3]">
-                  <option value="sm">Small</option>
-                  <option value="md" selected>Medium</option>
-                  <option value="lg">Big</option>
-                  <option value="xl">Giant</option>
-                </select>
+                <div class="flex items-center gap-1">
+                  <select id="ed-sigma-text-font" class="px-1.5 py-0.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-[10px] max-w-[115px]" title="Choose Font">
+                    <option value="mono" selected>Sigma Mono</option>
+                    <option value="arcade">Arcade Pixel</option>
+                    <option value="impact">Bold Impact</option>
+                    <option value="comic">Comic Fun</option>
+                    <option value="medieval">Medieval Serif</option>
+                    <option value="neon">Neon Cyber</option>
+                    <option value="script">Handwritten</option>
+                    <option value="rounded">Bubble Rounded</option>
+                  </select>
+                  <select id="ed-sigma-text-size" class="px-1.5 py-0.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-[10px]">
+                    <option value="sm">Small</option>
+                    <option value="md" selected>Medium</option>
+                    <option value="lg">Big</option>
+                    <option value="xl">Giant</option>
+                  </select>
+                </div>
               </div>
               <textarea id="ed-sigma-text-input" maxlength="200" rows="2" placeholder="Type Homescreen font text (up to 200 chars)..." class="w-full px-2.5 py-1.5 rounded bg-[#141821] border border-[#24e5f0]/60 focus:border-[#24e5f0] text-[#24e5f0] font-mono-code font-bold tracking-[0.06em] text-xs focus:outline-none resize-y" style="text-shadow: 2px 2px 0 #0b0e14;">SIGMA</textarea>
               <div class="flex items-center justify-between gap-2">
@@ -1154,19 +1181,26 @@
             </div>
             <div class="flex justify-between items-center gap-4 bg-[#191e27] px-3 py-2 rounded border border-[#2c3442]">
               <span class="text-emerald-300 shrink-0">drinkPotion()</span>
-              <span class="text-[#9aa4b2] text-right leading-snug">Drink Immunity Potion for Wall of 67s</span>
+              <span class="text-[#9aa4b2] text-right leading-snug">Stand on green Immunity Potion FIRST so you can walk through a Boss's Wall of 67s without dying</span>
             </div>
             <div class="flex justify-between items-center gap-4 bg-[#191e27] px-3 py-2 rounded border border-[#2c3442]">
               <span class="text-rose-300 shrink-0">hitBoss()</span>
-              <span class="text-[#9aa4b2] text-right leading-snug">Strike a boss standing next to you</span>
+              <span class="text-[#9aa4b2] text-right leading-snug">Drink Immunity Potion first, THEN walk next to a Wall-of-67 boss (or Happy Verity) and hit them</span>
             </div>
             <div class="flex justify-between items-center gap-4 bg-[#191e27] px-3 py-2 rounded border border-[#2c3442]">
               <span class="text-[#38bdf8] shrink-0">grabSpell()</span>
-              <span class="text-[#9aa4b2] text-right leading-snug">Pick up a dropped Counter-Spell</span>
+              <span class="text-[#9aa4b2] text-right leading-snug">Pick up a dropped Counter-Spell from a Spell Boss</span>
             </div>
             <div class="flex justify-between items-center gap-4 bg-[#191e27] px-3 py-2 rounded border border-[#2c3442]">
               <span class="text-purple-300 shrink-0">throwSpell()</span>
-              <span class="text-[#9aa4b2] text-right leading-snug">Throw Counter-Spell at a spell boss</span>
+              <span class="text-[#9aa4b2] text-right leading-snug">Throw your Counter-Spell from a safe distance at a Spell Boss</span>
+            </div>
+            <div class="bg-[#121620] px-3 py-2.5 rounded border border-purple-500/40 text-[11px] sm:text-xs text-[#d1d9e6] leading-relaxed space-y-1">
+              <div class="font-bold text-purple-300 uppercase tracking-wider text-[10px]">How to Beat Each Boss Type:</div>
+              <div><strong class="text-emerald-300">Wall of 67s Bosses (67 Kid, Kim Jong Un, Mateo):</strong> Walking up without immunity kills you! Stand on the green <span class="text-emerald-300">Immunity Potion</span> and call <span class="text-emerald-300">drinkPotion()</span> first, walk through the Wall of 67s next to the boss, and call <span class="text-rose-300">hitBoss()</span>. You'll bounce back — repeat until 0 HP!</div>
+              <div><strong class="text-amber-300">Chase Boss (Tung Tung Sahur):</strong> Don't let him get next to you! Lead him into a <span class="text-amber-300">Hole</span> and jump over it so he falls in.</div>
+              <div><strong class="text-pink-300">Verity:</strong> Walk next to Happy Verity and call <span class="text-rose-300">hitBoss()</span> once to trigger the chase, then run through the Corridor of Lies to the Exit!</div>
+              <div><strong class="text-[#38bdf8]">Spell Bosses (Huss Master, 67 Master):</strong> Dodge their spells, pick up dropped Counter-Spells with <span class="text-[#38bdf8]">grabSpell()</span>, and launch them with <span class="text-purple-300">throwSpell()</span>!</div>
             </div>
           </div>
         </div>
@@ -2053,6 +2087,52 @@
     </div>
   </div>
 
+  <!-- GD-STYLE EDITOR STATS / LEADERBOARD MODAL -->
+  <div id="ed-stats-modal" class="hidden fixed inset-0 z-[71] bg-black/85 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-3xl max-h-[88vh] bg-[#0f172a] border-2 border-[#facc15] rounded-2xl flex flex-col overflow-hidden" style="box-shadow: 0 0 28px rgba(250, 204, 21, 0.25), 6px 6px 0 rgba(0,0,0,0.85);">
+      <div class="px-4 py-3 bg-gradient-to-r from-[#1e1b4b] via-[#172554] to-[#1e1b4b] border-b-2 border-[#facc15]/60 flex items-center justify-between gap-3">
+        <div class="min-w-0 flex items-center gap-2.5">
+          <span class="text-2xl leading-none select-none">🏆</span>
+          <div class="min-w-0">
+            <h2 class="font-mono-code text-base sm:text-lg font-extrabold text-[#facc15] uppercase tracking-wider truncate" style="text-shadow: 2px 2px 0 #0b0e14;">SigmaScript Leaderboards</h2>
+            <p class="text-[11px] text-[#cbd5e1] truncate">Top players across Aura, Levels Beaten, Achievements, and Coder Campaign!</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-refresh-ed-stats" type="button" class="indie-btn px-2.5 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs">Refresh</button>
+          <button id="btn-close-ed-stats" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">Close</button>
+        </div>
+      </div>
+
+      <!-- 4 GD-Style Category Tabs -->
+      <div id="ed-stats-tabs" class="px-4 pt-3 pb-2 bg-[#0b1220] border-b border-[#2b3240] grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono-code text-xs">
+        <button type="button" data-stats-tab="aura" class="ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 border-[#facc15] bg-[#2a2210] text-[#fde047] font-extrabold transition flex items-center justify-center gap-1.5">
+          <span>⚡</span><span>Most Aura</span>
+        </button>
+        <button type="button" data-stats-tab="levelsBeaten" class="ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 border-[#2b3240] bg-[#141c2f] text-[#cbd5e1] font-bold transition flex items-center justify-center gap-1.5">
+          <span>⭐</span><span>Most Levels Beaten</span>
+        </button>
+        <button type="button" data-stats-tab="achievements" class="ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 border-[#2b3240] bg-[#141c2f] text-[#cbd5e1] font-bold transition flex items-center justify-center gap-1.5">
+          <span>🏅</span><span>Most Achievements</span>
+        </button>
+        <button type="button" data-stats-tab="coderLevelsBeaten" class="ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 border-[#2b3240] bg-[#141c2f] text-[#cbd5e1] font-bold transition flex items-center justify-center gap-1.5">
+          <span>💻</span><span>Coder Levels</span>
+        </button>
+      </div>
+
+      <!-- Your Rank Bar + Player Search -->
+      <div class="px-4 py-2.5 bg-[#0e1526] border-b border-[#2b3240] flex flex-wrap items-center justify-between gap-2 font-mono-code text-xs">
+        <div id="ed-stats-my-rank" class="text-[#1ee3cf] font-bold">Loading your rank...</div>
+        <input id="ed-stats-search" type="text" placeholder="Filter player name..." autocomplete="off" class="w-44 sm:w-56 px-2.5 py-1 rounded-lg bg-[#090e1a] border border-[#334155] focus:border-[#facc15] text-[#e6edf3] text-xs font-mono-code focus:outline-none" />
+      </div>
+
+      <div class="p-4 space-y-2.5 overflow-y-auto custom-scroll flex-1 bg-[#0b1120]">
+        <div id="ed-stats-status" class="font-mono-code text-xs text-[#9aa4b2]"></div>
+        <div id="ed-stats-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- MY COLLABS MODAL (View, Open, Invite, or Delete Your Collab Levels) -->
   <div id="my-collabs-modal" class="hidden fixed inset-0 z-[71] bg-black/80 flex items-center justify-center p-3 sm:p-6">
     <div class="w-full max-w-2xl max-h-[86vh] bg-[#141821] border-2 border-[#a855f7] rounded-xl flex flex-col overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
@@ -2623,7 +2703,8 @@
         bgMode: 'default',
         bgId: 'bg_01',
         bgHue: 188,
-        bgColor: '#0e293d'
+        bgColor: '#0e293d',
+        updatedAt: 0
       };
       try {
         const raw = localStorage.getItem(SHOP_STORAGE_KEY);
@@ -2642,7 +2723,8 @@
           bgMode: parsed.bgMode || 'default',
           bgId: parsed.bgId || 'bg_01',
           bgHue: typeof parsed.bgHue === 'number' ? parsed.bgHue : 188,
-          bgColor: parsed.bgColor || '#0e293d'
+          bgColor: parsed.bgColor || '#0e293d',
+          updatedAt: Number(parsed.updatedAt) || 0
         };
       } catch (e) {
         return fallback;
@@ -2653,15 +2735,28 @@
     if (shopState.customUploadDataUrl) { SHOP_CUSTOM_IMG.src = shopState.customUploadDataUrl; }
     if (shopState.customDrawDataUrl) { SHOP_DRAW_IMG.src = shopState.customDrawDataUrl; }
 
-    function saveShopState() {
+    function saveShopState(markModified = true) {
+      if (markModified) shopState.updatedAt = Date.now();
       try {
         localStorage.setItem(SHOP_STORAGE_KEY, JSON.stringify(shopState));
       } catch (e) {}
     }
 
+    let autoCloudSaveTimer = null;
+    function scheduleAutoCloudSave(delayMs = 350) {
+      try { if (typeof flushAllSaves === 'function') flushAllSaves(); } catch (_) {}
+      if (autoCloudSaveTimer) clearTimeout(autoCloudSaveTimer);
+      autoCloudSaveTimer = setTimeout(() => {
+        autoCloudSaveTimer = null;
+        if (typeof hasSignedInAccount === 'function' && hasSignedInAccount() && typeof saveProgressToCloud === 'function') {
+          saveProgressToCloud();
+        }
+      }, delayMs);
+    }
+
     const PROGRESS_STORAGE_KEY = 'sigmascript_progress_v1';
     function loadProgressState() {
-      const fallback = { maxUnlockedIdx: 0, highestFloor: 1, hasMasterKey: false, ultimateExitCompleted: false };
+      const fallback = { maxUnlockedIdx: 0, highestFloor: 1, hasMasterKey: false, ultimateExitCompleted: false, updatedAt: 0 };
       try {
         const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
         if (!raw) return fallback;
@@ -2670,14 +2765,16 @@
           maxUnlockedIdx: Math.max(0, Number(p.maxUnlockedIdx) || 0),
           highestFloor: Math.max(1, Number(p.highestFloor) || 1),
           hasMasterKey: !!p.hasMasterKey,
-          ultimateExitCompleted: !!p.ultimateExitCompleted
+          ultimateExitCompleted: !!p.ultimateExitCompleted,
+          updatedAt: Number(p.updatedAt) || 0
         };
       } catch (e) {
         return fallback;
       }
     }
     const progressState = loadProgressState();
-    function saveProgressState() {
+    function saveProgressState(markModified = true) {
+      if (markModified) progressState.updatedAt = Date.now();
       try {
         localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progressState));
       } catch (e) {}
@@ -2840,14 +2937,18 @@
 
     function recordLevelVictoryForAchievements(lvl) {
       if (!lvl) return;
+      const isRatedCommunity = !!(lvl.isCommunity && lvl.uid !== 'ed_temp_test' && lvl.adminRated === true);
       const diff = lvl.isCommunity
-        ? (typeof getEffectiveLevelDifficulty === 'function' ? getEffectiveLevelDifficulty(lvl) : (lvl.difficulty || 'Unrated'))
+        ? (isRatedCommunity
+            ? (typeof getEffectiveLevelDifficulty === 'function' ? getEffectiveLevelDifficulty(lvl) : (lvl.difficulty || 'Unrated'))
+            : 'Unrated')
         : (typeof getOfficialDifficulty === 'function' ? getOfficialDifficulty(lvl.id) : 'Medium');
-      if (ALL_DIFFICULTIES.includes(diff)) {
+      // Only award difficulty clear achievements for official Coder levels or Admin-RATED player levels (never Unrated or Editor tests!)
+      if ((!lvl.isCommunity || isRatedCommunity) && ALL_DIFFICULTIES.includes(diff)) {
         achState.beatenByDiff[diff] = (achState.beatenByDiff[diff] || 0) + 1;
       }
       if (!lvl.isCommunity) {
-        if (lvl.boss && !achState.beatenBosses.includes(lvl.id)) {
+        if ((lvl.boss || (Array.isArray(lvl.bosses) && lvl.bosses.length > 0)) && !achState.beatenBosses.includes(lvl.id)) {
           achState.beatenBosses.push(lvl.id);
         }
         if (lvl.id === 67 || lvl.id === 68) {
@@ -3873,10 +3974,11 @@
             shopState.equipped = id;
           }
           window.trackEvent('shop_equip', { item_id: id, item_name: item.name });
-          saveShopState();
+          saveShopState(true);
           checkAllAchievements();
           renderShop();
           if (typeof drawDungeon === 'function') drawDungeon();
+          scheduleAutoCloudSave(200);
           if (id === 'custom_draw' && !shopState.customDrawDataUrl && typeof openDrawIconModal === 'function') {
             openDrawIconModal();
           }
@@ -3898,9 +4000,11 @@
       const applyShopBgPreset = (bgId) => {
         shopState.bgId = bgId;
         shopState.bgMode = bgId === 'bg_01' ? 'default' : 'preset';
-        saveShopState();
+        saveShopState(true);
         refreshShopBgPrev();
         if (typeof drawDungeon === 'function') drawDungeon();
+        if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
+        scheduleAutoCloudSave(450);
       };
       if (shopBgSel) {
         shopBgSel.addEventListener('change', () => {
@@ -3964,8 +4068,9 @@
           if (colorInput) colorInput.value = hex;
           if (solidPrev) solidPrev.style.background = hex;
           if (solidHex) solidHex.textContent = hex.toUpperCase();
-          saveShopState();
+          saveShopState(true);
           if (typeof drawDungeon === 'function') drawDungeon();
+          scheduleAutoCloudSave(500);
         });
       }
       if (colorInput) {
@@ -3973,8 +4078,9 @@
           shopState.solidColor = colorInput.value;
           if (solidPrev) solidPrev.style.background = shopState.solidColor;
           if (solidHex) solidHex.textContent = shopState.solidColor.toUpperCase();
-          saveShopState();
+          saveShopState(true);
           if (typeof drawDungeon === 'function') drawDungeon();
+          scheduleAutoCloudSave(500);
         });
       }
 
@@ -3983,9 +4089,10 @@
         bossSel.addEventListener('change', () => {
           shopState.selectedBossSkin = bossSel.value;
           shopState.equipped = 'boss_pack';
-          saveShopState();
+          saveShopState(true);
           renderShop();
           if (typeof drawDungeon === 'function') drawDungeon();
+          scheduleAutoCloudSave(250);
         });
       }
 
@@ -4030,9 +4137,10 @@
               }
               shopState.selectedMemeId = cell.id;
               shopState.equipped = 'meme_table';
-              saveShopState();
+              saveShopState(true);
               renderShop();
               if (typeof drawDungeon === 'function') drawDungeon();
+              scheduleAutoCloudSave(250);
             });
             memeGrid.appendChild(tileBtn);
           });
@@ -4056,15 +4164,16 @@
         const applyShopFile = (file) => {
           const stEl = document.getElementById('shop-custom-status');
           if (!file) return;
-          readUploadedImageAsDataUrl(file, 160, (dataUrl) => {
+          readUploadedImageAsDataUrl(file, 96, (dataUrl) => {
             shopState.customUploadDataUrl = dataUrl;
             shopState.equipped = 'custom_upload';
             SHOP_CUSTOM_IMG.onload = () => {
               if (typeof drawDungeon === 'function') drawDungeon();
             };
             SHOP_CUSTOM_IMG.src = dataUrl;
-            saveShopState();
+            saveShopState(true);
             renderShop();
+            scheduleAutoCloudSave(250);
           }, {
             squareCrop: true,
             onError: (msg) => {
@@ -4863,13 +4972,31 @@
       return false;
     }
 
+    function getAllBossesList() {
+      if (Array.isArray(state.bosses) && state.bosses.length > 0) return state.bosses;
+      return state.boss ? [state.boss] : [];
+    }
+
+    function syncPrimaryBoss() {
+      const list = Array.isArray(state.bosses) ? state.bosses : [];
+      if (list.length === 0) {
+        state.boss = null;
+        return;
+      }
+      state.boss = list.find(b => b && b.hp > 0) || list[0];
+    }
+
     function isInWall67(x, y) {
-      if (!state.boss || state.boss.hp <= 0 || state.boss.kind !== 'wall67') return false;
-      if (x === state.boss.x && y === state.boss.y) return false;
-      if (Array.isArray(state.boss.wallCols) && state.boss.wallCols.includes(x)) return true;
-      const dx = Math.abs(x - state.boss.x);
-      const dy = Math.abs(y - state.boss.y);
-      return (dx <= 1 && dy <= 1);
+      const list = getAllBossesList();
+      for (const b of list) {
+        if (!b || b.hp <= 0 || b.kind !== 'wall67') continue;
+        if (x === b.x && y === b.y) continue;
+        if (Array.isArray(b.wallCols) && b.wallCols.includes(x)) return true;
+        const dx = Math.abs(x - b.x);
+        const dy = Math.abs(y - b.y);
+        if (dx <= 1 && dy <= 1) return true;
+      }
+      return false;
     }
 
     function allKeysCollected() {
@@ -5010,7 +5137,7 @@
       } else if (state.droppedKeys.size > 0) {
         keyEl.textContent = state.totalKeys === 1 ? 'Key: Dropped (yoinkKey)' : `Keys: ${countStr} (Dropped)`;
         keyEl.className = 'px-2.5 py-1 rounded bg-yellow-950/80 border border-yellow-400 text-yellow-200 font-bold';
-      } else if (state.boss && state.boss.holdsKey && state.boss.hp > 0) {
+      } else if (getAllBossesList().some(b => b && b.holdsKey && b.hp > 0)) {
         keyEl.textContent = 'Key: Held by Boss';
         keyEl.className = 'px-2.5 py-1 rounded bg-rose-950/80 border border-rose-500/70 text-rose-200 font-semibold';
       } else if (getActiveGuards(lvl).some(g => g.holdsKey && isGuardObjAlive(g))) {
@@ -5025,44 +5152,40 @@
       const spellEl = document.getElementById('hud-spell');
       const immEl = document.getElementById('hud-immune');
       if (bossEl && spellEl && immEl) {
-        if (state.boss) {
+        const allBosses = getAllBossesList();
+        if (allBosses.length > 0) {
           bossEl.classList.remove('hidden');
-          if (state.boss.hp > 0) {
-            bossEl.textContent = state.boss.kind === 'verity' ? (state.boss.creepy ? 'CREEPY VERITY: CHASING!' : 'Verity: Hit Him!') : (state.boss.kind === 'chase' ? `${state.boss.name}: CHASING!` : `${state.boss.name}: ${state.boss.hp}/${state.boss.maxHp} HP`);
-            bossEl.className = 'px-2.5 py-1 rounded bg-purple-950/90 border border-purple-400 text-purple-200 font-bold';
-          } else {
-            bossEl.textContent = state.boss.savedMessage ? `${state.boss.name}: SAVED!` : (state.boss.kind === 'chase' ? `${state.boss.name}: FELL IN HOLE!` : `${state.boss.name}: DEFEATED`);
-            bossEl.className = 'px-2.5 py-1 rounded bg-emerald-950 border border-emerald-500 text-emerald-300 font-bold';
-          }
-          if (state.boss.kind === 'melee' || state.boss.kind === 'chase') {
-            spellEl.classList.add('hidden');
-            const hasAnyImm = state.hasImmunity || !!state.potionPos || (Array.isArray(state.immunityPotions) && state.immunityPotions.length > 0);
-            immEl.classList.toggle('hidden', !hasAnyImm);
-            if (hasAnyImm) {
-              immEl.textContent = state.hasImmunity ? 'Immunity: ACTIVE' : 'Potion: Grab (drinkPotion)';
-              immEl.className = state.hasImmunity
-                ? 'px-2.5 py-1 rounded bg-emerald-950 border border-emerald-400 text-emerald-300 font-bold'
-                : 'px-2.5 py-1 rounded bg-amber-950/80 border border-amber-400 text-amber-200 font-semibold';
-            }
-          } else if (state.boss.kind === 'wall67') {
-            spellEl.classList.add('hidden');
-            immEl.classList.remove('hidden');
-            if (state.hasImmunity) {
-              immEl.textContent = 'Immunity: ACTIVE';
-              immEl.className = 'px-2.5 py-1 rounded bg-emerald-950 border border-emerald-400 text-emerald-300 font-bold';
+          const aliveBosses = allBosses.filter(b => b && b.hp > 0);
+          if (allBosses.length > 1) {
+            if (aliveBosses.length > 0) {
+              const totalHp = aliveBosses.reduce((s, b) => s + Math.max(0, b.hp || 0), 0);
+              bossEl.textContent = `Bosses: ${aliveBosses.length}/${allBosses.length} Alive (${totalHp} HP)`;
+              bossEl.className = 'px-2.5 py-1 rounded bg-purple-950/90 border border-purple-400 text-purple-200 font-bold';
             } else {
-              immEl.textContent = 'Potion: Grab (drinkPotion)';
-              immEl.className = 'px-2.5 py-1 rounded bg-amber-950/80 border border-amber-400 text-amber-200 font-semibold';
+              bossEl.textContent = `All ${allBosses.length} Bosses: DEFEATED`;
+              bossEl.className = 'px-2.5 py-1 rounded bg-emerald-950 border border-emerald-500 text-emerald-300 font-bold';
             }
           } else {
-            const hasAnyImm = state.hasImmunity || !!state.potionPos || (Array.isArray(state.immunityPotions) && state.immunityPotions.length > 0);
-            immEl.classList.toggle('hidden', !hasAnyImm);
-            if (hasAnyImm) {
-              immEl.textContent = state.hasImmunity ? 'Immunity: ACTIVE' : 'Potion: Grab (drinkPotion)';
-              immEl.className = state.hasImmunity
-                ? 'px-2.5 py-1 rounded bg-emerald-950 border border-emerald-400 text-emerald-300 font-bold'
-                : 'px-2.5 py-1 rounded bg-amber-950/80 border border-amber-400 text-amber-200 font-semibold';
+            const b0 = allBosses[0];
+            if (b0.hp > 0) {
+              bossEl.textContent = b0.kind === 'verity' ? (b0.creepy ? 'CREEPY VERITY: CHASING!' : 'Verity: Hit Him!') : (b0.kind === 'chase' ? `${b0.name}: CHASING!` : `${b0.name}: ${b0.hp}/${b0.maxHp} HP`);
+              bossEl.className = 'px-2.5 py-1 rounded bg-purple-950/90 border border-purple-400 text-purple-200 font-bold';
+            } else {
+              bossEl.textContent = b0.savedMessage ? `${b0.name}: SAVED!` : (b0.kind === 'chase' ? `${b0.name}: FELL IN HOLE!` : `${b0.name}: DEFEATED`);
+              bossEl.className = 'px-2.5 py-1 rounded bg-emerald-950 border border-emerald-500 text-emerald-300 font-bold';
             }
+          }
+          const hasSpellBoss = allBosses.some(b => b && b.kind === 'spells');
+          const hasWall67Boss = allBosses.some(b => b && b.kind === 'wall67');
+          const hasAnyImm = hasWall67Boss || state.hasImmunity || !!state.potionPos || (Array.isArray(state.immunityPotions) && state.immunityPotions.length > 0);
+          immEl.classList.toggle('hidden', !hasAnyImm);
+          if (hasAnyImm) {
+            immEl.textContent = state.hasImmunity ? 'Immunity: ACTIVE' : 'Potion: Grab (drinkPotion)';
+            immEl.className = state.hasImmunity
+              ? 'px-2.5 py-1 rounded bg-emerald-950 border border-emerald-400 text-emerald-300 font-bold'
+              : 'px-2.5 py-1 rounded bg-amber-950/80 border border-amber-400 text-amber-200 font-semibold';
+          }
+          if (hasSpellBoss) {
             spellEl.classList.remove('hidden');
             if (state.hasSpell) {
               spellEl.textContent = 'Spell: READY (throwSpell)';
@@ -5074,6 +5197,8 @@
               spellEl.textContent = 'Spell: None';
               spellEl.className = 'px-2.5 py-1 rounded bg-[#0d1016] border border-[#2b3240] text-[#9aa4b2]';
             }
+          } else {
+            spellEl.classList.add('hidden');
           }
         } else {
           bossEl.classList.add('hidden');
@@ -5211,7 +5336,10 @@
         }
       }
       totalKeys += lvl.guards.filter(g => g.holdsKey).length;
-      if (lvl.boss && lvl.boss.holdsKey) totalKeys += 1;
+      const rawBossDefs = (Array.isArray(lvl.bosses) && lvl.bosses.length > 0)
+        ? lvl.bosses
+        : (lvl.boss ? [lvl.boss] : []);
+      rawBossDefs.forEach(b => { if (b && b.holdsKey) totalKeys += 1; });
 
       state.player = { x: startX, y: startY, facing: 'right', renderX: startX, renderY: startY, jumpArc: 0 };
       state.hasCheckpointTile = hasCp;
@@ -5227,14 +5355,6 @@
       state.bossTrail = [];
       state.revealedFakes = new Set();
       state.ultimateChestOpened = false;
-      if (lvl.boss && lvl.boss.kind === 'chase') {
-        let tx = lvl.boss.x, ty = lvl.boss.y;
-        while (tx !== startX || ty !== startY) {
-          if (tx !== startX) tx += Math.sign(startX - tx);
-          else if (ty !== startY) ty += Math.sign(startY - ty);
-          state.bossTrail.push({ x: tx, y: ty });
-        }
-      }
       state.steps = 0;
       state.aura = 100;
       state.status = 'ready';
@@ -5251,7 +5371,7 @@
           if (x < 0 || y < 0 || y >= rows || x >= cols) return false;
           const ch = getTile(levelObj, x, y);
           if (ch === '#' || ch === 'S' || ch === 'H') return false;
-          if (state.boss && state.boss.hp > 0 && state.boss.x === x && state.boss.y === y) return false;
+          if (getAllBossesList().some(b => b && b.hp > 0 && b.x === x && b.y === y)) return false;
           if (!allowWall67 && isInWall67(x, y)) return false;
           return true;
         };
@@ -5276,10 +5396,27 @@
 
       state.camAutoFollow = true;
       const rawImmList = Array.isArray(lvl.immunityPotions) ? lvl.immunityPotions.map(p => ({ x: p.x, y: p.y })) : [];
-      if (lvl.boss) {
-        state.boss = { ...lvl.boss, hp: lvl.boss.maxHp };
+      if (rawBossDefs.length > 0) {
+        state.bosses = rawBossDefs.map((bDef, bIdx) => {
+          const inst = { ...bDef, hp: bDef.maxHp || 3, _idx: bIdx, trail: [] };
+          if (inst.kind === 'chase') {
+            let tx = inst.x, ty = inst.y;
+            while (tx !== startX || ty !== startY) {
+              if (tx !== startX) tx += Math.sign(startX - tx);
+              else if (ty !== startY) ty += Math.sign(startY - ty);
+              inst.trail.push({ x: tx, y: ty });
+            }
+          }
+          return inst;
+        });
+        syncPrimaryBoss();
+        if (state.bosses[0] && state.bosses[0].kind === 'chase') {
+          state.bossTrail = state.bosses[0].trail;
+        }
+        const firstSpellBoss = state.bosses.find(b => b.kind === 'spells' && b.dropSpots && b.dropSpots.length > 0);
+        const firstWallBoss = state.bosses.find(b => b.kind === 'wall67' && b.potionSpots && b.potionSpots.length > 0);
         state.brainrotSpells = [];
-        state.droppedSpell = (lvl.boss.kind !== 'wall67' && lvl.boss.dropSpots) ? { ...lvl.boss.dropSpots[0] } : null;
+        state.droppedSpell = firstSpellBoss ? { ...firstSpellBoss.dropSpots[0] } : null;
         state.hasSpell = false;
         state.bossTurn = 0;
         state.bossDropIdx = 1;
@@ -5289,9 +5426,9 @@
           state.immunityPotions = rawImmList;
           state.potionPos = null;
           state.potionIdx = 0;
-        } else if (lvl.boss.kind === 'wall67' && lvl.boss.potionSpots && lvl.boss.potionSpots.length > 0) {
+        } else if (firstWallBoss) {
           state.immunityPotions = [];
-          state.potionPos = resolveValidPotionSpot(lvl, lvl.boss.potionSpots[0]);
+          state.potionPos = resolveValidPotionSpot(lvl, firstWallBoss.potionSpots[0]);
           state.potionIdx = 1;
         } else {
           state.immunityPotions = rawImmList;
@@ -5300,6 +5437,7 @@
         }
         state.hasImmunity = false;
       } else {
+        state.bosses = [];
         state.boss = null;
         state.brainrotSpells = [];
         state.droppedSpell = null;
@@ -5385,78 +5523,83 @@
     }
 
     function advanceChaseBoss(steps = 1) {
-      const isVerityChase = state.boss && state.boss.kind === 'verity' && state.boss.creepy;
-      if (!state.boss || state.boss.hp <= 0 || (state.boss.kind !== 'chase' && !isVerityChase)) return false;
+      const chasers = getAllBossesList().filter(b => b && b.hp > 0 && (b.kind === 'chase' || (b.kind === 'verity' && b.creepy)));
+      if (chasers.length === 0) return false;
       const lvl = getCurrentLevel();
       const px = state.player.x;
       const py = state.player.y;
 
-      for (let s = 0; s < steps; s++) {
-        if (!state.boss || state.boss.hp <= 0) return false;
-        const bx = state.boss.x;
-        const by = state.boss.y;
+      for (const boss of chasers) {
+        const isVerityChase = boss.kind === 'verity' && boss.creepy;
+        for (let s = 0; s < steps; s++) {
+          if (!boss || boss.hp <= 0) break;
+          const bx = boss.x;
+          const by = boss.y;
 
-        // Follow custom multi-directional boss path if creator drew one, else follow player's trail!
-        let nx = bx, ny = by;
-        if (state.boss.customPath && state.boss.customPath.length > 0) {
-          const idx = (state.boss.pathIdx || 0) % state.boss.customPath.length;
-          const pt = state.boss.customPath[idx];
-          state.boss.pathIdx = (idx + 1) % state.boss.customPath.length;
-          nx = pt.x;
-          ny = pt.y;
-        } else if (state.bossTrail && state.bossTrail.length > 0) {
-          const nextPt = state.bossTrail.shift();
-          nx = nextPt.x;
-          ny = nextPt.y;
-        } else {
-          const sx = Math.sign(px - bx), sy = Math.sign(py - by);
-          if (sx !== 0 && getTile(lvl, bx + sx, by) !== '#') nx = bx + sx;
-          else if (sy !== 0 && getTile(lvl, bx, by + sy) !== '#') ny = by + sy;
-        }
-
-        const prevX = bx, prevY = by;
-        state.boss.x = nx;
-        state.boss.y = ny;
-
-        // Immune to spikes — log flavor when stomping over a spike!
-        if (getTile(lvl, nx, ny) === 'S') {
-          appendLog(`[BOSS] ${state.boss.name} stomped right over the spikes at (${nx}, ${ny}) — he's immune!`, 'warn');
-        }
-
-        // Falls right into the 1 Hole ('H') (Creepy Verity floats over holes too)!
-        if (!isVerityChase && getTile(lvl, nx, ny) === 'H') {
-          state.boss.hp = 0;
-          addAura(lvl.chestRewardAura ? lvl.chestRewardAura : 200);
-          spawnParticles(nx, ny, '#facc15', 26);
-          spawnParticles(nx, ny, '#92400e', 22);
-          const bossHoleTag = isNoAuraLevel(lvl) ? '' : ' (+200 Aura)';
-          if (state.boss.holdsKey) {
-            const dropPos = `${prevX},${prevY}`;
-            state.droppedKeys.add(dropPos);
-            appendLog(`[BOSS] ${state.boss.name} followed you right into the Hole at (${nx}, ${ny})! He dropped the golden KEY at (${prevX}, ${prevY}) — grab it with yoinkKey()!${bossHoleTag}`, 'success');
+          // Follow custom multi-directional boss path if creator drew one, else follow player's trail!
+          let nx = bx, ny = by;
+          const trail = Array.isArray(boss.trail) ? boss.trail : state.bossTrail;
+          if (boss.customPath && boss.customPath.length > 0) {
+            const idx = (boss.pathIdx || 0) % boss.customPath.length;
+            const pt = boss.customPath[idx];
+            boss.pathIdx = (idx + 1) % boss.customPath.length;
+            nx = pt.x;
+            ny = pt.y;
+          } else if (trail && trail.length > 0) {
+            const nextPt = trail.shift();
+            nx = nextPt.x;
+            ny = nextPt.y;
           } else {
-            appendLog(`[BOSS] ${state.boss.name} fell into the Hole at (${nx}, ${ny})!${bossHoleTag}`, 'success');
+            const sx = Math.sign(px - bx), sy = Math.sign(py - by);
+            if (sx !== 0 && getTile(lvl, bx + sx, by) !== '#') nx = bx + sx;
+            else if (sy !== 0 && getTile(lvl, bx, by + sy) !== '#') ny = by + sy;
           }
-          updateHUD();
-          return false;
-        }
 
-        // Close-range bat bonk (within 1 tile)!
-        const distToPlayer = Math.abs(nx - px) + Math.abs(ny - py);
-        if (distToPlayer <= 1) {
-          state.status = 'failed';
-          spawnParticles(px, py, '#ef4444', 24);
-          appendLog(`[BOSS] ${state.boss.name} got close at (${nx}, ${ny}) and bonked you with his bat!`, 'error');
-          showOverlay({
-            title: isVerityChase ? 'Caught by Creepy Verity!' : `Bonked by ${state.boss.name}!`,
-            msg: isVerityChase
-              ? 'Keep running through the Corridor of Lies! Walk over fake spikes/holes and jump over real hazards and fake floors!'
-              : 'Stay ahead of Tung Tung Sahur! Clear the Goblins & Guards, jump over the spikes and the 1 Hole so he falls in!',
-            primaryText: 'Try Again',
-            onPrimary: () => resetLevelState()
-          });
-          updateHUD();
-          return true;
+          const prevX = bx, prevY = by;
+          boss.x = nx;
+          boss.y = ny;
+
+          // Immune to spikes — log flavor when stomping over a spike!
+          if (getTile(lvl, nx, ny) === 'S') {
+            appendLog(`[BOSS] ${boss.name} stomped right over the spikes at (${nx}, ${ny}) — he's immune!`, 'warn');
+          }
+
+          // Falls right into the 1 Hole ('H') (Creepy Verity floats over holes too)!
+          if (!isVerityChase && getTile(lvl, nx, ny) === 'H') {
+            boss.hp = 0;
+            syncPrimaryBoss();
+            addAura(lvl.chestRewardAura ? lvl.chestRewardAura : 200);
+            spawnParticles(nx, ny, '#facc15', 26);
+            spawnParticles(nx, ny, '#92400e', 22);
+            const bossHoleTag = isNoAuraLevel(lvl) ? '' : ' (+200 Aura)';
+            if (boss.holdsKey) {
+              const dropPos = `${prevX},${prevY}`;
+              state.droppedKeys.add(dropPos);
+              appendLog(`[BOSS] ${boss.name} followed you right into the Hole at (${nx}, ${ny})! He dropped the golden KEY at (${prevX}, ${prevY}) — grab it with yoinkKey()!${bossHoleTag}`, 'success');
+            } else {
+              appendLog(`[BOSS] ${boss.name} fell into the Hole at (${nx}, ${ny})!${bossHoleTag}`, 'success');
+            }
+            updateHUD();
+            break;
+          }
+
+          // Close-range bat bonk (within 1 tile)!
+          const distToPlayer = Math.abs(nx - px) + Math.abs(ny - py);
+          if (distToPlayer <= 1) {
+            state.status = 'failed';
+            spawnParticles(px, py, '#ef4444', 24);
+            appendLog(`[BOSS] ${boss.name} got close at (${nx}, ${ny}) and bonked you with his bat!`, 'error');
+            showOverlay({
+              title: isVerityChase ? 'Caught by Creepy Verity!' : `Bonked by ${boss.name}!`,
+              msg: isVerityChase
+                ? 'Keep running through the Corridor of Lies! Walk over fake spikes/holes and jump over real hazards and fake floors!'
+                : 'Stay ahead of Tung Tung Sahur! Clear the Goblins & Guards, jump over the spikes and the 1 Hole so he falls in!',
+              primaryText: 'Try Again',
+              onPrimary: () => resetLevelState()
+            });
+            updateHUD();
+            return true;
+          }
         }
       }
       updateHUD();
@@ -5466,9 +5609,11 @@
     function advanceBossTurn() {
       const lvl = getCurrentLevel();
       const hasCustomTrack = Array.isArray(lvl.spellTrack) && lvl.spellTrack.length >= 2;
-      const isSpellBoss = state.boss && state.boss.hp > 0 && state.boss.kind === 'spells';
+      const aliveSpellBosses = getAllBossesList().filter(b => b && b.hp > 0 && b.kind === 'spells');
+      const isSpellBoss = aliveSpellBosses.length > 0;
       if (!isSpellBoss && !hasCustomTrack) return false;
-      if (isSpellBoss && state.boss.aggroX && state.player.x < state.boss.aggroX && state.bossTurn === 0) return false;
+      const activeShooters = aliveSpellBosses.filter(b => !(b.aggroX && state.player.x < b.aggroX && state.bossTurn === 0));
+      if (!hasCustomTrack && activeShooters.length === 0) return false;
       state.bossTurn += 1;
 
       // 1. Move existing brainrot spells (along custom multi-directional track OR straight left)
@@ -5489,52 +5634,55 @@
       }
       state.brainrotSpells = nextSpells;
 
-      // 2. Every 2 turns, spawn a new spell on the custom track OR from the spell boss
+      // 2. Every 2 turns, spawn a new spell on the custom track OR from each alive spell boss
       if (state.bossTurn % 2 === 1) {
         if (hasCustomTrack) {
           const pt0 = lvl.spellTrack[0];
           const sname = lvl.spellName || 'SKIBIDI';
           state.brainrotSpells.push({ x: pt0.x, y: pt0.y, name: sname, trackIdx: 0 });
           appendLog(`[SPELL] "${sname}" spell launched along the Spell Track at (${pt0.x}, ${pt0.y})!`, 'warn');
-        } else if (isSpellBoss) {
-          if (state.boss.tripleHuss) {
-            const waves = state.boss.hussWaves || [[2, 5, 8], [3, 6, 9], [1, 4, 7]];
-            const wIdx = Math.floor((state.bossTurn - 1) / 2) % waves.length;
-            const waveRows = waves[wIdx];
-            waveRows.forEach(sy => {
-              state.brainrotSpells.push({ x: state.boss.x - 1, y: sy, name: 'HUSS!' });
-            });
-            appendLog(`[BOSS] ${state.boss.name} yelled "HUSS! HUSS! HUSS!" blasting 3 shockwaves down rows ${waveRows.join(', ')}!`, 'warn');
-          } else if (Array.isArray(state.boss.multiSpellWaves) && state.boss.multiSpellWaves.length > 0) {
-            const waves = state.boss.multiSpellWaves;
-            const names = state.boss.spellNames || ['SKIBIDI', 'OHIO', 'FANUM', 'RIZZ', 'GYATT', 'SIGMA', 'MOGGED', 'ALPHA'];
-            const wIdx = Math.floor((state.bossTurn - 1) / 2);
-            const waveRows = waves[wIdx % waves.length];
-            waveRows.forEach((sy, k) => {
-              const sname = names[(wIdx * 3 + k) % names.length];
-              state.brainrotSpells.push({ x: state.boss.x - 1, y: sy, name: sname });
-            });
-            appendLog(`[BOSS] ${state.boss.name} unleashed a ${waveRows.length}-spell brainrot barrage down rows ${waveRows.join(', ')}!`, 'warn');
-          } else {
-            const rows = state.boss.spellRows || [4, 2, 6, 3, 5];
-            const names = state.boss.spellNames || ['SKIBIDI', 'OHIO', 'FANUM', 'RIZZ', 'GYATT'];
-            const idx = Math.floor((state.bossTurn - 1) / 2);
-            const sy = rows[idx % rows.length];
-            const sname = names[idx % names.length];
-            state.brainrotSpells.push({ x: state.boss.x - 1, y: sy, name: sname });
-            appendLog(`[BOSS] ${state.boss.name} blew a "${sname}" brainrot spell down row ${sy}!`, 'warn');
+        } else if (activeShooters.length > 0) {
+          for (const sb of activeShooters) {
+            if (sb.tripleHuss) {
+              const waves = sb.hussWaves || [[2, 5, 8], [3, 6, 9], [1, 4, 7]];
+              const wIdx = Math.floor((state.bossTurn - 1) / 2) % waves.length;
+              const waveRows = waves[wIdx];
+              waveRows.forEach(sy => {
+                state.brainrotSpells.push({ x: sb.x - 1, y: sy, name: 'HUSS!' });
+              });
+              appendLog(`[BOSS] ${sb.name} yelled "HUSS! HUSS! HUSS!" blasting 3 shockwaves down rows ${waveRows.join(', ')}!`, 'warn');
+            } else if (Array.isArray(sb.multiSpellWaves) && sb.multiSpellWaves.length > 0) {
+              const waves = sb.multiSpellWaves;
+              const names = sb.spellNames || ['SKIBIDI', 'OHIO', 'FANUM', 'RIZZ', 'GYATT', 'SIGMA', 'MOGGED', 'ALPHA'];
+              const wIdx = Math.floor((state.bossTurn - 1) / 2);
+              const waveRows = waves[wIdx % waves.length];
+              waveRows.forEach((sy, k) => {
+                const sname = names[(wIdx * 3 + k) % names.length];
+                state.brainrotSpells.push({ x: sb.x - 1, y: sy, name: sname });
+              });
+              appendLog(`[BOSS] ${sb.name} unleashed a ${waveRows.length}-spell brainrot barrage down rows ${waveRows.join(', ')}!`, 'warn');
+            } else {
+              const rows = sb.spellRows || [sb.y || 4, Math.max(1, (sb.y || 4) - 2), Math.min(lvl.grid.length - 2, (sb.y || 4) + 2)];
+              const names = sb.spellNames || ['SKIBIDI', 'OHIO', 'FANUM', 'RIZZ', 'GYATT'];
+              const idx = Math.floor((state.bossTurn - 1) / 2);
+              const sy = rows[idx % rows.length];
+              const sname = names[idx % names.length];
+              state.brainrotSpells.push({ x: sb.x - 1, y: sy, name: sname });
+              appendLog(`[BOSS] ${sb.name} blew a "${sname}" brainrot spell down row ${sy}!`, 'warn');
+            }
           }
         }
       }
 
       // 3. Once in a while (if no counter-spell is on floor or held), drop a counter-spell
       if (isSpellBoss && !state.hasSpell && !state.droppedSpell && state.bossTurn % 3 === 0) {
-        const spots = state.boss.dropSpots || [{ x: 4, y: 2 }];
+        const dropBoss = activeShooters[0] || aliveSpellBosses[0];
+        const spots = (dropBoss && dropBoss.dropSpots) || [{ x: 4, y: 2 }];
         const spot = spots[state.bossDropIdx % spots.length];
         state.bossDropIdx += 1;
         state.droppedSpell = { x: spot.x, y: spot.y };
         spawnParticles(spot.x, spot.y, '#1ee3cf', 14);
-        appendLog(`[BOSS] ${state.boss ? state.boss.name : 'The Boss'} dropped a Counter-Spell at (${spot.x}, ${spot.y})! Grab it with grabSpell()!`, 'success');
+        appendLog(`[BOSS] ${dropBoss ? dropBoss.name : 'The Boss'} dropped a Counter-Spell at (${spot.x}, ${spot.y})! Grab it with grabSpell()!`, 'success');
       }
 
       // 4. Check if any brainrot spell hit the player
@@ -5621,30 +5769,44 @@
         state.activeJsLine = action.jsLineIdx;
         renderCompiledJS();
         state.steps += 1;
-        if (!state.boss || state.boss.hp <= 0) {
+        const aliveBosses = getAllBossesList().filter(b => b && b.hp > 0);
+        const spellBossTargets = aliveBosses.filter(b => b.kind === 'spells');
+        const candidates = spellBossTargets.length > 0 ? spellBossTargets : aliveBosses;
+        const targetBoss = candidates.sort((a, b) =>
+          (Math.abs(a.x - state.player.x) + Math.abs(a.y - state.player.y)) -
+          (Math.abs(b.x - state.player.x) + Math.abs(b.y - state.player.y))
+        )[0] || null;
+        if (!targetBoss) {
           appendLog(`[JS] sigma.throwSpell() -> No active boss to hit.`, 'info');
         } else if (!state.hasSpell) {
           appendLog(`[JS] sigma.throwSpell() -> No Counter-Spell held! Pick one up with grabSpell() first.`, 'warn');
         } else {
           state.hasSpell = false;
-          state.boss.hp = Math.max(0, state.boss.hp - 1);
+          targetBoss.hp = Math.max(0, targetBoss.hp - 1);
+          syncPrimaryBoss();
           addAura(150);
           const spellHitTag = isNoAuraLevel(lvl) ? '' : ' (+150 Aura)';
-          state.thrownSpellAnim = { fromX: state.player.x, fromY: state.player.y, toX: state.boss.x, toY: state.boss.y, start: performance.now() };
-          spawnParticles(state.boss.x, state.boss.y, '#1ee3cf', 24);
-          spawnParticles(state.boss.x, state.boss.y, '#facc15', 18);
-          if (state.boss.hp === 0) {
-            state.brainrotSpells = [];
-            state.droppedSpell = null;
+          state.thrownSpellAnim = { fromX: state.player.x, fromY: state.player.y, toX: targetBoss.x, toY: targetBoss.y, start: performance.now() };
+          spawnParticles(targetBoss.x, targetBoss.y, '#1ee3cf', 24);
+          spawnParticles(targetBoss.x, targetBoss.y, '#facc15', 18);
+          if (targetBoss.hp === 0) {
+            const anySpellBossLeft = getAllBossesList().some(b => b && b.hp > 0 && b.kind === 'spells');
+            if (!anySpellBossLeft) {
+              state.brainrotSpells = [];
+              state.droppedSpell = null;
+            }
+            const remainingAll = getAllBossesList().filter(b => b && b.hp > 0).length;
             if (lvl.id === 67) {
               progressState.hasMasterKey = true;
               saveProgressState();
-              appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! The 67 Master is DEFEATED (0/${state.boss.maxHp} HP)! You claimed the MASTER KEY for THE ULTIMATE EXIT!${spellHitTag}`, 'success');
+              appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! The 67 Master is DEFEATED (0/${targetBoss.maxHp} HP)! You claimed the MASTER KEY for THE ULTIMATE EXIT!${spellHitTag}`, 'success');
+            } else if (remainingAll === 0) {
+              appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! ${targetBoss.name} is DEFEATED (0/${targetBoss.maxHp} HP)! Exit UNLOCKED!${spellHitTag}`, 'success');
             } else {
-              appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! ${state.boss.name} is DEFEATED (0/${state.boss.maxHp} HP)! Exit UNLOCKED!${spellHitTag}`, 'success');
+              appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! ${targetBoss.name} is DEFEATED! (${remainingAll} boss${remainingAll === 1 ? '' : 'es'} left!)${spellHitTag}`, 'success');
             }
           } else {
-            appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! ${state.boss.name} lost a life (${state.boss.hp}/${state.boss.maxHp} HP left)!${spellHitTag}`, 'success');
+            appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! ${targetBoss.name} lost a life (${targetBoss.hp}/${targetBoss.maxHp} HP left)!${spellHitTag}`, 'success');
           }
         }
         updateHUD();
@@ -5740,38 +5902,40 @@
         state.activeJsLine = action.jsLineIdx;
         renderCompiledJS();
         state.steps += 1;
-        if (!state.boss || state.boss.hp <= 0) {
+        const aliveBosses = getAllBossesList().filter(b => b && b.hp > 0);
+        if (aliveBosses.length === 0) {
           appendLog(`[JS] sigma.hitBoss() -> No active boss to hit.`, 'info');
           setTimeout(() => { if (token === state.runToken && onComplete) onComplete(); }, 200);
           return;
         }
-        const man = Math.abs(state.boss.x - state.player.x) + Math.abs(state.boss.y - state.player.y);
-        if (man > 1) {
-          appendLog(`[JS] sigma.hitBoss() -> Too far from ${state.boss.name}! Walk right next to them first.`, 'warn');
+        const targetBoss = aliveBosses.find(b => (Math.abs(b.x - state.player.x) + Math.abs(b.y - state.player.y)) <= 1);
+        if (!targetBoss) {
+          appendLog(`[JS] sigma.hitBoss() -> Too far from ${aliveBosses[0].name}! Walk right next to a boss first.`, 'warn');
           setTimeout(() => { if (token === state.runToken && onComplete) onComplete(); }, 220);
           return;
         }
         // Special Verity boss: hitting Happy Verity transforms him into CREEPY VERITY and starts the corridor chase!
-        if (state.boss.kind === 'verity') {
-          if (!state.boss.creepy) {
-            state.boss.creepy = true;
+        if (targetBoss.kind === 'verity') {
+          if (!targetBoss.creepy) {
+            targetBoss.creepy = true;
             addAura(150);
             // Retreat 1 tile away from player to give a 2-tile head start
-            const rdx = Math.sign(state.boss.x - state.player.x);
-            const rdy = Math.sign(state.boss.y - state.player.y);
-            if (getTile(lvl, state.boss.x + rdx, state.boss.y + rdy) !== '#') {
-              state.boss.x += rdx;
-              state.boss.y += rdy;
+            const rdx = Math.sign(targetBoss.x - state.player.x);
+            const rdy = Math.sign(targetBoss.y - state.player.y);
+            if (getTile(lvl, targetBoss.x + rdx, targetBoss.y + rdy) !== '#') {
+              targetBoss.x += rdx;
+              targetBoss.y += rdy;
             }
-            state.bossTrail = [];
-            let tx = state.boss.x, ty = state.boss.y;
+            targetBoss.trail = [];
+            let tx = targetBoss.x, ty = targetBoss.y;
             while (tx !== state.player.x || ty !== state.player.y) {
               if (tx !== state.player.x) tx += Math.sign(state.player.x - tx);
               else if (ty !== state.player.y) ty += Math.sign(state.player.y - ty);
-              state.bossTrail.push({ x: tx, y: ty });
+              targetBoss.trail.push({ x: tx, y: ty });
             }
-            spawnParticles(state.boss.x, state.boss.y, '#ef4444', 28);
-            spawnParticles(state.boss.x, state.boss.y, '#facc15', 20);
+            if (targetBoss === state.bosses[0]) state.bossTrail = targetBoss.trail;
+            spawnParticles(targetBoss.x, targetBoss.y, '#ef4444', 28);
+            spawnParticles(targetBoss.x, targetBoss.y, '#facc15', 20);
             appendLog(`[BOSS] You hit Verity! He transformed into CREEPY VERITY and is chasing you — RUN into the Corridor of Lies!${isNoAuraLevel(lvl) ? '' : ' (+150 Aura)'}`, 'warn');
           } else {
             appendLog(`[BOSS] Creepy Verity is already enraged! Run through the Corridor of Lies to the Exit!`, 'warn');
@@ -5781,15 +5945,16 @@
           return;
         }
         // Deal 1 damage
-        state.boss.hp = Math.max(0, state.boss.hp - 1);
+        targetBoss.hp = Math.max(0, targetBoss.hp - 1);
+        syncPrimaryBoss();
         addAura(150);
-        spawnParticles(state.boss.x, state.boss.y, '#facc15', 24);
-        spawnParticles(state.boss.x, state.boss.y, '#ef4444', 18);
+        spawnParticles(targetBoss.x, targetBoss.y, '#facc15', 24);
+        spawnParticles(targetBoss.x, targetBoss.y, '#ef4444', 18);
 
         // Compute 6-space knockback away from the boss (clamped to walls)
-        const kb = state.boss.knockback || 6;
-        const kdx = Math.sign(state.player.x - state.boss.x) || -1;
-        const kdy = Math.sign(state.player.y - state.boss.y);
+        const kb = targetBoss.knockback || 6;
+        const kdx = Math.sign(state.player.x - targetBoss.x) || -1;
+        const kdy = Math.sign(state.player.y - targetBoss.y);
         let bx = state.player.x;
         let by = state.player.y;
         for (let s = 0; s < kb; s++) {
@@ -5800,16 +5965,21 @@
           by = ny;
         }
 
-        if (state.boss.hp > 0) {
+        const remainingAll = getAllBossesList().filter(b => b && b.hp > 0);
+        const anyWallBossAlive = remainingAll.some(b => b.kind === 'wall67');
+        if (targetBoss.hp > 0 || anyWallBossAlive) {
           state.hasImmunity = false;
           const remainingFloorPotions = Array.isArray(state.immunityPotions) ? state.immunityPotions.length : 0;
-          if (remainingFloorPotions === 0 && state.boss.potionSpots && state.boss.potionSpots.length > 0) {
-            const rawSpot = state.boss.potionSpots[state.potionIdx % state.boss.potionSpots.length];
+          const spotSource = (targetBoss.hp > 0 && targetBoss.potionSpots && targetBoss.potionSpots.length > 0)
+            ? targetBoss
+            : remainingAll.find(b => b.potionSpots && b.potionSpots.length > 0);
+          if (remainingFloorPotions === 0 && spotSource && spotSource.potionSpots && spotSource.potionSpots.length > 0) {
+            const rawSpot = spotSource.potionSpots[state.potionIdx % spotSource.potionSpots.length];
             state.potionIdx += 1;
             const rowsL = lvl.grid.length;
             const colsL = (lvl.grid[0] || '').length;
             let chosen = { x: rawSpot.x, y: rawSpot.y };
-            const okTile = (tx, ty) => tx >= 0 && ty >= 0 && ty < rowsL && tx < colsL && getTile(lvl, tx, ty) !== '#' && getTile(lvl, tx, ty) !== 'S' && getTile(lvl, tx, ty) !== 'H' && !(state.boss.x === tx && state.boss.y === ty);
+            const okTile = (tx, ty) => tx >= 0 && ty >= 0 && ty < rowsL && tx < colsL && getTile(lvl, tx, ty) !== '#' && getTile(lvl, tx, ty) !== 'S' && getTile(lvl, tx, ty) !== 'H' && !getAllBossesList().some(b => b && b.hp > 0 && b.x === tx && b.y === ty);
             if (!okTile(chosen.x, chosen.y)) {
               let foundSafe = false;
               for (let rad = 1; rad <= 10 && !foundSafe; rad++) {
@@ -5827,15 +5997,19 @@
             state.potionPos = chosen;
           }
           const bossHitTag = isNoAuraLevel(lvl) ? '' : ' (+150 Aura)';
-          appendLog(`[JS] sigma.hitBoss() -> HIT ${state.boss.name} (${state.boss.hp}/${state.boss.maxHp} HP left)! Bounced back ${kb} spaces to (${bx}, ${by})!${bossHitTag}`, 'success');
+          if (targetBoss.hp > 0) {
+            appendLog(`[JS] sigma.hitBoss() -> HIT ${targetBoss.name} (${targetBoss.hp}/${targetBoss.maxHp} HP left)! Bounced back ${kb} spaces to (${bx}, ${by})!${bossHitTag}`, 'success');
+          } else {
+            appendLog(`[JS] sigma.hitBoss() -> ${targetBoss.name} DEFEATED! (${remainingAll.length} boss${remainingAll.length === 1 ? '' : 'es'} remaining) Bounced back to (${bx}, ${by})!${bossHitTag}`, 'success');
+          }
         } else {
           state.hasImmunity = false;
           state.potionPos = null;
           const bossKillTag = isNoAuraLevel(lvl) ? '' : ' (+150 Aura)';
-          if (state.boss.savedMessage) {
-            appendLog(`[BOSS] You purified ${state.boss.name}! He turned back to normal: "${state.boss.savedMessage}" Exit UNLOCKED!${bossKillTag}`, 'success');
+          if (targetBoss.savedMessage) {
+            appendLog(`[BOSS] You purified ${targetBoss.name}! He turned back to normal: "${targetBoss.savedMessage}" Exit UNLOCKED!${bossKillTag}`, 'success');
           } else {
-            appendLog(`[JS] sigma.hitBoss() -> ${state.boss.name} DEFEATED (0/${state.boss.maxHp} HP)! Exit UNLOCKED! Bounced back to (${bx}, ${by})${bossKillTag}`, 'success');
+            appendLog(`[JS] sigma.hitBoss() -> ${targetBoss.name} DEFEATED (0/${targetBoss.maxHp} HP)! Exit UNLOCKED! Bounced back to (${bx}, ${by})${bossKillTag}`, 'success');
           }
         }
 
@@ -5941,9 +6115,12 @@
       const dur = dist === 2 ? 320 : 210;
       animateMove(fromX, fromY, toX, toY, dist === 2, dur, token, () => {
         if (token !== state.runToken) return;
-        if (state.boss && state.boss.hp > 0 && (state.boss.kind === 'chase' || (state.boss.kind === 'verity' && state.boss.creepy))) {
-          if (dist === 2) state.bossTrail.push({ x: midX, y: midY });
-          state.bossTrail.push({ x: toX, y: toY });
+        for (const cb of getAllBossesList()) {
+          if (cb && cb.hp > 0 && (cb.kind === 'chase' || (cb.kind === 'verity' && cb.creepy))) {
+            if (!Array.isArray(cb.trail)) cb.trail = [];
+            if (dist === 2) cb.trail.push({ x: midX, y: midY });
+            cb.trail.push({ x: toX, y: toY });
+          }
         }
         state.player.x = toX;
         state.player.y = toY;
@@ -6060,26 +6237,30 @@
           return;
         }
 
-        // Boss body collision
-        if (state.boss && state.boss.hp > 0 && (state.boss.kind === 'chase' || (state.boss.kind === 'verity' && state.boss.creepy)) && (Math.abs(toX - state.boss.x) + Math.abs(toY - state.boss.y) <= 1)) {
+        // Boss body collision (supports multiple bosses!)
+        const bonkingBoss = getAllBossesList().find(b => b && b.hp > 0 && (b.kind === 'chase' || (b.kind === 'verity' && b.creepy)) && (Math.abs(toX - b.x) + Math.abs(toY - b.y) <= 1));
+        if (bonkingBoss) {
           state.status = 'failed';
           spawnParticles(toX, toY, '#ef4444', 24);
-          appendLog(`[BOSS] Got too close to ${state.boss.name} — bonked by his bat!`, 'error');
+          appendLog(`[BOSS] Got too close to ${bonkingBoss.name} — bonked by his bat!`, 'error');
           showOverlay({
-            title: `Bonked by ${state.boss.name}!`,
+            title: `Bonked by ${bonkingBoss.name}!`,
             msg: 'Stay more than 1 tile away from Tung Tung Sahur! Jump over the 1 Hole so he follows your trail right into it!',
             primaryText: 'Try Again',
             onPrimary: () => resetLevelState()
           });
           return;
         }
-        if (state.boss && state.boss.hp > 0 && toX === state.boss.x && toY === state.boss.y) {
+        const collidingBoss = getAllBossesList().find(b => b && b.hp > 0 && toX === b.x && toY === b.y);
+        if (collidingBoss) {
           state.status = 'failed';
           spawnParticles(toX, toY, '#a855f7', 24);
-          appendLog(`[BOSS] Ran straight into The 67 Master!`, 'error');
+          appendLog(`[BOSS] Ran straight into ${collidingBoss.name || 'the Boss'}!`, 'error');
           showOverlay({
-            title: `Crushed by ${state.boss.name || 'the Boss'}!`,
-            msg: `Stay back, grab ${state.boss.name || 'the Boss'}'s dropped Counter-Spell with grabSpell(), and hit him ${state.boss.maxHp || 3} times with throwSpell()!`, 
+            title: `Crushed by ${collidingBoss.name || 'the Boss'}!`,
+            msg: collidingBoss.kind === 'wall67'
+              ? `Stop 1 tile away from ${collidingBoss.name || 'the Boss'} (after drinkPotion()) and call hitBoss() — don't walk straight onto the boss tile!`
+              : `Stay back, grab ${collidingBoss.name || 'the Boss'}'s dropped Counter-Spell with grabSpell(), and hit him ${collidingBoss.maxHp || 3} times with throwSpell()!`,
             primaryText: 'Try Again',
             onPrimary: () => resetLevelState()
           });
@@ -6087,7 +6268,7 @@
         }
 
         // Check walking directly into an existing brainrot spell
-        if (state.boss && state.boss.hp > 0 && !(state.boss.kind === 'verity' && state.boss.creepy)) {
+        if (state.brainrotSpells && state.brainrotSpells.length > 0) {
           const hitSpell = state.brainrotSpells.find(sp => sp.x === toX && sp.y === toY);
           if (hitSpell) {
             state.status = 'failed';
@@ -6095,7 +6276,7 @@
             appendLog(`[BOSS] Walked into "${hitSpell.name}" brainrot spell!`, 'error');
             showOverlay({
               title: `Cooked by ${hitSpell.name} Spell!`,
-              msg: 'Dodge The 67 Master\'s brainrot spells or npcJump over them!',
+              msg: 'Dodge the brainrot spells or npcJump over them!',
               primaryText: 'Try Again',
               onPrimary: () => resetLevelState()
             });
@@ -6131,15 +6312,19 @@
 
         // Exit
         if (destTile === 'E') {
-          if (state.boss && state.boss.hp > 0) {
+          const blockingBosses = getAllBossesList().filter(b => b && b.hp > 0 && !(b.kind === 'verity' && b.creepy));
+          if (blockingBosses.length > 0) {
+            const firstB = blockingBosses[0];
             state.status = 'failed';
-            const bName = state.boss.name || 'The 67 Master';
-            appendLog(`[BOSS] Exit locked! Defeat ${bName} first!`, 'warn');
+            const bName = firstB.name || 'The 67 Master';
+            appendLog(`[BOSS] Exit locked! Defeat ${blockingBosses.length > 1 ? `all ${blockingBosses.length} remaining bosses` : bName} first!`, 'warn');
             showOverlay({
-              title: 'Exit Locked: Boss Alive!',
-              msg: state.boss.kind === 'chase'
-                ? `${bName} is still chasing you! Jump over the 1 Hole so he falls in and drops his Key, then grab it with yoinkKey()!`
-                : `${bName} still has ${state.boss.hp} ${state.boss.hp === 1 ? 'life' : 'lives'} left!`,
+              title: blockingBosses.length > 1 ? `Exit Locked: ${blockingBosses.length} Bosses Alive!` : 'Exit Locked: Boss Alive!',
+              msg: blockingBosses.length > 1
+                ? `${blockingBosses.length} bosses are still alive! Defeat every boss before entering the Exit.`
+                : (firstB.kind === 'chase'
+                  ? `${bName} is still chasing you! Jump over the 1 Hole so he falls in and drops his Key, then grab it with yoinkKey()!`
+                  : `${bName} still has ${firstB.hp} ${firstB.hp === 1 ? 'life' : 'lives'} left!`),
               primaryText: 'Try Again',
               onPrimary: () => resetLevelState()
             });
@@ -6224,11 +6409,12 @@
               if (nextFl > progressState.highestFloor) progressState.highestFloor = nextFl;
               appendLog(`[FLOOR UP] Boss defeated! Welcome to Floor ${nextFl} of The Sigma Citadel — +1,000 FREE Aura Bonus!`, 'success');
             }
-            saveProgressState();
+            saveProgressState(true);
             renderLevelPills();
           }
 
           recordLevelVictoryForAchievements(lvl);
+          scheduleAutoCloudSave(250);
           window.trackEvent('level_complete', {
             level_id: lvl.id,
             level_name: lvl.name,
@@ -6280,14 +6466,31 @@
                         : (hasNext
                             ? (lvl.id === 67 ? `You defeated The 67 Master and claimed his MASTER KEY! Carry it into THE ULTIMATE EXIT (Level 68) to unlock the Golden Treasure Chest for +100,000 AURA!` : (state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — You saved ${state.boss.name} in ${state.steps} steps!` : `You cleared ${lvl.name} in ${state.steps} steps with ${state.aura} Aura.`))
                             : `You conquered The Sigma Citadel with ${state.aura} Aura!`))));
+          const primaryBtnLabel = isEditorTestWin
+            ? 'Back to Editor →'
+            : (lvl.isCommunity
+                ? 'Go to Player Levels'
+                : (advancedFloor
+                    ? `Enter Floor ${advancedFloor} →`
+                    : (hasNext ? 'Move on to Next →' : 'Redo Level')));
+          const primaryBtnAction = isEditorTestWin
+            ? () => { hideOverlay(); switchView('editor'); }
+            : (lvl.isCommunity
+                ? () => {
+                    hideOverlay();
+                    switchView('editor');
+                    document.getElementById('player-levels-modal')?.classList.remove('hidden');
+                    if (typeof renderCommunityLevels === 'function') renderCommunityLevels();
+                  }
+                : (hasNext ? () => loadLevel(state.levelIdx + 1, true) : () => resetLevelState()));
           showOverlay({
             title: victoryTitle,
             msg: victoryMsg,
             isGrandVictory: !!lvl.isTheEnd,
-            primaryText: isEditorTestWin ? 'Back to Editor →' : (advancedFloor ? `Enter Floor ${advancedFloor} →` : (hasNext ? 'Next Level →' : 'Play Level 1 Again')),
-            onPrimary: isEditorTestWin ? () => { hideOverlay(); switchView('editor'); } : () => loadLevel(hasNext ? state.levelIdx + 1 : 0, true),
-            secondaryText: lvl.isTheEnd ? '' : 'Replay Level',
-            onSecondary: lvl.isTheEnd ? null : () => resetLevelState()
+            primaryText: primaryBtnLabel,
+            onPrimary: primaryBtnAction,
+            secondaryText: (lvl.isTheEnd || (!lvl.isCommunity && !isEditorTestWin && !hasNext)) ? '' : 'Redo Level',
+            onSecondary: (lvl.isTheEnd || (!lvl.isCommunity && !isEditorTestWin && !hasNext)) ? null : () => resetLevelState()
           });
           if (lvl.isCommunity && typeof showOverlayRatingWidget === 'function') {
             showOverlayRatingWidget(lvl.uid);
@@ -6507,31 +6710,36 @@
           const hash = ((x * 73856093) ^ (y * 19349663)) & 255;
 
           if (ch === '#') {
-            // Medieval stone brick wall
-            ctx.fillStyle = '#1b1e26';
-            ctx.fillRect(px, py, ts, ts);
-            ctx.fillStyle = (hash % 2 === 0) ? '#2b303c' : '#262b36';
-            ctx.fillRect(px + 2, py + 2, ts - 4, ts * 0.44);
-            ctx.fillStyle = (hash % 3 === 0) ? '#242934' : '#2d3340';
-            ctx.fillRect(px + 2, py + ts * 0.52, ts * 0.46, ts * 0.44);
-            ctx.fillRect(px + ts * 0.52, py + ts * 0.52, ts * 0.44, ts * 0.44);
-            // Subtle moss patch
-            if (hash % 7 === 0) {
-              ctx.fillStyle = '#2d4a36';
-              ctx.fillRect(px + 3, py + ts - 6, ts * 0.35, 3);
-            }
-            // Steady wall torch on selected upper wall bricks (no flashing)
-            if (y < rows - 1 && lvl.grid[y + 1][x] !== '#' && (x + y) % 4 === 1) {
-              ctx.fillStyle = '#5c4033';
-              ctx.fillRect(px + ts * 0.46, py + ts * 0.52, ts * 0.08, ts * 0.28);
-              ctx.fillStyle = '#f59e0b';
-              ctx.beginPath();
-              ctx.arc(px + ts * 0.5, py + ts * 0.46, ts * 0.1, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = '#fef08a';
-              ctx.beginPath();
-              ctx.arc(px + ts * 0.5, py + ts * 0.46, ts * 0.05, 0, Math.PI * 2);
-              ctx.fill();
+            const customBlkStyle = lvl.blockStyles && lvl.blockStyles[`${x},${y}`];
+            if (customBlkStyle && customBlkStyle !== 'stone' && typeof drawStyledWallBlock === 'function') {
+              drawStyledWallBlock(ctx, px, py, ts, customBlkStyle, hash);
+            } else {
+              // Medieval stone brick wall
+              ctx.fillStyle = '#1b1e26';
+              ctx.fillRect(px, py, ts, ts);
+              ctx.fillStyle = (hash % 2 === 0) ? '#2b303c' : '#262b36';
+              ctx.fillRect(px + 2, py + 2, ts - 4, ts * 0.44);
+              ctx.fillStyle = (hash % 3 === 0) ? '#242934' : '#2d3340';
+              ctx.fillRect(px + 2, py + ts * 0.52, ts * 0.46, ts * 0.44);
+              ctx.fillRect(px + ts * 0.52, py + ts * 0.52, ts * 0.44, ts * 0.44);
+              // Subtle moss patch
+              if (hash % 7 === 0) {
+                ctx.fillStyle = '#2d4a36';
+                ctx.fillRect(px + 3, py + ts - 6, ts * 0.35, 3);
+              }
+              // Steady wall torch on selected upper wall bricks (no flashing)
+              if (y < rows - 1 && lvl.grid[y + 1][x] !== '#' && (x + y) % 4 === 1) {
+                ctx.fillStyle = '#5c4033';
+                ctx.fillRect(px + ts * 0.46, py + ts * 0.52, ts * 0.08, ts * 0.28);
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.arc(px + ts * 0.5, py + ts * 0.46, ts * 0.1, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(px + ts * 0.5, py + ts * 0.46, ts * 0.05, 0, Math.PI * 2);
+                ctx.fill();
+              }
             }
           } else {
             // Cracked stone dungeon floor (semi-transparent when custom background is active)
@@ -6688,7 +6896,7 @@
               }
               ctx.restore();
             } else if (ch === 'E' && !lvl.isTheEnd) {
-              const unlocked = (!state.hasCheckpointTile || state.checkpointActive) && allKeysCollected() && (!state.boss || state.boss.hp <= 0);
+              const unlocked = (!state.hasCheckpointTile || state.checkpointActive) && allKeysCollected() && getAllBossesList().every(b => !b || b.hp <= 0 || (b.kind === 'verity' && b.creepy));
               ctx.save();
               ctx.fillStyle = unlocked ? '#0f3d3e' : '#261419';
               ctx.strokeStyle = unlocked ? '#1ee3cf' : '#ef4444';
@@ -6830,7 +7038,7 @@
       if (Array.isArray(lvl.sigmaTexts)) {
         for (const st of lvl.sigmaTexts) {
           if (st && st.text) {
-            drawSigmaScriptCanvasText(ctx, st.text, (st.x + 0.5) * ts, (st.y + 0.5) * ts, ts, st.size || 'md');
+            drawSigmaScriptCanvasText(ctx, st.text, (st.x + 0.5) * ts, (st.y + 0.5) * ts, ts, st.size || 'md', st.font || 'mono');
           }
         }
       }
@@ -7008,45 +7216,45 @@
         ctx.restore();
       }
 
-      // 2.5 Draw Bosses (Wall of 67s, Immunity Potion, 67 Kid Sprite, Brainrot Spells & Counter-Spells)
-      if (state.boss) {
-        // Wall of 67s around wall67-type bosses (supports extra full rows via boss.wallCols!)
-        if (state.boss.hp > 0 && state.boss.kind === 'wall67') {
-          const wall67Tiles = new Set();
+      // 2.5 Draw Bosses (Wall of 67s for ALL wall67 bosses)
+      {
+        const drawBosses = getAllBossesList();
+        const wall67Tiles = new Set();
+        for (const boss of drawBosses) {
+          if (!boss || boss.hp <= 0 || boss.kind !== 'wall67') continue;
           for (let dy = -1; dy <= 1; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
               if (dx === 0 && dy === 0) continue;
-              wall67Tiles.add(`${state.boss.x + dx},${state.boss.y + dy}`);
+              wall67Tiles.add(`${boss.x + dx},${boss.y + dy}`);
             }
           }
-          if (Array.isArray(state.boss.wallCols)) {
-            for (const wc of state.boss.wallCols) {
+          if (Array.isArray(boss.wallCols)) {
+            for (const wc of boss.wallCols) {
               for (let wy = 1; wy < lvl.grid.length - 1; wy++) {
-                if (wc === state.boss.x && wy === state.boss.y) continue;
+                if (wc === boss.x && wy === boss.y) continue;
                 wall67Tiles.add(`${wc},${wy}`);
               }
             }
           }
-          for (const wk of wall67Tiles) {
-            const [wx, wy] = wk.split(',').map(Number);
-            {
-              if (getTile(lvl, wx, wy) === '#') continue;
-              const pxW = wx * ts;
-              const pyW = wy * ts;
-              ctx.save();
-              ctx.fillStyle = state.hasImmunity ? 'rgba(16, 185, 129, 0.22)' : 'rgba(250, 204, 21, 0.24)';
-              ctx.fillRect(pxW + 2, pyW + 2, ts - 4, ts - 4);
-              ctx.strokeStyle = state.hasImmunity ? '#34d399' : '#facc15';
-              ctx.lineWidth = 2;
-              ctx.strokeRect(pxW + 2.5, pyW + 2.5, ts - 5, ts - 5);
-              ctx.fillStyle = state.hasImmunity ? '#6ee7b7' : '#fde047';
-              ctx.font = `800 ${Math.round(ts * 0.34)}px "JetBrains Mono", monospace`;
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillText('67', pxW + ts / 2, pyW + ts / 2 + 1);
-              ctx.restore();
-            }
-          }
+        }
+        for (const wk of wall67Tiles) {
+          const [wx, wy] = wk.split(',').map(Number);
+          if (getTile(lvl, wx, wy) === '#') continue;
+          if (drawBosses.some(b => b && b.hp > 0 && b.x === wx && b.y === wy)) continue;
+          const pxW = wx * ts;
+          const pyW = wy * ts;
+          ctx.save();
+          ctx.fillStyle = state.hasImmunity ? 'rgba(16, 185, 129, 0.22)' : 'rgba(250, 204, 21, 0.24)';
+          ctx.fillRect(pxW + 2, pyW + 2, ts - 4, ts - 4);
+          ctx.strokeStyle = state.hasImmunity ? '#34d399' : '#facc15';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(pxW + 2.5, pyW + 2.5, ts - 5, ts - 5);
+          ctx.fillStyle = state.hasImmunity ? '#6ee7b7' : '#fde047';
+          ctx.font = `800 ${Math.round(ts * 0.34)}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('67', pxW + ts / 2, pyW + ts / 2 + 1);
+          ctx.restore();
         }
       }
 
@@ -7087,8 +7295,9 @@
         });
       }
 
-      // 2.6 Draw Boss Sprite & Spells
-      if (state.boss) {
+      // 2.6 Draw Boss Sprites & Spells (supports multiple bosses!)
+      {
+        const allDrawBosses = getAllBossesList();
         if (state.droppedSpell) {
           const sx = (state.droppedSpell.x + 0.5) * ts;
           const sy = (state.droppedSpell.y + 0.5) * ts;
@@ -7154,107 +7363,110 @@
           }
         }
 
-        if (state.boss.hp > 0) {
-          const bx = (state.boss.x + 0.5) * ts;
-          const by = (state.boss.y + 0.5) * ts;
-          ctx.save();
-          const bossCustomUrl = resolveLevelBossImg(lvl, state.boss);
-          const bossImg = bossCustomUrl ? getCachedCustomImg(bossCustomUrl) : (state.boss.useHussImage ? BOSS_HUSS_IMG : (state.boss.useVerityImages ? (state.boss.creepy ? BOSS_VERITY_CREEPY_IMG : BOSS_VERITY_HAPPY_IMG) : (state.boss.useKidImage ? BOSS_67_KID_IMG : (state.boss.useLvl20Image ? BOSS_LVL20_IMG : (state.boss.useLvl30Images ? BOSS_LVL30_CORRUPT_IMG : (state.boss.useTungImage ? BOSS_TUNG_IMG : null))))));
-          if (isImgReady(bossImg)) {
-            const imgSize = ts * 0.96;
-            ctx.drawImage(bossImg, bx - imgSize / 2, by - imgSize / 2 - ts * 0.04, imgSize, imgSize);
-            ctx.strokeStyle = (state.boss && state.boss.useVerityImages && state.boss.creepy) ? '#ef4444' : '#facc15';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(bx - imgSize / 2, by - imgSize / 2 - ts * 0.04, imgSize, imgSize);
-            const maxH = state.boss.maxHp || 3;
-            const gap = 2;
-            const totalW = ts * 0.92;
-            const segW = (totalW - gap * (maxH - 1)) / maxH;
-            const startBarX = bx - totalW / 2;
-            for (let h = 0; h < maxH; h++) {
-              ctx.fillStyle = h < state.boss.hp ? '#ef4444' : '#1e293b';
-              ctx.fillRect(startBarX + h * (segW + gap), by + ts * 0.44, segW, 5);
-            }
-            if (state.boss.holdsKey) {
-              const bkx = bx + ts * 0.34, bky = by - ts * 0.34;
-              ctx.fillStyle = '#0c1220';
+        for (const boss of allDrawBosses) {
+          if (!boss) continue;
+          if (boss.hp > 0) {
+            const bx = (boss.x + 0.5) * ts;
+            const by = (boss.y + 0.5) * ts;
+            ctx.save();
+            const bossCustomUrl = resolveLevelBossImg(lvl, boss);
+            const bossImg = bossCustomUrl ? getCachedCustomImg(bossCustomUrl) : (boss.useHussImage ? BOSS_HUSS_IMG : (boss.useVerityImages ? (boss.creepy ? BOSS_VERITY_CREEPY_IMG : BOSS_VERITY_HAPPY_IMG) : (boss.useKidImage ? BOSS_67_KID_IMG : (boss.useLvl20Image ? BOSS_LVL20_IMG : (boss.useLvl30Images ? BOSS_LVL30_CORRUPT_IMG : (boss.useTungImage ? BOSS_TUNG_IMG : null))))));
+            if (isImgReady(bossImg)) {
+              const imgSize = ts * 0.96;
+              ctx.drawImage(bossImg, bx - imgSize / 2, by - imgSize / 2 - ts * 0.04, imgSize, imgSize);
+              ctx.strokeStyle = (boss.useVerityImages && boss.creepy) ? '#ef4444' : '#facc15';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(bx - imgSize / 2, by - imgSize / 2 - ts * 0.04, imgSize, imgSize);
+              const maxH = boss.maxHp || 3;
+              const gap = 2;
+              const totalW = ts * 0.92;
+              const segW = (totalW - gap * (maxH - 1)) / maxH;
+              const startBarX = bx - totalW / 2;
+              for (let h = 0; h < maxH; h++) {
+                ctx.fillStyle = h < boss.hp ? '#ef4444' : '#1e293b';
+                ctx.fillRect(startBarX + h * (segW + gap), by + ts * 0.44, segW, 5);
+              }
+              if (boss.holdsKey) {
+                const bkx = bx + ts * 0.34, bky = by - ts * 0.34;
+                ctx.fillStyle = '#0c1220';
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(bkx, bky, ts * 0.16, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#fde047';
+                ctx.font = `700 ${Math.max(8, Math.round(ts * 0.18))}px "JetBrains Mono", monospace`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('K', bkx, bky + 1);
+              }
+              ctx.restore();
+            } else {
+              ctx.fillStyle = '#3b0764';
               ctx.strokeStyle = '#facc15';
-              ctx.lineWidth = 1.6;
+              ctx.lineWidth = 2.2;
               ctx.beginPath();
-              ctx.arc(bkx, bky, ts * 0.16, 0, Math.PI * 2);
+              ctx.roundRect(bx - ts * 0.38, by - ts * 0.32, ts * 0.76, ts * 0.68, 8);
               ctx.fill();
               ctx.stroke();
+              ctx.fillStyle = '#facc15';
+              ctx.beginPath();
+              ctx.moveTo(bx - ts * 0.24, by - ts * 0.32);
+              ctx.lineTo(bx - ts * 0.24, by - ts * 0.5);
+              ctx.lineTo(bx - ts * 0.1, by - ts * 0.4);
+              ctx.lineTo(bx, by - ts * 0.54);
+              ctx.lineTo(bx + ts * 0.1, by - ts * 0.4);
+              ctx.lineTo(bx + ts * 0.24, by - ts * 0.5);
+              ctx.lineTo(bx + ts * 0.24, by - ts * 0.32);
+              ctx.closePath();
+              ctx.fill();
               ctx.fillStyle = '#fde047';
-              ctx.font = `700 ${Math.max(8, Math.round(ts * 0.18))}px "JetBrains Mono", monospace`;
+              ctx.font = `800 ${Math.round(ts * 0.3)}px "JetBrains Mono", monospace`;
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
-              ctx.fillText('K', bkx, bky + 1);
+              ctx.fillText('67', bx, by + 2);
+              const maxH = boss.maxHp || 3;
+              const gap = maxH > 5 ? 1.5 : 3;
+              const totalW = ts * 0.92;
+              const segW = Math.max(2, (totalW - gap * (maxH - 1)) / maxH);
+              const startBarX = bx - totalW / 2;
+              for (let h = 0; h < maxH; h++) {
+                ctx.fillStyle = h < boss.hp ? '#ef4444' : '#1e293b';
+                ctx.fillRect(startBarX + h * (segW + gap), by + ts * 0.4, segW, 5);
+              }
+              ctx.restore();
             }
+          } else if (boss.useLvl30Images && isImgReady(BOSS_LVL30_SAVED_IMG)) {
+            // Saved / Normal Boss + Thank You speech bubble!
+            const bx = (boss.x + 0.5) * ts;
+            const by = (boss.y + 0.5) * ts;
+            const imgSize = ts * 0.96;
+            ctx.save();
+            ctx.drawImage(BOSS_LVL30_SAVED_IMG, bx - imgSize / 2, by - imgSize / 2 - ts * 0.04, imgSize, imgSize);
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(bx - imgSize / 2, by - imgSize / 2 - ts * 0.04, imgSize, imgSize);
+            // Speech bubble thanking the player
+            const msg = boss.savedMessage || 'Thank you!';
+            ctx.font = `700 ${Math.max(10, Math.round(ts * 0.24))}px "JetBrains Mono", monospace`;
+            const tw = ctx.measureText(msg).width + 14;
+            const th = 22;
+            const bubbleX = Math.max(8, Math.min(state.viewW - tw - 8, bx - tw / 2));
+            const bubbleY = by - imgSize / 2 - th - 10;
+            ctx.fillStyle = '#0d1016';
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(bubbleX, bubbleY, tw, th, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#6ee7b7';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(msg, bubbleX + tw / 2, bubbleY + th / 2 + 1);
             ctx.restore();
-          } else {
-          ctx.fillStyle = '#3b0764';
-          ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.roundRect(bx - ts * 0.38, by - ts * 0.32, ts * 0.76, ts * 0.68, 8);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#facc15';
-          ctx.beginPath();
-          ctx.moveTo(bx - ts * 0.24, by - ts * 0.32);
-          ctx.lineTo(bx - ts * 0.24, by - ts * 0.5);
-          ctx.lineTo(bx - ts * 0.1, by - ts * 0.4);
-          ctx.lineTo(bx, by - ts * 0.54);
-          ctx.lineTo(bx + ts * 0.1, by - ts * 0.4);
-          ctx.lineTo(bx + ts * 0.24, by - ts * 0.5);
-          ctx.lineTo(bx + ts * 0.24, by - ts * 0.32);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#fde047';
-          ctx.font = `800 ${Math.round(ts * 0.3)}px "JetBrains Mono", monospace`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('67', bx, by + 2);
-          const maxH = state.boss.maxHp || 3;
-          const gap = maxH > 5 ? 1.5 : 3;
-          const totalW = ts * 0.92;
-          const segW = Math.max(2, (totalW - gap * (maxH - 1)) / maxH);
-          const startBarX = bx - totalW / 2;
-          for (let h = 0; h < maxH; h++) {
-            ctx.fillStyle = h < state.boss.hp ? '#ef4444' : '#1e293b';
-            ctx.fillRect(startBarX + h * (segW + gap), by + ts * 0.4, segW, 5);
           }
-          ctx.restore();
-          }
-        } else if (state.boss.useLvl30Images && isImgReady(BOSS_LVL30_SAVED_IMG)) {
-          // Saved / Normal Boss + Thank You speech bubble!
-          const bx = (state.boss.x + 0.5) * ts;
-          const by = (state.boss.y + 0.5) * ts;
-          const imgSize = ts * 0.96;
-          ctx.save();
-          ctx.drawImage(BOSS_LVL30_SAVED_IMG, bx - imgSize / 2, by - imgSize / 2 - ts * 0.04, imgSize, imgSize);
-          ctx.strokeStyle = '#34d399';
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(bx - imgSize / 2, by - imgSize / 2 - ts * 0.04, imgSize, imgSize);
-          // Speech bubble thanking the player
-          const msg = state.boss.savedMessage || 'Thank you!';
-          ctx.font = `700 ${Math.max(10, Math.round(ts * 0.24))}px "JetBrains Mono", monospace`;
-          const tw = ctx.measureText(msg).width + 14;
-          const th = 22;
-          const bubbleX = Math.max(8, Math.min(state.viewW - tw - 8, bx - tw / 2));
-          const bubbleY = by - imgSize / 2 - th - 10;
-          ctx.fillStyle = '#0d1016';
-          ctx.strokeStyle = '#34d399';
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.roundRect(bubbleX, bubbleY, tw, th, 5);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#6ee7b7';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(msg, bubbleX + tw / 2, bubbleY + th / 2 + 1);
-          ctx.restore();
         }
       }
 
@@ -7803,6 +8015,17 @@
           out.boss = bossCopy;
         }
       }
+      if (Array.isArray(levelObj.bosses) && levelObj.bosses.length > 0) {
+        out.bosses = levelObj.bosses.map(b => {
+          if (!b || typeof b !== 'object') return b;
+          const rawB = resolveLevelBossImg(levelObj, b);
+          if (!rawB) return b;
+          const bCopy = { ...b };
+          delete bCopy.customImage;
+          bCopy.customImageIdx = intern(rawB);
+          return bCopy;
+        });
+      }
       if (palette.length > 0) out.imagePalette = palette;
       else delete out.imagePalette;
       return out;
@@ -8232,20 +8455,208 @@
       return lines.length > 0 ? lines : [String(rawText || '')];
     }
 
-    function drawSigmaScriptCanvasText(targetCtx, text, cx, cy, ts, size = 'md') {
+    const SIGMA_TEXT_FONTS = {
+      mono:     { label: 'Sigma Mono',     family: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace', weight: '700', spacing: '0.06em', glow: false },
+      arcade:   { label: 'Arcade Pixel',   family: '"Courier New", "Lucida Console", monospace',                       weight: '900', spacing: '0.12em', glow: false, upper: true },
+      impact:   { label: 'Bold Impact',    family: 'Impact, "Arial Black", sans-serif',                                weight: '900', spacing: '0.04em', glow: false },
+      comic:    { label: 'Comic Fun',      family: '"Comic Sans MS", "Chalkboard SE", cursive, sans-serif',            weight: '700', spacing: '0.03em', glow: false },
+      medieval: { label: 'Medieval Serif', family: 'Georgia, "Palatino Linotype", "Times New Roman", serif',           weight: '700', spacing: '0.05em', glow: false, italic: true },
+      neon:     { label: 'Neon Cyber',     family: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif',                weight: '800', spacing: '0.10em', glow: true },
+      script:   { label: 'Handwritten',    family: '"Brush Script MT", "Snell Roundhand", "Segoe Script", cursive',    weight: '700', spacing: '0.02em', glow: false },
+      rounded:  { label: 'Bubble Rounded', family: '"Arial Rounded MT Bold", "Helvetica Rounded", system-ui, sans-serif', weight: '800', spacing: '0.04em', glow: false }
+    };
+
+    const BLOCK_DESIGNS = [
+      { id: 'stone',    label: 'Classic Stone',    swatch: '#334155', accent: '#94a3b8' },
+      { id: 'neon',     label: 'Neon Grid',        swatch: '#0b192c', accent: '#1ee3cf' },
+      { id: 'gd_cyber', label: 'GD Tech',          swatch: '#1e293b', accent: '#38bdf8' },
+      { id: 'gold',     label: 'Golden Brick',     swatch: '#b45309', accent: '#fde047' },
+      { id: 'magma',    label: 'Lava Magma',       swatch: '#2a0a0a', accent: '#f97316' },
+      { id: 'ice',      label: 'Ice Crystal',      swatch: '#0c4a6e', accent: '#bae6fd' },
+      { id: 'emerald',  label: 'Emerald Circuit',  swatch: '#064e3b', accent: '#34d399' },
+      { id: 'purple',   label: 'Royal Amethyst',   swatch: '#3b0764', accent: '#c084fc' },
+      { id: 'wood',     label: 'Wood Crate',       swatch: '#78350f', accent: '#d97706' },
+      { id: 'obsidian', label: 'Obsidian Steel',   swatch: '#111827', accent: '#64748b' },
+      { id: 'checker',  label: 'Retro Checker',    swatch: '#1e1b4b', accent: '#f472b6' },
+      { id: 'rainbow',  label: 'Rainbow Prism',    swatch: '#312e81', accent: '#facc15' }
+    ];
+
+    function drawStyledWallBlock(tctx, px, py, ts, styleId = 'stone', hash = 0) {
+      const st = styleId || 'stone';
+      tctx.save();
+      if (st === 'neon') {
+        tctx.fillStyle = '#071321';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#1ee3cf';
+        tctx.lineWidth = 2;
+        tctx.strokeRect(px + 1.5, py + 1.5, ts - 3, ts - 3);
+        tctx.strokeStyle = 'rgba(30, 227, 207, 0.35)';
+        tctx.lineWidth = 1;
+        tctx.strokeRect(px + ts * 0.24, py + ts * 0.24, ts * 0.52, ts * 0.52);
+      } else if (st === 'gd_cyber') {
+        tctx.fillStyle = '#0f172a';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#1e293b';
+        tctx.fillRect(px + 3, py + 3, ts - 6, ts - 6);
+        tctx.strokeStyle = '#38bdf8';
+        tctx.lineWidth = 1.8;
+        tctx.strokeRect(px + 1.5, py + 1.5, ts - 3, ts - 3);
+        tctx.fillStyle = '#7dd3fc';
+        const d = Math.max(2, ts * 0.08);
+        tctx.fillRect(px + 4, py + 4, d, d);
+        tctx.fillRect(px + ts - 4 - d, py + 4, d, d);
+        tctx.fillRect(px + 4, py + ts - 4 - d, d, d);
+        tctx.fillRect(px + ts - 4 - d, py + ts - 4 - d, d, d);
+      } else if (st === 'gold') {
+        tctx.fillStyle = '#78350f';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#d97706';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts * 0.44);
+        tctx.fillStyle = '#f59e0b';
+        tctx.fillRect(px + 2, py + ts * 0.52, ts * 0.46, ts * 0.44);
+        tctx.fillRect(px + ts * 0.52, py + ts * 0.52, ts * 0.44, ts * 0.44);
+        tctx.fillStyle = 'rgba(254, 240, 138, 0.55)';
+        tctx.fillRect(px + 3, py + 3, ts - 6, 2.5);
+      } else if (st === 'magma') {
+        tctx.fillStyle = '#1c0a0a';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#2d1212';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.strokeStyle = '#f97316';
+        tctx.lineWidth = 2;
+        tctx.beginPath();
+        tctx.moveTo(px + ts * 0.15, py + ts * 0.25);
+        tctx.lineTo(px + ts * 0.5, py + ts * 0.55);
+        tctx.lineTo(px + ts * 0.85, py + ts * 0.35);
+        tctx.moveTo(px + ts * 0.5, py + ts * 0.55);
+        tctx.lineTo(px + ts * 0.35, py + ts * 0.88);
+        tctx.stroke();
+        tctx.strokeStyle = '#7c2d12';
+        tctx.lineWidth = 1;
+        tctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
+      } else if (st === 'ice') {
+        tctx.fillStyle = '#0c4a6e';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#38bdf8';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.fillStyle = 'rgba(224, 242, 254, 0.65)';
+        tctx.beginPath();
+        tctx.moveTo(px + 3, py + ts * 0.55);
+        tctx.lineTo(px + ts * 0.55, py + 3);
+        tctx.lineTo(px + ts * 0.78, py + 3);
+        tctx.lineTo(px + 3, py + ts * 0.78);
+        tctx.closePath();
+        tctx.fill();
+        tctx.strokeStyle = '#bae6fd';
+        tctx.lineWidth = 1.5;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+      } else if (st === 'emerald') {
+        tctx.fillStyle = '#022c22';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#10b981';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1.5, py + 1.5, ts - 3, ts - 3);
+        tctx.strokeStyle = '#34d399';
+        tctx.beginPath();
+        tctx.moveTo(px + 4, py + ts * 0.5);
+        tctx.lineTo(px + ts * 0.4, py + ts * 0.5);
+        tctx.lineTo(px + ts * 0.6, py + ts * 0.3);
+        tctx.lineTo(px + ts - 4, py + ts * 0.3);
+        tctx.stroke();
+        tctx.fillStyle = '#6ee7b7';
+        tctx.beginPath();
+        tctx.arc(px + ts * 0.5, py + ts * 0.68, Math.max(2, ts * 0.08), 0, Math.PI * 2);
+        tctx.fill();
+      } else if (st === 'purple') {
+        tctx.fillStyle = '#2e1065';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#6b21a8';
+        tctx.fillRect(px + 3, py + 3, ts - 6, ts - 6);
+        tctx.fillStyle = '#a855f7';
+        tctx.fillRect(px + ts * 0.25, py + ts * 0.25, ts * 0.5, ts * 0.5);
+        tctx.strokeStyle = '#e9d5ff';
+        tctx.lineWidth = 1.4;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+      } else if (st === 'wood') {
+        tctx.fillStyle = '#5c2d0c';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#92400e';
+        tctx.fillRect(px + 3, py + 3, ts - 6, ts - 6);
+        tctx.strokeStyle = '#d97706';
+        tctx.lineWidth = 2;
+        tctx.strokeRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.beginPath();
+        tctx.moveTo(px + 3, py + 3);
+        tctx.lineTo(px + ts - 3, py + ts - 3);
+        tctx.moveTo(px + ts - 3, py + 3);
+        tctx.lineTo(px + 3, py + ts - 3);
+        tctx.stroke();
+      } else if (st === 'obsidian') {
+        tctx.fillStyle = '#090d16';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#1f2937';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.strokeStyle = '#64748b';
+        tctx.lineWidth = 1.5;
+        tctx.strokeRect(px + 1.5, py + 1.5, ts - 3, ts - 3);
+        tctx.fillStyle = '#94a3b8';
+        const r = Math.max(1.5, ts * 0.06);
+        [[0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]].forEach(([rx, ry]) => {
+          tctx.beginPath(); tctx.arc(px + ts * rx, py + ts * ry, r, 0, Math.PI * 2); tctx.fill();
+        });
+      } else if (st === 'checker') {
+        const half = ts / 2;
+        tctx.fillStyle = '#1e1b4b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ec4899';
+        tctx.fillRect(px, py, half, half);
+        tctx.fillRect(px + half, py + half, half, half);
+        tctx.strokeStyle = '#fbcfe8';
+        tctx.lineWidth = 1;
+        tctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
+      } else if (st === 'rainbow') {
+        const g = tctx.createLinearGradient(px, py, px + ts, py + ts);
+        g.addColorStop(0, '#ef4444');
+        g.addColorStop(0.25, '#facc15');
+        g.addColorStop(0.5, '#22c55e');
+        g.addColorStop(0.75, '#38bdf8');
+        g.addColorStop(1, '#a855f7');
+        tctx.fillStyle = g;
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = 'rgba(11, 14, 20, 0.55)';
+        tctx.fillRect(px + 4, py + 4, ts - 8, ts - 8);
+        tctx.strokeStyle = '#ffffff';
+        tctx.lineWidth = 1.4;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+      } else {
+        // Classic Stone
+        tctx.fillStyle = '#1b1e26';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = (hash % 2 === 0) ? '#2b303c' : '#262b36';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts * 0.44);
+        tctx.fillStyle = (hash % 3 === 0) ? '#242934' : '#2d3340';
+        tctx.fillRect(px + 2, py + ts * 0.52, ts * 0.46, ts * 0.44);
+        tctx.fillRect(px + ts * 0.52, py + ts * 0.52, ts * 0.44, ts * 0.44);
+      }
+      tctx.restore();
+    }
+
+    function drawSigmaScriptCanvasText(targetCtx, text, cx, cy, ts, size = 'md', fontId = 'mono') {
       if (!targetCtx || !text) return;
       const scaleMap = { sm: 0.44, md: 0.68, lg: 1.02, xl: 1.48 };
       const mult = scaleMap[size] || scaleMap.md;
+      const fontDef = SIGMA_TEXT_FONTS[fontId] || SIGMA_TEXT_FONTS.mono;
       const fontPx = Math.max(12, Math.round(ts * mult));
       const shadowOff = Math.max(2, Math.round(fontPx * 0.1));
       const lineH = Math.round(fontPx * 1.22);
       const wrapMap = { sm: 34, md: 28, lg: 22, xl: 18 };
-      const lines = wrapSigmaCanvasLines(text, wrapMap[size] || 28);
+      const dispText = fontDef.upper ? String(text).toUpperCase() : String(text);
+      const lines = wrapSigmaCanvasLines(dispText, wrapMap[size] || 28);
       const startY = cy - ((lines.length - 1) * lineH) / 2;
 
       targetCtx.save();
-      targetCtx.font = `700 ${fontPx}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
-      if ('letterSpacing' in targetCtx) targetCtx.letterSpacing = '0.06em';
+      targetCtx.font = `${fontDef.italic ? 'italic ' : ''}${fontDef.weight} ${fontPx}px ${fontDef.family}`;
+      if ('letterSpacing' in targetCtx) targetCtx.letterSpacing = fontDef.spacing || '0.06em';
       targetCtx.textAlign = 'center';
       targetCtx.textBaseline = 'middle';
       targetCtx.lineWidth = Math.max(2, Math.round(fontPx * 0.08));
@@ -8260,9 +8671,14 @@
         // Thin dark outline for readability on any dungeon tile
         targetCtx.strokeStyle = '#0b0e14';
         targetCtx.strokeText(line, cx, ly);
+        if (fontDef.glow) {
+          targetCtx.shadowColor = '#24e5f0';
+          targetCtx.shadowBlur = Math.max(8, Math.round(fontPx * 0.4));
+        }
         // Signature Homescreen SigmaScript cyan (#24e5f0)
         targetCtx.fillStyle = '#24e5f0';
         targetCtx.fillText(line, cx, ly);
+        if (fontDef.glow) targetCtx.shadowBlur = 0;
       });
       targetCtx.restore();
     }
@@ -8273,15 +8689,18 @@
       guards: [],            // {x, y, dir, holdsKey?}
       goblins: [],           // {x, y}
       strongPotion: null,    // {x, y}
-      boss: null,            // {name, kind, x, y, ..., customImage?}
+      boss: null,            // primary boss (kept synced with bosses[0] for backward compat)
+      bosses: [],            // multiple bosses [{name, kind, x, y, ..., customImage?}, ...]
       bossPath: [],          // [{x, y}, ...]
       spellTrack: [],        // [{x, y}, ...]
       spellDrops: [],        // [{x, y}, ...]
       customDecals: [],      // [{x, y, img}]
       decorations: [],       // [{x, y, type, color, size, rot, glow}]
-      sigmaTexts: [],        // [{x, y, text, size}]
+      sigmaTexts: [],        // [{x, y, text, size, font}]
       killerKeys: [],        // [{x, y}] fake killer keys (Level 30 style)
       immPotions: [],        // [{x, y}] Immunity Potion spots (for Wall of 67s / drinkPotion)
+      blockStyle: 'stone',   // active wall/block design brush
+      blockStyles: {},       // "x,y" -> styleId (for non-stone walls)
       bgId: 'bg_01',
       bgCustomColor: '',
       bgHue: 188,
@@ -8314,6 +8733,7 @@
       edState.goblins = [];
       edState.strongPotion = null;
       edState.boss = null;
+      edState.bosses = [];
       edState.bossPath = [];
       edState.spellTrack = [];
       edState.spellDrops = [];
@@ -8322,6 +8742,7 @@
       edState.sigmaTexts = [];
       edState.killerKeys = [];
       edState.immPotions = [];
+      edState.blockStyles = {};
       edState.bgId = 'bg_01';
       edState.bgCustomColor = '';
       edState.bgHue = 188;
@@ -8357,9 +8778,13 @@
       }
       edState.guards.forEach(g => { if (g.holdsKey) k++; });
       const el = document.getElementById('ed-counts');
+      const bossesCnt = Array.isArray(edState.bosses) ? edState.bosses.length : (edState.boss ? 1 : 0);
       if (el) {
-        el.textContent = `Tiles: ${edState.cells.size} · Spikes: ${s} · Holes: ${h} · Guards: ${edState.guards.length} · Goblins: ${edState.goblins.length} · Keys: ${k}${edState.killerKeys.length ? ' · Bad Keys: ' + edState.killerKeys.length : ''}${edState.boss ? ' · Boss: ' + edState.boss.name : ''}`;
+        const bossDesc = bossesCnt > 1 ? ` · Bosses: ${bossesCnt}` : (bossesCnt === 1 ? ` · Boss: ${(edState.bosses[0] || edState.boss).name}` : '');
+        el.textContent = `Tiles: ${edState.cells.size} · Spikes: ${s} · Holes: ${h} · Guards: ${edState.guards.length} · Goblins: ${edState.goblins.length} · Keys: ${k}${edState.killerKeys.length ? ' · Bad Keys: ' + edState.killerKeys.length : ''}${bossDesc}`;
       }
+      const palBossBadge = document.getElementById('ed-pal-boss-count');
+      if (palBossBadge) palBossBadge.textContent = String(bossesCnt);
       const bpc = document.getElementById('ed-boss-path-count');
       if (bpc) bpc.textContent = `${edState.bossPath.length} pts`;
       const stc = document.getElementById('ed-spell-track-count');
@@ -8386,12 +8811,25 @@
       edState.killerKeys = edState.killerKeys.filter(kk => !(kk.x === x && kk.y === y));
       edState.immPotions = edState.immPotions.filter(ip => !(ip.x === x && ip.y === y));
       if (edState.strongPotion && edState.strongPotion.x === x && edState.strongPotion.y === y) edState.strongPotion = null;
-      if (edState.boss && edState.boss.x === x && edState.boss.y === y) edState.boss = null;
+      if (Array.isArray(edState.bosses)) {
+        edState.bosses = edState.bosses.filter(b => !(b.x === x && b.y === y));
+        edState.boss = edState.bosses[0] || null;
+      } else if (edState.boss && edState.boss.x === x && edState.boss.y === y) {
+        edState.boss = null;
+      }
+      if (edState.blockStyles && edState.blockStyles[`${x},${y}`]) delete edState.blockStyles[`${x},${y}`];
+    }
+
+    function invalidateEditorVerification() {
+      edState.verifiedSig = '';
+      edState.verifiedBy = '';
     }
 
     function applyEditorTool(x, y, toolOverride = null) {
       const tool = toolOverride || edState.tool;
       const key = `${x},${y}`;
+      // Any edit to the map invalidates prior verification so levels must be re-verified!
+      invalidateEditorVerification();
 
       if (tool === 'bossPath') {
         if (!edState.cells.has(key)) edState.cells.set(key, '.');
@@ -8442,9 +8880,10 @@
           return;
         }
         const sizeVal = document.getElementById('ed-sigma-text-size')?.value || 'md';
+        const fontVal = document.getElementById('ed-sigma-text-font')?.value || 'mono';
         if (!edState.cells.has(key)) edState.cells.set(key, '.');
         edState.sigmaTexts = edState.sigmaTexts.filter(t => !(t.x === x && t.y === y));
-        edState.sigmaTexts.push({ x, y, text: textVal, size: sizeVal });
+        edState.sigmaTexts.push({ x, y, text: textVal, size: sizeVal, font: fontVal });
         updateEditorCounts();
         drawEditorCanvas();
         if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('sigmaText', x, y);
@@ -8476,6 +8915,10 @@
         edState.cells.set(key, '.');
       } else if (tool === 'wall') {
         edState.cells.set(key, '#');
+        const stId = edState.blockStyle || 'stone';
+        if (!edState.blockStyles) edState.blockStyles = {};
+        if (stId && stId !== 'stone') edState.blockStyles[key] = stId;
+        else delete edState.blockStyles[key];
       } else if (tool === 'spike') {
         edState.cells.set(key, 'S');
       } else if (tool === 'hole') {
@@ -8525,19 +8968,24 @@
         edState.cells.set(key, '.');
         const bType = document.getElementById('ed-boss-type')?.value || 'tung';
         const cImg = edState.customBossImage ? { customImage: edState.customBossImage } : {};
+        let newBoss = null;
         if (bType === 'tung') {
-          edState.boss = { name: 'Tung Tung Sahur', kind: 'chase', useTungImage: true, holdsKey: true, immuneToSpikes: true, x, y, maxHp: 1, ...cImg };
+          newBoss = { name: 'Tung Tung Sahur', kind: 'chase', useTungImage: true, holdsKey: true, immuneToSpikes: true, x, y, maxHp: 1, ...cImg };
         } else if (bType === 'verity') {
-          edState.boss = { name: 'Verity', kind: 'verity', useVerityImages: true, creepy: false, x, y, maxHp: 1, ...cImg };
+          newBoss = { name: 'Verity', kind: 'verity', useVerityImages: true, creepy: false, x, y, maxHp: 1, ...cImg };
         } else if (bType === 'spells') {
-          edState.boss = { name: 'Spell Boss', kind: 'spells', x, y, maxHp: 3, spellRows: [y], spellNames: [(document.getElementById('ed-spell-name')?.value || 'SKIBIDI').toUpperCase()], ...cImg };
+          newBoss = { name: 'Spell Boss', kind: 'spells', x, y, maxHp: 3, spellRows: [y], spellNames: [(document.getElementById('ed-spell-name')?.value || 'SKIBIDI').toUpperCase()], ...cImg };
         } else if (bType === 'kid67') {
-          edState.boss = { name: 'The 67 Kid', kind: 'wall67', useKidImage: true, x, y, maxHp: 3, knockback: 4, potionSpots: [{ x: x - 3, y }], ...cImg };
+          newBoss = { name: 'The 67 Kid', kind: 'wall67', useKidImage: true, x, y, maxHp: 3, knockback: 4, potionSpots: [{ x: x - 3, y }], ...cImg };
         } else if (bType === 'kim') {
-          edState.boss = { name: 'Kim Jong Un', kind: 'wall67', useLvl20Image: true, x, y, maxHp: 5, knockback: 3, potionSpots: [{ x: x - 3, y }], ...cImg };
+          newBoss = { name: 'Kim Jong Un', kind: 'wall67', useLvl20Image: true, x, y, maxHp: 5, knockback: 3, potionSpots: [{ x: x - 3, y }], ...cImg };
         } else {
-          edState.boss = { name: 'Corrupted Mateo', kind: 'wall67', useLvl30Images: true, savedMessage: 'Thank you for saving me!', x, y, maxHp: 3, knockback: 3, potionSpots: [{ x: x - 3, y }], ...cImg };
+          newBoss = { name: 'Corrupted Mateo', kind: 'wall67', useLvl30Images: true, savedMessage: 'Thank you for saving me!', x, y, maxHp: 3, knockback: 3, potionSpots: [{ x: x - 3, y }], ...cImg };
         }
+        if (!Array.isArray(edState.bosses)) edState.bosses = [];
+        edState.bosses = edState.bosses.filter(b => !(b.x === x && b.y === y));
+        edState.bosses.push(newBoss);
+        edState.boss = edState.bosses[0] || null;
       }
 
       updateEditorCounts();
@@ -8589,10 +9037,16 @@
           const px = vx * ts, py = vy * ts;
 
           if (tile === '#') {
-            ectx.fillStyle = '#334155';
-            ectx.fillRect(px, py, ts, ts);
-            ectx.strokeStyle = '#1e293b';
-            ectx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
+            const bStyle = (edState.blockStyles && edState.blockStyles[`${wx},${wy}`]) || 'stone';
+            const bHash = ((wx * 73856093) ^ (wy * 19349663)) & 255;
+            if (bStyle !== 'stone') {
+              drawStyledWallBlock(ectx, px, py, ts, bStyle, bHash);
+            } else {
+              ectx.fillStyle = '#334155';
+              ectx.fillRect(px, py, ts, ts);
+              ectx.strokeStyle = '#1e293b';
+              ectx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
+            }
           } else if (useEdCustomBg) {
             ectx.fillStyle = ((wx + wy) & 1) === 0 ? 'rgba(11, 14, 20, 0.08)' : 'rgba(15, 20, 30, 0.14)';
             ectx.fillRect(px, py, ts, ts);
@@ -8676,7 +9130,7 @@
       edState.sigmaTexts.forEach(st => {
         if (!st || !st.text) return;
         const { sx, sy } = toScreen(st.x, st.y);
-        drawSigmaScriptCanvasText(ectx, st.text, sx + ts * 0.5, sy + ts * 0.5, ts, st.size || 'md');
+        drawSigmaScriptCanvasText(ectx, st.text, sx + ts * 0.5, sy + ts * 0.5, ts, st.size || 'md', st.font || 'mono');
       });
 
       // Spell Track (purple dashed line + numbered nodes)
@@ -8823,9 +9277,10 @@
         ectx.fillText('G', sx + ts * 0.5, sy + ts * 0.52);
       });
 
-      // Boss
-      if (edState.boss) {
-        const b = edState.boss;
+      // Bosses (supports multiple bosses placed anywhere on the map!)
+      const edBossList = Array.isArray(edState.bosses) && edState.bosses.length > 0 ? edState.bosses : (edState.boss ? [edState.boss] : []);
+      edBossList.forEach(b => {
+        if (!b) return;
         const { sx, sy } = toScreen(b.x, b.y);
         const bImg = b.customImage ? getCachedCustomImg(b.customImage) : (b.useTungImage ? BOSS_TUNG_IMG : b.useKidImage ? BOSS_67_KID_IMG : b.useLvl20Image ? BOSS_LVL20_IMG : b.useLvl30Images ? BOSS_LVL30_CORRUPT_IMG : b.useVerityImages ? BOSS_VERITY_HAPPY_IMG : null);
         if (isImgReady(bImg)) {
@@ -8838,7 +9293,7 @@
         ectx.lineWidth = 2;
         ectx.strokeRect(sx + 2, sy + 2, ts - 4, ts - 4);
         ectx.lineWidth = 1;
-      }
+      });
 
       // Live Collab Floating Tile Callouts (e.g. "SigmaTestBot placed a spike" — stays on the tile for 3 seconds!)
       if (typeof collabState !== 'undefined' && Array.isArray(collabState.floatingLabels) && collabState.floatingLabels.length > 0) {
@@ -8938,16 +9393,34 @@
       }
 
       const shiftPt = p => ({ ...p, x: p.x + offX, y: p.y + offY });
-      const bossOut = edState.boss ? {
-        ...edState.boss,
-        x: edState.boss.x + offX,
-        y: edState.boss.y + offY,
-        ...(edState.immPotions.length > 0 ? { potionSpots: edState.immPotions.map(shiftPt) } : (edState.boss.potionSpots ? { potionSpots: edState.boss.potionSpots.map(shiftPt) } : {})),
+      const rawBosses = Array.isArray(edState.bosses) && edState.bosses.length > 0 ? edState.bosses : (edState.boss ? [edState.boss] : []);
+      const bossesOut = rawBosses.map(b => ({
+        ...b,
+        x: b.x + offX,
+        y: b.y + offY,
+        ...(edState.immPotions.length > 0 ? { potionSpots: edState.immPotions.map(shiftPt) } : (b.potionSpots ? { potionSpots: b.potionSpots.map(shiftPt) } : {})),
         ...(edState.bossPath.length > 0 ? { customPath: edState.bossPath.map(shiftPt), pathIdx: 0 } : {}),
-        ...(edState.spellDrops.length > 0 ? { dropSpots: edState.spellDrops.map(shiftPt) } : {})
-      } : null;
+        ...(edState.spellDrops.length > 0 ? { dropSpots: edState.spellDrops.map(shiftPt) } : {}),
+        ...(b.kind === 'spells' ? { spellRows: [b.y + offY] } : {})
+      }));
+      const bossOut = bossesOut[0] || null;
 
-      const summary = `${sCount} Spikes, ${hCount} Holes, ${edState.guards.length} Guards, ${edState.goblins.length} Goblins${bossOut ? ', Boss: ' + bossOut.name : ''}${edState.spellTrack.length >= 2 ? ', Spell Track' : ''}`;
+      const shiftedBlockStyles = {};
+      if (edState.blockStyles && typeof edState.blockStyles === 'object') {
+        Object.keys(edState.blockStyles).forEach(bk => {
+          const stId = edState.blockStyles[bk];
+          if (!stId || stId === 'stone') return;
+          const [bx, by] = bk.split(',').map(Number);
+          if (edState.cells.get(bk) === '#') {
+            shiftedBlockStyles[`${bx + offX},${by + offY}`] = stId;
+          }
+        });
+      }
+
+      const bossSummaryPart = bossesOut.length > 1
+        ? `, ${bossesOut.length} Bosses`
+        : (bossOut ? ', Boss: ' + bossOut.name : '');
+      const summary = `${sCount} Spikes, ${hCount} Holes, ${edState.guards.length} Guards, ${edState.goblins.length} Goblins${bossSummaryPart}${edState.spellTrack.length >= 2 ? ', Spell Track' : ''}`;
       const rawLevel = {
         uid: 'cl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         postedAt: Date.now(),
@@ -8962,6 +9435,8 @@
         goblins: edState.goblins.map(shiftPt),
         ...(edState.strongPotion ? { strongPotion: shiftPt(edState.strongPotion) } : {}),
         ...(bossOut ? { boss: bossOut } : {}),
+        ...(bossesOut.length > 1 ? { bosses: bossesOut } : {}),
+        ...(Object.keys(shiftedBlockStyles).length > 0 ? { blockStyles: shiftedBlockStyles } : {}),
         ...(edState.spellTrack.length >= 2 ? { spellTrack: edState.spellTrack.map(shiftPt), spellName: (document.getElementById('ed-spell-name')?.value || 'SKIBIDI').toUpperCase() } : {}),
         ...(edState.customDecals.length > 0 ? { customDecals: edState.customDecals.map(shiftPt) } : {}),
         ...(edState.decorations.length > 0 ? { decorations: edState.decorations.map(shiftPt) } : {}),
@@ -9505,12 +9980,14 @@
     );
 
     document.getElementById('ed-clear-boss-path')?.addEventListener('click', () => {
+      if (typeof invalidateEditorVerification === 'function') invalidateEditorVerification();
       edState.bossPath = [];
       updateEditorCounts();
       drawEditorCanvas();
       if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('clearBossPath', 0, 0);
     });
     document.getElementById('ed-clear-spell-track')?.addEventListener('click', () => {
+      if (typeof invalidateEditorVerification === 'function') invalidateEditorVerification();
       edState.spellTrack = [];
       updateEditorCounts();
       drawEditorCanvas();
@@ -9616,6 +10093,7 @@
       if (edState.customDecals.some(d => d.x === x && d.y === y)) return true;
       if (edState.sigmaTexts.some(t => t.x === x && t.y === y)) return true;
       if (edState.strongPotion && edState.strongPotion.x === x && edState.strongPotion.y === y) return true;
+      if (Array.isArray(edState.bosses) && edState.bosses.some(b => b && b.x === x && b.y === y)) return true;
       if (edState.boss && edState.boss.x === x && edState.boss.y === y) return true;
       if (edState.bossPath.some(p => p.x === x && p.y === y)) return true;
       if (edState.spellTrack.some(p => p.x === x && p.y === y)) return true;
@@ -10212,13 +10690,19 @@
         delete copy.customImageIdx;
         return copy;
       };
+      const allBossesList = Array.isArray(levelObj.bosses) && levelObj.bosses.length > 0
+        ? levelObj.bosses.map(stripBossImg)
+        : (levelObj.boss ? [stripBossImg(levelObj.boss)] : []);
       const canonical = {
         grid: levelObj.grid,
         guards: (levelObj.guards || []).map(g => ({ x: g.x, y: g.y, dir: g.dir, holdsKey: !!g.holdsKey })),
         goblins: (levelObj.goblins || []).map(g => ({ x: g.x, y: g.y })),
         strongPotion: levelObj.strongPotion ? { x: levelObj.strongPotion.x, y: levelObj.strongPotion.y } : null,
         boss: stripBossImg(levelObj.boss),
+        bosses: allBossesList,
+        bossPath: (levelObj.boss && Array.isArray(levelObj.boss.customPath)) ? levelObj.boss.customPath.map(p => ({ x: p.x, y: p.y })) : [],
         spellTrack: (levelObj.spellTrack || []).map(p => ({ x: p.x, y: p.y })),
+        spellDrops: (levelObj.boss && Array.isArray(levelObj.boss.dropSpots)) ? levelObj.boss.dropSpots.map(p => ({ x: p.x, y: p.y })) : [],
         killerKeys: (levelObj.killerKeys || []).map(p => ({ x: p.x, y: p.y })),
         immunityPotions: (levelObj.immunityPotions || []).map(p => ({ x: p.x, y: p.y }))
       };
@@ -10278,14 +10762,17 @@
     }
 
     function handleEditorTestVictory(lvl) {
-      const wonSig = (lvl && lvl.verifySig) || getCurrentEditorVerifySig();
+      const curEditorSig = getCurrentEditorVerifySig();
+      const wonSig = (lvl && lvl.verifySig) || curEditorSig;
       const verifierName = (accountState.username || '').trim() || 'You';
       const cleanTitle = String((lvl && lvl.title) || document.getElementById('ed-level-name')?.value || 'Custom Level').replace(/^\[TEST\]\s*/, '').trim();
-      if (wonSig) {
+      if (wonSig && curEditorSig && wonSig === curEditorSig) {
         edState.verifiedSig = wonSig;
         edState.verifiedBy = verifierName;
         updateEditorVerifyBadge();
         saveEditorDraft();
+      } else {
+        return 'Level was changed after starting Test in Coder — click "Test in Coder" again and beat the updated level to verify it!';
       }
       // If verifying someone else's level received from Chat, automatically send the verified card back!
       const req = edState.verifyRequest;
@@ -10348,21 +10835,37 @@
       edState.guards = Array.isArray(levelObj.guards) ? levelObj.guards.map(unshiftPt) : [];
       edState.goblins = Array.isArray(levelObj.goblins) ? levelObj.goblins.map(unshiftPt) : [];
       edState.strongPotion = levelObj.strongPotion ? unshiftPt(levelObj.strongPotion) : null;
-      if (levelObj.boss && typeof levelObj.boss === 'object') {
-        const bCopy = unshiftPt(levelObj.boss);
-        const bossImg = resolveLevelBossImg(levelObj, bCopy);
-        if (bossImg) bCopy.customImage = bossImg;
-        delete bCopy.customImageIdx;
-        if (Array.isArray(bCopy.potionSpots)) bCopy.potionSpots = bCopy.potionSpots.map(unshiftPt);
-        if (Array.isArray(bCopy.customPath)) bCopy.customPath = bCopy.customPath.map(unshiftPt);
-        if (Array.isArray(bCopy.dropSpots)) bCopy.dropSpots = bCopy.dropSpots.map(unshiftPt);
-        edState.boss = bCopy;
-        edState.bossPath = Array.isArray(bCopy.customPath) ? bCopy.customPath.slice() : [];
-        edState.spellDrops = Array.isArray(bCopy.dropSpots) ? bCopy.dropSpots.slice() : [];
+      const rawLevelBosses = Array.isArray(levelObj.bosses) && levelObj.bosses.length > 0
+        ? levelObj.bosses
+        : (levelObj.boss && typeof levelObj.boss === 'object' ? [levelObj.boss] : []);
+      if (rawLevelBosses.length > 0) {
+        edState.bosses = rawLevelBosses.filter(Boolean).map(rawB => {
+          const bCopy = unshiftPt(rawB);
+          const bossImg = resolveLevelBossImg(levelObj, bCopy);
+          if (bossImg) bCopy.customImage = bossImg;
+          delete bCopy.customImageIdx;
+          if (Array.isArray(bCopy.potionSpots)) bCopy.potionSpots = bCopy.potionSpots.map(unshiftPt);
+          if (Array.isArray(bCopy.customPath)) bCopy.customPath = bCopy.customPath.map(unshiftPt);
+          if (Array.isArray(bCopy.dropSpots)) bCopy.dropSpots = bCopy.dropSpots.map(unshiftPt);
+          return bCopy;
+        });
+        edState.boss = edState.bosses[0] || null;
+        edState.bossPath = (edState.boss && Array.isArray(edState.boss.customPath)) ? edState.boss.customPath.slice() : [];
+        edState.spellDrops = (edState.boss && Array.isArray(edState.boss.dropSpots)) ? edState.boss.dropSpots.slice() : [];
       } else {
         edState.boss = null;
+        edState.bosses = [];
         edState.bossPath = [];
         edState.spellDrops = [];
+      }
+      edState.blockStyles = {};
+      if (levelObj.blockStyles && typeof levelObj.blockStyles === 'object') {
+        Object.keys(levelObj.blockStyles).forEach(bk => {
+          const [bx, by] = bk.split(',').map(Number);
+          if (isFinite(bx) && isFinite(by)) {
+            edState.blockStyles[`${bx - off},${by - off}`] = levelObj.blockStyles[bk];
+          }
+        });
       }
       edState.spellTrack = Array.isArray(levelObj.spellTrack) ? levelObj.spellTrack.map(unshiftPt) : [];
       edState.customDecals = Array.isArray(levelObj.customDecals)
@@ -10534,8 +11037,10 @@
 
     const EDITOR_DRAFT_KEY = 'sigmascript_editor_draft_v1';
     function serializeEditorDraftObject() {
+      const edBossesList = Array.isArray(edState.bosses) && edState.bosses.length > 0 ? edState.bosses : (edState.boss ? [edState.boss] : []);
       const draftPacked = packLevelImages({
-        boss: edState.boss,
+        boss: edBossesList[0] || null,
+        bosses: edBossesList,
         customDecals: edState.customDecals
       });
       return {
@@ -10544,12 +11049,15 @@
         goblins: edState.goblins,
         strongPotion: edState.strongPotion,
         boss: draftPacked.boss || null,
+        bosses: Array.isArray(draftPacked.bosses) ? draftPacked.bosses : (draftPacked.boss ? [draftPacked.boss] : []),
         bossPath: edState.bossPath,
         spellTrack: edState.spellTrack,
         spellDrops: edState.spellDrops,
         imagePalette: draftPacked.imagePalette || [],
         customDecals: draftPacked.customDecals || [],
         decorations: edState.decorations || [],
+        blockStyle: edState.blockStyle || 'stone',
+        blockStyles: edState.blockStyles || {},
         bgId: edState.bgId || 'bg_01',
         bgCustomColor: edState.bgCustomColor || '',
         bgHue: Number(edState.bgHue) || 188,
@@ -10564,6 +11072,7 @@
         spellName: document.getElementById('ed-spell-name')?.value || 'SKIBIDI',
         sigmaTextDraft: document.getElementById('ed-sigma-text-input')?.value || 'SIGMA',
         sigmaTextSize: document.getElementById('ed-sigma-text-size')?.value || 'md',
+        sigmaTextFont: document.getElementById('ed-sigma-text-font')?.value || 'mono',
         verifiedSig: edState.verifiedSig || '',
         verifiedBy: edState.verifiedBy || ''
       };
@@ -10575,15 +11084,15 @@
       edState.guards = Array.isArray(d.guards) ? d.guards : [];
       edState.goblins = Array.isArray(d.goblins) ? d.goblins : [];
       edState.strongPotion = d.strongPotion || null;
-      if (d.boss && typeof d.boss === 'object') {
-        const bossCopy = { ...d.boss };
+      const rawDraftBosses = Array.isArray(d.bosses) && d.bosses.length > 0 ? d.bosses : (d.boss && typeof d.boss === 'object' ? [d.boss] : []);
+      edState.bosses = rawDraftBosses.filter(Boolean).map(rawB => {
+        const bossCopy = { ...rawB };
         const bossImg = resolveLevelBossImg(d, bossCopy);
         if (bossImg) bossCopy.customImage = bossImg;
         delete bossCopy.customImageIdx;
-        edState.boss = bossCopy;
-      } else {
-        edState.boss = null;
-      }
+        return bossCopy;
+      });
+      edState.boss = edState.bosses[0] || null;
       edState.bossPath = Array.isArray(d.bossPath) ? d.bossPath : [];
       edState.spellTrack = Array.isArray(d.spellTrack) ? d.spellTrack : [];
       edState.spellDrops = Array.isArray(d.spellDrops) ? d.spellDrops : [];
@@ -10591,10 +11100,13 @@
         ? d.customDecals.map(dc => ({ x: dc.x, y: dc.y, img: resolveLevelDecalImg(d, dc) })).filter(dc => dc.img)
         : [];
       edState.decorations = Array.isArray(d.decorations) ? d.decorations : [];
+      edState.blockStyle = (typeof d.blockStyle === 'string' && BLOCK_DESIGNS.some(b => b.id === d.blockStyle)) ? d.blockStyle : 'stone';
+      edState.blockStyles = (d.blockStyles && typeof d.blockStyles === 'object') ? { ...d.blockStyles } : {};
       edState.bgId = (typeof d.bgId === 'string' && LEVEL_BACKGROUNDS.some(b => b.id === d.bgId)) ? d.bgId : 'bg_01';
       edState.bgCustomColor = typeof d.bgCustomColor === 'string' ? d.bgCustomColor : '';
       edState.bgHue = typeof d.bgHue === 'number' ? d.bgHue : 188;
       if (typeof syncEditorBgControls === 'function') syncEditorBgControls();
+      if (typeof renderBlockDesignPicker === 'function') renderBlockDesignPicker();
       edState.sigmaTexts = Array.isArray(d.sigmaTexts) ? d.sigmaTexts : [];
       edState.killerKeys = Array.isArray(d.killerKeys) ? d.killerKeys : [];
       edState.immPotions = Array.isArray(d.immPotions) ? d.immPotions : [];
@@ -10615,7 +11127,9 @@
       if (!opts.preserveCamera) {
         const stInp = document.getElementById('ed-sigma-text-input'); if (stInp && d.sigmaTextDraft) stInp.value = String(d.sigmaTextDraft).slice(0, SIGMA_TEXT_MAX_CHARS);
         const stSz = document.getElementById('ed-sigma-text-size'); if (stSz && d.sigmaTextSize) stSz.value = d.sigmaTextSize;
+        const stFn = document.getElementById('ed-sigma-text-font'); if (stFn && d.sigmaTextFont) stFn.value = d.sigmaTextFont;
         updateSigmaTextCharCounter();
+        if (typeof syncEditorPaletteHints === 'function') syncEditorPaletteHints();
       }
       updateEditorCounts();
       drawEditorCanvas();
@@ -10860,6 +11374,76 @@
     }
     initEditorBackgroundAndDecoUI();
 
+    // --- Block Designs Picker + Live Guard Direction / Sigma Text Palette Hints + Font Preview ---
+    function renderBlockDesignPicker() {
+      const grid = document.getElementById('ed-block-design-grid');
+      const lbl = document.getElementById('ed-block-design-label');
+      if (!grid) return;
+      const cur = BLOCK_DESIGNS.find(b => b.id === edState.blockStyle) || BLOCK_DESIGNS[0];
+      if (lbl) lbl.textContent = cur.label;
+      grid.innerHTML = '';
+      BLOCK_DESIGNS.forEach(bd => {
+        const active = bd.id === cur.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-block-style', bd.id);
+        btn.title = bd.label;
+        btn.className = `p-1 rounded border-2 flex flex-col items-center gap-0.5 transition ${active ? 'border-[#1ee3cf] bg-[#1a2230]' : 'border-[#2b3240] bg-[#141821] hover:border-[#facc15]'}`;
+        const cv = document.createElement('canvas');
+        cv.width = 24;
+        cv.height = 24;
+        cv.className = 'w-6 h-6 rounded-sm block';
+        drawStyledWallBlock(cv.getContext('2d'), 0, 0, 24, bd.id, 1);
+        const sp = document.createElement('span');
+        sp.className = 'text-[8px] font-bold text-[#cbd5e1] truncate w-full text-center leading-tight';
+        sp.textContent = bd.label.split(' ')[0];
+        btn.appendChild(cv);
+        btn.appendChild(sp);
+        btn.addEventListener('click', () => {
+          edState.blockStyle = bd.id;
+          edState.tool = 'wall';
+          document.querySelectorAll('.ed-tool-btn').forEach(b => {
+            const isW = b.getAttribute('data-ed-tool') === 'wall';
+            b.classList.toggle('border-[#1ee3cf]', isW);
+            b.classList.toggle('bg-[#1a2230]', isW);
+            b.classList.toggle('border-[#2b3240]', !isW);
+            b.classList.toggle('bg-[#141821]', !isW);
+          });
+          renderBlockDesignPicker();
+          saveEditorDraft();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function syncEditorPaletteHints() {
+      const gDir = document.getElementById('ed-guard-dir')?.value || 'left';
+      const gBadge = document.getElementById('ed-pal-guard-dir');
+      const dirLabels = { left: '← Left', right: '→ Right', up: '↑ Up', down: '↓ Down' };
+      if (gBadge) gBadge.textContent = dirLabels[gDir] || '← Left';
+
+      const tInp = document.getElementById('ed-sigma-text-input');
+      const tVal = (tInp ? tInp.value : '').trim() || 'SIGMA';
+      const tBadge = document.getElementById('ed-pal-text-preview');
+      if (tBadge) tBadge.textContent = `"${tVal.length > 10 ? tVal.slice(0, 9) + '…' : tVal}"`;
+
+      const fSel = document.getElementById('ed-sigma-text-font');
+      const fDef = SIGMA_TEXT_FONTS[(fSel ? fSel.value : 'mono') || 'mono'] || SIGMA_TEXT_FONTS.mono;
+      if (tInp) {
+        tInp.style.fontFamily = fDef.family;
+        tInp.style.fontStyle = fDef.italic ? 'italic' : 'normal';
+      }
+    }
+
+    document.getElementById('ed-guard-dir')?.addEventListener('change', syncEditorPaletteHints);
+    document.getElementById('ed-sigma-text-input')?.addEventListener('input', syncEditorPaletteHints);
+    document.getElementById('ed-sigma-text-font')?.addEventListener('change', () => {
+      syncEditorPaletteHints();
+      saveEditorDraft();
+    });
+    renderBlockDesignPicker();
+    syncEditorPaletteHints();
+
     // Auto-save Editor draft whenever fields change or user leaves/closes the website
     ['ed-level-name', 'ed-difficulty', 'ed-spell-name', 'ed-sigma-text-input', 'ed-sigma-text-size'].forEach(id => {
       document.getElementById(id)?.addEventListener('input', saveEditorDraft);
@@ -10869,14 +11453,9 @@
 
     function buildSaveSnapshot(includeLargeImages = false) {
       const shopCopy = { ...shopState };
-      if (!includeLargeImages && shopCopy.customUploadDataUrl && shopCopy.customUploadDataUrl.length > 35000) {
-        shopCopy.customUploadDataUrl = '';
-      }
-      if (!includeLargeImages && shopCopy.customDrawDataUrl && shopCopy.customDrawDataUrl.length > 35000) {
-        shopCopy.customDrawDataUrl = '';
-      }
-      return {
+      const snap = {
         savedAt: Date.now(),
+        lastProgressAt: Number(progressState.updatedAt) || 0,
         adminSyncAt: Number(accountState.lastAdminSyncAt) || 0,
         progress: { ...progressState },
         shop: shopCopy,
@@ -10885,6 +11464,26 @@
         levelIdx: isUltimateExitRetired(LEVELS[state.levelIdx]) ? 0 : state.levelIdx,
         code: editorEl ? editorEl.value : ''
       };
+      if (!includeLargeImages) {
+        // Keep the player's equipped custom icon whenever possible; only trim oversized non-equipped images to stay under the 48KB sheet limit!
+        let sz = JSON.stringify(snap).length;
+        if (sz > 44000 && shopCopy.equipped !== 'custom_upload' && shopCopy.customUploadDataUrl) {
+          shopCopy.customUploadDataUrl = '';
+          sz = JSON.stringify(snap).length;
+        }
+        if (sz > 44000 && shopCopy.equipped !== 'custom_draw' && shopCopy.customDrawDataUrl) {
+          shopCopy.customDrawDataUrl = '';
+          sz = JSON.stringify(snap).length;
+        }
+        if (sz > 44000 && shopCopy.customUploadDataUrl && shopCopy.customUploadDataUrl.length > 26000) {
+          shopCopy.customUploadDataUrl = '';
+          sz = JSON.stringify(snap).length;
+        }
+        if (sz > 44000 && shopCopy.customDrawDataUrl && shopCopy.customDrawDataUrl.length > 26000) {
+          shopCopy.customDrawDataUrl = '';
+        }
+      }
+      return snap;
     }
 
     function applySaveSnapshot(sd, forceOverwrite = false) {
@@ -10952,57 +11551,87 @@
         }
         changed = true;
       } else {
+        const localProgAt = Number(progressState.updatedAt) || 0;
+        const localShopAt = Number(shopState.updatedAt) || 0;
+        const incomingShopAt = Number((sd.shop && sd.shop.updatedAt) || sd.savedAt) || 0;
+        const cloudShopNewer = incomingShopAt > localShopAt;
         if (hasNewerAdminSync) {
           accountState.lastAdminSyncAt = incomingAdminSyncAt;
-          if (sd.progress) {
+          if (sd.progress && incomingAdminSyncAt > localProgAt) {
             progressState.maxUnlockedIdx = Math.max(0, Number(sd.progress.maxUnlockedIdx) || 0);
             progressState.highestFloor = Math.max(1, Number(sd.progress.highestFloor) || 1);
             progressState.hasMasterKey = !!sd.progress.hasMasterKey;
             progressState.ultimateExitCompleted = !!sd.progress.ultimateExitCompleted;
+            progressState.updatedAt = incomingAdminSyncAt;
+            if (typeof sd.levelIdx === 'number' && sd.levelIdx >= 0 && sd.levelIdx < CORE_LEVEL_COUNT) {
+              targetLevelToLoad = Math.min(sd.levelIdx, progressState.maxUnlockedIdx);
+            }
+            changed = true;
           }
-          if (sd.shop && typeof sd.shop.totalAura === 'number') {
+          if (sd.shop && typeof sd.shop.totalAura === 'number' && incomingAdminSyncAt > localShopAt) {
             shopState.totalAura = Math.max(0, Number(sd.shop.totalAura) || 0);
+            shopState.updatedAt = incomingAdminSyncAt;
+            changed = true;
           }
-          if (typeof sd.levelIdx === 'number' && sd.levelIdx >= 0 && sd.levelIdx < CORE_LEVEL_COUNT) {
-            targetLevelToLoad = Math.min(sd.levelIdx, progressState.maxUnlockedIdx);
-          }
-          changed = true;
         }
-        if (sd.progress && !hasNewerAdminSync) {
+        if (sd.progress) {
           const mu = Number(sd.progress.maxUnlockedIdx) || 0;
           const hf = Number(sd.progress.highestFloor) || 1;
-          if (mu > progressState.maxUnlockedIdx) { progressState.maxUnlockedIdx = mu; changed = true; }
-          if (hf > progressState.highestFloor) { progressState.highestFloor = hf; changed = true; }
-          if (sd.progress.hasMasterKey && !progressState.hasMasterKey) {
-            progressState.hasMasterKey = true;
-            changed = true;
-          }
-          if (sd.progress.ultimateExitCompleted && !progressState.ultimateExitCompleted) {
-            progressState.ultimateExitCompleted = true;
-            changed = true;
+          if (!hasNewerAdminSync || incomingAdminSyncAt <= localProgAt) {
+            if (mu > progressState.maxUnlockedIdx) { progressState.maxUnlockedIdx = mu; changed = true; }
+            if (hf > progressState.highestFloor) { progressState.highestFloor = hf; changed = true; }
+            if (sd.progress.hasMasterKey && !progressState.hasMasterKey) {
+              progressState.hasMasterKey = true;
+              changed = true;
+            }
+            if (sd.progress.ultimateExitCompleted && !progressState.ultimateExitCompleted) {
+              progressState.ultimateExitCompleted = true;
+              changed = true;
+            }
           }
         }
         if (sd.shop) {
           const ta = Number(sd.shop.totalAura) || 0;
-          if (!hasNewerAdminSync && ta > shopState.totalAura) { shopState.totalAura = ta; changed = true; }
+          if (!hasNewerAdminSync) {
+            if (cloudShopNewer && localShopAt === 0 && ta !== shopState.totalAura) {
+              shopState.totalAura = ta;
+              changed = true;
+            } else if (cloudShopNewer && ta > shopState.totalAura) {
+              shopState.totalAura = ta;
+              changed = true;
+            } else if (!localShopAt && ta > shopState.totalAura) {
+              shopState.totalAura = ta;
+              changed = true;
+            }
+          }
           if (Array.isArray(sd.shop.owned)) {
             sd.shop.owned.forEach(id => {
               if (!shopState.owned.includes(id)) { shopState.owned.push(id); changed = true; }
             });
           }
-          if (sd.shop.solidColor) shopState.solidColor = sd.shop.solidColor;
-          if (typeof sd.shop.solidHue === 'number') shopState.solidHue = sd.shop.solidHue;
-          if (sd.shop.selectedBossSkin) shopState.selectedBossSkin = sd.shop.selectedBossSkin;
-          if (sd.shop.selectedMemeId) shopState.selectedMemeId = sd.shop.selectedMemeId;
-          if (sd.shop.bgMode) shopState.bgMode = sd.shop.bgMode;
-          if (sd.shop.bgId) shopState.bgId = sd.shop.bgId;
-          if (typeof sd.shop.bgHue === 'number') shopState.bgHue = sd.shop.bgHue;
-          if (sd.shop.bgColor) shopState.bgColor = sd.shop.bgColor;
-          if (sd.shop.customUploadDataUrl && !shopState.customUploadDataUrl) {
+          // Preserve the player's equipped runner skin instead of letting stale data revert it to 'default'!
+          const incomingEq = sd.shop.equipped || '';
+          if (incomingEq && incomingEq !== 'default' && shopState.owned.includes(incomingEq)) {
+            if (shopState.equipped === 'default' || (cloudShopNewer && shopState.equipped !== incomingEq)) {
+              shopState.equipped = incomingEq;
+              changed = true;
+            }
+          }
+          if (cloudShopNewer || localShopAt === 0) {
+            if (sd.shop.solidColor) shopState.solidColor = sd.shop.solidColor;
+            if (typeof sd.shop.solidHue === 'number') shopState.solidHue = sd.shop.solidHue;
+            if (sd.shop.selectedBossSkin) shopState.selectedBossSkin = sd.shop.selectedBossSkin;
+            if (sd.shop.selectedMemeId) shopState.selectedMemeId = sd.shop.selectedMemeId;
+            if (sd.shop.bgMode) shopState.bgMode = sd.shop.bgMode;
+            if (sd.shop.bgId) shopState.bgId = sd.shop.bgId;
+            if (typeof sd.shop.bgHue === 'number') shopState.bgHue = sd.shop.bgHue;
+            if (sd.shop.bgColor) shopState.bgColor = sd.shop.bgColor;
+          }
+          if (sd.shop.customUploadDataUrl && (!shopState.customUploadDataUrl || cloudShopNewer)) {
             shopState.customUploadDataUrl = sd.shop.customUploadDataUrl;
             if (typeof SHOP_CUSTOM_IMG !== 'undefined') SHOP_CUSTOM_IMG.src = sd.shop.customUploadDataUrl;
           }
-          if (sd.shop.customDrawDataUrl && !shopState.customDrawDataUrl) {
+          if (sd.shop.customDrawDataUrl && (!shopState.customDrawDataUrl || cloudShopNewer)) {
             shopState.customDrawDataUrl = sd.shop.customDrawDataUrl;
             if (typeof SHOP_DRAW_IMG !== 'undefined') SHOP_DRAW_IMG.src = sd.shop.customDrawDataUrl;
           }
@@ -11136,7 +11765,13 @@
         });
         if (!res.ok) return { ok: false, error: 'http_' + res.status };
         const data = await res.json();
-        if (data && data.ok) return { ok: true };
+        if (data && data.ok) {
+          if (Number(data.adminSyncAt) > (Number(accountState.lastAdminSyncAt) || 0)) {
+            accountState.lastAdminSyncAt = Number(data.adminSyncAt);
+            saveAccountState();
+          }
+          return { ok: true };
+        }
         return { ok: false, error: (data && data.error) || 'unknown_error', reason: (data && data.reason) || '' };
       } catch (e) {
         return { ok: false, error: 'network' };
@@ -17825,6 +18460,27 @@
       await chatApiCall('dismissOtherNotification', { notifId }, mode, 2);
     }
 
+    const notifAutoCloseTimers = new Map();
+    function scheduleNotifAutoClose(timerKey, dismissFn) {
+      if (!timerKey || notifAutoCloseTimers.has(timerKey)) return;
+      const tid = setTimeout(() => {
+        notifAutoCloseTimers.delete(timerKey);
+        try { dismissFn(); } catch (_) {}
+      }, 10000);
+      notifAutoCloseTimers.set(timerKey, tid);
+    }
+    function clearNotifAutoClose(timerKey) {
+      if (timerKey === 'ALL') {
+        notifAutoCloseTimers.forEach(tid => clearTimeout(tid));
+        notifAutoCloseTimers.clear();
+        return;
+      }
+      if (notifAutoCloseTimers.has(timerKey)) {
+        clearTimeout(notifAutoCloseTimers.get(timerKey));
+        notifAutoCloseTimers.delete(timerKey);
+      }
+    }
+
     function renderChatNotifications() {
       const stack = document.getElementById('chat-notif-stack');
       if (!stack) return;
@@ -17860,6 +18516,7 @@
         clearBtn.className = 'px-3 py-1 rounded-full bg-[#1a1f29]/95 hover:bg-[#2b3240] border border-[#2b3240] text-[11px] font-semibold text-[#e6edf3] shadow-lg';
         clearBtn.textContent = `Close All (${totalNotifs})`;
         clearBtn.addEventListener('click', () => {
+          clearNotifAutoClose('ALL');
           dismissFriendOnlineNotif('ALL');
           dismissFriendActivityNotif('ALL');
           dismissOtherNotification('ALL');
@@ -17896,8 +18553,10 @@
         `;
         card.querySelector('.onotif-close-btn')?.addEventListener('click', (e) => {
           e.stopPropagation();
+          clearNotifAutoClose('other:' + on.notifId);
           dismissOtherNotification(on.notifId);
         });
+        scheduleNotifAutoClose('other:' + on.notifId, () => dismissOtherNotification(on.notifId));
         card.querySelector('.onotif-open-collab')?.addEventListener('click', (e) => {
           e.stopPropagation();
           if (collabId && typeof openCollabInEditor === 'function') {
@@ -17934,8 +18593,10 @@
         `;
         card.querySelector('.fon-close-btn')?.addEventListener('click', (e) => {
           e.stopPropagation();
+          clearNotifAutoClose('fon:' + fn.id);
           dismissFriendOnlineNotif(fn.id);
         });
+        scheduleNotifAutoClose('fon:' + fn.id, () => dismissFriendOnlineNotif(fn.id));
         card.querySelector('.fon-chat-btn')?.addEventListener('click', async (e) => {
           e.stopPropagation();
           const peerObj = { nameKey: fn.nameKey, username: fn.username };
@@ -18007,8 +18668,10 @@
 
         card.querySelector('.fact-close-btn')?.addEventListener('click', (e) => {
           e.stopPropagation();
+          clearNotifAutoClose('fact:' + ev.eventId);
           dismissFriendActivityNotif(ev.eventId);
         });
+        scheduleNotifAutoClose('fact:' + ev.eventId, () => dismissFriendActivityNotif(ev.eventId));
         card.querySelector('.fact-play-btn')?.addEventListener('click', (e) => {
           e.stopPropagation();
           playLevelFromFriendNotification(ev);
@@ -18080,8 +18743,10 @@
 
         card.querySelector('.notif-close-btn')?.addEventListener('click', (e) => {
           e.stopPropagation();
+          clearNotifAutoClose('chat:' + n.msgId);
           dismissChatNotification(n.msgId);
         });
+        scheduleNotifAutoClose('chat:' + n.msgId, () => dismissChatNotification(n.msgId));
         card.querySelector('.notif-reply-btn')?.addEventListener('click', async (e) => {
           e.stopPropagation();
           // Open Chat directly to sender or group WITHOUT auto-closing the notification
@@ -18693,6 +19358,304 @@
 
     // Wire Editor Collab Buttons & Modals
     document.getElementById('ed-btn-collabs')?.addEventListener('click', openMyCollabsModal);
+
+    // =========================================================================
+    // GD-STYLE EDITOR STATS / LEADERBOARDS (4 TABS)
+    // =========================================================================
+    const edStatsState = {
+      activeTab: 'aura',
+      players: [],
+      loadedAt: 0,
+      loading: false,
+      search: ''
+    };
+
+    const ED_STATS_TABS = {
+      aura: {
+        label: 'Most Aura',
+        icon: '⚡',
+        unit: 'Aura',
+        accentBorder: 'border-[#facc15]',
+        accentBg: 'bg-[#2a2210]',
+        accentText: 'text-[#fde047]',
+        pillClass: 'bg-amber-950/90 border-amber-400 text-amber-200',
+        formatVal: (v) => `⚡ ${Number(v || 0).toLocaleString()}`
+      },
+      levelsBeaten: {
+        label: 'Most Levels Beaten',
+        icon: '⭐',
+        unit: 'Levels',
+        accentBorder: 'border-[#1ee3cf]',
+        accentBg: 'bg-[#0e2a2d]',
+        accentText: 'text-[#5eead4]',
+        pillClass: 'bg-teal-950/90 border-teal-400 text-teal-200',
+        formatVal: (v) => `⭐ ${Number(v || 0).toLocaleString()}`
+      },
+      achievements: {
+        label: 'Most Achievements',
+        icon: '🏅',
+        unit: 'Achievements',
+        accentBorder: 'border-[#c084fc]',
+        accentBg: 'bg-[#241238]',
+        accentText: 'text-[#e9d5ff]',
+        pillClass: 'bg-purple-950/90 border-purple-400 text-purple-200',
+        formatVal: (v) => `🏅 ${Number(v || 0).toLocaleString()}`
+      },
+      coderLevelsBeaten: {
+        label: 'Most Coder Levels Beaten',
+        icon: '💻',
+        unit: 'Coder Levels',
+        accentBorder: 'border-[#38bdf8]',
+        accentBg: 'bg-[#0c2438]',
+        accentText: 'text-[#7dd3fc]',
+        pillClass: 'bg-sky-950/90 border-sky-400 text-sky-200',
+        formatVal: (v) => `💻 ${Number(v || 0)} / 68`
+      }
+    };
+
+    function getLocalSelfStatsEntry() {
+      const selfName = (accountState.username || '').trim();
+      const selfKey = normalizeNameKey(selfName);
+      if (!selfKey) return null;
+      const mu = Math.max(0, Number(progressState.maxUnlockedIdx) || 0);
+      let coderBeaten = Math.min(67, mu);
+      if (progressState.ultimateExitCompleted) coderBeaten = 68;
+      else if (achState.citadelCompleted || progressState.hasMasterKey) coderBeaten = Math.max(coderBeaten, 67);
+      const diffSum = Object.values(achState.beatenByDiff || {}).reduce((s, n) => s + Math.max(0, Number(n) || 0), 0);
+      const achCount = Object.keys(achState.unlocked || {}).filter(k => achState.unlocked[k]).length;
+      return {
+        nameKey: selfKey,
+        username: selfName,
+        isOwnerAdmin: selfKey === 'therealdevan',
+        isAdmin: typeof isAdminActive === 'function' ? isAdminActive() : false,
+        adminRole: accountState.adminRole || '',
+        aura: Math.max(0, Number(shopState.totalAura) || 0),
+        levelsBeaten: Math.max(diffSum, coderBeaten),
+        achievements: achCount,
+        coderLevelsBeaten: coderBeaten,
+        currentLevel: Math.min(68, mu + 1),
+        levelsMadeCount: Number(achState.levelsMadeTotal) || 0,
+        equipped: shopState.equipped || 'default',
+        solidColor: shopState.solidColor || '#1ee3cf',
+        isOnline: true
+      };
+    }
+
+    function updateEdStatsTabStyles() {
+      const tabBtns = document.querySelectorAll('#ed-stats-tabs .ed-stats-tab-btn');
+      tabBtns.forEach(btn => {
+        const key = btn.dataset.statsTab || 'aura';
+        const cfg = ED_STATS_TABS[key] || ED_STATS_TABS.aura;
+        const active = key === edStatsState.activeTab;
+        btn.className = active
+          ? `ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 ${cfg.accentBorder} ${cfg.accentBg} ${cfg.accentText} font-extrabold transition flex items-center justify-center gap-1.5 shadow-lg`
+          : 'ed-stats-tab-btn px-2.5 py-2 rounded-lg border-2 border-[#2b3240] bg-[#141c2f] hover:bg-[#1e293b] text-[#9aa4b2] hover:text-[#e6edf3] font-bold transition flex items-center justify-center gap-1.5';
+      });
+    }
+
+    function renderEditorStatsLeaderboard() {
+      updateEdStatsTabStyles();
+      const tabKey = edStatsState.activeTab || 'aura';
+      const cfg = ED_STATS_TABS[tabKey] || ED_STATS_TABS.aura;
+      const listEl = document.getElementById('ed-stats-list');
+      const statusEl = document.getElementById('ed-stats-status');
+      const myRankEl = document.getElementById('ed-stats-my-rank');
+      if (!listEl) return;
+
+      // Merge live local player stats into the cloud list so the player sees their up-to-date rank immediately
+      const mergedMap = new Map();
+      (edStatsState.players || []).forEach(p => {
+        if (!p || !p.nameKey) return;
+        mergedMap.set(p.nameKey, { ...p });
+      });
+      const selfLocal = getLocalSelfStatsEntry();
+      if (selfLocal) {
+        const existing = mergedMap.get(selfLocal.nameKey);
+        if (existing) {
+          mergedMap.set(selfLocal.nameKey, {
+            ...existing,
+            username: selfLocal.username || existing.username,
+            aura: Math.max(Number(existing.aura) || 0, selfLocal.aura),
+            levelsBeaten: Math.max(Number(existing.levelsBeaten) || 0, selfLocal.levelsBeaten),
+            achievements: Math.max(Number(existing.achievements) || 0, selfLocal.achievements),
+            coderLevelsBeaten: Math.max(Number(existing.coderLevelsBeaten) || 0, selfLocal.coderLevelsBeaten),
+            isOnline: true
+          });
+        } else {
+          mergedMap.set(selfLocal.nameKey, selfLocal);
+        }
+      }
+
+      const ranked = Array.from(mergedMap.values()).sort((a, b) => {
+        const av = Number(a[tabKey]) || 0;
+        const bv = Number(b[tabKey]) || 0;
+        if (bv !== av) return bv - av;
+        if ((Number(b.aura) || 0) !== (Number(a.aura) || 0)) return (Number(b.aura) || 0) - (Number(a.aura) || 0);
+        return String(a.username || '').localeCompare(String(b.username || ''));
+      });
+
+      const selfKey = normalizeNameKey(accountState.username);
+      const myIdx = selfKey ? ranked.findIndex(p => p.nameKey === selfKey) : -1;
+      if (myRankEl) {
+        if (myIdx >= 0) {
+          const me = ranked[myIdx];
+          myRankEl.innerHTML = `Your Rank (${cfg.label}): <span class="text-[#facc15] font-extrabold">#${myIdx + 1}</span> <span class="text-[#9aa4b2]">of ${ranked.length}</span> · <span class="text-white font-extrabold">${cfg.formatVal(me[tabKey])}</span>`;
+        } else if (!selfKey) {
+          myRankEl.textContent = 'Sign in to an Account to appear on the Leaderboards!';
+        } else {
+          myRankEl.textContent = `Showing ${ranked.length} ranked players`;
+        }
+      }
+
+      const q = (edStatsState.search || '').trim().toLowerCase();
+      const indexed = ranked.map((p, i) => ({ player: p, rank: i + 1 }));
+      const filtered = q
+        ? indexed.filter(item =>
+            String(item.player.username || '').toLowerCase().includes(q) ||
+            String(item.player.nameKey || '').toLowerCase().includes(q)
+          )
+        : indexed.slice(0, 100);
+
+      if (statusEl) {
+        statusEl.textContent = edStatsState.loading
+          ? 'Loading global leaderboards from Cloud...'
+          : (filtered.length === 0
+              ? (q ? `No players matched "${edStatsState.search}".` : 'No leaderboard data yet.')
+              : `Top ${filtered.length} players ranked by ${cfg.label}${q ? ` (matching "${edStatsState.search}")` : ''}`);
+      }
+
+      listEl.innerHTML = '';
+      filtered.forEach(({ player: p, rank }) => {
+        const isMe = selfKey && p.nameKey === selfKey;
+        const rankStyle = rank === 1
+          ? { badge: 'bg-gradient-to-br from-[#fde047] to-[#d97706] text-[#0b0e14] border-[#fef08a]', row: 'border-[#facc15] bg-gradient-to-r from-[#261d09] via-[#191b27] to-[#141a2b]', crown: '👑 ' }
+          : rank === 2
+            ? { badge: 'bg-gradient-to-br from-[#e2e8f0] to-[#94a3b8] text-[#0b0e14] border-[#f8fafc]', row: 'border-[#94a3b8]/80 bg-gradient-to-r from-[#1c2333] via-[#151c2c] to-[#121826]', crown: '🥈 ' }
+            : rank === 3
+              ? { badge: 'bg-gradient-to-br from-[#fb923c] to-[#9a3412] text-[#fff7ed] border-[#fdba74]', row: 'border-[#fb923c]/80 bg-gradient-to-r from-[#241710] via-[#171b28] to-[#121826]', crown: '🥉 ' }
+              : { badge: 'bg-[#1e293b] text-[#cbd5e1] border-[#334155]', row: isMe ? 'border-[#1ee3cf] bg-[#0e222a]' : 'border-[#263147] bg-[#131b2e]', crown: '' };
+
+        const row = document.createElement('div');
+        row.className = `px-3 py-2.5 rounded-xl border-2 ${rankStyle.row} flex items-center justify-between gap-3 transition`;
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-3 min-w-0';
+
+        const rankBadge = document.createElement('div');
+        rankBadge.className = `w-10 h-10 rounded-lg border-2 ${rankStyle.badge} font-mono-code font-extrabold text-sm flex items-center justify-center shrink-0`;
+        rankBadge.textContent = `#${rank}`;
+
+        const avatarDot = document.createElement('div');
+        avatarDot.className = 'w-8 h-8 rounded-full border-2 border-[#0b0e14] flex items-center justify-center font-mono-code font-extrabold text-[11px] shrink-0 shadow';
+        avatarDot.style.background = p.solidColor || '#1ee3cf';
+        avatarDot.style.color = '#0b0e14';
+        avatarDot.textContent = '67';
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0';
+
+        const nameLine = document.createElement('div');
+        nameLine.className = 'flex items-center gap-1.5 flex-wrap font-mono-code text-sm font-extrabold text-[#f8fafc]';
+        const nameTxt = document.createElement('span');
+        nameTxt.className = 'truncate max-w-[180px] sm:max-w-[260px]';
+        nameTxt.textContent = `${rankStyle.crown}${p.username || p.nameKey}`;
+        nameLine.appendChild(nameTxt);
+        if (p.isOnline) {
+          const onDot = document.createElement('span');
+          onDot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0';
+          onDot.title = 'Online now';
+          nameLine.appendChild(onDot);
+        }
+        if (isMe) {
+          const youTag = document.createElement('span');
+          youTag.className = 'px-1.5 py-0.5 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf] text-[#1ee3cf] text-[9px] uppercase font-extrabold';
+          youTag.textContent = 'YOU';
+          nameLine.appendChild(youTag);
+        }
+        if (p.isOwnerAdmin) {
+          const admTag = document.createElement('span');
+          admTag.className = 'px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-300 text-[9px] uppercase font-extrabold';
+          admTag.textContent = 'CREATOR';
+          nameLine.appendChild(admTag);
+        } else if (p.isAdmin) {
+          const admTag = document.createElement('span');
+          admTag.className = 'px-1.5 py-0.5 rounded bg-purple-500/20 border border-purple-400 text-purple-200 text-[9px] uppercase font-extrabold';
+          admTag.textContent = 'ADMIN';
+          nameLine.appendChild(admTag);
+        }
+
+        const subLine = document.createElement('div');
+        subLine.className = 'font-mono-code text-[10px] text-[#94a3b8] truncate';
+        subLine.textContent = `⚡ ${(Number(p.aura) || 0).toLocaleString()} · ⭐ ${Number(p.levelsBeaten) || 0} beaten · 🏅 ${Number(p.achievements) || 0} ach · 💻 ${Number(p.coderLevelsBeaten) || 0}/68`;
+
+        info.appendChild(nameLine);
+        info.appendChild(subLine);
+        left.appendChild(rankBadge);
+        left.appendChild(avatarDot);
+        left.appendChild(info);
+
+        const right = document.createElement('div');
+        right.className = `px-3 py-1.5 rounded-lg border-2 ${cfg.pillClass} font-mono-code text-xs sm:text-sm font-extrabold shrink-0 whitespace-nowrap`;
+        right.textContent = cfg.formatVal(p[tabKey]);
+
+        row.appendChild(left);
+        row.appendChild(right);
+        listEl.appendChild(row);
+      });
+    }
+
+    async function loadEditorStatsLeaderboard(force = false) {
+      if (edStatsState.loading) return;
+      if (!force && edStatsState.players.length > 0 && (Date.now() - edStatsState.loadedAt) < 15000) {
+        renderEditorStatsLeaderboard();
+        return;
+      }
+      edStatsState.loading = true;
+      renderEditorStatsLeaderboard();
+      try {
+        const res = await fetch(`${CLOUD_API_URL}?action=getLeaderboardStats&_t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.players)) {
+          edStatsState.players = data.players;
+          edStatsState.loadedAt = Date.now();
+        }
+      } catch (err) {
+        const statusEl = document.getElementById('ed-stats-status');
+        if (statusEl) statusEl.textContent = 'Could not load global stats (check internet connection). Showing local data.';
+      } finally {
+        edStatsState.loading = false;
+        renderEditorStatsLeaderboard();
+      }
+    }
+
+    function openEditorStatsModal() {
+      const modal = document.getElementById('ed-stats-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      renderEditorStatsLeaderboard();
+      loadEditorStatsLeaderboard(true);
+    }
+
+    document.getElementById('ed-btn-stats')?.addEventListener('click', openEditorStatsModal);
+    document.getElementById('btn-refresh-ed-stats')?.addEventListener('click', () => loadEditorStatsLeaderboard(true));
+    document.getElementById('btn-close-ed-stats')?.addEventListener('click', () => {
+      document.getElementById('ed-stats-modal')?.classList.add('hidden');
+    });
+    document.getElementById('ed-stats-modal')?.addEventListener('click', (e) => {
+      if (e.target === document.getElementById('ed-stats-modal')) {
+        document.getElementById('ed-stats-modal')?.classList.add('hidden');
+      }
+    });
+    document.querySelectorAll('#ed-stats-tabs .ed-stats-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        edStatsState.activeTab = btn.dataset.statsTab || 'aura';
+        renderEditorStatsLeaderboard();
+      });
+    });
+    document.getElementById('ed-stats-search')?.addEventListener('input', (e) => {
+      edStatsState.search = e.target.value || '';
+      renderEditorStatsLeaderboard();
+    });
     document.getElementById('btn-refresh-my-collabs')?.addEventListener('click', loadMyCollabs);
     document.getElementById('btn-close-my-collabs')?.addEventListener('click', () => {
       document.getElementById('my-collabs-modal')?.classList.add('hidden');
