@@ -1838,7 +1838,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.33',
+        version: '2.34',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
@@ -2338,7 +2338,8 @@ function doPost(e) {
         peerChatBlocked: !isGroup && peerKey !== ADMIN_NAME_KEY_ && !!peerLock.chatBlocked,
         peer: peer,
         group: groupObj,
-        messages: messages.slice(-200)
+        totalCount: messages.length,
+        messages: messages
       });
     }
 
