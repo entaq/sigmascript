@@ -2559,7 +2559,7 @@
         <button id="btn-close-admin-ban" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Close</button>
       </div>
       <div class="p-5 space-y-3 text-xs">
-        <p class="text-[#9aa4b2]">Ban <strong id="admin-ban-target-name" class="text-rose-300">Player</strong> from signing in, saving progress, posting levels, and rating levels?</p>
+        <p class="text-[#9aa4b2]">Ban <strong id="admin-ban-target-name" class="text-rose-300">Player</strong>? This will remove them from chat, delete ALL of their levels, messages, collabs, and erase every trace of their account (leaving only a "Was Banned" record here in Admin).</p>
         <input id="admin-ban-reason" type="text" maxlength="120" placeholder="Ban reason (optional)..." value="Banned by Admin" class="w-full px-3 py-2 rounded bg-[#0d1016] border border-[#2b3240] focus:border-rose-400 text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
         <div id="admin-ban-status" class="text-[11px] font-bold text-[#9aa4b2] min-h-[16px]"></div>
         <div class="flex items-center justify-end gap-2 pt-2">
@@ -13138,6 +13138,35 @@
           return;
         }
 
+        if (u.banned) {
+          const bannedDateText = u.bannedAt ? new Date(u.bannedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-md bg-[#181014] border-2 border-dashed border-rose-500/75 flex flex-wrap items-center justify-between gap-3 font-mono-code';
+          card.innerHTML = `
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-14 h-14 rounded-full bg-rose-950/80 border-2 border-rose-500 flex items-center justify-center font-extrabold text-rose-300 text-xs shrink-0">BAN</div>
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-base font-extrabold text-rose-200 break-all">${escapeHtml(u.username || u.nameKey)}</span>
+                  <span class="px-2 py-0.5 rounded bg-rose-600 text-white font-extrabold text-[10px] uppercase tracking-wider">Was Banned</span>
+                </div>
+                ${u.banReason ? `<div class="text-xs text-rose-300">Reason: <span class="font-bold text-rose-100">${escapeHtml(u.banReason)}</span>${bannedDateText ? ` <span class="text-[#9aa4b2]">· ${escapeHtml(bannedDateText)}</span>` : ''}</div>` : (bannedDateText ? `<div class="text-xs text-[#9aa4b2]">Banned on ${escapeHtml(bannedDateText)}</div>` : '')}
+                ${formatHistoryTrailHtml(hist)}
+                <div class="text-[11px] text-[#9aa4b2]">Removed from chat — all levels, messages, collabs, and account traces have been erased.</div>
+              </div>
+            </div>
+            ${canUltimate ? `
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" class="adm-unban-acc indie-btn px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#0b0e14] font-extrabold text-xs">
+                Unban
+              </button>
+            </div>` : ''}
+          `;
+          card.querySelector('.adm-unban-acc')?.addEventListener('click', () => adminToggleBan(u, false, ''));
+          listEl.appendChild(card);
+          return;
+        }
+
         const isOwnerAdmin = !!u.isOwnerAdmin || normalizeNameKey(u.nameKey || u.username) === ADMIN_USERNAME_KEY;
         const userAdminRole = isOwnerAdmin ? 'owner' : (u.adminRole || (u.isAdmin ? 'ultimate' : ''));
         const isBasicAdmin = userAdminRole === 'basic';
@@ -14270,16 +14299,59 @@
         reason: reason || 'Banned by Admin'
       });
       if (res && res.ok) {
+        const bKey = normalizeNameKey(user.nameKey || user.username);
         user.banned = !!shouldBan;
         user.banReason = shouldBan ? (reason || 'Banned by Admin') : '';
-        if (shouldBan && !user.isOwnerAdmin) user.isAdmin = false;
+        if (shouldBan) {
+          user.bannedAt = Date.now();
+          if (!user.isOwnerAdmin) user.isAdmin = false;
+          user.levelsMade = [];
+          user.levelsMadeCount = 0;
+          user.pendingLevelRequests = [];
+          user.isOnline = false;
+          // Remove any local traces in friends, chat, stats, and community levels immediately
+          if (bKey) {
+            if (Array.isArray(accountState.friends) && accountState.friends.includes(bKey)) {
+              accountState.friends = accountState.friends.filter(fk => normalizeNameKey(fk) !== bKey);
+              saveAccountState();
+            }
+            if (typeof chatState !== 'undefined') {
+              if (Array.isArray(chatState.conversations)) {
+                chatState.conversations = chatState.conversations.filter(c => normalizeNameKey(c.peerKey) !== bKey);
+              }
+              if (Array.isArray(chatState.players)) {
+                chatState.players = chatState.players.filter(p => normalizeNameKey(p.nameKey) !== bKey);
+              }
+              if (normalizeNameKey(chatState.activePeerKey) === bKey) {
+                chatState.activePeerKey = '';
+                chatState.activePeerUser = '';
+                chatState.messages = [];
+              }
+              if (typeof renderChatConversations === 'function') renderChatConversations();
+              if (typeof renderChatPlayers === 'function') renderChatPlayers();
+            }
+            if (typeof edStatsState !== 'undefined') edStatsState.loadedAt = 0;
+            if (typeof communityLevels !== 'undefined' && Array.isArray(communityLevels)) {
+              communityLevels = communityLevels.filter(lv => normalizeNameKey(lv.author) !== bKey);
+              if (typeof syncCommunityLevelsIntoGame === 'function') syncCommunityLevelsIntoGame();
+              if (typeof renderCommunityLevels === 'function') renderCommunityLevels();
+            }
+            if (typeof fetchCloudLevels === 'function') fetchCloudLevels(true);
+          }
+        }
         if (!user.history) user.history = { wasBannedAndUnbanned: false, wasDeletedAndRestored: false, events: [] };
         if (!Array.isArray(user.history.events)) user.history.events = [];
         user.history.events.unshift({ event: shouldBan ? 'banned' : 'unbanned', at: Date.now() });
         if (!shouldBan) user.history.wasBannedAndUnbanned = true;
         document.getElementById('admin-ban-modal')?.classList.add('hidden');
         renderAdminDashboard();
-        setAdminStatus(`${shouldBan ? 'Banned' : 'Unbanned'} "${user.username}".`, 'success');
+        const pInfo = res.purged || null;
+        if (shouldBan && pInfo) {
+          setAdminStatus(`Banned "${user.username}" & erased all traces (${pInfo.deletedLevels || 0} levels, ${pInfo.deletedMessages || 0} chat msgs, ${pInfo.deletedCollabs || 0} collabs).`, 'success');
+        } else {
+          setAdminStatus(`${shouldBan ? 'Banned' : 'Unbanned'} "${user.username}".`, 'success');
+        }
+        loadAdminDashboard({ silent: true });
       } else {
         const st = document.getElementById('admin-ban-status');
         if (st) { st.textContent = `Action failed (${(res && res.error) || 'error'}).`; st.className = 'text-[11px] font-bold text-rose-400'; }

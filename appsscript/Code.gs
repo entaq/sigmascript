@@ -62,7 +62,9 @@ function getBannedSheet_() {
   let sh = ss.getSheetByName('Banned');
   if (!sh) {
     sh = ss.insertSheet('Banned');
-    sh.appendRow(['nameKey', 'ownerToken', 'bannedAt', 'reason']);
+    sh.appendRow(['nameKey', 'ownerToken', 'bannedAt', 'reason', 'displayName']);
+  } else if (sh.getLastColumn() < 5) {
+    sh.getRange(1, 5).setValue('displayName');
   }
   return sh;
 }
@@ -463,10 +465,12 @@ function getPendingNotificationsForUser_(nameKey) {
   if (!target) return [];
   const rows = getMessagesRows_();
   const groupsMap = getGroupsMap_();
+  const bannedMap = getBannedMap_();
   const out = [];
   for (let i = 1; i < rows.length; i++) {
     const fk = normalizeName_(rows[i][2]);
     const tk = normalizeName_(rows[i][4]);
+    if (fk && bannedMap.byName[fk]) continue;
     const isGrp = tk.indexOf('grp_') === 0;
     if (isGrp) {
       const grp = groupsMap[tk];
@@ -1068,6 +1072,7 @@ function buildPublicPlayersMap_() {
 
   function ensurePlayer_(nKey, displayName) {
     if (!nKey || deletedMap[nKey]) return null;
+    if (isBanned_(nKey, '', bannedMap).banned) return null;
     if (!byKey[nKey]) {
       byKey[nKey] = {
         nameKey: nKey,
@@ -1353,14 +1358,288 @@ function getBannedMap_() {
     const tok = String(rows[i][1] || '').trim();
     const bannedAt = Number(rows[i][2]) || 0;
     const reason = String(rows[i][3] || 'Banned by Admin').trim() || 'Banned by Admin';
+    const displayName = String(rows[i][4] || rows[i][0] || '').trim() || nKey;
     if (nKey && nKey !== ADMIN_NAME_KEY_) {
-      byName[nKey] = { nameKey: nKey, ownerToken: tok, bannedAt: bannedAt, reason: reason };
+      byName[nKey] = { nameKey: nKey, ownerToken: tok, bannedAt: bannedAt, reason: reason, displayName: displayName };
     }
     if (tok) {
-      byToken[tok] = { nameKey: nKey, ownerToken: tok, bannedAt: bannedAt, reason: reason };
+      byToken[tok] = { nameKey: nKey, ownerToken: tok, bannedAt: bannedAt, reason: reason, displayName: displayName };
     }
   }
   return { byName: byName, byToken: byToken };
+}
+
+function purgeBannedUserTraces_(targetKey) {
+  const nKey = normalizeName_(targetKey);
+  const stats = {
+    deletedLevels: 0,
+    deletedMessages: 0,
+    cleanedGroups: 0,
+    deletedCollabs: 0,
+    deletedSaves: 0
+  };
+  if (!nKey || nKey === ADMIN_NAME_KEY_) return stats;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // 1. Levels: delete every level authored by this user & scrub their ratings from other levels
+  try {
+    const lvlSh = ss.getSheetByName('Levels');
+    if (lvlSh && lvlSh.getLastRow() >= 2) {
+      const rows = lvlSh.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const aKey = normalizeName_(rows[i][2]);
+        if (aKey === nKey) {
+          lvlSh.deleteRow(i + 1);
+          stats.deletedLevels++;
+          continue;
+        }
+        const rawMap = String(rows[i][7] || '').trim();
+        if (rawMap && rawMap.toLowerCase().indexOf(nKey) >= 0) {
+          try {
+            const rMap = JSON.parse(rawMap);
+            if (rMap && typeof rMap === 'object') {
+              let touched = false;
+              Object.keys(rMap).forEach(function (rk) {
+                if (normalizeName_(rk) === nKey) {
+                  delete rMap[rk];
+                  touched = true;
+                }
+              });
+              if (touched) {
+                const vals = Object.keys(rMap).map(function (k) { return Number(rMap[k]); }).filter(function (v) { return v >= 1 && v <= 5; });
+                const newSum = vals.reduce(function (a, b) { return a + b; }, 0);
+                lvlSh.getRange(i + 1, 6, 1, 3).setValues([[newSum, vals.length, JSON.stringify(rMap)]]);
+              }
+            }
+          } catch (_) {}
+        }
+      }
+    }
+  } catch (_) {}
+
+  // 2. DeletedLevels: remove any archived levels authored by this user
+  try {
+    const delLvlSh = ss.getSheetByName('DeletedLevels');
+    if (delLvlSh && delLvlSh.getLastRow() >= 2) {
+      const rows = delLvlSh.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        if (normalizeName_(rows[i][2]) === nKey) {
+          delLvlSh.deleteRow(i + 1);
+        }
+      }
+    }
+  } catch (_) {}
+
+  // 3. Saves: delete this user's cloud saves & remove them from other players' friends lists
+  try {
+    const saveSh = ss.getSheetByName('Saves');
+    if (saveSh && saveSh.getLastRow() >= 2) {
+      const rows = saveSh.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const rKey = normalizeName_(rows[i][0] || rows[i][1]);
+        if (rKey === nKey) {
+          saveSh.deleteRow(i + 1);
+          stats.deletedSaves++;
+          continue;
+        }
+        const rawJson = String(rows[i][5] || '');
+        if (rawJson && rawJson.toLowerCase().indexOf(nKey) >= 0) {
+          try {
+            const sd = JSON.parse(rawJson);
+            if (sd && sd.account && Array.isArray(sd.account.friends)) {
+              const beforeLen = sd.account.friends.length;
+              sd.account.friends = sd.account.friends.filter(function (fk) { return normalizeName_(fk) !== nKey; });
+              if (sd.account.friends.length !== beforeLen) {
+                const nextJson = JSON.stringify(sd);
+                if (nextJson.length <= MAX_CELL_CHARS_) {
+                  saveSh.getRange(i + 1, 6).setValue(nextJson);
+                }
+              }
+            }
+          } catch (_) {}
+        }
+      }
+    }
+  } catch (_) {}
+
+  // 4. Users, Admins, AccountLocks, Presence, DeletedAccounts, ActivityEvents, AdminLevelRequests
+  const simpleDeletes = [
+    { sheet: 'Users', cols: [0, 1] },
+    { sheet: 'Admins', cols: [0] },
+    { sheet: 'AccountLocks', cols: [0] },
+    { sheet: 'Presence', cols: [0, 1] },
+    { sheet: 'DeletedAccounts', cols: [0] },
+    { sheet: 'ActivityEvents', cols: [2] },
+    { sheet: 'AdminLevelRequests', cols: [1] }
+  ];
+  simpleDeletes.forEach(function (cfg) {
+    try {
+      const sh = ss.getSheetByName(cfg.sheet);
+      if (!sh || sh.getLastRow() < 2) return;
+      const rows = sh.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const matched = cfg.cols.some(function (cIdx) {
+          return normalizeName_(rows[i][cIdx]) === nKey;
+        });
+        if (matched) sh.deleteRow(i + 1);
+      }
+    } catch (_) {}
+  });
+
+  // 5. Groups: remove banned user from every group chat (delete group if empty)
+  const deletedGroupIds = {};
+  try {
+    const gSh = ss.getSheetByName('Groups');
+    if (gSh && gSh.getLastRow() >= 2) {
+      const rows = gSh.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const gid = String(rows[i][0] || '').trim().toLowerCase();
+        const creatorKey = normalizeName_(rows[i][2]);
+        let members = [];
+        try {
+          const parsedM = JSON.parse(String(rows[i][3] || '[]'));
+          if (Array.isArray(parsedM)) members = parsedM.map(function (m) { return normalizeName_(m); }).filter(Boolean);
+        } catch (_) {}
+        let bannedM = [];
+        try {
+          const parsedB = JSON.parse(String(rows[i][8] || '[]'));
+          if (Array.isArray(parsedB)) bannedM = parsedB.map(function (m) { return normalizeName_(m); }).filter(Boolean);
+        } catch (_) {}
+        const hadMember = members.indexOf(nKey) >= 0;
+        const hadBanned = bannedM.indexOf(nKey) >= 0;
+        const wasCreator = creatorKey === nKey;
+        if (!hadMember && !hadBanned && !wasCreator) continue;
+
+        const nextMembers = members.filter(function (m) { return m !== nKey; });
+        const nextBanned = bannedM.filter(function (m) { return m !== nKey; });
+        stats.cleanedGroups++;
+        if (nextMembers.length === 0) {
+          if (gid) deletedGroupIds[gid] = true;
+          gSh.deleteRow(i + 1);
+        } else {
+          if (wasCreator) gSh.getRange(i + 1, 3).setValue(nextMembers[0]);
+          gSh.getRange(i + 1, 4).setValue(JSON.stringify(nextMembers));
+          gSh.getRange(i + 1, 6).setValue(Date.now());
+          if (gSh.getLastColumn() >= 9) {
+            gSh.getRange(i + 1, 9).setValue(JSON.stringify(nextBanned));
+          }
+        }
+      }
+    }
+  } catch (_) {}
+
+  // 6. Messages & VoiceChunks: delete all DMs with this user, all messages they sent in groups, and messages of deleted empty groups
+  const deletedVoiceIds = {};
+  try {
+    const msgSh = ss.getSheetByName('Messages');
+    if (msgSh && msgSh.getLastRow() >= 2) {
+      const rows = msgSh.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const fk = normalizeName_(rows[i][2]);
+        const tk = normalizeName_(rows[i][4]);
+        const shouldDel = (fk === nKey) || (tk === nKey) || (tk && deletedGroupIds[tk]);
+        if (shouldDel) {
+          const mediaRaw = String(rows[i][10] || '').trim();
+          if (mediaRaw && mediaRaw.indexOf('voiceId') >= 0) {
+            try {
+              const mObj = JSON.parse(mediaRaw);
+              if (mObj && mObj.voiceId) deletedVoiceIds[String(mObj.voiceId).trim()] = true;
+            } catch (_) {}
+          }
+          msgSh.deleteRow(i + 1);
+          stats.deletedMessages++;
+        }
+      }
+    }
+    const vIds = Object.keys(deletedVoiceIds);
+    if (vIds.length > 0) {
+      const vSh = ss.getSheetByName('VoiceChunks');
+      if (vSh && vSh.getLastRow() >= 2) {
+        const vRows = vSh.getDataRange().getValues();
+        for (let i = vRows.length - 1; i >= 1; i--) {
+          if (deletedVoiceIds[String(vRows[i][0] || '').trim()]) {
+            vSh.deleteRow(i + 1);
+          }
+        }
+      }
+    }
+  } catch (_) {}
+
+  // 7. Collabs & CollabEdits: delete collabs they own, remove them from other collabs, delete their edit events
+  const deletedCollabIds = {};
+  try {
+    const cSh = ss.getSheetByName('Collabs');
+    if (cSh && cSh.getLastRow() >= 2) {
+      const rows = cSh.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const cid = String(rows[i][0] || '').trim();
+        const ownerKey = normalizeName_(rows[i][2]);
+        if (ownerKey === nKey) {
+          if (cid) deletedCollabIds[cid] = true;
+          cSh.deleteRow(i + 1);
+          stats.deletedCollabs++;
+          continue;
+        }
+        let changedC = false;
+        let members = [];
+        try {
+          const parsedM = rows[i][4] ? JSON.parse(String(rows[i][4])) : [];
+          if (Array.isArray(parsedM)) {
+            members = parsedM.filter(function (m) {
+              const mk = normalizeName_(typeof m === 'string' ? m : (m && (m.nameKey || m.username)));
+              if (mk === nKey) { changedC = true; return false; }
+              return true;
+            });
+          }
+        } catch (_) {}
+        let activeMap = {};
+        try {
+          const parsedA = rows[i][7] ? JSON.parse(String(rows[i][7])) : {};
+          if (parsedA && typeof parsedA === 'object') {
+            activeMap = parsedA;
+            Object.keys(activeMap).forEach(function (ak) {
+              if (normalizeName_(ak) === nKey) { delete activeMap[ak]; changedC = true; }
+            });
+          }
+        } catch (_) {}
+        if (changedC) {
+          cSh.getRange(i + 1, 5).setValue(JSON.stringify(members));
+          cSh.getRange(i + 1, 8).setValue(JSON.stringify(activeMap));
+        }
+      }
+    }
+    const ceSh = ss.getSheetByName('CollabEdits');
+    if (ceSh && ceSh.getLastRow() >= 2) {
+      const eRows = ceSh.getDataRange().getValues();
+      for (let i = eRows.length - 1; i >= 1; i--) {
+        const cid = String(eRows[i][1] || '').trim();
+        const aKey = normalizeName_(eRows[i][2]);
+        if (deletedCollabIds[cid] || aKey === nKey) {
+          ceSh.deleteRow(i + 1);
+        }
+      }
+    }
+  } catch (_) {}
+
+  // 8. OtherNotifications: delete all notifications sent to or triggered by this user
+  try {
+    const oSh = ss.getSheetByName('OtherNotifications');
+    if (oSh && oSh.getLastRow() >= 2) {
+      const rows = oSh.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        if (normalizeName_(rows[i][1]) === nKey || normalizeName_(rows[i][5]) === nKey) {
+          oSh.deleteRow(i + 1);
+        }
+      }
+    }
+  } catch (_) {}
+
+  // 9. Clear ScriptProperties admin sync marker & caches
+  try {
+    PropertiesService.getScriptProperties().deleteProperty('ADMSYNC_' + nKey);
+  } catch (_) {}
+  invalidatePublicPlayersCache_();
+  return stats;
 }
 
 function isBanned_(nameKey, ownerToken, bannedMapOpt) {
@@ -1453,11 +1732,14 @@ function buildStarterSaveData_(username, ownerToken, pin) {
 function collectDeduplicatedLevels_() {
   const sh = getLevelsSheet_();
   const rows = sh.getDataRange().getValues();
+  const bannedMap = getBannedMap_();
   const byUid = {};
   const order = [];
   for (let i = 1; i < rows.length; i++) {
     const [uid, title, author, difficulty, postedAt, ratingSum, ratingCount, ratingsByUser, levelJson] = rows[i];
     if (!uid || !levelJson) continue;
+    const authorKey = normalizeName_(author);
+    if (authorKey && bannedMap.byName[authorKey]) continue;
     try {
       const obj = JSON.parse(levelJson);
       const uidStr = String(uid);
@@ -1536,7 +1818,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.30',
+        version: '2.31',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
@@ -1793,6 +2075,7 @@ function doPost(e) {
 
       const playersMap = getCachedPublicPlayersMap_();
       const groupsMap = getGroupsMap_();
+      const bannedMapC = getBannedMap_();
       const rows = getMessagesRows_();
       const convoMap = {};
       let totalUnread = 0;
@@ -1802,11 +2085,13 @@ function doPost(e) {
       Object.keys(groupsMap).forEach(function (gid) {
         const g = groupsMap[gid];
         if (!g) return;
-        if (!includeAllGroups && (g.bannedMembers.indexOf(selfKey) >= 0 || g.members.indexOf(selfKey) < 0)) return;
-        const memberNames = g.members.map(function (mk) {
+        const cleanMembers = g.members.filter(function (mk) { return !bannedMapC.byName[mk]; });
+        const cleanBanned = g.bannedMembers.filter(function (mk) { return !bannedMapC.byName[mk]; });
+        if (!includeAllGroups && (cleanBanned.indexOf(selfKey) >= 0 || cleanMembers.indexOf(selfKey) < 0)) return;
+        const memberNames = cleanMembers.map(function (mk) {
           return (playersMap[mk] && playersMap[mk].username) || mk;
         });
-        const bannedMemberNames = g.bannedMembers.map(function (mk) {
+        const bannedMemberNames = cleanBanned.map(function (mk) {
           return (playersMap[mk] && playersMap[mk].username) || mk;
         });
         convoMap[gid] = {
@@ -1816,13 +2101,13 @@ function doPost(e) {
           isGroup: true,
           groupId: gid,
           groupCreatorKey: g.creatorKey,
-          groupMembers: g.members,
+          groupMembers: cleanMembers,
           groupMemberNames: memberNames,
-          groupBannedMembers: g.bannedMembers,
+          groupBannedMembers: cleanBanned,
           groupBannedMemberNames: bannedMemberNames,
           groupImage: g.imageDataUrl || '',
           groupImageLocked: !!g.imageLocked,
-          peerOnline: g.members.some(function (mk) { return mk !== selfKey && playersMap[mk] && playersMap[mk].isOnline; }),
+          peerOnline: cleanMembers.some(function (mk) { return mk !== selfKey && playersMap[mk] && playersMap[mk].isOnline; }),
           peerLastSeenAt: 0,
           peerShop: null,
           peerIsAdmin: false,
@@ -1849,6 +2134,7 @@ function doPost(e) {
         const readAt = Number(rows[i][8]) || 0;
 
         if (tk.indexOf('grp_') === 0) {
+          if (fk && bannedMapC.byName[fk]) continue;
           const entryG = convoMap[tk];
           if (!entryG) continue;
           if (createdAt >= entryG.lastAt) {
@@ -1865,6 +2151,7 @@ function doPost(e) {
         const peerKey = fk === selfKey ? tk : fk;
         const peerFallback = fk === selfKey ? tu : fu;
         if (!peerKey || peerKey === selfKey) continue;
+        if (bannedMapC.byName[peerKey]) continue;
 
         if (!convoMap[peerKey]) {
           const p = playersMap[peerKey];
@@ -3646,8 +3933,11 @@ function doPost(e) {
 
       // 4. Attach ban statuses (also surface any banned keys not yet in other tabs)
       Object.keys(bannedMap.byName).forEach(function (bKey) {
+        const bInfo = bannedMap.byName[bKey];
         if (!byKey[bKey]) {
-          ensureUser_(bKey, bKey, bannedMap.byName[bKey].ownerToken);
+          ensureUser_(bKey, (bInfo && bInfo.displayName) || bKey, bInfo ? bInfo.ownerToken : '');
+        } else if (bInfo && bInfo.displayName && (!byKey[bKey].username || byKey[bKey].username === bKey)) {
+          byKey[bKey].username = bInfo.displayName;
         }
       });
 
@@ -3667,6 +3957,7 @@ function doPost(e) {
         const lastSeenAt = Math.max(Number(pres && pres.lastSeenAt) || 0, Number(rec.updatedAt) || 0);
         rec.banned = !!ban.banned;
         rec.banReason = ban.reason || '';
+        rec.bannedAt = ban.bannedAt || 0;
         rec.isOwnerAdmin = rec.nameKey === ADMIN_NAME_KEY_;
         rec.adminRole = !rec.banned ? getAdminRole_(rec.nameKey, adminsMap) : '';
         rec.isAdmin = !!rec.adminRole;
@@ -4042,6 +4333,7 @@ function doPost(e) {
       if (!auth.ok) return jsonOut_(auth);
 
       const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
+      const targetDisplay = String(body.targetUsername || body.targetNameKey || targetKey).trim() || targetKey;
       const targetTok = String(body.targetOwnerToken || '').trim();
       const shouldBan = !!body.ban;
       const reason = String(body.reason || 'Banned by Admin').trim() || 'Banned by Admin';
@@ -4057,21 +4349,17 @@ function doPost(e) {
           banSh.deleteRow(i + 1);
         }
       }
+      let purged = null;
       if (shouldBan) {
-        banSh.appendRow([targetKey, '', Date.now(), reason]);
-        // Also revoke admin role if banning a promoted admin
-        const admSh = getAdminsSheet_();
-        const admRows = admSh.getDataRange().getValues();
-        for (let j = admRows.length - 1; j >= 1; j--) {
-          if (normalizeName_(admRows[j][0]) === targetKey) {
-            admSh.deleteRow(j + 1);
-          }
-        }
+        banSh.appendRow([targetKey, '', Date.now(), reason, targetDisplay]);
         logAccountHistory_(targetKey, 'banned', auth.adminKey || normalizeName_(body.adminUser), reason);
+        // Permanently erase EVERY trace of this user: levels, chat messages, groups, collabs, saves, presence, ratings, notifications
+        purged = purgeBannedUserTraces_(targetKey);
       } else {
         logAccountHistory_(targetKey, 'unbanned', auth.adminKey || normalizeName_(body.adminUser), '');
+        invalidatePublicPlayersCache_();
       }
-      return jsonOut_({ ok: true, banned: shouldBan });
+      return jsonOut_({ ok: true, banned: shouldBan, purged: purged });
     }
 
     if (body.action === 'adminSetAdmin') {
@@ -4359,6 +4647,7 @@ function doPost(e) {
         banSh.deleteRow(i + 1);
         unbannedCount++;
       }
+      invalidatePublicPlayersCache_();
       return jsonOut_({ ok: true, unbannedCount: unbannedCount });
     }
 
