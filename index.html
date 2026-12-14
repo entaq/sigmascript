@@ -182,26 +182,69 @@
       background: #475569;
     }
 
-    /* Editor line numbers */
+    /* Editor line numbers & live execution line highlight */
     .code-editor-wrap {
       display: grid;
-      grid-template-columns: 38px 1fr;
+      grid-template-columns: 44px 1fr;
       background: var(--bg-inset);
     }
 
     .line-numbers {
-      padding: 12px 6px 12px 0;
+      padding: 12px 6px 12px 2px;
       text-align: right;
       color: #566173;
-      font-size: 13px;
+      font-size: 13.5px;
       line-height: 1.55;
       user-select: none;
       border-right: 1px solid #232935;
       background: #10141c;
+      overflow: hidden;
+    }
+    .line-numbers .ln-active {
+      color: #1ee3cf;
+      font-weight: 800;
+      background: rgba(30, 227, 207, 0.16);
+      border-radius: 2px;
+      padding-right: 2px;
+    }
+    .line-numbers .ln-error {
+      color: #fca5a5;
+      font-weight: 800;
+      background: rgba(239, 68, 68, 0.28);
+      border-radius: 2px;
+      padding-right: 2px;
+    }
+
+    .code-textarea-host {
+      position: relative;
+      overflow: hidden;
+      min-height: 175px;
+    }
+
+    .code-line-highlight {
+      position: absolute;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+      z-index: 0;
+      display: none;
+    }
+    .code-line-highlight.running {
+      display: block;
+      background: rgba(30, 227, 207, 0.17);
+      border-left: 3px solid #1ee3cf;
+    }
+    .code-line-highlight.failed {
+      display: block;
+      background: rgba(239, 68, 68, 0.24);
+      border-left: 3px solid #ef4444;
     }
 
     .code-textarea {
+      position: relative;
+      z-index: 1;
       width: 100%;
+      height: 100%;
       min-height: 175px;
       padding: 12px;
       background: transparent;
@@ -224,8 +267,12 @@
       border-radius: 2px;
     }
     .js-line.active-line {
-      background: rgba(30, 227, 207, 0.14);
+      background: rgba(30, 227, 207, 0.16);
       border-left: 3px solid #1ee3cf;
+    }
+    .js-line.error-line {
+      background: rgba(239, 68, 68, 0.24);
+      border-left: 3px solid #ef4444;
     }
 
     /* Side-by-side Coder layout tuned for Google Sites embeds & desktop (>= 560px) */
@@ -584,9 +631,18 @@
               <button data-insert="slayGoblin()" type="button" class="cmd-chip px-2 py-0.5 text-[11px] font-mono-code">+ slayGoblin()</button>
             </div>
 
+            <!-- Live Running / Error Line Banner -->
+            <div id="code-run-line-bar" class="hidden px-3 py-1.5 border-b border-[#2b3240] font-mono-code text-[11px] flex items-center justify-between gap-2">
+              <span id="code-run-line-text" class="font-bold truncate"></span>
+              <button id="code-run-line-fix-btn" type="button" class="hidden px-2 py-0.5 rounded bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-[10px] shrink-0">Fix Line</button>
+            </div>
+
             <div class="code-editor-wrap flex-1">
               <div id="line-numbers" class="line-numbers font-mono-code"><div>1</div></div>
-              <textarea id="sigma-editor" spellcheck="false" autocapitalize="off" autocomplete="off" class="code-textarea font-mono-code custom-scroll" aria-label="SigmaScript Code Editor" placeholder="Type your SigmaScript code here..."></textarea>
+              <div class="code-textarea-host">
+                <div id="code-line-highlight" class="code-line-highlight" aria-hidden="true"></div>
+                <textarea id="sigma-editor" spellcheck="false" autocapitalize="off" autocomplete="off" class="code-textarea font-mono-code custom-scroll" aria-label="SigmaScript Code Editor" placeholder="Type your SigmaScript code here..."></textarea>
+              </div>
             </div>
           </div>
 
@@ -4685,11 +4741,23 @@
     // 3. SIGMASCRIPT COMPILER (SigmaScript -> Actions + Clean JavaScript)
     // =========================================================================
     function compileSigmaScript(source) {
-      const rawLines = source.split(/\r?\n/);
+      const rawLines = String(source || '').split(/\r?\n/);
       const errors = [];
+      let firstErrorLine = -1;
+      let firstErrorMsg = '';
       const jsLines = [];
       const actions = [];
       const loopStack = [];
+      const MAX_EXPANDED_ACTIONS = 1500;
+
+      function pushError(lineNum, msg) {
+        const full = `Line ${lineNum}: ${msg}`;
+        errors.push(full);
+        if (firstErrorLine < 0) {
+          firstErrorLine = lineNum;
+          firstErrorMsg = msg;
+        }
+      }
 
       const dirMap = {
         aurawalkright: ['move', 'right'], aurawalkleft: ['move', 'left'],
@@ -4705,68 +4773,63 @@
       };
 
       function emitCommand(cmd, srcLine, indent) {
-        const m = cmd.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([^)]*)\)$/);
+        const cleanCmd = String(cmd || '').trim();
+        const m = cleanCmd.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([^)]*)\)$/);
         if (!m) {
-          errors.push(`Line ${srcLine}: Invalid syntax "${cmd}".`);
+          pushError(srcLine, `Invalid syntax "${cleanCmd}". Make sure commands end with ().`);
           return null;
         }
         const fn = m[1].toLowerCase();
         const argRaw = m[2].trim();
 
-        if (fn === 'yoinkkey' || fn === 'grabkey' || fn === 'collectkey') {
+        const simpleCmds = {
+          yoinkkey: ['key', 'yoinkKey'], grabkey: ['key', 'yoinkKey'], collectkey: ['key', 'yoinkKey'],
+          jumpguard: ['attack', 'jumpGuard'], attackguard: ['attack', 'jumpGuard'], attack: ['attack', 'jumpGuard'], koguard: ['attack', 'jumpGuard'],
+          grabspell: ['grabSpell', 'grabSpell'], yoinkspell: ['grabSpell', 'grabSpell'], pickupspell: ['grabSpell', 'grabSpell'], getspell: ['grabSpell', 'grabSpell'],
+          throwspell: ['throwSpell', 'throwSpell'], yeetspell: ['throwSpell', 'throwSpell'], castspell: ['throwSpell', 'throwSpell'], shootspell: ['throwSpell', 'throwSpell'],
+          drinkpotion: ['drinkPotion', 'drinkPotion'], grabpotion: ['drinkPotion', 'drinkPotion'], usepotion: ['drinkPotion', 'drinkPotion'], yoinkpotion: ['drinkPotion', 'drinkPotion'], potion: ['drinkPotion', 'drinkPotion'],
+          hitboss: ['hitBoss', 'hitBoss'], attackboss: ['hitBoss', 'hitBoss'], slapboss: ['hitBoss', 'hitBoss'], punchboss: ['hitBoss', 'hitBoss'],
+          drinkstrongpotion: ['drinkStrongPotion', 'drinkStrongPotion'], grabstrongpotion: ['drinkStrongPotion', 'drinkStrongPotion'], strongpotion: ['drinkStrongPotion', 'drinkStrongPotion'], yoinkstrongpotion: ['drinkStrongPotion', 'drinkStrongPotion'],
+          slaygoblin: ['slayGoblin', 'slayGoblin'], killgoblin: ['slayGoblin', 'slayGoblin'], attackgoblin: ['slayGoblin', 'slayGoblin'], hitgoblin: ['slayGoblin', 'slayGoblin'], jumpgoblin: ['slayGoblin', 'slayGoblin']
+        };
+
+        if (simpleCmds[fn]) {
+          const [actType, jsFn] = simpleCmds[fn];
+          let count = 1;
+          if (argRaw !== '') {
+            if (!/^\d+$/.test(argRaw)) {
+              pushError(srcLine, `${m[1]}() does not take "${argRaw}" — leave () empty or pass a positive number.`);
+              return null;
+            }
+            count = parseInt(argRaw, 10);
+            if (count < 1 || count > 100) {
+              pushError(srcLine, `Count must be between 1 and 100.`);
+              return null;
+            }
+          }
           const jsIdx = jsLines.length;
-          jsLines.push({ text: `${indent}await sigma.yoinkKey();`, srcLine });
-          return [{ type: 'key', jsLineIdx: jsIdx, srcLine }];
+          jsLines.push({ text: count > 1 ? `${indent}await sigma.${jsFn}(${count});` : `${indent}await sigma.${jsFn}();`, srcLine });
+          const out = [];
+          for (let c = 0; c < count; c++) {
+            out.push({ type: actType, jsLineIdx: jsIdx, srcLine, rawCmd: cleanCmd, stepIdx: c + 1, stepTotal: count });
+          }
+          return out;
         }
-        if (fn === 'jumpguard' || fn === 'attackguard' || fn === 'attack' || fn === 'koguard') {
-          const jsIdx = jsLines.length;
-          jsLines.push({ text: `${indent}await sigma.jumpGuard();`, srcLine });
-          return [{ type: 'attack', jsLineIdx: jsIdx, srcLine }];
-        }
-        if (fn === 'grabspell' || fn === 'yoinkspell' || fn === 'pickupspell' || fn === 'getspell') {
-          const jsIdx = jsLines.length;
-          jsLines.push({ text: `${indent}await sigma.grabSpell();`, srcLine });
-          return [{ type: 'grabSpell', jsLineIdx: jsIdx, srcLine }];
-        }
-        if (fn === 'throwspell' || fn === 'yeetspell' || fn === 'castspell' || fn === 'shootspell') {
-          const jsIdx = jsLines.length;
-          jsLines.push({ text: `${indent}await sigma.throwSpell();`, srcLine });
-          return [{ type: 'throwSpell', jsLineIdx: jsIdx, srcLine }];
-        }
-        if (fn === 'drinkpotion' || fn === 'grabpotion' || fn === 'usepotion' || fn === 'yoinkpotion' || fn === 'potion') {
-          const jsIdx = jsLines.length;
-          jsLines.push({ text: `${indent}await sigma.drinkPotion();`, srcLine });
-          return [{ type: 'drinkPotion', jsLineIdx: jsIdx, srcLine }];
-        }
-        if (fn === 'hitboss' || fn === 'attackboss' || fn === 'slapboss' || fn === 'punchboss') {
-          const jsIdx = jsLines.length;
-          jsLines.push({ text: `${indent}await sigma.hitBoss();`, srcLine });
-          return [{ type: 'hitBoss', jsLineIdx: jsIdx, srcLine }];
-        }
-        if (fn === 'drinkstrongpotion' || fn === 'grabstrongpotion' || fn === 'strongpotion' || fn === 'yoinkstrongpotion') {
-          const jsIdx = jsLines.length;
-          jsLines.push({ text: `${indent}await sigma.drinkStrongPotion();`, srcLine });
-          return [{ type: 'drinkStrongPotion', jsLineIdx: jsIdx, srcLine }];
-        }
-        if (fn === 'slaygoblin' || fn === 'killgoblin' || fn === 'attackgoblin' || fn === 'hitgoblin' || fn === 'jumpgoblin') {
-          const jsIdx = jsLines.length;
-          jsLines.push({ text: `${indent}await sigma.slayGoblin();`, srcLine });
-          return [{ type: 'slayGoblin', jsLineIdx: jsIdx, srcLine }];
-        }
+
         if (!dirMap[fn]) {
-          errors.push(`Line ${srcLine}: Unknown command "${m[1]}()". Try auraWalkRight(), npcJumpRight(), yoinkKey(), or jumpGuard().`);
+          pushError(srcLine, `Unknown command "${m[1]}()". Try auraWalkRight(), npcJumpRight(), yoinkKey(), jumpGuard(), or slayGoblin().`);
           return null;
         }
         const [type, dir] = dirMap[fn];
         let count = 1;
         if (argRaw !== '') {
           if (!/^\d+$/.test(argRaw)) {
-            errors.push(`Line ${srcLine}: Count must be a positive number.`);
+            pushError(srcLine, `Count must be a positive number.`);
             return null;
           }
           count = parseInt(argRaw, 10);
-          if (count < 1 || count > 20) {
-            errors.push(`Line ${srcLine}: Count must be between 1 and 20.`);
+          if (count < 1 || count > 100) {
+            pushError(srcLine, `Count must be between 1 and 100.`);
             return null;
           }
         }
@@ -4777,72 +4840,104 @@
         jsLines.push({ text: jsCall, srcLine });
         const out = [];
         for (let i = 0; i < count; i++) {
-          out.push({ type, dir, jsLineIdx: jsIdx, srcLine });
+          out.push({ type, dir, jsLineIdx: jsIdx, srcLine, rawCmd: cleanCmd, stepIdx: i + 1, stepTotal: count });
         }
         return out;
       }
 
-      for (let i = 0; i < rawLines.length; i++) {
-        const lineNum = i + 1;
-        let line = rawLines[i].trim();
-        if (!line) continue;
-        if (line.startsWith('//') || line.toLowerCase().startsWith('lowkey ')) {
-          jsLines.push({ text: `${'  '.repeat(loopStack.length)}// ${line.replace(/^(\/\/|lowkey\s+)/i, '')}`, srcLine: lineNum });
-          continue;
+      function pushExpanded(list, lineNum) {
+        if (loopStack.length > 0) {
+          const frame = loopStack[loopStack.length - 1];
+          if (frame.body.length + list.length > MAX_EXPANDED_ACTIONS) {
+            pushError(lineNum, `Loop expands to too many steps (max ${MAX_EXPANDED_ACTIONS}).`);
+            return;
+          }
+          frame.body.push(...list);
+        } else {
+          if (actions.length + list.length > MAX_EXPANDED_ACTIONS) {
+            pushError(lineNum, `Program exceeds max ${MAX_EXPANDED_ACTIONS} steps.`);
+            return;
+          }
+          actions.push(...list);
         }
+      }
 
-        // Strip optional Gen Z line enders (noCap, fr, bet, ong) and trailing semicolons
-        line = line.replace(/\s*;+\s*$/g, '').replace(/\s+(nocap|fr|bet|ong)\s*$/i, '').trim();
+      function processToken(stmt, lineNum) {
+        let s = String(stmt || '').trim();
+        if (!s) return;
+        s = s.replace(/\s+(nocap|fr|bet|ong)\s*$/i, '').trim();
+        if (!s) return;
 
-        const loopMatch = line.match(/^(runItBack|repeat)\s*\(\s*(\d+)\s*\)\s*\{$/i);
-        if (loopMatch) {
-          const times = parseInt(loopMatch[2], 10);
-          if (times < 1 || times > 20) {
-            errors.push(`Line ${lineNum}: Loop count must be between 1 and 20.`);
-            continue;
+        // Loop header with optional inline body: runItBack(3) { ... }
+        const loopStart = s.match(/^(runItBack|repeat)\s*\(\s*(\d+)\s*\)\s*\{(.*)$/i);
+        if (loopStart) {
+          const times = parseInt(loopStart[2], 10);
+          if (times < 1 || times > 100) {
+            pushError(lineNum, `Loop count must be between 1 and 100.`);
+            return;
           }
           const indent = '  '.repeat(loopStack.length);
           jsLines.push({ text: `${indent}for (let i = 0; i < ${times}; i++) {`, srcLine: lineNum });
           loopStack.push({ times, body: [], lineNum });
-          continue;
+          const rest = loopStart[3].trim();
+          if (rest) processToken(rest, lineNum);
+          return;
         }
 
-        if (line === '}') {
+        // Closing brace (standalone or with preceding/trailing statements)
+        const braceIdx = s.indexOf('}');
+        if (braceIdx >= 0) {
+          const before = s.slice(0, braceIdx).trim();
+          const after = s.slice(braceIdx + 1).trim();
+          if (before) processToken(before, lineNum);
           if (loopStack.length === 0) {
-            errors.push(`Line ${lineNum}: Unexpected closing brace "}".`);
-            continue;
-          }
-          const frame = loopStack.pop();
-          const indent = '  '.repeat(loopStack.length);
-          jsLines.push({ text: `${indent}}`, srcLine: lineNum });
-          const expanded = [];
-          for (let t = 0; t < frame.times; t++) {
-            expanded.push(...frame.body);
-          }
-          if (loopStack.length > 0) {
-            loopStack[loopStack.length - 1].body.push(...expanded);
+            pushError(lineNum, `Unexpected closing brace "}".`);
           } else {
-            actions.push(...expanded);
+            const frame = loopStack.pop();
+            const indent = '  '.repeat(loopStack.length);
+            jsLines.push({ text: `${indent}}`, srcLine: lineNum });
+            const expanded = [];
+            for (let t = 0; t < frame.times; t++) {
+              if (expanded.length + frame.body.length > MAX_EXPANDED_ACTIONS) {
+                pushError(lineNum, `Loop expands to too many steps (max ${MAX_EXPANDED_ACTIONS}).`);
+                break;
+              }
+              expanded.push(...frame.body);
+            }
+            pushExpanded(expanded, lineNum);
           }
-          continue;
+          if (after) processToken(after, lineNum);
+          return;
         }
 
         const indent = '  '.repeat(loopStack.length);
-        const emitted = emitCommand(line, lineNum, indent);
-        if (emitted) {
-          if (loopStack.length > 0) {
-            loopStack[loopStack.length - 1].body.push(...emitted);
-          } else {
-            actions.push(...emitted);
-          }
+        const emitted = emitCommand(s, lineNum, indent);
+        if (emitted) pushExpanded(emitted, lineNum);
+      }
+
+      for (let i = 0; i < rawLines.length; i++) {
+        const lineNum = i + 1;
+        const trimmedRaw = rawLines[i].trim();
+        if (!trimmedRaw) continue;
+        if (trimmedRaw.startsWith('//') || trimmedRaw.toLowerCase().startsWith('lowkey ')) {
+          jsLines.push({ text: `${'  '.repeat(loopStack.length)}// ${trimmedRaw.replace(/^(\/\/|lowkey\s+)/i, '')}`, srcLine: lineNum });
+          continue;
+        }
+        // Strip inline comments (// ...)
+        const noComment = trimmedRaw.replace(/\/\/.*$/, '').trim();
+        if (!noComment) continue;
+        // Split semicolon-separated statements on the same line
+        const parts = noComment.split(';').map(p => p.trim()).filter(Boolean);
+        for (const part of parts) {
+          processToken(part, lineNum);
         }
       }
 
       if (loopStack.length > 0) {
-        errors.push(`Line ${loopStack[loopStack.length - 1].lineNum}: Unclosed loop — add a closing "}".`);
+        pushError(loopStack[loopStack.length - 1].lineNum, `Unclosed loop — add a closing "}".`);
       }
 
-      return { actions, jsLines, errors };
+      return { actions, jsLines, errors, firstErrorLine, firstErrorMsg };
     }
 
     // =========================================================================
@@ -4864,6 +4959,15 @@
       actionQueue: [],
       actionCursor: 0,
       activeJsLine: -1,
+      activeSrcLine: -1,
+      activeRawCmd: '',
+      activeStepIdx: 1,
+      activeStepTotal: 1,
+      failedSrcLine: -1,
+      failedJsLine: -1,
+      failedTitle: '',
+      failedReason: '',
+      compiledJsLines: null,
       speedMultiplier: 1,
       particles: [],
       animFrame: null,
@@ -5035,12 +5139,155 @@
     function updateLineNumbers() {
       const count = Math.max(1, editorEl.value.split('\n').length);
       let html = '';
-      for (let i = 1; i <= count; i++) html += `<div>${i}</div>`;
+      for (let i = 1; i <= count; i++) {
+        if (state.failedSrcLine === i) {
+          html += `<div class="ln-error" title="Error on Line ${i}">✕ ${i}</div>`;
+        } else if (state.status === 'running' && state.activeSrcLine === i) {
+          html += `<div class="ln-active" title="Running Line ${i}">▶ ${i}</div>`;
+        } else {
+          html += `<div>${i}</div>`;
+        }
+      }
       lineNumbersEl.innerHTML = html;
+      lineNumbersEl.scrollTop = editorEl.scrollTop;
+      positionCodeLineHighlight();
+    }
+
+    function positionCodeLineHighlight() {
+      const hl = document.getElementById('code-line-highlight');
+      if (!hl || !editorEl) return;
+      const targetLine = state.failedSrcLine > 0
+        ? state.failedSrcLine
+        : (state.status === 'running' && state.activeSrcLine > 0 ? state.activeSrcLine : -1);
+      if (targetLine <= 0) {
+        hl.className = 'code-line-highlight';
+        hl.style.top = '0px';
+        return;
+      }
+      const cs = window.getComputedStyle(editorEl);
+      const padTop = parseFloat(cs.paddingTop) || 12;
+      const lh = parseFloat(cs.lineHeight) || (13.5 * 1.55);
+      const topPx = padTop + (targetLine - 1) * lh - editorEl.scrollTop;
+      hl.style.top = `${topPx}px`;
+      hl.style.height = `${lh}px`;
+      hl.className = state.failedSrcLine > 0
+        ? 'code-line-highlight failed'
+        : 'code-line-highlight running';
+    }
+
+    function scrollEditorToLine(lineNum) {
+      if (!editorEl || !(lineNum > 0)) return;
+      const cs = window.getComputedStyle(editorEl);
+      const padTop = parseFloat(cs.paddingTop) || 12;
+      const lh = parseFloat(cs.lineHeight) || (13.5 * 1.55);
+      const lineTop = padTop + (lineNum - 1) * lh;
+      const lineBot = lineTop + lh;
+      if (lineTop < editorEl.scrollTop + 6 || lineBot > editorEl.scrollTop + editorEl.clientHeight - 6) {
+        editorEl.scrollTop = Math.max(0, lineTop - editorEl.clientHeight / 2 + lh / 2);
+      }
+      lineNumbersEl.scrollTop = editorEl.scrollTop;
+      positionCodeLineHighlight();
+    }
+
+    function focusEditorLine(lineNum) {
+      if (!editorEl || !(lineNum > 0)) return;
+      const lines = editorEl.value.split('\n');
+      const idx = Math.min(Math.max(0, lineNum - 1), lines.length - 1);
+      let start = 0;
+      for (let i = 0; i < idx; i++) start += lines[i].length + 1;
+      const end = start + (lines[idx] || '').length;
+      editorEl.focus();
+      editorEl.setSelectionRange(start, end);
+      scrollEditorToLine(lineNum);
+    }
+
+    function updateCodeRunLineBar(mode = 'auto', customMsg = '') {
+      const bar = document.getElementById('code-run-line-bar');
+      const txt = document.getElementById('code-run-line-text');
+      const fixBtn = document.getElementById('code-run-line-fix-btn');
+      if (!bar || !txt) return;
+
+      if (mode === 'clear') {
+        bar.classList.add('hidden');
+        if (fixBtn) fixBtn.classList.add('hidden');
+        return;
+      }
+
+      if (mode === 'failed' || (mode === 'auto' && state.failedSrcLine > 0)) {
+        const ln = state.failedSrcLine;
+        const cmdPart = state.activeRawCmd ? ` (${state.activeRawCmd})` : '';
+        const why = customMsg || state.failedTitle || 'Error';
+        bar.className = 'px-3 py-1.5 border-b border-rose-500/60 bg-rose-950/80 font-mono-code text-[11px] flex items-center justify-between gap-2 text-rose-200';
+        txt.textContent = ln > 0 ? `✕ Failed on Line ${ln}${cmdPart} — ${why} (Fix Line ${ln})` : `✕ ${why}`;
+        if (fixBtn) {
+          if (ln > 0) {
+            fixBtn.textContent = `Fix Line ${ln}`;
+            fixBtn.classList.remove('hidden');
+            fixBtn.onclick = () => {
+              hideOverlay();
+              focusEditorLine(ln);
+            };
+          } else {
+            fixBtn.classList.add('hidden');
+          }
+        }
+        return;
+      }
+
+      if (mode === 'running' || (mode === 'auto' && state.status === 'running' && state.activeSrcLine > 0)) {
+        const ln = state.activeSrcLine;
+        const stepPart = state.activeStepTotal > 1 ? ` [step ${state.activeStepIdx}/${state.activeStepTotal}]` : '';
+        const cmdPart = state.activeRawCmd ? `: ${state.activeRawCmd}` : '';
+        bar.className = 'px-3 py-1.5 border-b border-[#1ee3cf]/50 bg-[#0d2228] font-mono-code text-[11px] flex items-center justify-between gap-2 text-[#1ee3cf]';
+        txt.textContent = `▶ Running Line ${ln}${cmdPart}${stepPart}`;
+        if (fixBtn) fixBtn.classList.add('hidden');
+        return;
+      }
+
+      if (mode === 'warn') {
+        bar.className = 'px-3 py-1.5 border-b border-amber-500/50 bg-amber-950/70 font-mono-code text-[11px] flex items-center justify-between gap-2 text-amber-200';
+        txt.textContent = customMsg || '⚠ Script stopped before reaching the Exit.';
+        if (fixBtn) fixBtn.classList.add('hidden');
+        return;
+      }
+
+      if (mode === 'won') {
+        bar.className = 'px-3 py-1.5 border-b border-emerald-500/50 bg-emerald-950/70 font-mono-code text-[11px] flex items-center justify-between gap-2 text-emerald-300';
+        txt.textContent = customMsg || `✓ Code succeeded in ${state.steps} steps!`;
+        if (fixBtn) fixBtn.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.add('hidden');
+      if (fixBtn) fixBtn.classList.add('hidden');
+    }
+
+    function clearCodeRunMarkers() {
+      state.activeSrcLine = -1;
+      state.activeJsLine = -1;
+      state.activeRawCmd = '';
+      state.activeStepIdx = 1;
+      state.activeStepTotal = 1;
+      state.failedSrcLine = -1;
+      state.failedJsLine = -1;
+      state.failedTitle = '';
+      state.failedReason = '';
+      state.compiledJsLines = null;
+      updateCodeRunLineBar('clear');
+      updateLineNumbers();
     }
 
     function renderCompiledJS() {
-      const { jsLines, errors } = compileSigmaScript(editorEl.value);
+      const useSnap = (state.status === 'running' || state.failedSrcLine > 0) && Array.isArray(state.compiledJsLines);
+      let jsLines, errors;
+      if (useSnap) {
+        jsLines = state.compiledJsLines;
+        errors = [];
+      } else {
+        const res = compileSigmaScript(editorEl.value);
+        jsLines = res.jsLines;
+        errors = res.errors;
+      }
       if (errors.length > 0) {
         jsCompiledEl.innerHTML = errors.map(e => `<div class="text-rose-300 font-semibold">${escapeHtml(e)}</div>`).join('');
         return;
@@ -5051,10 +5298,20 @@
       }
       let out = '<div class="text-[#6b7280] text-[11px] mb-1">// Auto-compiled JavaScript</div>';
       jsLines.forEach((lineObj, idx) => {
-        const active = idx === state.activeJsLine ? 'active-line' : '';
-        out += `<div class="js-line ${active}"><span class="text-[#566173] select-none w-5 text-right shrink-0">${idx + 1}</span><span>${syntaxHighlightJS(lineObj.text)}</span></div>`;
+        const isErr = state.failedJsLine === idx && state.failedSrcLine > 0;
+        const isAct = !isErr && idx === state.activeJsLine && state.status === 'running';
+        const cls = isErr ? 'error-line' : (isAct ? 'active-line' : '');
+        const lnLabel = lineObj.srcLine ? `L${lineObj.srcLine}` : `${idx + 1}`;
+        out += `<div class="js-line ${cls}" data-js-idx="${idx}"><span class="text-[#566173] select-none w-7 text-right shrink-0">${lnLabel}</span><span>${syntaxHighlightJS(lineObj.text)}</span></div>`;
       });
       jsCompiledEl.innerHTML = out;
+      const focusIdx = (state.failedSrcLine > 0 && state.failedJsLine >= 0) ? state.failedJsLine : (state.status === 'running' ? state.activeJsLine : -1);
+      if (focusIdx >= 0) {
+        const rowEl = jsCompiledEl.querySelector(`[data-js-idx="${focusIdx}"]`);
+        if (rowEl && typeof rowEl.scrollIntoView === 'function') {
+          rowEl.scrollIntoView({ block: 'nearest' });
+        }
+      }
     }
 
     function clearLog() {
@@ -5282,11 +5539,46 @@
         titleEl.className = 'font-mono-code text-2xl font-bold text-[#1ee3cf] mb-2';
         titleEl.style.textShadow = '';
       }
-      msgEl.textContent = msg || '';
-      msgEl.classList.toggle('hidden', !msg);
+      let finalMsg = msg || '';
+      if (state.status === 'failed') {
+        const errLine = state.failedSrcLine > 0 ? state.failedSrcLine : state.activeSrcLine;
+        if (errLine > 0) {
+          state.failedSrcLine = errLine;
+          state.failedJsLine = state.failedJsLine >= 0 ? state.failedJsLine : state.activeJsLine;
+          state.failedTitle = title || 'Failed';
+          const cmdTag = state.activeRawCmd ? ` (${state.activeRawCmd})` : '';
+          const prefix = `Failed on Line ${errLine}${cmdTag} — Fix Line ${errLine}!`;
+          finalMsg = finalMsg ? `${prefix}\n${finalMsg}` : prefix;
+          updateLineNumbers();
+          scrollEditorToLine(errLine);
+          updateCodeRunLineBar('failed', title || 'Failed');
+          renderCompiledJS();
+        }
+      }
+      msgEl.style.whiteSpace = 'pre-line';
+      msgEl.textContent = finalMsg;
+      msgEl.classList.toggle('hidden', !finalMsg);
+
+      const isFailedOverlay = state.status === 'failed' && state.failedSrcLine > 0;
+      const failedLineToKeep = isFailedOverlay ? state.failedSrcLine : -1;
+      const failedJsToKeep = isFailedOverlay ? state.failedJsLine : -1;
+      const failedTitleToKeep = isFailedOverlay ? state.failedTitle : '';
+      const failedCmdToKeep = isFailedOverlay ? state.activeRawCmd : '';
 
       pBtn.textContent = primaryText || 'Try Again';
-      pBtn.onclick = () => { hideOverlay(); if (onPrimary) onPrimary(); };
+      pBtn.onclick = () => {
+        hideOverlay();
+        if (onPrimary) onPrimary();
+        if (failedLineToKeep > 0 && (primaryText === 'Try Again' || !primaryText)) {
+          state.failedSrcLine = failedLineToKeep;
+          state.failedJsLine = failedJsToKeep;
+          state.failedTitle = failedTitleToKeep;
+          state.activeRawCmd = failedCmdToKeep;
+          updateLineNumbers();
+          updateCodeRunLineBar('failed', failedTitleToKeep);
+          focusEditorLine(failedLineToKeep);
+        }
+      };
 
       if (secondaryText) {
         sBtn.textContent = secondaryText;
@@ -5357,6 +5649,17 @@
       state.actionQueue = [];
       state.actionCursor = 0;
       state.activeJsLine = -1;
+      state.activeSrcLine = -1;
+      state.activeRawCmd = '';
+      state.activeStepIdx = 1;
+      state.activeStepTotal = 1;
+      state.failedSrcLine = -1;
+      state.failedJsLine = -1;
+      state.failedTitle = '';
+      state.failedReason = '';
+      state.compiledJsLines = null;
+      updateCodeRunLineBar('clear');
+      updateLineNumbers();
       state.particles = [];
 
       function resolveValidPotionSpot(levelObj, spot) {
@@ -5704,6 +6007,17 @@
       if (token !== state.runToken) return;
       const lvl = getCurrentLevel();
 
+      // Update live running line indicator in SigmaScript Editor + JavaScript Output
+      state.activeJsLine = typeof action.jsLineIdx === 'number' ? action.jsLineIdx : -1;
+      state.activeSrcLine = typeof action.srcLine === 'number' ? action.srcLine : -1;
+      state.activeRawCmd = action.rawCmd || '';
+      state.activeStepIdx = action.stepIdx || 1;
+      state.activeStepTotal = action.stepTotal || 1;
+      updateLineNumbers();
+      scrollEditorToLine(state.activeSrcLine);
+      updateCodeRunLineBar('running');
+      renderCompiledJS();
+
       if (action.type === 'key') {
         state.activeJsLine = action.jsLineIdx;
         renderCompiledJS();
@@ -5863,31 +6177,38 @@
       }
 
       if (action.type === 'slayGoblin') {
-        state.activeJsLine = action.jsLineIdx;
-        renderCompiledJS();
         state.steps += 1;
         const gobs = lvl.goblins || [];
         const px0 = state.player.x, py0 = state.player.y;
-        const target = gobs.find(gb => {
-          if (!isGoblinAlive(gb.x, gb.y)) return false;
-          const dxG = gb.x - px0, dyG = gb.y - py0;
-          const man = Math.abs(dxG) + Math.abs(dyG);
-          if (man === 1) return true;
-          if (man === 2 && (dxG === 0 || dyG === 0)) {
-            return getTile(lvl, px0 + Math.sign(dxG), py0 + Math.sign(dyG)) !== '#';
-          }
-          return false;
-        });
+        const faceDelta = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[state.player.facing] || [1, 0];
+        const [fdx, fdy] = faceDelta;
+        // STRICTLY 1 tile away — NEVER 2 blocks away! Prioritize the exact tile 1 block in front of you,
+        // then 1-tile side-adjacent (never behind you, never 2+ blocks away).
+        let target = gobs.find(gb => isGoblinAlive(gb.x, gb.y) && gb.x === px0 + fdx && gb.y === py0 + fdy);
         if (!target) {
-          appendLog(`[JS] sigma.slayGoblin() -> No Goblin in range from (${px0}, ${py0})!`, 'warn');
+          target = gobs.find(gb => {
+            if (!isGoblinAlive(gb.x, gb.y)) return false;
+            const dxG = gb.x - px0, dyG = gb.y - py0;
+            if (Math.abs(dxG) + Math.abs(dyG) !== 1) return false;
+            if (dxG === -fdx && dyG === -fdy) return false; // don't kill a goblin behind you
+            return true;
+          });
+        }
+        if (!target) {
+          const twoAhead = gobs.find(gb => isGoblinAlive(gb.x, gb.y) && gb.x === px0 + fdx * 2 && gb.y === py0 + fdy * 2);
+          if (twoAhead) {
+            appendLog(`[Line ${action.srcLine || '?'}] sigma.slayGoblin() -> That Goblin is 2 blocks away! Walk 1 block closer so it's right in front of you.`, 'warn');
+          } else {
+            appendLog(`[Line ${action.srcLine || '?'}] sigma.slayGoblin() -> No Goblin right in front of you (1 block away) at (${px0}, ${py0})!`, 'warn');
+          }
         } else if (!state.hasStrongPotion) {
-          appendLog(`[JS] sigma.slayGoblin() -> Too weak to kill the Goblin at (${target.x}, ${target.y})! Collect the red Strong Potion and call drinkStrongPotion() first!`, 'error');
+          appendLog(`[Line ${action.srcLine || '?'}] sigma.slayGoblin() -> Too weak to kill the Goblin at (${target.x}, ${target.y})! Drink the red Strong Potion with drinkStrongPotion() first!`, 'error');
         } else {
           state.defeatedGoblins.add(`${target.x},${target.y}`);
           addAura(120);
           spawnParticles(target.x, target.y, '#84cc16', 22);
           spawnParticles(target.x, target.y, '#fb923c', 14);
-          appendLog(`[JS] sigma.slayGoblin() -> Defeated GOBLIN at (${target.x}, ${target.y}) with Strong Potion!${isNoAuraLevel(lvl) ? '' : ' (+120 Aura)'}`, 'success');
+          appendLog(`[Line ${action.srcLine || '?'}] sigma.slayGoblin() -> Defeated GOBLIN right in front of you at (${target.x}, ${target.y})!${isNoAuraLevel(lvl) ? '' : ' (+120 Aura)'}`, 'success');
         }
         updateHUD();
         setTimeout(() => { if (token === state.runToken && onComplete) onComplete(); }, 240);
@@ -5947,10 +6268,11 @@
         spawnParticles(targetBoss.x, targetBoss.y, '#facc15', 24);
         spawnParticles(targetBoss.x, targetBoss.y, '#ef4444', 18);
 
-        // Compute 6-space knockback away from the boss (clamped to walls)
+        // Compute 6-space knockback straight away from the boss (clamped to walls)
         const kb = targetBoss.knockback || 6;
-        const kdx = Math.sign(state.player.x - targetBoss.x) || -1;
-        const kdy = Math.sign(state.player.y - targetBoss.y);
+        let kdx = Math.sign(state.player.x - targetBoss.x);
+        let kdy = Math.sign(state.player.y - targetBoss.y);
+        if (kdx === 0 && kdy === 0) kdx = -1;
         let bx = state.player.x;
         let by = state.player.y;
         for (let s = 0; s < kb; s++) {
@@ -6374,6 +6696,8 @@
             return;
           }
           state.status = 'won';
+          updateCodeRunLineBar('won', `✓ Level cleared in ${state.steps} steps!`);
+          updateLineNumbers();
           if (state.boss && state.boss.kind === 'verity') state.boss.hp = 0;
           if (lvl.id === 67) {
             progressState.hasMasterKey = true;
@@ -6507,7 +6831,7 @@
         return;
       }
       resetLevelState();
-      const { actions, errors } = compileSigmaScript(editorEl.value);
+      const { actions, jsLines, errors, firstErrorLine, firstErrorMsg } = compileSigmaScript(editorEl.value);
       const curLvlForTrack = getCurrentLevel();
       window.trackEvent('code_run', {
         level_id: curLvlForTrack ? curLvlForTrack.id : state.levelIdx + 1,
@@ -6517,15 +6841,32 @@
         is_community: !!(curLvlForTrack && curLvlForTrack.isCommunity)
       });
       if (errors.length > 0) {
+        const errLn = firstErrorLine > 0 ? firstErrorLine : 1;
+        state.status = 'failed';
+        state.failedSrcLine = errLn;
+        state.activeSrcLine = errLn;
+        state.failedTitle = 'Code Syntax Error';
+        state.activeRawCmd = (editorEl.value.split(/\r?\n/)[errLn - 1] || '').trim();
         appendLog(errors[0], 'error');
+        updateLineNumbers();
+        scrollEditorToLine(errLn);
+        updateCodeRunLineBar('failed', firstErrorMsg || errors[0]);
+        showOverlay({
+          title: `Code Error on Line ${errLn}!`,
+          msg: firstErrorMsg || errors[0],
+          primaryText: 'Fix Code',
+          onPrimary: () => focusEditorLine(errLn)
+        });
         return;
       }
       if (actions.length === 0) {
         appendLog('> Write some SigmaScript commands first!', 'warn');
+        updateCodeRunLineBar('warn', '⚠ Write some SigmaScript commands first!');
         return;
       }
       state.status = 'running';
       state.camAutoFollow = true;
+      state.compiledJsLines = jsLines;
       state.actionQueue = actions;
       state.actionCursor = 0;
       const myToken = state.runToken;
@@ -6533,8 +6874,15 @@
       function next() {
         if (myToken !== state.runToken || state.status !== 'running') return;
         if (state.actionCursor >= state.actionQueue.length) {
+          const lastLn = state.activeSrcLine > 0 ? state.activeSrcLine : editorEl.value.split('\n').length;
           state.status = 'ready';
-          appendLog('> Script finished before reaching the Exit. Add more commands!', 'warn');
+          state.activeSrcLine = -1;
+          state.activeJsLine = -1;
+          updateLineNumbers();
+          renderCompiledJS();
+          const msg = `⚠ Finished Line ${lastLn} before reaching the Exit — add more commands below Line ${lastLn}!`;
+          appendLog(`> ${msg}`, 'warn');
+          updateCodeRunLineBar('warn', msg);
           return;
         }
         const act = state.actionQueue[state.actionCursor++];
@@ -7752,9 +8100,17 @@
       });
 
       editorEl.addEventListener('input', () => {
-        updateLineNumbers();
+        if (state.status === 'running') {
+          stopExecution();
+        }
+        clearCodeRunMarkers();
         renderCompiledJS();
         saveSessionState();
+      });
+
+      editorEl.addEventListener('scroll', () => {
+        lineNumbersEl.scrollTop = editorEl.scrollTop;
+        positionCodeLineHighlight();
       });
 
       editorEl.addEventListener('keydown', (e) => {
