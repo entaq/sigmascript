@@ -466,11 +466,12 @@ function getPendingNotificationsForUser_(nameKey) {
   const rows = getMessagesRows_();
   const groupsMap = getGroupsMap_();
   const bannedMap = getBannedMap_();
+  const deletedMap = getDeletedAccountsMap_();
   const out = [];
   for (let i = 1; i < rows.length; i++) {
     const fk = normalizeName_(rows[i][2]);
     const tk = normalizeName_(rows[i][4]);
-    if (fk && bannedMap.byName[fk]) continue;
+    if (fk && (bannedMap.byName[fk] || deletedMap[fk])) continue;
     const isGrp = tk.indexOf('grp_') === 0;
     if (isGrp) {
       const grp = groupsMap[tk];
@@ -811,13 +812,14 @@ function invalidatePublicPlayersCache_() {
     const cache = CacheService.getScriptCache();
     cache.remove('PUBLIC_PLAYERS_V1');
     cache.remove('LEADERBOARD_STATS_V1');
+    cache.remove('LEADERBOARD_STATS_V2');
   } catch (_) {}
 }
 
 function getCachedLeaderboardStats_() {
   try {
     const cache = CacheService.getScriptCache();
-    const cached = cache.get('LEADERBOARD_STATS_V1');
+    const cached = cache.get('LEADERBOARD_STATS_V2');
     if (cached) {
       const parsed = JSON.parse(cached);
       if (Array.isArray(parsed)) return parsed;
@@ -827,7 +829,7 @@ function getCachedLeaderboardStats_() {
   try {
     const raw = JSON.stringify(fresh);
     if (raw.length < 95000) {
-      CacheService.getScriptCache().put('LEADERBOARD_STATS_V1', raw, 25);
+      CacheService.getScriptCache().put('LEADERBOARD_STATS_V2', raw, 25);
     }
   } catch (_) {}
   return fresh;
@@ -845,9 +847,16 @@ function buildLeaderboardStats_() {
   const ONLINE_WINDOW_MS = 90000;
   const byKey = {};
 
-  function ensureEntry_(nKey, displayName) {
-    if (!nKey || deletedMap[nKey]) return null;
-    if (isBanned_(nKey, '', bannedMap).banned) return null;
+  function isExcluded_(nKey, tok, displayName) {
+    if (!nKey) return true;
+    if (deletedMap[nKey]) return true;
+    if (isBanned_(nKey, tok || '', bannedMap).banned) return true;
+    if (String(displayName || '').trim().toLowerCase() === 'deleted account') return true;
+    return false;
+  }
+
+  function ensureEntry_(nKey, displayName, tok) {
+    if (isExcluded_(nKey, tok, displayName)) return null;
     if (!byKey[nKey]) {
       byKey[nKey] = {
         nameKey: nKey,
@@ -881,12 +890,11 @@ function buildLeaderboardStats_() {
     const rTok = String(saveRows[i][3] || '').trim();
     const rUpd = Number(saveRows[i][4]) || 0;
     const rJson = saveRows[i][5];
-    if (!rKey || deletedMap[rKey]) continue;
-    if (isBanned_(rKey, rTok, bannedMap).banned) {
-      delete byKey[rKey];
+    if (isExcluded_(rKey, rTok, rUser)) {
+      if (rKey) delete byKey[rKey];
       continue;
     }
-    const rec = ensureEntry_(rKey, rUser || rKey);
+    const rec = ensureEntry_(rKey, rUser || rKey, rTok);
     if (!rec) continue;
     if (rUpd > 0 && (!rec.joinedAt || rUpd < rec.joinedAt)) rec.joinedAt = rUpd;
     if (rUpd < rec._bestSaveUpd) continue;
@@ -950,6 +958,7 @@ function buildLeaderboardStats_() {
   const out = [];
   Object.keys(byKey).forEach(function (k) {
     const rec = byKey[k];
+    if (isExcluded_(k, '', rec.username)) return;
     const pres = presenceMap[k];
     const lastSeenAt = Math.max(Number(pres && pres.lastSeenAt) || 0, Number(rec._bestSaveUpd) || 0);
     rec.isOnline = lastSeenAt > 0 && (nowTs - lastSeenAt) <= ONLINE_WINDOW_MS;
@@ -1369,7 +1378,10 @@ function getBannedMap_() {
   return { byName: byName, byToken: byToken };
 }
 
-function purgeBannedUserTraces_(targetKey) {
+function purgeBannedUserTraces_(targetKey, optsOpt) {
+  const opts = optsOpt || {};
+  const preserveDeletedAccountRow = !!opts.preserveDeletedAccountRow;
+  const preserveArchivedLevels = !!opts.preserveArchivedLevels;
   const nKey = normalizeName_(targetKey);
   const stats = {
     deletedLevels: 0,
@@ -1417,18 +1429,20 @@ function purgeBannedUserTraces_(targetKey) {
     }
   } catch (_) {}
 
-  // 2. DeletedLevels: remove any archived levels authored by this user
-  try {
-    const delLvlSh = ss.getSheetByName('DeletedLevels');
-    if (delLvlSh && delLvlSh.getLastRow() >= 2) {
-      const rows = delLvlSh.getDataRange().getValues();
-      for (let i = rows.length - 1; i >= 1; i--) {
-        if (normalizeName_(rows[i][2]) === nKey) {
-          delLvlSh.deleteRow(i + 1);
+  // 2. DeletedLevels: remove any archived levels authored by this user (unless preserving archive for deleted account restore)
+  if (!preserveArchivedLevels) {
+    try {
+      const delLvlSh = ss.getSheetByName('DeletedLevels');
+      if (delLvlSh && delLvlSh.getLastRow() >= 2) {
+        const rows = delLvlSh.getDataRange().getValues();
+        for (let i = rows.length - 1; i >= 1; i--) {
+          if (normalizeName_(rows[i][2]) === nKey) {
+            delLvlSh.deleteRow(i + 1);
+          }
         }
       }
-    }
-  } catch (_) {}
+    } catch (_) {}
+  }
 
   // 3. Saves: delete this user's cloud saves & remove them from other players' friends lists
   try {
@@ -1468,10 +1482,12 @@ function purgeBannedUserTraces_(targetKey) {
     { sheet: 'Admins', cols: [0] },
     { sheet: 'AccountLocks', cols: [0] },
     { sheet: 'Presence', cols: [0, 1] },
-    { sheet: 'DeletedAccounts', cols: [0] },
     { sheet: 'ActivityEvents', cols: [2] },
     { sheet: 'AdminLevelRequests', cols: [1] }
   ];
+  if (!preserveDeletedAccountRow) {
+    simpleDeletes.push({ sheet: 'DeletedAccounts', cols: [0] });
+  }
   simpleDeletes.forEach(function (cfg) {
     try {
       const sh = ss.getSheetByName(cfg.sheet);
@@ -1733,13 +1749,14 @@ function collectDeduplicatedLevels_() {
   const sh = getLevelsSheet_();
   const rows = sh.getDataRange().getValues();
   const bannedMap = getBannedMap_();
+  const deletedMap = getDeletedAccountsMap_();
   const byUid = {};
   const order = [];
   for (let i = 1; i < rows.length; i++) {
     const [uid, title, author, difficulty, postedAt, ratingSum, ratingCount, ratingsByUser, levelJson] = rows[i];
     if (!uid || !levelJson) continue;
     const authorKey = normalizeName_(author);
-    if (authorKey && bannedMap.byName[authorKey]) continue;
+    if (authorKey && (bannedMap.byName[authorKey] || deletedMap[authorKey])) continue;
     try {
       const obj = JSON.parse(levelJson);
       const uidStr = String(uid);
@@ -1818,7 +1835,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.31',
+        version: '2.32',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
@@ -2076,6 +2093,7 @@ function doPost(e) {
       const playersMap = getCachedPublicPlayersMap_();
       const groupsMap = getGroupsMap_();
       const bannedMapC = getBannedMap_();
+      const deletedMapC = getDeletedAccountsMap_();
       const rows = getMessagesRows_();
       const convoMap = {};
       let totalUnread = 0;
@@ -2085,8 +2103,8 @@ function doPost(e) {
       Object.keys(groupsMap).forEach(function (gid) {
         const g = groupsMap[gid];
         if (!g) return;
-        const cleanMembers = g.members.filter(function (mk) { return !bannedMapC.byName[mk]; });
-        const cleanBanned = g.bannedMembers.filter(function (mk) { return !bannedMapC.byName[mk]; });
+        const cleanMembers = g.members.filter(function (mk) { return !bannedMapC.byName[mk] && !deletedMapC[mk]; });
+        const cleanBanned = g.bannedMembers.filter(function (mk) { return !bannedMapC.byName[mk] && !deletedMapC[mk]; });
         if (!includeAllGroups && (cleanBanned.indexOf(selfKey) >= 0 || cleanMembers.indexOf(selfKey) < 0)) return;
         const memberNames = cleanMembers.map(function (mk) {
           return (playersMap[mk] && playersMap[mk].username) || mk;
@@ -2134,7 +2152,7 @@ function doPost(e) {
         const readAt = Number(rows[i][8]) || 0;
 
         if (tk.indexOf('grp_') === 0) {
-          if (fk && bannedMapC.byName[fk]) continue;
+          if (fk && (bannedMapC.byName[fk] || deletedMapC[fk])) continue;
           const entryG = convoMap[tk];
           if (!entryG) continue;
           if (createdAt >= entryG.lastAt) {
@@ -2151,7 +2169,7 @@ function doPost(e) {
         const peerKey = fk === selfKey ? tk : fk;
         const peerFallback = fk === selfKey ? tu : fu;
         if (!peerKey || peerKey === selfKey) continue;
-        if (bannedMapC.byName[peerKey]) continue;
+        if (bannedMapC.byName[peerKey] || deletedMapC[peerKey]) continue;
 
         if (!convoMap[peerKey]) {
           const p = playersMap[peerKey];
@@ -4492,7 +4510,10 @@ function doPost(e) {
       ]);
       logAccountHistory_(targetKey, 'deleted', auth.adminKey || normalizeName_(body.adminUser), deletedLevelsCount ? (deletedLevelsCount + ' levels archived') : '');
 
-      return jsonOut_({ ok: true, deletedLevelsCount: deletedLevelsCount });
+      // 7. Purge EVERY remaining trace (chat messages, voice chunks, groups, friends lists, collabs, ratings, presence, notifications, stats cache)
+      const purged = purgeBannedUserTraces_(targetKey, { preserveDeletedAccountRow: true, preserveArchivedLevels: true });
+
+      return jsonOut_({ ok: true, deletedLevelsCount: deletedLevelsCount, purged: purged });
     }
 
     if (body.action === 'adminRestoreAccount') {
@@ -4585,6 +4606,7 @@ function doPost(e) {
       // 5. Remove from DeletedAccounts
       removeDeletedAccountRecord_(targetKey);
       logAccountHistory_(targetKey, 'restored', auth.adminKey || normalizeName_(body.adminUser), restoredLevelsCount ? (restoredLevelsCount + ' levels restored') : '');
+      invalidatePublicPlayersCache_();
       return jsonOut_({ ok: true, username: origUser, restoredLevelsCount: restoredLevelsCount });
     }
 

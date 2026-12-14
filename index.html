@@ -2579,7 +2579,7 @@
       </div>
       <div class="p-5 space-y-3 text-xs">
         <p class="text-[#e6edf3]">Delete <strong id="admin-del-acc-target-name" class="text-rose-300">Player</strong>?</p>
-        <p class="text-[#9aa4b2]">This removes their account and published levels from live SigmaScript and marks them as <strong class="text-rose-300">Deleted Account</strong> in the Admin tab. You can bring the account and its levels back anytime with <strong>Restore Account</strong>.</p>
+        <p class="text-[#9aa4b2]">This removes them from chat, deletes all of their levels, messages, collabs, and Stats leaderboard entries, and erases every live trace (leaving only a <strong class="text-rose-300">Deleted Account</strong> record here in Admin).</p>
         <div id="admin-del-acc-status" class="text-[11px] font-bold text-[#9aa4b2] min-h-[16px]"></div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button id="btn-cancel-admin-del-acc" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Cancel</button>
@@ -14415,11 +14415,42 @@
         adminState.levels = (adminState.levels || []).filter(lv => normalizeNameKey(lv.author) !== targetKey);
         communityLevels = communityLevels.filter(cl => normalizeNameKey(cl.author) !== targetKey);
         saveCommunityLevels();
+        if (typeof syncCommunityLevelsIntoGame === 'function') syncCommunityLevelsIntoGame();
+        if (typeof renderCommunityLevels === 'function') renderCommunityLevels();
+        if (targetKey) {
+          if (Array.isArray(accountState.friends) && accountState.friends.includes(targetKey)) {
+            accountState.friends = accountState.friends.filter(fk => normalizeNameKey(fk) !== targetKey);
+            saveAccountState();
+          }
+          if (typeof chatState !== 'undefined') {
+            if (Array.isArray(chatState.conversations)) {
+              chatState.conversations = chatState.conversations.filter(c => normalizeNameKey(c.peerKey) !== targetKey);
+            }
+            if (Array.isArray(chatState.players)) {
+              chatState.players = chatState.players.filter(p => normalizeNameKey(p.nameKey) !== targetKey);
+            }
+            if (normalizeNameKey(chatState.activePeerKey) === targetKey) {
+              chatState.activePeerKey = '';
+              chatState.activePeerUser = '';
+              chatState.messages = [];
+            }
+            if (typeof renderChatConversations === 'function') renderChatConversations();
+            if (typeof renderChatPlayers === 'function') renderChatPlayers();
+          }
+          if (typeof edStatsState !== 'undefined') {
+            edStatsState.loadedAt = 0;
+            if (Array.isArray(edStatsState.players)) {
+              edStatsState.players = edStatsState.players.filter(p => normalizeNameKey(p.nameKey) !== targetKey);
+            }
+          }
+          if (typeof fetchCloudLevels === 'function') fetchCloudLevels(true);
+        }
 
         document.getElementById('admin-delete-account-modal')?.classList.add('hidden');
         const delCnt = Number(res.deletedLevelsCount) || 0;
+        const pDel = res.purged || {};
         await loadAdminDashboard();
-        setAdminStatus(`Deleted account "${origName}" (${delCnt} level${delCnt === 1 ? '' : 's'} archived) — click Restore Account anytime to bring it back.`, 'success');
+        setAdminStatus(`Deleted account "${origName}" & erased all traces (${delCnt} level${delCnt === 1 ? '' : 's'}, ${pDel.deletedMessages || 0} chat msgs, ${pDel.deletedCollabs || 0} collabs).`, 'success');
       } else {
         if (st) { st.textContent = `Could not delete account (${(res && res.error) || 'error'}).`; st.className = 'text-[11px] font-bold text-rose-400'; }
       }
@@ -19538,6 +19569,7 @@
       const mergedMap = new Map();
       (edStatsState.players || []).forEach(p => {
         if (!p || !p.nameKey) return;
+        if (p.banned || p.deleted || String(p.username || '').trim().toLowerCase() === 'deleted account') return;
         mergedMap.set(p.nameKey, { ...p });
       });
       const selfLocal = getLocalSelfStatsEntry();
