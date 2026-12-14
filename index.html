@@ -1198,7 +1198,7 @@
           </div>
           <div class="bg-[#191e27] p-4 rounded border border-[#2c3442]">
             <div class="font-mono-code text-xs uppercase tracking-wider text-purple-300 font-bold mb-1">Step 6: Boss Fights &amp; Citadel Floors (Floors 1–7)</div>
-            <p>Beat each level to unlock the next! Every 10 levels ends in a Boss fight—defeating a Boss advances you to the next <strong>Floor</strong> of <strong>The Sigma Citadel</strong> (Floor 1: Levels 1–10, Floor 2: Levels 11–20, up to Floor 7: Levels 61–67) and awards <strong>+2,500 free Aura</strong>! Use <span class="font-mono-code text-emerald-300">drinkPotion()</span> + <span class="font-mono-code text-rose-300">hitBoss()</span> for Wall-of-67 bosses, <span class="font-mono-code text-cyan-300">grabSpell()</span> + <span class="font-mono-code text-cyan-300">throwSpell()</span> for spell bosses, and outrun chase bosses like Tung Tung Sahur &amp; Verity.</p>
+            <p>Beat each level to unlock the next! Every 10 levels ends in a Boss fight—defeating a Boss advances you to the next <strong>Floor</strong> of <strong>The Sigma Citadel</strong> (Floor 1: Levels 1–10, Floor 2: Levels 11–20, up to Floor 7: Levels 61–67) and awards <strong>+1,000 free Aura</strong>! Use <span class="font-mono-code text-emerald-300">drinkPotion()</span> + <span class="font-mono-code text-rose-300">hitBoss()</span> for Wall-of-67 bosses, <span class="font-mono-code text-cyan-300">grabSpell()</span> + <span class="font-mono-code text-cyan-300">throwSpell()</span> for spell bosses, and outrun chase bosses like Tung Tung Sahur &amp; Verity.</p>
           </div>
           <div class="sm:col-span-2 bg-[#191e27] p-4 rounded border border-[#2c3442] flex flex-wrap items-center justify-between gap-4">
             <div class="flex-1 min-w-[220px]">
@@ -2912,10 +2912,23 @@
       return false;
     }
 
+    function isUnratedCommunityLevel(lvl) {
+      if (!lvl || !lvl.isCommunity) return false;
+      if (lvl.uid === 'ed_temp_test') return true;
+      const eff = (typeof getEffectiveLevelDifficulty === 'function')
+        ? getEffectiveLevelDifficulty(lvl)
+        : (lvl.difficulty || 'Unrated');
+      return !eff || eff === 'Unrated' || lvl.adminRated !== true;
+    }
+
+    function isNoAuraLevel(lvl) {
+      return isArtDifficultyLevel(lvl) || isUnratedCommunityLevel(lvl);
+    }
+
     function addAura(amount) {
       if (!amount) return;
       try {
-        if (amount > 0 && typeof getCurrentLevel === 'function' && isArtDifficultyLevel(getCurrentLevel())) return;
+        if (amount > 0 && typeof getCurrentLevel === 'function' && isNoAuraLevel(getCurrentLevel())) return;
       } catch (_) {}
       state.aura += amount;
       if (amount > 0) {
@@ -3669,17 +3682,17 @@
 
     const SHOP_CATALOG = [
       { id: 'default', name: 'Classic 67 Runner', price: 0, desc: 'The original SigmaScript runner badge.' },
-      { id: 'custom_bg', name: 'Game Background (50 Styles + Color Dragger)', price: 2500, desc: 'Unlock all 50 backgrounds + the rainbow color dragger to customize your game background!', isBackgroundItem: true },
-      { id: 'solid', name: 'Custom Solid Color', price: 5000, desc: 'Unlock a live color dragger to pick any solid color for your runner.' },
-      { id: 'img1', name: 'Annoying Orange', price: 10000, desc: 'Play as the classic talking orange.', img: SHOP_IMG_1 },
-      { id: 'img2', name: 'Trollface', price: 17500, desc: 'Play as the legendary Trollface.', img: SHOP_IMG_2 },
-      { id: 'boss_pack', name: 'Boss Skins Pack', price: 20000, desc: 'Play as ANY Sigma Citadel boss image (67 Kid, Kim Jong Un, Mateo, Tung Tung, or Verity)!' },
-      { id: 'img3', name: 'Suspicious SpongeBob', price: 25000, desc: 'Side-eye every guard and goblin in the Citadel.', img: SHOP_IMG_3 },
-      { id: 'img4', name: '3D Rage Face', price: 35000, desc: 'Ultimate high-Aura boss energy.', img: SHOP_IMG_4 },
-      { id: 'meme_table', name: 'Periodic Table of Memes (120 Skins)', price: 55000, desc: 'Unlock all 120 separate memes from the Periodic Table of Memes and pick any one as your character!' },
-      { id: 'the_leon', name: 'The Leon', price: 80000, desc: 'Legendary Sigma Citadel unlock — play as The Leon!', img: SHOP_IMG_LEON },
-      { id: 'custom_draw', name: 'Draw Your Own Icon', price: 100000, desc: 'Draw anything you want on a canvas and play as your own custom icon!' },
-      { id: 'custom_upload', name: 'Custom Image Upload', price: 150000, desc: 'Upload ANY image from your device and play as it inside the Sigma Citadel!' }
+      { id: 'custom_bg', name: 'Game Background (50 Styles + Color Dragger)', price: 12500, desc: 'Unlock all 50 backgrounds + the rainbow color dragger to customize your game background!', isBackgroundItem: true },
+      { id: 'solid', name: 'Custom Solid Color', price: 15000, desc: 'Unlock a live color dragger to pick any solid color for your runner.' },
+      { id: 'img1', name: 'Annoying Orange', price: 20000, desc: 'Play as the classic talking orange.', img: SHOP_IMG_1 },
+      { id: 'img2', name: 'Trollface', price: 27500, desc: 'Play as the legendary Trollface.', img: SHOP_IMG_2 },
+      { id: 'boss_pack', name: 'Boss Skins Pack', price: 30000, desc: 'Play as ANY Sigma Citadel boss image (67 Kid, Kim Jong Un, Mateo, Tung Tung, or Verity)!' },
+      { id: 'img3', name: 'Suspicious SpongeBob', price: 35000, desc: 'Side-eye every guard and goblin in the Citadel.', img: SHOP_IMG_3 },
+      { id: 'img4', name: '3D Rage Face', price: 45000, desc: 'Ultimate high-Aura boss energy.', img: SHOP_IMG_4 },
+      { id: 'meme_table', name: 'Periodic Table of Memes (120 Skins)', price: 65000, desc: 'Unlock all 120 separate memes from the Periodic Table of Memes and pick any one as your character!' },
+      { id: 'the_leon', name: 'The Leon', price: 90000, desc: 'Legendary Sigma Citadel unlock — play as The Leon!', img: SHOP_IMG_LEON },
+      { id: 'custom_draw', name: 'Draw Your Own Icon', price: 110000, desc: 'Draw anything you want on a canvas and play as your own custom icon!' },
+      { id: 'custom_upload', name: 'Custom Image Upload', price: 160000, desc: 'Upload ANY image from your device and play as it inside the Sigma Citadel!' }
     ];
 
     function renderShop() {
@@ -4152,18 +4165,18 @@
           saveBtn.textContent = 'Save & Equip Icon';
           saveBtn.disabled = false;
           saveBtn.className = 'indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs';
-        } else if (shopState.totalAura >= 100000) {
-          saveBtn.textContent = 'Buy (100,000 Aura) & Equip';
+        } else if (shopState.totalAura >= 110000) {
+          saveBtn.textContent = 'Buy (110,000 Aura) & Equip';
           saveBtn.disabled = false;
           saveBtn.className = 'indie-btn px-4 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs';
         } else {
-          saveBtn.textContent = 'Need 100,000 Aura to Equip';
+          saveBtn.textContent = 'Need 110,000 Aura to Equip';
           saveBtn.disabled = true;
           saveBtn.className = 'indie-btn px-4 py-1.5 bg-[#12151c] text-[#64748b] opacity-60 cursor-not-allowed font-bold text-xs';
         }
       }
       if (st) {
-        st.textContent = owned ? 'Draw on the canvas, then click Save & Equip Icon!' : 'Preview mode — buy Draw Your Own Icon (100,000 Aura) to equip your drawing!';
+        st.textContent = owned ? 'Draw on the canvas, then click Save & Equip Icon!' : 'Preview mode — buy Draw Your Own Icon (110,000 Aura) to equip your drawing!';
         st.className = 'text-[11px] font-bold text-[#9aa4b2] min-h-[16px]';
       }
 
@@ -4278,10 +4291,10 @@
       });
       document.getElementById('btn-save-draw-icon')?.addEventListener('click', () => {
         if (!shopState.owned.includes('custom_draw')) {
-          if (shopState.totalAura < 100000) return;
-          shopState.totalAura -= 100000;
+          if (shopState.totalAura < 110000) return;
+          shopState.totalAura -= 110000;
           shopState.owned.push('custom_draw');
-          window.trackEvent('shop_purchase', { item_id: 'custom_draw', item_name: 'Draw Your Own Icon', price_aura: 100000 });
+          window.trackEvent('shop_purchase', { item_id: 'custom_draw', item_name: 'Draw Your Own Icon', price_aura: 110000 });
         }
         const out = document.createElement('canvas');
         out.width = 96;
@@ -4378,7 +4391,7 @@
       if (!owned) {
         updateMemeModalPreview(cell);
         if (st) {
-          st.textContent = `Previewing "${cell.label}" — buy in Shop (55,000 Aura) to equip!`;
+          st.textContent = `Previewing "${cell.label}" — buy in Shop (65,000 Aura) to equip!`;
           st.className = 'ml-2 text-amber-300 font-bold';
         }
         return;
@@ -5413,15 +5426,16 @@
         // Falls right into the 1 Hole ('H') (Creepy Verity floats over holes too)!
         if (!isVerityChase && getTile(lvl, nx, ny) === 'H') {
           state.boss.hp = 0;
-          addAura(lvl.chestRewardAura ? lvl.chestRewardAura : 500);
+          addAura(lvl.chestRewardAura ? lvl.chestRewardAura : 200);
           spawnParticles(nx, ny, '#facc15', 26);
           spawnParticles(nx, ny, '#92400e', 22);
+          const bossHoleTag = isNoAuraLevel(lvl) ? '' : ' (+200 Aura)';
           if (state.boss.holdsKey) {
             const dropPos = `${prevX},${prevY}`;
             state.droppedKeys.add(dropPos);
-            appendLog(`[BOSS] ${state.boss.name} followed you right into the Hole at (${nx}, ${ny})! He dropped the golden KEY at (${prevX}, ${prevY}) — grab it with yoinkKey()! (+500 Aura)`, 'success');
+            appendLog(`[BOSS] ${state.boss.name} followed you right into the Hole at (${nx}, ${ny})! He dropped the golden KEY at (${prevX}, ${prevY}) — grab it with yoinkKey()!${bossHoleTag}`, 'success');
           } else {
-            appendLog(`[BOSS] ${state.boss.name} fell into the Hole at (${nx}, ${ny})! (+500 Aura)`, 'success');
+            appendLog(`[BOSS] ${state.boss.name} fell into the Hole at (${nx}, ${ny})!${bossHoleTag}`, 'success');
           }
           updateHUD();
           return false;
@@ -5568,9 +5582,9 @@
         if (hasUncollectedKeyAt(lvl, state.player.x, state.player.y)) {
           state.collectedKeys.add(posKey);
           state.droppedKeys.delete(posKey);
-          addAura(200);
+          addAura(60);
           spawnParticles(state.player.x, state.player.y, '#facc15', 22);
-          appendLog(`[JS] sigma.yoinkKey() -> Collected golden KEY (${state.collectedKeys.size}/${state.totalKeys}) at (${state.player.x}, ${state.player.y})! (+200 Aura)`, 'success');
+          appendLog(`[JS] sigma.yoinkKey() -> Collected golden KEY (${state.collectedKeys.size}/${state.totalKeys}) at (${state.player.x}, ${state.player.y})!${isNoAuraLevel(lvl) ? '' : ' (+60 Aura)'}`, 'success');
         } else if (state.totalKeys > 0 && allKeysCollected()) {
           appendLog(`[JS] sigma.yoinkKey() -> All keys already collected (${state.collectedKeys.size}/${state.totalKeys}).`, 'info');
         } else {
@@ -5588,9 +5602,9 @@
         if (state.droppedSpell && state.droppedSpell.x === state.player.x && state.droppedSpell.y === state.player.y && !state.hasSpell) {
           state.hasSpell = true;
           state.droppedSpell = null;
-          addAura(200);
+          addAura(60);
           spawnParticles(state.player.x, state.player.y, '#1ee3cf', 20);
-          appendLog(`[JS] sigma.grabSpell() -> Picked up Counter-Spell! Call throwSpell() to hit ${state.boss ? state.boss.name : 'the Boss'}! (+200 Aura)`, 'success');
+          appendLog(`[JS] sigma.grabSpell() -> Picked up Counter-Spell! Call throwSpell() to hit ${state.boss ? state.boss.name : 'the Boss'}!${isNoAuraLevel(lvl) ? '' : ' (+60 Aura)'}`, 'success');
         } else if (state.hasSpell) {
           appendLog(`[JS] sigma.grabSpell() -> You already have a Counter-Spell! Call throwSpell().`, 'info');
         } else {
@@ -5614,7 +5628,8 @@
         } else {
           state.hasSpell = false;
           state.boss.hp = Math.max(0, state.boss.hp - 1);
-          addAura(400);
+          addAura(150);
+          const spellHitTag = isNoAuraLevel(lvl) ? '' : ' (+150 Aura)';
           state.thrownSpellAnim = { fromX: state.player.x, fromY: state.player.y, toX: state.boss.x, toY: state.boss.y, start: performance.now() };
           spawnParticles(state.boss.x, state.boss.y, '#1ee3cf', 24);
           spawnParticles(state.boss.x, state.boss.y, '#facc15', 18);
@@ -5624,12 +5639,12 @@
             if (lvl.id === 67) {
               progressState.hasMasterKey = true;
               saveProgressState();
-              appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! The 67 Master is DEFEATED (0/${state.boss.maxHp} HP)! You claimed the MASTER KEY for THE ULTIMATE EXIT! (+400 Aura)`, 'success');
+              appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! The 67 Master is DEFEATED (0/${state.boss.maxHp} HP)! You claimed the MASTER KEY for THE ULTIMATE EXIT!${spellHitTag}`, 'success');
             } else {
-              appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! ${state.boss.name} is DEFEATED (0/${state.boss.maxHp} HP)! Exit UNLOCKED! (+400 Aura)`, 'success');
+              appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! ${state.boss.name} is DEFEATED (0/${state.boss.maxHp} HP)! Exit UNLOCKED!${spellHitTag}`, 'success');
             }
           } else {
-            appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! ${state.boss.name} lost a life (${state.boss.hp}/${state.boss.maxHp} HP left)! (+400 Aura)`, 'success');
+            appendLog(`[JS] sigma.throwSpell() -> DIRECT HIT! ${state.boss.name} lost a life (${state.boss.hp}/${state.boss.maxHp} HP left)!${spellHitTag}`, 'success');
           }
         }
         updateHUD();
@@ -5649,16 +5664,16 @@
         if (state.strongPotionPos && state.strongPotionPos.x === state.player.x && state.strongPotionPos.y === state.player.y && !state.hasStrongPotion) {
           state.hasStrongPotion = true;
           state.strongPotionPos = null;
-          addAura(200);
+          addAura(60);
           spawnParticles(state.player.x, state.player.y, '#fb923c', 22);
-          appendLog(`[JS] sigma.drinkStrongPotion() -> Strong Potion ACTIVE! You can now kill Goblins with slayGoblin()! (+200 Aura)`, 'success');
+          appendLog(`[JS] sigma.drinkStrongPotion() -> Strong Potion ACTIVE! You can now kill Goblins with slayGoblin()!${isNoAuraLevel(lvl) ? '' : ' (+60 Aura)'}`, 'success');
         } else if ((onBossImmPotion || floorImmIdx >= 0) && !state.hasImmunity) {
           state.hasImmunity = true;
           if (onBossImmPotion) state.potionPos = null;
           if (floorImmIdx >= 0) state.immunityPotions.splice(floorImmIdx, 1);
-          addAura(200);
+          addAura(60);
           spawnParticles(state.player.x, state.player.y, '#34d399', 22);
-          appendLog(`[JS] sigma.drinkPotion() -> Immunity Potion ACTIVE! You can now cross the Wall of 67s and hit ${state.boss ? state.boss.name : 'the boss'}! (+200 Aura)`, 'success');
+          appendLog(`[JS] sigma.drinkPotion() -> Immunity Potion ACTIVE! You can now cross the Wall of 67s and hit ${state.boss ? state.boss.name : 'the boss'}!${isNoAuraLevel(lvl) ? '' : ' (+60 Aura)'}`, 'success');
         } else if (state.hasImmunity) {
           appendLog(`[JS] sigma.drinkPotion() -> You already have 67-Wall Immunity!`, 'info');
         } else {
@@ -5676,9 +5691,9 @@
         if (state.strongPotionPos && state.strongPotionPos.x === state.player.x && state.strongPotionPos.y === state.player.y && !state.hasStrongPotion) {
           state.hasStrongPotion = true;
           state.strongPotionPos = null;
-          addAura(200);
+          addAura(60);
           spawnParticles(state.player.x, state.player.y, '#fb923c', 22);
-          appendLog(`[JS] sigma.drinkStrongPotion() -> Strong Potion ACTIVE! You can now kill Goblins with slayGoblin()! (+200 Aura)`, 'success');
+          appendLog(`[JS] sigma.drinkStrongPotion() -> Strong Potion ACTIVE! You can now kill Goblins with slayGoblin()!${isNoAuraLevel(lvl) ? '' : ' (+60 Aura)'}`, 'success');
         } else if (state.hasStrongPotion) {
           appendLog(`[JS] sigma.drinkStrongPotion() -> Strong Potion is already active!`, 'info');
         } else {
@@ -5711,10 +5726,10 @@
           appendLog(`[JS] sigma.slayGoblin() -> Too weak to kill the Goblin at (${target.x}, ${target.y})! Collect the red Strong Potion and call drinkStrongPotion() first!`, 'error');
         } else {
           state.defeatedGoblins.add(`${target.x},${target.y}`);
-          addAura(350);
+          addAura(120);
           spawnParticles(target.x, target.y, '#84cc16', 22);
           spawnParticles(target.x, target.y, '#fb923c', 14);
-          appendLog(`[JS] sigma.slayGoblin() -> Defeated GOBLIN at (${target.x}, ${target.y}) with Strong Potion! (+350 Aura)`, 'success');
+          appendLog(`[JS] sigma.slayGoblin() -> Defeated GOBLIN at (${target.x}, ${target.y}) with Strong Potion!${isNoAuraLevel(lvl) ? '' : ' (+120 Aura)'}`, 'success');
         }
         updateHUD();
         setTimeout(() => { if (token === state.runToken && onComplete) onComplete(); }, 240);
@@ -5740,7 +5755,7 @@
         if (state.boss.kind === 'verity') {
           if (!state.boss.creepy) {
             state.boss.creepy = true;
-            addAura(400);
+            addAura(150);
             // Retreat 1 tile away from player to give a 2-tile head start
             const rdx = Math.sign(state.boss.x - state.player.x);
             const rdy = Math.sign(state.boss.y - state.player.y);
@@ -5757,7 +5772,7 @@
             }
             spawnParticles(state.boss.x, state.boss.y, '#ef4444', 28);
             spawnParticles(state.boss.x, state.boss.y, '#facc15', 20);
-            appendLog(`[BOSS] You hit Verity! He transformed into CREEPY VERITY and is chasing you — RUN into the Corridor of Lies! (+400 Aura)`, 'warn');
+            appendLog(`[BOSS] You hit Verity! He transformed into CREEPY VERITY and is chasing you — RUN into the Corridor of Lies!${isNoAuraLevel(lvl) ? '' : ' (+150 Aura)'}`, 'warn');
           } else {
             appendLog(`[BOSS] Creepy Verity is already enraged! Run through the Corridor of Lies to the Exit!`, 'warn');
           }
@@ -5767,7 +5782,7 @@
         }
         // Deal 1 damage
         state.boss.hp = Math.max(0, state.boss.hp - 1);
-        addAura(400);
+        addAura(150);
         spawnParticles(state.boss.x, state.boss.y, '#facc15', 24);
         spawnParticles(state.boss.x, state.boss.y, '#ef4444', 18);
 
@@ -5811,14 +5826,16 @@
             }
             state.potionPos = chosen;
           }
-          appendLog(`[JS] sigma.hitBoss() -> HIT ${state.boss.name} (${state.boss.hp}/${state.boss.maxHp} HP left)! Bounced back ${kb} spaces to (${bx}, ${by})! (+400 Aura)`, 'success');
+          const bossHitTag = isNoAuraLevel(lvl) ? '' : ' (+150 Aura)';
+          appendLog(`[JS] sigma.hitBoss() -> HIT ${state.boss.name} (${state.boss.hp}/${state.boss.maxHp} HP left)! Bounced back ${kb} spaces to (${bx}, ${by})!${bossHitTag}`, 'success');
         } else {
           state.hasImmunity = false;
           state.potionPos = null;
+          const bossKillTag = isNoAuraLevel(lvl) ? '' : ' (+150 Aura)';
           if (state.boss.savedMessage) {
-            appendLog(`[BOSS] You purified ${state.boss.name}! He turned back to normal: "${state.boss.savedMessage}" Exit UNLOCKED! (+400 Aura)`, 'success');
+            appendLog(`[BOSS] You purified ${state.boss.name}! He turned back to normal: "${state.boss.savedMessage}" Exit UNLOCKED!${bossKillTag}`, 'success');
           } else {
-            appendLog(`[JS] sigma.hitBoss() -> ${state.boss.name} DEFEATED (0/${state.boss.maxHp} HP)! Exit UNLOCKED! Bounced back to (${bx}, ${by}) (+400 Aura)`, 'success');
+            appendLog(`[JS] sigma.hitBoss() -> ${state.boss.name} DEFEATED (0/${state.boss.maxHp} HP)! Exit UNLOCKED! Bounced back to (${bx}, ${by})${bossKillTag}`, 'success');
           }
         }
 
@@ -5857,14 +5874,15 @@
         if (target) {
           const kpos = `${target.x},${target.y}`;
           state.defeatedGuards.add(target.id || kpos);
-          addAura(300);
+          addAura(100);
           spawnParticles(target.x, target.y, '#ef4444', 24);
           spawnParticles(target.x, target.y, '#facc15', 16);
+          const guardTag = isNoAuraLevel(lvl) ? '' : ' (+100 Aura)';
           if (target.holdsKey && !state.collectedKeys.has(kpos)) {
             state.droppedKeys.add(kpos);
-            appendLog(`[JS] sigma.jumpGuard() -> KO'd GUARD at (${target.x}, ${target.y})! They dropped a golden KEY. Walk onto it and call yoinkKey() (+300 Aura)`, 'success');
+            appendLog(`[JS] sigma.jumpGuard() -> KO'd GUARD at (${target.x}, ${target.y})! They dropped a golden KEY. Walk onto it and call yoinkKey()${guardTag}`, 'success');
           } else {
-            appendLog(`[JS] sigma.jumpGuard() -> KO'd stationary GUARD at (${target.x}, ${target.y})! Path cleared (+300 Aura)`, 'success');
+            appendLog(`[JS] sigma.jumpGuard() -> KO'd stationary GUARD at (${target.x}, ${target.y})! Path cleared${guardTag}`, 'success');
           }
         } else {
           appendLog(`[JS] sigma.jumpGuard() -> No guard in range from (${px0}, ${py0})! Get closer first.`, 'warn');
@@ -5929,7 +5947,7 @@
         }
         state.player.x = toX;
         state.player.y = toY;
-        addAura(dist === 2 ? 50 : 20);
+        addAura(dist === 2 ? 15 : 5);
         appendLog(`[JS] sigma.${action.type}("${action.dir}") -> (${toX}, ${toY})`, 'info');
         updateHUD();
 
@@ -6006,9 +6024,9 @@
         // Checkpoint
         if (destTile === 'C' && !state.checkpointActive) {
           state.checkpointActive = true;
-          addAura(250);
+          addAura(75);
           spawnParticles(toX, toY, '#34d399', 22);
-          appendLog(`[JS] Checkpoint ACTIVATED at (${toX}, ${toY})! (+250 Aura)`, 'success');
+          appendLog(`[JS] Checkpoint ACTIVATED at (${toX}, ${toY})!${isNoAuraLevel(lvl) ? '' : ' (+75 Aura)'}`, 'success');
           updateHUD();
         }
 
@@ -6186,11 +6204,11 @@
             if (typeof flushAllSaves === 'function') flushAllSaves();
             if (typeof saveProgressToCloud === 'function') saveProgressToCloud();
           }
-          if (!lvl.isTheEnd && !isArtDifficultyLevel(lvl)) {
-            addAura(lvl.chestRewardAura ? lvl.chestRewardAura : 500);
+          if (!lvl.isTheEnd && !isNoAuraLevel(lvl)) {
+            addAura(lvl.chestRewardAura ? lvl.chestRewardAura : 150);
           }
 
-          // Unlock next campaign level & check Floor advancement (+2,500 FREE Aura when moving to next Floor!)
+          // Unlock next campaign level & check Floor advancement (+1,000 FREE Aura when moving to next Floor!)
           let advancedFloor = null;
           const coreCount = (typeof CORE_LEVEL_COUNT === 'number') ? CORE_LEVEL_COUNT : 67;
           if (!lvl.isCommunity) {
@@ -6202,9 +6220,9 @@
             const nextFl = nextCampaignLvl ? getFloorNumber(nextCampaignLvl) : curFl;
             if (nextFl && curFl && nextFl > curFl) {
               advancedFloor = nextFl;
-              addAura(2500);
+              addAura(1000);
               if (nextFl > progressState.highestFloor) progressState.highestFloor = nextFl;
-              appendLog(`[FLOOR UP] Boss defeated! Welcome to Floor ${nextFl} of The Sigma Citadel — +2,500 FREE Aura Bonus!`, 'success');
+              appendLog(`[FLOOR UP] Boss defeated! Welcome to Floor ${nextFl} of The Sigma Citadel — +1,000 FREE Aura Bonus!`, 'success');
             }
             saveProgressState();
             renderLevelPills();
@@ -6254,9 +6272,11 @@
             : (isEditorTestWin
                 ? (editorVerifyMsg || `You beat "${communityTitle.replace(/^\[TEST\]\s*/, '')}" in ${state.steps} steps! Go back to The Editor to post it or send it in Chat.`)
                 : (lvl.isCommunity
-                    ? `You cleared "${communityTitle}"${lvl.author ? ` by ${lvl.author}` : ''} in ${state.steps} steps with ${state.aura} Aura!`
+                    ? (isNoAuraLevel(lvl)
+                        ? `You cleared "${communityTitle}"${lvl.author ? ` by ${lvl.author}` : ''} in ${state.steps} steps! (${isArtDifficultyLevel(lvl) ? 'Art' : 'Unrated'} level — 0 Aura)`
+                        : `You cleared "${communityTitle}"${lvl.author ? ` by ${lvl.author}` : ''} in ${state.steps} steps with ${state.aura} Aura!`)
                     : (advancedFloor
-                        ? `${state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — ` : ''}You beat the Floor ${advancedFloor - 1} Boss and unlocked Floor ${advancedFloor}! +2,500 FREE Aura added to your Total Aura!`
+                        ? `${state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — ` : ''}You beat the Floor ${advancedFloor - 1} Boss and unlocked Floor ${advancedFloor}! +1,000 FREE Aura added to your Total Aura!`
                         : (hasNext
                             ? (lvl.id === 67 ? `You defeated The 67 Master and claimed his MASTER KEY! Carry it into THE ULTIMATE EXIT (Level 68) to unlock the Golden Treasure Chest for +100,000 AURA!` : (state.boss && state.boss.savedMessage ? `"${state.boss.savedMessage}" — You saved ${state.boss.name} in ${state.steps} steps!` : `You cleared ${lvl.name} in ${state.steps} steps with ${state.aura} Aura.`))
                             : `You conquered The Sigma Citadel with ${state.aura} Aura!`))));
