@@ -1681,7 +1681,7 @@
               </div>
               <form id="adm-msg-composer-form" class="px-3 py-2.5 flex items-center gap-1.5">
                 <input id="adm-msg-img-file" type="file" accept="image/*" class="hidden" />
-                <button id="adm-msg-img-btn" type="button" disabled title="Upload Image" aria-label="Upload Image" class="imsg-circle-btn">
+                <button id="adm-msg-img-btn" type="button" disabled title="Upload Image (or paste with ⌘V / Ctrl+V)" aria-label="Upload Image" class="imsg-circle-btn">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
                 </button>
                 <button id="adm-msg-emoji-btn" type="button" disabled title="Apple Emojis" aria-label="Emojis" class="imsg-circle-btn">
@@ -1691,7 +1691,7 @@
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
                 </button>
                 <div class="imsg-composer-pill flex-1 flex items-center gap-2 pl-4 pr-1.5 py-1 min-w-0">
-                  <input id="adm-msg-composer-input" type="text" maxlength="500" placeholder="Chat" autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-[#e6edf3] placeholder-[#7d8898] focus:outline-none py-1" />
+                  <input id="adm-msg-composer-input" type="text" maxlength="500" placeholder="Chat or paste image..." autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-[#e6edf3] placeholder-[#7d8898] focus:outline-none py-1" />
                   <button id="adm-msg-send-btn" type="submit" disabled aria-label="Send chat" class="imsg-send-btn shrink-0">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
                   </button>
@@ -2088,7 +2088,7 @@
             </div>
             <form id="msg-composer-form" class="px-3 py-2.5 flex items-center gap-1.5">
               <input id="msg-img-file" type="file" accept="image/*" class="hidden" />
-              <button id="msg-img-btn" type="button" disabled title="Upload Image" aria-label="Upload Image" class="imsg-circle-btn">
+              <button id="msg-img-btn" type="button" disabled title="Upload Image (or paste with ⌘V / Ctrl+V)" aria-label="Upload Image" class="imsg-circle-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
               </button>
               <button id="msg-emoji-btn" type="button" disabled title="Apple Emojis" aria-label="Emojis" class="imsg-circle-btn">
@@ -2098,7 +2098,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
               </button>
               <div class="imsg-composer-pill flex-1 flex items-center gap-2 pl-4 pr-1.5 py-1 min-w-0">
-                <input id="msg-composer-input" type="text" maxlength="500" placeholder="Chat" autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-[#e6edf3] placeholder-[#7d8898] focus:outline-none py-1" />
+                <input id="msg-composer-input" type="text" maxlength="500" placeholder="Chat or paste image..." autocomplete="off" disabled class="flex-1 min-w-0 bg-transparent text-sm text-[#e6edf3] placeholder-[#7d8898] focus:outline-none py-1" />
                 <button id="msg-send-btn" type="submit" disabled aria-label="Send chat" class="imsg-send-btn shrink-0">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
                 </button>
@@ -2112,7 +2112,10 @@
 
   <!-- CHAT IMAGE LIGHTBOX -->
   <div id="chat-image-lightbox" class="hidden fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-4">
-    <button id="btn-close-chat-lightbox" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#1a1f29] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] text-base font-bold flex items-center justify-center" aria-label="Close image">✕</button>
+    <div class="absolute top-4 right-4 flex items-center gap-2">
+      <button id="btn-copy-chat-lightbox" type="button" class="px-3 h-9 rounded-full bg-[#1a1f29] hover:bg-[#2b3240] border border-[#2b3240] text-[#1ee3cf] font-mono-code text-xs font-bold flex items-center justify-center" aria-label="Copy image">Copy Image</button>
+      <button id="btn-close-chat-lightbox" type="button" class="w-9 h-9 rounded-full bg-[#1a1f29] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] text-base font-bold flex items-center justify-center" aria-label="Close image">✕</button>
+    </div>
     <img id="chat-lightbox-img" src="" alt="Chat photo" class="max-w-full max-h-[88vh] rounded-xl border-2 border-[#2b3240] shadow-2xl object-contain" />
   </div>
 
@@ -16421,6 +16424,16 @@
           img.className = 'rounded-2xl max-w-[235px] max-h-[250px] object-cover border border-[#2b3240] cursor-pointer bg-[#141821] hover:opacity-95 transition';
           img.addEventListener('click', () => openChatImageLightbox(media.dataUrl));
           wrap.appendChild(img);
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'px-2 py-0.5 rounded-md bg-[#1a1f29] hover:bg-[#2b3240] border border-[#2b3240] text-[10px] font-mono-code font-bold text-[#9aa4b2] hover:text-[#1ee3cf] transition';
+          copyBtn.textContent = 'Copy';
+          copyBtn.title = 'Copy image to clipboard (paste with ⌘V / Ctrl+V)';
+          copyBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            copyChatImageToClipboard(media.dataUrl, copyBtn);
+          });
+          wrap.appendChild(copyBtn);
           const cap = String(m.text || '').trim();
           if (cap && cap !== '📷 Photo') {
             const capBubble = document.createElement('div');
@@ -18440,8 +18453,18 @@
           const im = document.createElement('img');
           im.src = m.media.dataUrl;
           im.alt = 'Photo';
-          im.className = 'max-w-[200px] max-h-[180px] rounded-lg mb-1 block';
+          im.className = 'max-w-[200px] max-h-[180px] rounded-lg mb-1 block cursor-pointer';
+          im.addEventListener('click', () => openChatImageLightbox(m.media.dataUrl));
           bubble.appendChild(im);
+          const cpBtn = document.createElement('button');
+          cpBtn.type = 'button';
+          cpBtn.className = `mb-1 px-2 py-0.5 rounded text-[10px] font-mono-code font-bold ${isMine ? 'bg-[#0b0e14]/20 hover:bg-[#0b0e14]/35 text-[#0b0e14]' : 'bg-[#0d1016] hover:bg-[#2b3240] border border-[#2b3240] text-[#9aa4b2] hover:text-[#1ee3cf]'}`;
+          cpBtn.textContent = 'Copy';
+          cpBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            copyChatImageToClipboard(m.media.dataUrl, cpBtn);
+          });
+          bubble.appendChild(cpBtn);
         }
         if (m.media && m.media.type === 'audio' && (m.media.dataUrl || m.media.voiceId)) {
           if (m.media.dataUrl) {
@@ -18829,6 +18852,60 @@
       try { localStorage.setItem(RECENT_EMOJIS_KEY, JSON.stringify(list.slice(0, 32))); } catch (_) {}
     }
 
+    let lastCopiedChatImageDataUrl = '';
+    function dataUrlToPngBlob(dataUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const cv = document.createElement('canvas');
+            cv.width = img.naturalWidth || img.width || 1;
+            cv.height = img.naturalHeight || img.height || 1;
+            const cctx = cv.getContext('2d');
+            cctx.drawImage(img, 0, 0);
+            cv.toBlob((blob) => {
+              if (blob) resolve(blob);
+              else reject(new Error('toBlob failed'));
+            }, 'image/png');
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.onerror = () => reject(new Error('Image load failed'));
+        img.src = dataUrl;
+      });
+    }
+
+    async function copyChatImageToClipboard(dataUrl, btnEl = null) {
+      if (!dataUrl || typeof dataUrl !== 'string') return false;
+      lastCopiedChatImageDataUrl = dataUrl;
+      let osCopied = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof ClipboardItem !== 'undefined') {
+          try {
+            // Pass Promise<Blob> directly so Safari preserves user gesture activation
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': dataUrlToPngBlob(dataUrl) })]);
+            osCopied = true;
+          } catch (_) {
+            const pngBlob = await dataUrlToPngBlob(dataUrl);
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+            osCopied = true;
+          }
+        }
+      } catch (_) {
+        osCopied = false;
+      }
+      if (btnEl) {
+        if (!btnEl.dataset.origLabel) btnEl.dataset.origLabel = btnEl.textContent || 'Copy';
+        btnEl.textContent = osCopied ? '✓ Copied!' : '✓ Ready to Paste!';
+        clearTimeout(btnEl._copyResetTimer);
+        btnEl._copyResetTimer = setTimeout(() => {
+          btnEl.textContent = btnEl.dataset.origLabel || 'Copy';
+        }, 1500);
+      }
+      return true;
+    }
+
     function openChatImageLightbox(dataUrl) {
       const lb = document.getElementById('chat-image-lightbox');
       const img = document.getElementById('chat-lightbox-img');
@@ -18836,6 +18913,10 @@
       img.src = dataUrl;
       lb.classList.remove('hidden');
     }
+    document.getElementById('btn-copy-chat-lightbox')?.addEventListener('click', (e) => {
+      const src = document.getElementById('chat-lightbox-img')?.src || '';
+      if (src) copyChatImageToClipboard(src, e.currentTarget);
+    });
     document.getElementById('btn-close-chat-lightbox')?.addEventListener('click', () => {
       document.getElementById('chat-image-lightbox')?.classList.add('hidden');
     });
@@ -18857,41 +18938,122 @@
       if (fileInp) fileInp.value = '';
     }
 
+    function compressChatImageDataUrl(srcDataUrl, onDone) {
+      if (!srcDataUrl || typeof srcDataUrl !== 'string') { onDone(''); return; }
+      const img = new Image();
+      img.onload = () => {
+        const attempts = [
+          { maxDim: 360, q: 0.76 },
+          { maxDim: 300, q: 0.65 },
+          { maxDim: 240, q: 0.55 },
+          { maxDim: 180, q: 0.48 }
+        ];
+        let best = '';
+        for (let i = 0; i < attempts.length; i++) {
+          const { maxDim, q } = attempts[i];
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round((img.width || 1) * scale));
+          const h = Math.max(1, Math.round((img.height || 1) * scale));
+          const cv = document.createElement('canvas');
+          cv.width = w;
+          cv.height = h;
+          const cctx = cv.getContext('2d');
+          cctx.fillStyle = '#000000';
+          cctx.fillRect(0, 0, w, h);
+          cctx.drawImage(img, 0, 0, w, h);
+          const url = cv.toDataURL('image/jpeg', q);
+          best = url;
+          if (url.length <= 36000) break;
+        }
+        onDone(best);
+      };
+      img.onerror = () => onDone('');
+      img.src = srcDataUrl;
+    }
+
     function compressChatImageFile(file, onDone) {
       const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const attempts = [
-            { maxDim: 360, q: 0.76 },
-            { maxDim: 300, q: 0.65 },
-            { maxDim: 240, q: 0.55 },
-            { maxDim: 180, q: 0.48 }
-          ];
-          let best = '';
-          for (let i = 0; i < attempts.length; i++) {
-            const { maxDim, q } = attempts[i];
-            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
-            const w = Math.max(1, Math.round((img.width || 1) * scale));
-            const h = Math.max(1, Math.round((img.height || 1) * scale));
-            const cv = document.createElement('canvas');
-            cv.width = w;
-            cv.height = h;
-            const cctx = cv.getContext('2d');
-            cctx.fillStyle = '#000000';
-            cctx.fillRect(0, 0, w, h);
-            cctx.drawImage(img, 0, 0, w, h);
-            const url = cv.toDataURL('image/jpeg', q);
-            best = url;
-            if (url.length <= 36000) break;
-          }
-          onDone(best);
-        };
-        img.onerror = () => onDone('');
-        img.src = String(reader.result || '');
-      };
+      reader.onload = () => compressChatImageDataUrl(String(reader.result || ''), onDone);
       reader.onerror = () => onDone('');
       reader.readAsDataURL(file);
+    }
+
+    function attachPendingChatImage(mode, fileOrDataUrl) {
+      const pane = chatPanes[mode];
+      if (!pane || !pane.activePeer) return false;
+      const p = pane.prefix;
+      const composerInp = document.getElementById(`${p}-composer-input`);
+      if (composerInp && composerInp.disabled) return false;
+
+      const applyCompressed = (dataUrl) => {
+        if (!dataUrl || dataUrl.length > 42000) {
+          setChatPaneError(mode, 'Could not load that image (try a smaller image).');
+          return;
+        }
+        pane.pendingMedia = { type: 'image', dataUrl };
+        const thumb = document.getElementById(`${p}-media-thumb`);
+        const prev = document.getElementById(`${p}-media-preview`);
+        if (thumb) thumb.src = dataUrl;
+        if (prev) prev.classList.remove('hidden');
+        document.getElementById(`${p}-emoji-popover`)?.classList.add('hidden');
+        setChatPaneError(mode, '');
+        composerInp?.focus();
+      };
+
+      if (typeof fileOrDataUrl === 'string') {
+        const clean = fileOrDataUrl.trim();
+        if (!clean.startsWith('data:image/')) return false;
+        if (clean.length <= 38000) applyCompressed(clean);
+        else compressChatImageDataUrl(clean, applyCompressed);
+        return true;
+      }
+      if (fileOrDataUrl && (fileOrDataUrl instanceof Blob)) {
+        compressChatImageFile(fileOrDataUrl, applyCompressed);
+        return true;
+      }
+      return false;
+    }
+
+    function extractImageFromClipboardEvent(e) {
+      const cd = e && e.clipboardData;
+      if (!cd) return null;
+      const items = cd.items ? Array.from(cd.items) : [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it && it.kind === 'file' && String(it.type || '').startsWith('image/')) {
+          const f = it.getAsFile();
+          if (f) return f;
+        }
+      }
+      const files = cd.files ? Array.from(cd.files) : [];
+      for (let i = 0; i < files.length; i++) {
+        if (files[i] && String(files[i].type || '').startsWith('image/')) {
+          return files[i];
+        }
+      }
+      const html = cd.getData ? String(cd.getData('text/html') || '') : '';
+      if (html) {
+        const m = html.match(/<img[^>]+src=["'](data:image\/[^"']+)["']/i);
+        if (m && m[1]) return m[1];
+      }
+      const plain = cd.getData ? String(cd.getData('text/plain') || '').trim() : '';
+      if (plain.startsWith('data:image/')) return plain;
+      if (!plain && !html && lastCopiedChatImageDataUrl) {
+        return lastCopiedChatImageDataUrl;
+      }
+      return null;
+    }
+
+    function getActiveOpenChatMode() {
+      const blockingOpen = ['new-group-modal', 'send-level-modal', 'chat-image-lightbox'].some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+      if (blockingOpen) return null;
+      const msgModal = document.getElementById('messages-modal');
+      if (msgModal && !msgModal.classList.contains('hidden')) return 'account';
+      if (state.view === 'admin' && adminState.activeTab === 'messages') return 'admin';
+      return null;
     }
 
     // --- Voice Message Recorder (Unlimited Duration with Automatic Multi-Chunk Cloud Upload!) ---
@@ -19157,21 +19319,32 @@
       document.getElementById(`${p}-img-file`)?.addEventListener('change', (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
-        compressChatImageFile(f, (dataUrl) => {
-          if (!dataUrl || dataUrl.length > 42000) {
-            setChatPaneError(mode, 'Could not load that image (try a smaller image).');
-            return;
-          }
-          pane.pendingMedia = { type: 'image', dataUrl };
-          const thumb = document.getElementById(`${p}-media-thumb`);
-          const prev = document.getElementById(`${p}-media-preview`);
-          if (thumb) thumb.src = dataUrl;
-          if (prev) prev.classList.remove('hidden');
-          setChatPaneError(mode, '');
-          document.getElementById(`${p}-composer-input`)?.focus();
-        });
+        attachPendingChatImage(mode, f);
       });
       document.getElementById(`${p}-media-clear`)?.addEventListener('click', () => clearPendingChatMedia(mode));
+
+      // Drag & Drop images directly onto the chat thread or composer
+      const dropTargets = [
+        document.getElementById(`${p}-thread`),
+        document.getElementById(`${p}-composer-form`)
+      ].filter(Boolean);
+      dropTargets.forEach(target => {
+        target.addEventListener('dragover', (e) => {
+          const dt = e.dataTransfer;
+          if (!dt || !Array.from(dt.types || []).includes('Files')) return;
+          if (!pane.activePeer) return;
+          e.preventDefault();
+          dt.dropEffect = 'copy';
+        });
+        target.addEventListener('drop', (e) => {
+          const dt = e.dataTransfer;
+          if (!dt || !dt.files || !dt.files.length) return;
+          const imgFile = Array.from(dt.files).find(f => String(f.type || '').startsWith('image/'));
+          if (!imgFile) return;
+          e.preventDefault();
+          attachPendingChatImage(mode, imgFile);
+        });
+      });
 
       // Voice Message Circle Button + Recording Bar Controls
       document.getElementById(`${p}-voice-btn`)?.addEventListener('click', () => toggleChatVoiceRecording(mode));
@@ -19181,6 +19354,20 @@
 
     initChatMediaControls('account');
     initChatMediaControls('admin');
+
+    // Paste copied images (screenshots, web images, or chat photos) directly into Chat with Cmd+V / Ctrl+V
+    document.addEventListener('paste', (e) => {
+      const mode = getActiveOpenChatMode();
+      if (!mode) return;
+      const pane = chatPanes[mode];
+      if (!pane || !pane.activePeer) return;
+      const composerInp = document.getElementById(`${pane.prefix}-composer-input`);
+      if (composerInp && composerInp.disabled) return;
+      const imgPayload = extractImageFromClipboardEvent(e);
+      if (!imgPayload) return;
+      e.preventDefault();
+      attachPendingChatImage(mode, imgPayload);
+    });
     document.addEventListener('click', (e) => {
       ['msg', 'adm-msg'].forEach(p => {
         const pop = document.getElementById(`${p}-emoji-popover`);
