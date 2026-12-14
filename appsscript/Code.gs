@@ -1954,7 +1954,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.35',
+        version: '2.36',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
@@ -5211,29 +5211,40 @@ function doPost(e) {
 
     if (body.action === 'post' && body.level && body.level.uid) {
       const lv = body.level;
-      const adminOverride = !!(body.adminUser && verifyAdmin_(body.adminUser, body.adminPin).ok);
+      const adminAuth = body.adminUser ? verifyAdmin_(body.adminUser, body.adminPin) : { ok: false };
+      const adminOverride = !!(adminAuth && adminAuth.ok);
       if (!adminOverride) {
         const banCheck = isBanned_(normalizeName_(lv.author), String(body.ownerToken || '').trim(), bannedMap);
         if (banCheck.banned) return jsonOut_({ ok: false, error: 'banned', reason: banCheck.reason });
       }
       const rawSuggested = String(lv.requestedDifficulty || lv.difficulty || 'Medium').trim();
-      lv.requestedDifficulty = (rawSuggested && rawSuggested.toLowerCase() !== 'unrated') ? rawSuggested : 'Medium';
-      lv.difficulty = 'Unrated';
-      lv.adminRated = false;
+      const normSuggested = normalizeDifficulty_(rawSuggested);
+      lv.requestedDifficulty = (normSuggested && normSuggested !== 'Unrated') ? normSuggested : 'Medium';
+      if (adminOverride) {
+        lv.difficulty = lv.requestedDifficulty;
+        lv.adminRated = true;
+        lv.adminRatedBy = adminAuth.adminKey || normalizeName_(body.adminUser);
+        lv.adminRatedAt = Date.now();
+      } else {
+        lv.difficulty = 'Unrated';
+        lv.adminRated = false;
+      }
       const uid = String(lv.uid);
       const rows = sh.getDataRange().getValues();
       for (let i = 1; i < rows.length; i++) {
         if (String(rows[i][0]) === uid) {
-          // Preserve existing Admin rating if updating an already-rated level
-          try {
-            const existingObj = JSON.parse(rows[i][8] || '{}') || {};
-            if (existingObj.adminRated === true) {
-              lv.difficulty = normalizeDifficulty_(rows[i][3] || existingObj.difficulty);
-              lv.adminRated = lv.difficulty !== 'Unrated';
-              lv.adminRatedBy = existingObj.adminRatedBy || '';
-              lv.adminRatedAt = existingObj.adminRatedAt || 0;
-            }
-          } catch (_) {}
+          // Preserve existing Admin rating if a non-admin updates an already-rated level
+          if (!adminOverride) {
+            try {
+              const existingObj = JSON.parse(rows[i][8] || '{}') || {};
+              if (existingObj.adminRated === true) {
+                lv.difficulty = normalizeDifficulty_(rows[i][3] || existingObj.difficulty);
+                lv.adminRated = lv.difficulty !== 'Unrated';
+                lv.adminRatedBy = existingObj.adminRatedBy || '';
+                lv.adminRatedAt = existingObj.adminRatedAt || 0;
+              }
+            } catch (_) {}
+          }
           const lvJsonUpd = JSON.stringify(lv);
           if (lvJsonUpd.length > MAX_CELL_CHARS_) {
             return jsonOut_({ ok: false, error: 'payload_too_large' });
@@ -5249,7 +5260,14 @@ function doPost(e) {
             String(rows[i][7] || '{}'),
             lvJsonUpd
           ]]);
-          return jsonOut_({ ok: true, updated: true });
+          invalidatePublicPlayersCache_();
+          return jsonOut_({
+            ok: true,
+            updated: true,
+            difficulty: String(lv.difficulty || 'Unrated'),
+            adminRated: !!lv.adminRated,
+            adminRatedBy: String(lv.adminRatedBy || '')
+          });
         }
       }
       const lvJson = JSON.stringify(lv);
@@ -5260,13 +5278,14 @@ function doPost(e) {
         uid,
         String(lv.title || 'Untitled'),
         String(lv.author || 'Player'),
-        'Unrated',
+        String(lv.difficulty || 'Unrated'),
         Number(lv.postedAt) || Date.now(),
         0,
         0,
         '{}',
         lvJson
       ]);
+      invalidatePublicPlayersCache_();
       try {
         appendActivityEvent_(
           'level_made',
@@ -5278,7 +5297,12 @@ function doPost(e) {
           0
         );
       } catch (_) {}
-      return jsonOut_({ ok: true });
+      return jsonOut_({
+        ok: true,
+        difficulty: String(lv.difficulty || 'Unrated'),
+        adminRated: !!lv.adminRated,
+        adminRatedBy: String(lv.adminRatedBy || '')
+      });
     }
 
     if (body.action === 'rate' && body.uid) {

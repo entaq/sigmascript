@@ -8599,7 +8599,17 @@
         });
         if (!res.ok) return { ok: false, error: 'http_' + res.status };
         const data = await res.json();
-        if (data && data.ok) return { ok: true, level: compactLevel };
+        if (data && data.ok) {
+          if (typeof data.difficulty === 'string') compactLevel.difficulty = data.difficulty;
+          if (typeof data.adminRated === 'boolean') compactLevel.adminRated = data.adminRated;
+          if (typeof data.adminRatedBy === 'string') compactLevel.adminRatedBy = data.adminRatedBy;
+          return {
+            ok: true,
+            level: compactLevel,
+            difficulty: data.difficulty || compactLevel.difficulty,
+            adminRated: !!data.adminRated
+          };
+        }
         return { ok: false, error: (data && data.error) || 'unknown_error', reason: (data && data.reason) || '', size: serializedLen };
       } catch (err) {
         return { ok: false, error: 'network' };
@@ -11817,6 +11827,12 @@
         return;
       }
       built.level.verifiedBy = isVerified ? (edState.verifiedBy || author) : `${author} (Admin)`;
+      if (isAdminBypass) {
+        const autoDiff = built.level.requestedDifficulty || diff || 'Medium';
+        built.level.difficulty = autoDiff;
+        built.level.adminRated = true;
+        built.level.adminRatedBy = normalizeNameKey(author);
+      }
       communityLevels = communityLevels.filter(c => c.uid !== 'ed_temp_test');
       communityLevels.unshift(built.level);
       achState.levelsMadeTotal = (achState.levelsMadeTotal || 0) + 1;
@@ -11829,7 +11845,11 @@
           window.trackEvent('level_publish', { difficulty: diff, cloud_ok: !!r.ok });
           if (r.ok && r.level) {
             const idx = communityLevels.findIndex(c => c.uid === built.level.uid);
-            if (idx >= 0) { communityLevels[idx] = { ...r.level, isCloud: true }; saveCommunityLevels(); }
+            if (idx >= 0) {
+              communityLevels[idx] = { ...r.level, isCloud: true };
+              saveCommunityLevels();
+              if (typeof renderCommunityLevels === 'function') renderCommunityLevels();
+            }
           }
           if (r.error === 'banned') {
             communityLevels = communityLevels.filter(c => c.uid !== built.level.uid);
@@ -11838,15 +11858,23 @@
             setEditorStatus(`Account banned — cannot post levels (${r.reason || 'Banned by Admin'}).`, 'error');
             return;
           }
+          const ratedDiff = r.difficulty || diff;
           const msg = r.ok
-            ? `Posted "${title}" (Unrated — suggested ${diff}) by ${author} globally! An Admin can now rate its official difficulty.`
+            ? (r.adminRated
+                ? `Posted "${title}" — automatically rated ${ratedDiff} by ${author} (Admin)!`
+                : `Posted "${title}" (Unrated — suggested ${diff}) by ${author} globally! An Admin can now rate its official difficulty.`)
             : (r.error === 'payload_too_large'
                 ? `Saved "${title}" locally — too many unique custom images for the Google Sheet limit (${Math.round((r.size || 0) / 1000)}k / 49k chars). Try using fewer different images!`
                 : `Saved "${title}" locally (cloud sync unavailable right now).`);
           setEditorStatus(msg, r.ok ? 'success' : 'warn');
         });
       } else {
-        setEditorStatus(`Posted "${title}" (Unrated — suggested ${diff}) by ${author}! Click Player Levels to view or share it.`, 'success');
+        setEditorStatus(
+          isAdminBypass
+            ? `Posted "${title}" — automatically rated ${diff} by ${author} (Admin)! Click Player Levels to view or share it.`
+            : `Posted "${title}" (Unrated — suggested ${diff}) by ${author}! Click Player Levels to view or share it.`,
+          'success'
+        );
       }
     });
 
