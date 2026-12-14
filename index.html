@@ -2156,7 +2156,7 @@
       <div class="px-4 py-3 bg-[#1a1f29] border-b-2 border-[#0b0e14] flex items-center justify-between gap-3">
         <div class="min-w-0">
           <h2 class="font-mono-code text-base sm:text-lg font-extrabold text-[#1ee3cf] uppercase tracking-wider truncate" style="text-shadow: 2px 2px 0 #0b0e14;">Stats</h2>
-          <p class="font-mono-code text-[11px] text-[#9aa4b2] truncate">Top players by Aura, Levels Beaten, Achievements, and Coder Levels</p>
+          <p class="font-mono-code text-[11px] text-[#9aa4b2] truncate">Top players by Aura, Levels Beaten, Achievements, Coder Levels, and Rated Levels</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <button id="btn-refresh-ed-stats" type="button" class="indie-btn px-3 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs">Refresh</button>
@@ -2164,12 +2164,13 @@
         </div>
       </div>
 
-      <!-- 4 Category Tabs -->
-      <div id="ed-stats-tabs" class="px-4 py-2.5 bg-[#12151c] border-b-2 border-[#0b0e14] grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono-code text-xs">
-        <button type="button" data-stats-tab="aura" class="ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#facc15] text-[#0b0e14] font-extrabold text-center">Most Aura</button>
-        <button type="button" data-stats-tab="levelsBeaten" class="ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-center">Levels Beaten</button>
-        <button type="button" data-stats-tab="achievements" class="ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-center">Achievements</button>
-        <button type="button" data-stats-tab="coderLevelsBeaten" class="ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-center">Coder Levels</button>
+      <!-- 5 Category Tabs -->
+      <div id="ed-stats-tabs" class="px-4 py-2.5 bg-[#12151c] border-b-2 border-[#0b0e14] grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono-code text-xs">
+        <button type="button" data-stats-tab="aura" class="ed-stats-tab-btn indie-btn px-2 py-1.5 bg-[#facc15] text-[#0b0e14] font-extrabold text-center">Most Aura</button>
+        <button type="button" data-stats-tab="levelsBeaten" class="ed-stats-tab-btn indie-btn px-2 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-center">Levels Beaten</button>
+        <button type="button" data-stats-tab="achievements" class="ed-stats-tab-btn indie-btn px-2 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-center">Achievements</button>
+        <button type="button" data-stats-tab="coderLevelsBeaten" class="ed-stats-tab-btn indie-btn px-2 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-center">Coder Levels</button>
+        <button type="button" data-stats-tab="ratedLevelsCount" class="ed-stats-tab-btn indie-btn px-2 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-center col-span-2 sm:col-span-1">Most Rated</button>
       </div>
 
       <!-- Your Rank Bar + Player Search -->
@@ -12577,16 +12578,43 @@
       return savedLocally;
     };
 
+    let lastCloudSavedFingerprint = '';
+    function getCloudSaveFingerprint(snap) {
+      if (!snap || typeof snap !== 'object') return '';
+      try {
+        const p = snap.progress ? { ...snap.progress, updatedAt: 0 } : {};
+        const sh = snap.shop ? { ...snap.shop, updatedAt: 0 } : {};
+        return JSON.stringify({
+          u: (snap.account && snap.account.username) || '',
+          pin: (snap.account && snap.account.pin) || '',
+          f: (snap.account && snap.account.friends) || [],
+          st: (snap.account && snap.account.settings) || {},
+          p,
+          sh,
+          a: snap.achievements || {},
+          li: snap.levelIdx || 0,
+          c: snap.code || ''
+        });
+      } catch (_) {
+        return '';
+      }
+    }
+
     async function saveProgressToCloudDetailed(opts = {}) {
       if (!CLOUD_API_URL || !accountState || !accountState.ownerToken) return { ok: false, error: 'no_cloud' };
       try {
+        const snap = buildSaveSnapshot(false);
+        const fp = getCloudSaveFingerprint(snap);
+        if (opts.ifChanged && fp && fp === lastCloudSavedFingerprint) {
+          return { ok: true, skipped: true };
+        }
         const payload = {
           action: 'saveProgress',
           ownerToken: accountState.ownerToken,
           username: accountState.username || '',
           nameKey: normalizeNameKey(accountState.username || ''),
           pin: accountState.pin || '',
-          saveData: buildSaveSnapshot(false)
+          saveData: snap
         };
         const adminCreds = (typeof getAdminCredentials === 'function') ? getAdminCredentials() : null;
         if (adminCreds && adminCreds.adminPin) {
@@ -12602,6 +12630,7 @@
         if (!res.ok) return { ok: false, error: 'http_' + res.status };
         const data = await res.json();
         if (data && data.ok) {
+          if (fp) lastCloudSavedFingerprint = fp;
           if (Number(data.adminSyncAt) > (Number(accountState.lastAdminSyncAt) || 0)) {
             accountState.lastAdminSyncAt = Number(data.adminSyncAt);
             saveAccountState();
@@ -12655,6 +12684,7 @@
           if (cleanPin) accountState.pin = cleanPin;
           accountModalAutoOpenedForNewVisitor = false;
           flushAllSaves();
+          lastCloudSavedFingerprint = getCloudSaveFingerprint(buildSaveSnapshot(false));
           if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
           if (typeof chatPanes !== 'undefined' && chatPanes.account) {
             chatPanes.account.conversations = [];
@@ -12716,6 +12746,7 @@
             applyGlobalChatEnabled(data.chatEnabled);
           }
           if (applySaveSnapshot(data.saveData, false) || metaChanged) flushAllSaves();
+          if (data.saveData) lastCloudSavedFingerprint = getCloudSaveFingerprint(data.saveData);
           if (typeof updateAdminVisibility === 'function') updateAdminVisibility();
           if (typeof renderAccountModal === 'function') renderAccountModal();
           if (accountModalAutoOpenedForNewVisitor && hasSignedInAccount()) {
@@ -13277,11 +13308,11 @@
       }
     }
 
-    // Automatic saves: on tab switch / Chromebook sleep, page close, and every 30 seconds
+    // Automatic saves: on tab switch / Chromebook sleep (only if something actually changed), page close, and local backup every 30s
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
         flushAllSaves();
-        saveProgressToCloud({ keepalive: true });
+        saveProgressToCloud({ keepalive: true, ifChanged: true });
       } else if (document.visibilityState === 'visible') {
         sendPresenceHeartbeat();
       }
@@ -20371,6 +20402,11 @@
         label: 'Coder Levels',
         valClass: 'text-[#38bdf8]',
         formatVal: (v) => `${Number(v || 0)} / 68`
+      },
+      ratedLevelsCount: {
+        label: 'Most Rated Levels',
+        valClass: 'text-[#34d399]',
+        formatVal: (v) => `${Number(v || 0).toLocaleString()} Rated`
       }
     };
 
@@ -20384,6 +20420,9 @@
       else if (achState.citadelCompleted || progressState.hasMasterKey) coderBeaten = Math.max(coderBeaten, 67);
       const diffSum = Object.values(achState.beatenByDiff || {}).reduce((s, n) => s + Math.max(0, Number(n) || 0), 0);
       const achCount = Object.keys(achState.unlocked || {}).filter(k => achState.unlocked[k]).length;
+      const ratedMine = Array.isArray(communityLevels)
+        ? communityLevels.filter(cl => cl && normalizeNameKey(cl.author) === selfKey && cl.adminRated === true && String(cl.difficulty || 'Unrated') !== 'Unrated').length
+        : 0;
       return {
         nameKey: selfKey,
         username: selfName,
@@ -20394,6 +20433,7 @@
         levelsBeaten: Math.max(diffSum, coderBeaten),
         achievements: achCount,
         coderLevelsBeaten: coderBeaten,
+        ratedLevelsCount: ratedMine,
         currentLevel: Math.min(68, mu + 1),
         levelsMadeCount: Number(achState.levelsMadeTotal) || 0,
         equipped: shopState.equipped || 'default',
@@ -20409,9 +20449,10 @@
       tabBtns.forEach(btn => {
         const key = btn.dataset.statsTab || 'aura';
         const active = key === edStatsState.activeTab;
+        const spanCls = key === 'ratedLevelsCount' ? ' col-span-2 sm:col-span-1' : '';
         btn.className = active
-          ? 'ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#facc15] text-[#0b0e14] font-extrabold text-center'
-          : 'ed-stats-tab-btn indie-btn px-2.5 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#cbd5e1] font-bold text-center';
+          ? `ed-stats-tab-btn indie-btn px-2 py-1.5 bg-[#facc15] text-[#0b0e14] font-extrabold text-center${spanCls}`
+          : `ed-stats-tab-btn indie-btn px-2 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#cbd5e1] font-bold text-center${spanCls}`;
       });
     }
 
@@ -20441,6 +20482,7 @@
             levelsBeaten: Math.max(Number(existing.levelsBeaten) || 0, selfLocal.levelsBeaten),
             achievements: Math.max(Number(existing.achievements) || 0, selfLocal.achievements),
             coderLevelsBeaten: Math.max(Number(existing.coderLevelsBeaten) || 0, selfLocal.coderLevelsBeaten),
+            ratedLevelsCount: Math.max(Number(existing.ratedLevelsCount) || 0, selfLocal.ratedLevelsCount),
             equipped: selfLocal.equipped || existing.equipped,
             solidColor: selfLocal.solidColor || existing.solidColor,
             selectedBossSkin: selfLocal.selectedBossSkin || existing.selectedBossSkin,
@@ -20566,7 +20608,7 @@
 
         const subLine = document.createElement('div');
         subLine.className = 'font-mono-code text-[10px] text-[#9aa4b2] truncate';
-        subLine.textContent = `${(Number(p.aura) || 0).toLocaleString()} aura · ${Number(p.levelsBeaten) || 0} beaten · ${Number(p.achievements) || 0} ach · ${Number(p.coderLevelsBeaten) || 0}/68 coder`;
+        subLine.textContent = `${(Number(p.aura) || 0).toLocaleString()} aura · ${Number(p.levelsBeaten) || 0} beaten · ${Number(p.achievements) || 0} ach · ${Number(p.coderLevelsBeaten) || 0}/68 coder · ${Number(p.ratedLevelsCount) || 0} rated`;
 
         info.appendChild(nameLine);
         info.appendChild(subLine);

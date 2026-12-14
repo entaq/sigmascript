@@ -177,46 +177,116 @@ function getPresenceSheet_() {
   return sh;
 }
 
+const PRESENCE_CACHE_KEY_ = 'LIVE_PRESENCE_V1';
+const PRESENCE_SHEET_FLUSH_MS_ = 180000; // Flush to Presence sheet at most once every 3 minutes per player
+
+function readLivePresenceCache_() {
+  try {
+    const raw = CacheService.getScriptCache().get(PRESENCE_CACHE_KEY_);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (_) {}
+  return {};
+}
+
+function writeLivePresenceCache_(map) {
+  try {
+    const raw = JSON.stringify(map || {});
+    if (raw.length < 95000) {
+      CacheService.getScriptCache().put(PRESENCE_CACHE_KEY_, raw, 300);
+    }
+  } catch (_) {}
+}
+
+function removePresenceCacheKey_(nameKey) {
+  const nKey = normalizeName_(nameKey);
+  if (!nKey) return;
+  try {
+    const liveMap = readLivePresenceCache_();
+    if (liveMap[nKey]) {
+      delete liveMap[nKey];
+      writeLivePresenceCache_(liveMap);
+    }
+  } catch (_) {}
+}
+
 function getPresenceMap_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName('Presence');
   const map = {};
-  if (!sh) return map;
-  const rows = sh.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) {
-    const nKey = normalizeName_(rows[i][0]);
-    if (!nKey) continue;
-    const ts = Number(rows[i][3]) || 0;
-    if (!map[nKey] || ts > map[nKey].lastSeenAt) {
-      map[nKey] = {
-        nameKey: nKey,
-        username: String(rows[i][1] || '').trim(),
-        ownerToken: String(rows[i][2] || '').trim(),
+  if (sh) {
+    const rows = sh.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      const nKey = normalizeName_(rows[i][0]);
+      if (!nKey) continue;
+      const ts = Number(rows[i][3]) || 0;
+      if (!map[nKey] || ts > map[nKey].lastSeenAt) {
+        map[nKey] = {
+          nameKey: nKey,
+          username: String(rows[i][1] || '').trim(),
+          ownerToken: String(rows[i][2] || '').trim(),
+          lastSeenAt: ts
+        };
+      }
+    }
+  }
+  const liveMap = readLivePresenceCache_();
+  Object.keys(liveMap).forEach(function (k) {
+    const item = liveMap[k];
+    if (!item) return;
+    const ts = Number(item.lastSeenAt) || 0;
+    if (!map[k] || ts > map[k].lastSeenAt) {
+      map[k] = {
+        nameKey: k,
+        username: String(item.username || (map[k] && map[k].username) || k).trim(),
+        ownerToken: String(item.ownerToken || (map[k] && map[k].ownerToken) || '').trim(),
         lastSeenAt: ts
       };
     }
-  }
+  });
   return map;
 }
 
 function touchPresence_(nameKey, username, ownerToken) {
   const nKey = normalizeName_(nameKey || username);
   if (!nKey) return;
+  const now = Date.now();
+  const disp = String(username || nKey).trim();
+  const tok = String(ownerToken || '').trim();
+
+  // Always update in-memory CacheService immediately (0 Google Sheet writes!)
+  const liveMap = readLivePresenceCache_();
+  const prev = liveMap[nKey] || null;
+  const lastFlushed = Number(prev && prev.sheetSavedAt) || 0;
+  const shouldFlushSheet = !lastFlushed || (now - lastFlushed) >= PRESENCE_SHEET_FLUSH_MS_;
+  liveMap[nKey] = {
+    nameKey: nKey,
+    username: disp || (prev && prev.username) || nKey,
+    ownerToken: tok || (prev && prev.ownerToken) || '',
+    lastSeenAt: now,
+    sheetSavedAt: shouldFlushSheet ? now : lastFlushed
+  };
+  writeLivePresenceCache_(liveMap);
+
+  if (!shouldFlushSheet) return;
+
+  // Flush to Presence sheet at most once every 3 minutes per player so Last Online persists
   const sh = getPresenceSheet_();
   const rows = sh.getDataRange().getValues();
-  const now = Date.now();
   for (let i = 1; i < rows.length; i++) {
     if (normalizeName_(rows[i][0]) === nKey) {
       sh.getRange(i + 1, 1, 1, 4).setValues([[
         nKey,
-        String(username || rows[i][1] || nKey).trim(),
-        String(ownerToken || rows[i][2] || '').trim(),
+        String(disp || rows[i][1] || nKey).trim(),
+        String(tok || rows[i][2] || '').trim(),
         now
       ]]);
       return;
     }
   }
-  sh.appendRow([nKey, String(username || nKey).trim(), String(ownerToken || '').trim(), now]);
+  sh.appendRow([nKey, disp || nKey, tok, now]);
 }
 
 function getMessagesSheet_() {
@@ -581,6 +651,39 @@ function getOtherNotificationsSheet_() {
   return sh;
 }
 
+function getCollabActiveCache_(collabId) {
+  const cid = String(collabId || '').trim();
+  if (!cid) return {};
+  try {
+    const raw = CacheService.getScriptCache().get('COLLAB_ACTIVE_' + cid);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (_) {}
+  return {};
+}
+
+function touchCollabActiveCache_(collabId, actorKey, actorUser, nowTs) {
+  const cid = String(collabId || '').trim();
+  const ak = normalizeName_(actorKey);
+  if (!cid || !ak) return {};
+  const ts = nowTs || Date.now();
+  const map = getCollabActiveCache_(cid);
+  map[ak] = { username: String(actorUser || ak).trim() || ak, at: ts };
+  const pruned = {};
+  Object.keys(map).forEach(function (k) {
+    const item = map[k];
+    if (item && (ts - (Number(item.at) || 0)) <= COLLAB_ACTIVE_WINDOW_MS_) {
+      pruned[k] = item;
+    }
+  });
+  try {
+    CacheService.getScriptCache().put('COLLAB_ACTIVE_' + cid, JSON.stringify(pruned), 90);
+  } catch (_) {}
+  return pruned;
+}
+
 function parseCollabRow_(row, nowOpt) {
   const nowTs = nowOpt || Date.now();
   const collabId = String(row[0] || '').trim();
@@ -612,6 +715,13 @@ function parseCollabRow_(row, nowOpt) {
     const rawA = row[7] ? JSON.parse(String(row[7])) : {};
     if (rawA && typeof rawA === 'object') activeMap = rawA;
   } catch (_) {}
+  const cachedA = getCollabActiveCache_(collabId);
+  Object.keys(cachedA).forEach(function (ck) {
+    const cItem = cachedA[ck];
+    const cAt = Number(cItem && cItem.at) || 0;
+    const prevAt = Number(activeMap[ck] && activeMap[ck].at) || 0;
+    if (cAt > prevAt) activeMap[ck] = cItem;
+  });
   const activeEditors = [];
   const prunedActiveMap = {};
   Object.keys(activeMap).forEach(function (ak) {
@@ -816,13 +926,14 @@ function invalidatePublicPlayersCache_() {
     cache.remove('PUBLIC_PLAYERS_V1');
     cache.remove('LEADERBOARD_STATS_V1');
     cache.remove('LEADERBOARD_STATS_V2');
+    cache.remove('LEADERBOARD_STATS_V3');
   } catch (_) {}
 }
 
 function getCachedLeaderboardStats_() {
   try {
     const cache = CacheService.getScriptCache();
-    const cached = cache.get('LEADERBOARD_STATS_V2');
+    const cached = cache.get('LEADERBOARD_STATS_V3');
     if (cached) {
       const parsed = JSON.parse(cached);
       if (Array.isArray(parsed)) return parsed;
@@ -832,7 +943,7 @@ function getCachedLeaderboardStats_() {
   try {
     const raw = JSON.stringify(fresh);
     if (raw.length < 95000) {
-      CacheService.getScriptCache().put('LEADERBOARD_STATS_V2', raw, 25);
+      CacheService.getScriptCache().put('LEADERBOARD_STATS_V3', raw, 25);
     }
   } catch (_) {}
   return fresh;
@@ -873,6 +984,7 @@ function buildLeaderboardStats_() {
         coderLevelsBeaten: 0,
         currentLevel: 1,
         levelsMadeCount: 0,
+        ratedLevelsCount: 0,
         equipped: 'default',
         solidColor: '#1ee3cf',
         selectedBossSkin: 'boss_kid',
@@ -956,6 +1068,9 @@ function buildLeaderboardStats_() {
     const rec = ensureEntry_(aKey, lv.author);
     if (!rec) continue;
     rec.levelsMadeCount++;
+    if (lv.adminRated === true && String(lv.difficulty || 'Unrated') !== 'Unrated') {
+      rec.ratedLevelsCount++;
+    }
   }
 
   const out = [];
@@ -1653,10 +1768,11 @@ function purgeBannedUserTraces_(targetKey, optsOpt) {
     }
   } catch (_) {}
 
-  // 9. Clear ScriptProperties admin sync marker & caches
+  // 9. Clear ScriptProperties admin sync marker, live presence cache & caches
   try {
     PropertiesService.getScriptProperties().deleteProperty('ADMSYNC_' + nKey);
   } catch (_) {}
+  removePresenceCacheKey_(nKey);
   invalidatePublicPlayersCache_();
   return stats;
 }
@@ -1838,7 +1954,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.34',
+        version: '2.35',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
@@ -2837,10 +2953,8 @@ function doPost(e) {
       const nowTs = Date.now();
       const activeMap = c.activeMap || {};
       const wasActiveBefore = !!(activeMap[actorKey] && (nowTs - Number(activeMap[actorKey].at || 0)) <= COLLAB_ACTIVE_WINDOW_MS_);
-      activeMap[actorKey] = { username: actorUser, at: nowTs };
-      try {
-        sh.getRange(found.rowIdx, 8).setValue(JSON.stringify(activeMap));
-      } catch (_) {}
+      const mergedActive = touchCollabActiveCache_(collabId, actorKey, actorUser, nowTs);
+      Object.keys(mergedActive).forEach(function (k) { activeMap[k] = mergedActive[k]; });
 
       // Notify owner & other collaborators when someone starts working on the collab!
       if (!wasActiveBefore && !body.silentJoin) {
@@ -2927,12 +3041,9 @@ function doPost(e) {
 
       const nowTs = Date.now();
       const activeMap = c.activeMap || {};
-      const prevAt = (activeMap[selfKey] && Number(activeMap[selfKey].at)) || 0;
-      activeMap[selfKey] = { username: selfUser, at: nowTs };
-      // Throttle presence cell writes to once every 6 seconds so polling stays fast
-      if (nowTs - prevAt >= 6000) {
-        try { sh.getRange(found.rowIdx, 8).setValue(JSON.stringify(activeMap)); } catch (_) {}
-      }
+      // Keep live collab presence in CacheService (0 Google Sheet writes per poll!)
+      const mergedActive = touchCollabActiveCache_(collabId, selfKey, selfUser, nowTs);
+      Object.keys(mergedActive).forEach(function (k) { activeMap[k] = mergedActive[k]; });
 
       const newEvents = [];
       let latestEventId = sinceEventId;
@@ -4735,6 +4846,7 @@ function doPost(e) {
         }
       }
       if (!updatedAny) return jsonOut_({ ok: false, error: 'not_found' });
+      invalidatePublicPlayersCache_();
       return jsonOut_({
         ok: true,
         uid: targetUid,
@@ -4771,6 +4883,7 @@ function doPost(e) {
         }
       }
       if (!updatedAny) return jsonOut_({ ok: false, error: 'not_found' });
+      invalidatePublicPlayersCache_();
       return jsonOut_({ ok: true, uid: targetUid, title: newTitle });
     }
 
@@ -5264,6 +5377,7 @@ function doPost(e) {
         }
       }
       if (!updatedAny) return jsonOut_({ ok: false, error: 'not_found' });
+      invalidatePublicPlayersCache_();
       return jsonOut_({ ok: true, uid: targetUid, title: newTitle });
     }
 
