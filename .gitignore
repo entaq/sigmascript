@@ -1,0 +1,12 @@
+# macOS Finder metadata
+.DS_Store
+
+# Dependencies & build output
+node_modules/
+dist/
+
+# Secrets & local backups (never commit credentials or player snapshots)
+.env
+.env.local
+backups/
+*-firebase-adminsdk-*.json
