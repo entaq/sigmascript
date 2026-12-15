@@ -921,12 +921,27 @@
           </div>
 
           <!-- Block Designs Picker (42 Styles for Walls / Blocks) -->
+          <!-- Block Design Picker (189 Designs + Any Color Picker) -->
           <div id="ed-block-design-panel" class="p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-2 font-mono-code text-[11px]">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[#facc15] font-extrabold uppercase tracking-wider">Block Designs (92)</span>
+              <span class="text-[#facc15] font-extrabold uppercase tracking-wider">Block Designs (189)</span>
               <span id="ed-block-design-label" class="text-[#1ee3cf] font-bold text-[10px] truncate">Classic Stone</span>
             </div>
-            <div id="ed-block-design-grid" class="grid grid-cols-4 gap-1.5 max-h-[200px] overflow-y-auto custom-scroll pr-0.5"></div>
+            <!-- Block Color Picker (works on ANY block design!) -->
+            <div class="p-1.5 rounded bg-[#141821] border border-[#2b3240] space-y-1.5">
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-[10px] text-[#9aa4b2] font-bold shrink-0">Color:</span>
+                  <input id="ed-block-color-input" type="color" value="#1ee3cf" title="Pick any color for this block design" class="w-7 h-5 bg-transparent border border-[#2b3240] rounded cursor-pointer shrink-0" />
+                  <span id="ed-block-color-label" class="text-[10px] font-bold text-[#9aa4b2] truncate">Original</span>
+                </div>
+                <button id="ed-block-color-reset" type="button" class="hidden px-1.5 py-0.5 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[9px] font-bold text-rose-300 shrink-0">Reset</button>
+              </div>
+              <div id="ed-block-color-presets" class="flex flex-wrap items-center gap-1"></div>
+            </div>
+            <!-- Category Filter Pills -->
+            <div id="ed-block-design-cats" class="flex flex-wrap gap-1 text-[9px]"></div>
+            <div id="ed-block-design-grid" class="grid grid-cols-4 gap-1.5 max-h-[220px] overflow-y-auto custom-scroll pr-0.5"></div>
           </div>
 
           <!-- Level Background Picker (50 Backgrounds + Rainbow Color Dragger) -->
@@ -9093,6 +9108,16 @@
       _injectGFontBatch(unique);
     }
 
+    const BLOCK_ATLAS_IMG = loadStaticImg("assets/images/block-atlas.png");
+    BLOCK_ATLAS_IMG.addEventListener('load', () => {
+      if (typeof _tintedBlockCache !== 'undefined' && _tintedBlockCache) _tintedBlockCache.clear();
+      if (typeof renderBlockDesignPicker === 'function') renderBlockDesignPicker();
+      if (typeof state !== 'undefined') {
+        if (state.view === 'editor' && typeof drawEditor === 'function') drawEditor();
+        else if (state.view === 'coder' && typeof drawDungeon === 'function') drawDungeon();
+      }
+    });
+
     const BLOCK_DESIGNS = [
       { id: 'stone',        label: 'Classic Stone',      short: 'Stone',     swatch: '#334155', accent: '#94a3b8' },
       { id: 'neon',         label: 'Neon Grid',          short: 'Neon',      swatch: '#0b192c', accent: '#1ee3cf' },
@@ -9189,13 +9214,251 @@
       { id: 'ss_synthwave',    label: 'Synthwave Sun',       short: 'Synth',    swatch: '#2e1065', accent: '#f43f5e' },
       { id: 'ss_coral',        label: 'Ocean Coral',         short: 'Coral',    swatch: '#0f3d3e', accent: '#fb7185' },
       { id: 'ss_quantum',      label: 'Quantum Cube',        short: 'Quantum',  swatch: '#041219', accent: '#2dd4bf' },
-      { id: 'ss_royal',        label: 'Royal Crown',         short: 'Royal',    swatch: '#450a0a', accent: '#facc15' }
+      { id: 'ss_royal',        label: 'Royal Crown',         short: 'Royal',    swatch: '#450a0a', accent: '#facc15' },
+      // 25 Basic & Plain Block Designs (clean minimal structures — great in any color!)
+      { id: 'basic_solid',     label: 'Basic Solid',         short: 'Solid',    cat: 'basic', swatch: '#27272a', accent: '#e4e4e7' },
+      { id: 'basic_frame',     label: 'Basic Frame',         short: 'Frame',    cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_double',    label: 'Basic Double Rim',    short: 'Double',   cat: 'basic', swatch: '#18181b', accent: '#e4e4e7' },
+      { id: 'basic_top_edge',  label: 'Basic Top Edge',      short: 'Top',      cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_bottom_edge',label:'Basic Bottom Edge',   short: 'Bottom',   cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_left_edge', label: 'Basic Left Edge',     short: 'Left',     cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_right_edge',label: 'Basic Right Edge',    short: 'Right',    cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_corner_tl', label: 'Basic Corner TL',     short: 'Cor TL',   cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_corner_tr', label: 'Basic Corner TR',     short: 'Cor TR',   cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_corner_bl', label: 'Basic Corner BL',     short: 'Cor BL',   cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_corner_br', label: 'Basic Corner BR',     short: 'Cor BR',   cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_h_edges',   label: 'Basic Top+Bottom',    short: 'H-Edge',   cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_v_edges',   label: 'Basic Left+Right',    short: 'V-Edge',   cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_bevel',     label: 'Basic Bevel',         short: 'Bevel',    cat: 'basic', swatch: '#3f3f46', accent: '#d4d4d8' },
+      { id: 'basic_inset',     label: 'Basic Inset',         short: 'Inset',    cat: 'basic', swatch: '#27272a', accent: '#a1a1aa' },
+      { id: 'basic_grid2',     label: 'Basic 2x2 Grid',      short: '2x2',      cat: 'basic', swatch: '#27272a', accent: '#e4e4e7' },
+      { id: 'basic_grid3',     label: 'Basic 3x3 Grid',      short: '3x3',      cat: 'basic', swatch: '#27272a', accent: '#e4e4e7' },
+      { id: 'basic_diag_r',    label: 'Basic Slash /',       short: 'Slash /',  cat: 'basic', swatch: '#27272a', accent: '#ffffff' },
+      { id: 'basic_diag_l',    label: 'Basic Slash \\',      short: 'Slash \\', cat: 'basic', swatch: '#27272a', accent: '#ffffff' },
+      { id: 'basic_x_cross',   label: 'Basic X-Box',         short: 'X-Box',    cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_plus',      label: 'Basic Plus',          short: 'Plus +',   cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_h_stripes', label: 'Basic H-Bands',       short: 'H-Band',   cat: 'basic', swatch: '#27272a', accent: '#d4d4d8' },
+      { id: 'basic_v_stripes', label: 'Basic V-Bands',       short: 'V-Band',   cat: 'basic', swatch: '#27272a', accent: '#d4d4d8' },
+      { id: 'basic_dot',       label: 'Basic Center Dot',    short: 'Dot',      cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      { id: 'basic_diamond',   label: 'Basic Diamond',       short: 'Diamnd',   cat: 'basic', swatch: '#18181b', accent: '#ffffff' },
+      // 72 Classic GD Block Atlas Tiles (extracted from block-atlas.png 12x6 grid)
+      ...Array.from({ length: 72 }, (_, idx) => {
+        const n = String(idx + 1).padStart(2, '0');
+        let label = `Block Tile ${idx + 1}`;
+        let short = `Tile ${idx + 1}`;
+        if (idx < 3) { label = `Ornate Tile ${idx + 1}`; short = `Ornate ${idx + 1}`; }
+        else if (idx < 12) { label = `Cross Conduit ${idx - 2}`; short = `Cross ${idx - 2}`; }
+        else if (idx === 12) { label = 'Plain Cross'; short = 'Cross'; }
+        else if (idx < 20) { label = `Hub Conduit ${idx - 12}`; short = `Hub ${idx - 12}`; }
+        else if (idx < 24) { label = `Ornate Tile ${idx - 16}`; short = `Ornate ${idx - 16}`; }
+        else if (idx < 38) { label = `Dark Rock ${idx - 23}`; short = `DRock ${idx - 23}`; }
+        else if (idx < 54) { label = `Snow Rock ${idx - 37}`; short = `SRock ${idx - 37}`; }
+        else if (idx < 60) { label = `Light Rock ${idx - 53}`; short = `LRock ${idx - 53}`; }
+        else if (idx < 65) { label = `Plain Black ${idx - 59}`; short = `Black ${idx - 59}`; }
+        else { label = `Plain Brick ${idx - 64}`; short = `Brick ${idx - 64}`; }
+        return { id: `atlas_${n}`, label, short, cat: 'atlas', atlasIdx: idx, swatch: '#27272a', accent: '#cbd5e1' };
+      })
     ];
 
-    function drawStyledWallBlock(tctx, px, py, ts, styleId = 'stone', hash = 0) {
+    const _tintedBlockCache = new Map();
+    function parseBlockStyleSpec(spec) {
+      const raw = String(spec || 'stone');
+      const idx = raw.indexOf('|');
+      if (idx < 0) return { id: raw || 'stone', color: '' };
+      return { id: raw.slice(0, idx) || 'stone', color: raw.slice(idx + 1).trim() };
+    }
+
+    function drawStyledWallBlock(tctx, px, py, ts, styleSpec = 'stone', hash = 0) {
+      const { id: st, color: tintColor } = parseBlockStyleSpec(styleSpec);
+      if (tintColor && /^#[0-9a-fA-F]{3,8}$/.test(tintColor)) {
+        const size = Math.max(8, Math.round(ts));
+        const hBucket = st === 'stone' ? (hash % 6) : 0;
+        const cacheKey = `${st}|${tintColor}|${size}|${hBucket}`;
+        let cached = _tintedBlockCache.get(cacheKey);
+        if (!cached) {
+          const cv = document.createElement('canvas');
+          cv.width = size;
+          cv.height = size;
+          const bctx = cv.getContext('2d');
+          drawStyledWallBlockBase(bctx, 0, 0, size, st, hash);
+          bctx.save();
+          bctx.globalCompositeOperation = 'multiply';
+          bctx.globalAlpha = 0.86;
+          bctx.fillStyle = tintColor;
+          bctx.fillRect(0, 0, size, size);
+          bctx.globalCompositeOperation = 'screen';
+          bctx.globalAlpha = 0.24;
+          bctx.fillStyle = tintColor;
+          bctx.fillRect(0, 0, size, size);
+          bctx.globalCompositeOperation = 'color';
+          bctx.globalAlpha = 0.65;
+          bctx.fillStyle = tintColor;
+          bctx.fillRect(0, 0, size, size);
+          bctx.restore();
+          if (_tintedBlockCache.size > 400) _tintedBlockCache.clear();
+          _tintedBlockCache.set(cacheKey, cv);
+          cached = cv;
+        }
+        tctx.drawImage(cached, px, py, ts, ts);
+        return;
+      }
+      drawStyledWallBlockBase(tctx, px, py, ts, st, hash);
+    }
+
+    function drawStyledWallBlockBase(tctx, px, py, ts, styleId = 'stone', hash = 0) {
       const st = styleId || 'stone';
       tctx.save();
-      if (st === 'neon') {
+      if (st.startsWith('atlas_')) {
+        const idx = Math.max(0, Math.min(71, (parseInt(st.slice(6), 10) || 1) - 1));
+        if (BLOCK_ATLAS_IMG && BLOCK_ATLAS_IMG.complete && BLOCK_ATLAS_IMG.naturalWidth > 0) {
+          const sx = (idx % 12) * 64;
+          const sy = Math.floor(idx / 12) * 64;
+          tctx.drawImage(BLOCK_ATLAS_IMG, sx, sy, 64, 64, px, py, ts, ts);
+        } else {
+          tctx.fillStyle = '#27272a';
+          tctx.fillRect(px, py, ts, ts);
+          tctx.strokeStyle = '#94a3b8';
+          tctx.lineWidth = 1.2;
+          tctx.strokeRect(px + 0.6, py + 0.6, ts - 1.2, ts - 1.2);
+        }
+      } else if (st === 'basic_solid') {
+        tctx.fillStyle = '#3f3f46';
+        tctx.fillRect(px, py, ts, ts);
+      } else if (st === 'basic_frame') {
+        tctx.fillStyle = '#18181b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#ffffff';
+        tctx.lineWidth = Math.max(1.5, ts * 0.08);
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+      } else if (st === 'basic_double') {
+        tctx.fillStyle = '#18181b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#ffffff';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.strokeStyle = '#a1a1aa';
+        tctx.lineWidth = 1.2;
+        tctx.strokeRect(px + ts * 0.18, py + ts * 0.18, ts * 0.64, ts * 0.64);
+      } else if (st === 'basic_top_edge') {
+        tctx.fillStyle = '#18181b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ffffff';
+        tctx.fillRect(px, py, ts, Math.max(2, ts * 0.1));
+      } else if (st === 'basic_bottom_edge') {
+        tctx.fillStyle = '#18181b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ffffff';
+        tctx.fillRect(px, py + ts - Math.max(2, ts * 0.1), ts, Math.max(2, ts * 0.1));
+      } else if (st === 'basic_left_edge') {
+        tctx.fillStyle = '#18181b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ffffff';
+        tctx.fillRect(px, py, Math.max(2, ts * 0.1), ts);
+      } else if (st === 'basic_right_edge') {
+        tctx.fillStyle = '#18181b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ffffff';
+        tctx.fillRect(px + ts - Math.max(2, ts * 0.1), py, Math.max(2, ts * 0.1), ts);
+      } else if (st === 'basic_corner_tl') {
+        const bw = Math.max(2, ts * 0.1);
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ffffff'; tctx.fillRect(px, py, ts, bw); tctx.fillRect(px, py, bw, ts);
+      } else if (st === 'basic_corner_tr') {
+        const bw = Math.max(2, ts * 0.1);
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ffffff'; tctx.fillRect(px, py, ts, bw); tctx.fillRect(px + ts - bw, py, bw, ts);
+      } else if (st === 'basic_corner_bl') {
+        const bw = Math.max(2, ts * 0.1);
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ffffff'; tctx.fillRect(px, py + ts - bw, ts, bw); tctx.fillRect(px, py, bw, ts);
+      } else if (st === 'basic_corner_br') {
+        const bw = Math.max(2, ts * 0.1);
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ffffff'; tctx.fillRect(px, py + ts - bw, ts, bw); tctx.fillRect(px + ts - bw, py, bw, ts);
+      } else if (st === 'basic_h_edges') {
+        const bw = Math.max(2, ts * 0.1);
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ffffff'; tctx.fillRect(px, py, ts, bw); tctx.fillRect(px, py + ts - bw, ts, bw);
+      } else if (st === 'basic_v_edges') {
+        const bw = Math.max(2, ts * 0.1);
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ffffff'; tctx.fillRect(px, py, bw, ts); tctx.fillRect(px + ts - bw, py, bw, ts);
+      } else if (st === 'basic_bevel') {
+        tctx.fillStyle = '#52525b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#d4d4d8';
+        tctx.beginPath(); tctx.moveTo(px, py); tctx.lineTo(px + ts, py); tctx.lineTo(px + ts * 0.84, py + ts * 0.16); tctx.lineTo(px + ts * 0.16, py + ts * 0.16); tctx.closePath(); tctx.fill();
+        tctx.fillStyle = '#27272a';
+        tctx.beginPath(); tctx.moveTo(px, py + ts); tctx.lineTo(px + ts, py + ts); tctx.lineTo(px + ts * 0.84, py + ts * 0.84); tctx.lineTo(px + ts * 0.16, py + ts * 0.84); tctx.closePath(); tctx.fill();
+        tctx.fillStyle = '#71717a'; tctx.fillRect(px + ts * 0.16, py + ts * 0.16, ts * 0.68, ts * 0.68);
+      } else if (st === 'basic_inset') {
+        tctx.fillStyle = '#52525b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#27272a'; tctx.fillRect(px + ts * 0.14, py + ts * 0.14, ts * 0.72, ts * 0.72);
+        tctx.strokeStyle = '#e4e4e7'; tctx.lineWidth = 1.2; tctx.strokeRect(px + 0.6, py + 0.6, ts - 1.2, ts - 1.2);
+      } else if (st === 'basic_grid2') {
+        const h = ts / 2;
+        tctx.fillStyle = '#27272a'; tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#e4e4e7'; tctx.lineWidth = 1.4;
+        tctx.strokeRect(px + 0.7, py + 0.7, ts - 1.4, ts - 1.4);
+        tctx.beginPath(); tctx.moveTo(px + h, py); tctx.lineTo(px + h, py + ts); tctx.moveTo(px, py + h); tctx.lineTo(px + ts, py + h); tctx.stroke();
+      } else if (st === 'basic_grid3') {
+        const s3 = ts / 3;
+        tctx.fillStyle = '#27272a'; tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#d4d4d8'; tctx.lineWidth = 1.1;
+        tctx.strokeRect(px + 0.6, py + 0.6, ts - 1.2, ts - 1.2);
+        tctx.beginPath();
+        tctx.moveTo(px + s3, py); tctx.lineTo(px + s3, py + ts); tctx.moveTo(px + s3 * 2, py); tctx.lineTo(px + s3 * 2, py + ts);
+        tctx.moveTo(px, py + s3); tctx.lineTo(px + ts, py + s3); tctx.moveTo(px, py + s3 * 2); tctx.lineTo(px + ts, py + s3 * 2);
+        tctx.stroke();
+      } else if (st === 'basic_diag_r') {
+        tctx.fillStyle = '#27272a'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#52525b';
+        tctx.beginPath(); tctx.moveTo(px, py); tctx.lineTo(px + ts, py); tctx.lineTo(px, py + ts); tctx.closePath(); tctx.fill();
+        tctx.strokeStyle = '#ffffff'; tctx.lineWidth = 1.5;
+        tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+        tctx.beginPath(); tctx.moveTo(px, py + ts); tctx.lineTo(px + ts, py); tctx.stroke();
+      } else if (st === 'basic_diag_l') {
+        tctx.fillStyle = '#27272a'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#52525b';
+        tctx.beginPath(); tctx.moveTo(px, py); tctx.lineTo(px + ts, py); tctx.lineTo(px + ts, py + ts); tctx.closePath(); tctx.fill();
+        tctx.strokeStyle = '#ffffff'; tctx.lineWidth = 1.5;
+        tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+        tctx.beginPath(); tctx.moveTo(px, py); tctx.lineTo(px + ts, py + ts); tctx.stroke();
+      } else if (st === 'basic_x_cross') {
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#ffffff'; tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+        tctx.beginPath(); tctx.moveTo(px + 2, py + 2); tctx.lineTo(px + ts - 2, py + ts - 2); tctx.moveTo(px + ts - 2, py + 2); tctx.lineTo(px + 2, py + ts - 2); tctx.stroke();
+      } else if (st === 'basic_plus') {
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#e4e4e7';
+        tctx.fillRect(px + ts * 0.4, py + ts * 0.14, ts * 0.2, ts * 0.72);
+        tctx.fillRect(px + ts * 0.14, py + ts * 0.4, ts * 0.72, ts * 0.2);
+        tctx.strokeStyle = '#a1a1aa'; tctx.lineWidth = 1.2; tctx.strokeRect(px + 0.6, py + 0.6, ts - 1.2, ts - 1.2);
+      } else if (st === 'basic_h_stripes') {
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#71717a';
+        tctx.fillRect(px + 1, py + ts * 0.14, ts - 2, ts * 0.18);
+        tctx.fillRect(px + 1, py + ts * 0.44, ts - 2, ts * 0.18);
+        tctx.fillRect(px + 1, py + ts * 0.74, ts - 2, ts * 0.18);
+        tctx.strokeStyle = '#e4e4e7'; tctx.lineWidth = 1.2; tctx.strokeRect(px + 0.6, py + 0.6, ts - 1.2, ts - 1.2);
+      } else if (st === 'basic_v_stripes') {
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#71717a';
+        tctx.fillRect(px + ts * 0.14, py + 1, ts * 0.18, ts - 2);
+        tctx.fillRect(px + ts * 0.44, py + 1, ts * 0.18, ts - 2);
+        tctx.fillRect(px + ts * 0.74, py + 1, ts * 0.18, ts - 2);
+        tctx.strokeStyle = '#e4e4e7'; tctx.lineWidth = 1.2; tctx.strokeRect(px + 0.6, py + 0.6, ts - 1.2, ts - 1.2);
+      } else if (st === 'basic_dot') {
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ffffff'; tctx.fillRect(px + ts * 0.34, py + ts * 0.34, ts * 0.32, ts * 0.32);
+        tctx.strokeStyle = '#d4d4d8'; tctx.lineWidth = 1.4; tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'basic_diamond') {
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, ts, ts);
+        const cx = px + ts * 0.5, cy = py + ts * 0.5, r = ts * 0.36;
+        tctx.strokeStyle = '#ffffff'; tctx.lineWidth = 1.5;
+        tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+        tctx.beginPath(); tctx.moveTo(cx, cy - r); tctx.lineTo(cx + r, cy); tctx.lineTo(cx, cy + r); tctx.lineTo(cx - r, cy); tctx.closePath(); tctx.stroke();
+      } else if (st === 'neon') {
         tctx.fillStyle = '#071321';
         tctx.fillRect(px, py, ts, ts);
         tctx.strokeStyle = '#1ee3cf';
@@ -10378,7 +10641,8 @@
       killerKeys: [],        // [{x, y}] fake killer keys (Level 30 style)
       immPotions: [],        // [{x, y}] Immunity Potion spots (for Wall of 67s / drinkPotion)
       blockStyle: 'stone',   // active wall/block design brush
-      blockStyles: {},       // "x,y" -> styleId (for non-stone walls)
+      blockColor: '',        // optional custom hex tint applied to any block design
+      blockStyles: {},       // "x,y" -> styleId or "styleId|#hex" (for non-stone walls)
       bgId: 'bg_01',
       bgCustomColor: '',
       bgHue: 188,
@@ -10594,8 +10858,10 @@
       } else if (tool === 'wall') {
         edState.cells.set(key, '#');
         const stId = edState.blockStyle || 'stone';
+        const bCol = (edState.blockColor || '').trim();
+        const fullSpec = bCol ? `${stId}|${bCol}` : stId;
         if (!edState.blockStyles) edState.blockStyles = {};
-        if (stId && stId !== 'stone') edState.blockStyles[key] = stId;
+        if (fullSpec && fullSpec !== 'stone') edState.blockStyles[key] = fullSpec;
         else delete edState.blockStyles[key];
       } else if (tool === 'spike') {
         edState.cells.set(key, 'S');
@@ -12753,6 +13019,7 @@
         customDecals: draftPacked.customDecals || [],
         decorations: edState.decorations || [],
         blockStyle: edState.blockStyle || 'stone',
+        blockColor: edState.blockColor || '',
         blockStyles: edState.blockStyles || {},
         bgId: edState.bgId || 'bg_01',
         bgCustomColor: edState.bgCustomColor || '',
@@ -12797,6 +13064,7 @@
         : [];
       edState.decorations = Array.isArray(d.decorations) ? d.decorations : [];
       edState.blockStyle = (typeof d.blockStyle === 'string' && BLOCK_DESIGNS.some(b => b.id === d.blockStyle)) ? d.blockStyle : 'stone';
+      edState.blockColor = (typeof d.blockColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(d.blockColor.trim())) ? d.blockColor.trim() : '';
       edState.blockStyles = (d.blockStyles && typeof d.blockStyles === 'object') ? { ...d.blockStyles } : {};
       edState.bgId = (typeof d.bgId === 'string' && LEVEL_BACKGROUNDS.some(b => b.id === d.bgId)) ? d.bgId : 'bg_01';
       edState.bgCustomColor = typeof d.bgCustomColor === 'string' ? d.bgCustomColor : '';
@@ -13070,15 +13338,121 @@
     }
     initEditorBackgroundAndDecoUI();
 
-    // --- Block Designs Picker + Live Guard Direction / Sigma Text Palette Hints + Font Preview ---
+    // --- Block Designs Picker (189 Designs + Any-Color Picker + Categories) ---
+    let edBlockDesignCat = 'all';
+    const ED_BLOCK_COLOR_PRESETS = [
+      { label: 'Original', hex: '' },
+      { label: 'White',  hex: '#ffffff' },
+      { label: 'Cyan',   hex: '#24e5f0' },
+      { label: 'Blue',   hex: '#3b82f6' },
+      { label: 'Purple', hex: '#a855f7' },
+      { label: 'Pink',   hex: '#ec4899' },
+      { label: 'Red',    hex: '#ef4444' },
+      { label: 'Orange', hex: '#f97316' },
+      { label: 'Yellow', hex: '#facc15' },
+      { label: 'Green',  hex: '#22c55e' },
+      { label: 'Dark',   hex: '#1e293b' }
+    ];
+    const ED_BLOCK_DESIGN_CATS = [
+      { id: 'all',   label: 'All (189)' },
+      { id: 'atlas', label: 'New GD (72)' },
+      { id: 'basic', label: 'Basic (25)' },
+      { id: 'gd',    label: 'GD (51)' },
+      { id: 'orig',  label: 'Original (41)' }
+    ];
+
+    function getBlockDesignCategory(bd) {
+      if (bd.cat) return bd.cat;
+      if (String(bd.id || '').startsWith('gd_')) return 'gd';
+      return 'orig';
+    }
+
+    function syncBlockColorControls() {
+      const col = (edState.blockColor || '').trim();
+      const inp = document.getElementById('ed-block-color-input');
+      const lbl = document.getElementById('ed-block-color-label');
+      const rst = document.getElementById('ed-block-color-reset');
+      const pres = document.getElementById('ed-block-color-presets');
+      if (inp && col) inp.value = col;
+      if (lbl) {
+        lbl.textContent = col ? col.toUpperCase() : 'Original';
+        lbl.style.color = col || '#9aa4b2';
+      }
+      if (rst) rst.classList.toggle('hidden', !col);
+      if (pres) {
+        pres.innerHTML = '';
+        ED_BLOCK_COLOR_PRESETS.forEach(p => {
+          const active = col.toLowerCase() === p.hex.toLowerCase();
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.title = p.label;
+          if (!p.hex) {
+            b.className = `px-1.5 h-4 rounded text-[8px] font-bold border ${active ? 'border-[#1ee3cf] bg-[#1a2230] text-[#1ee3cf]' : 'border-[#2b3240] bg-[#0d1016] text-[#9aa4b2] hover:text-white'}`;
+            b.textContent = 'Orig';
+          } else {
+            b.className = `w-4 h-4 rounded-sm border ${active ? 'border-white ring-1 ring-[#1ee3cf] scale-110' : 'border-[#2b3240] hover:border-white'}`;
+            b.style.backgroundColor = p.hex;
+          }
+          b.addEventListener('click', () => {
+            edState.blockColor = p.hex;
+            syncBlockColorControls();
+            renderBlockDesignPicker();
+            saveEditorDraft();
+          });
+          pres.appendChild(b);
+        });
+      }
+    }
+
+    function renderBlockDesignCats() {
+      const wrap = document.getElementById('ed-block-design-cats');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      ED_BLOCK_DESIGN_CATS.forEach(c => {
+        const active = edBlockDesignCat === c.id;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = active
+          ? 'px-1.5 py-0.5 rounded bg-[#1ee3cf] text-[#0b0e14] font-extrabold'
+          : 'px-1.5 py-0.5 rounded bg-[#141821] hover:bg-[#1f242e] border border-[#2b3240] text-[#cbd5e1] font-bold';
+        b.textContent = c.label;
+        b.addEventListener('click', () => {
+          edBlockDesignCat = c.id;
+          renderBlockDesignCats();
+          renderBlockDesignPicker();
+        });
+        wrap.appendChild(b);
+      });
+    }
+
+    document.getElementById('ed-block-color-input')?.addEventListener('input', (e) => {
+      edState.blockColor = String(e.target.value || '').trim();
+      syncBlockColorControls();
+      renderBlockDesignPicker();
+      saveEditorDraft();
+    });
+    document.getElementById('ed-block-color-reset')?.addEventListener('click', () => {
+      edState.blockColor = '';
+      syncBlockColorControls();
+      renderBlockDesignPicker();
+      saveEditorDraft();
+    });
+
     function renderBlockDesignPicker() {
       const grid = document.getElementById('ed-block-design-grid');
       const lbl = document.getElementById('ed-block-design-label');
       if (!grid) return;
+      syncBlockColorControls();
+      renderBlockDesignCats();
       const cur = BLOCK_DESIGNS.find(b => b.id === edState.blockStyle) || BLOCK_DESIGNS[0];
-      if (lbl) lbl.textContent = cur.label;
+      const activeCol = (edState.blockColor || '').trim();
+      if (lbl) lbl.textContent = activeCol ? `${cur.label} (${activeCol.toUpperCase()})` : cur.label;
       grid.innerHTML = '';
-      BLOCK_DESIGNS.forEach(bd => {
+      const filtered = edBlockDesignCat === 'all'
+        ? BLOCK_DESIGNS
+        : BLOCK_DESIGNS.filter(bd => getBlockDesignCategory(bd) === edBlockDesignCat);
+      const frag = document.createDocumentFragment();
+      filtered.forEach(bd => {
         const active = bd.id === cur.id;
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -13089,7 +13463,8 @@
         cv.width = 24;
         cv.height = 24;
         cv.className = 'w-6 h-6 rounded-sm block';
-        drawStyledWallBlock(cv.getContext('2d'), 0, 0, 24, bd.id, 1);
+        const previewSpec = activeCol ? `${bd.id}|${activeCol}` : bd.id;
+        drawStyledWallBlock(cv.getContext('2d'), 0, 0, 24, previewSpec, 1);
         const sp = document.createElement('span');
         sp.className = 'text-[8px] font-bold text-[#cbd5e1] truncate w-full text-center leading-tight';
         sp.textContent = bd.short || bd.label.split(' ')[0];
@@ -13108,8 +13483,9 @@
           renderBlockDesignPicker();
           saveEditorDraft();
         });
-        grid.appendChild(btn);
+        frag.appendChild(btn);
       });
+      grid.appendChild(frag);
     }
 
     function syncEditorPaletteHints() {
