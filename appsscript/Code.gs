@@ -17,6 +17,7 @@
 
 const MAX_CELL_CHARS_ = 49000;
 const ADMIN_NAME_KEY_ = 'therealdevan';
+const OWNER_ADMIN_TAB_PASSCODE_ = '343604can=admintab';
 const VALID_RATED_DIFFS_ = ['Art', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible'];
 
 function normalizeDifficulty_(d) {
@@ -74,9 +75,10 @@ function getAdminsSheet_() {
   let sh = ss.getSheetByName('Admins');
   if (!sh) {
     sh = ss.insertSheet('Admins');
-    sh.appendRow(['nameKey', 'grantedBy', 'grantedAt', 'role']);
-  } else if (sh.getLastColumn() < 4) {
-    sh.getRange(1, 4).setValue('role');
+    sh.appendRow(['nameKey', 'grantedBy', 'grantedAt', 'role', 'tabPasscode']);
+  } else {
+    if (sh.getLastColumn() < 4) sh.getRange(1, 4).setValue('role');
+    if (sh.getLastColumn() < 5) sh.getRange(1, 5).setValue('tabPasscode');
   }
   return sh;
 }
@@ -1432,7 +1434,14 @@ function getAdminsMap_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName('Admins');
   const map = {};
-  map[ADMIN_NAME_KEY_] = { nameKey: ADMIN_NAME_KEY_, grantedBy: 'system', grantedAt: 0, isOwner: true, role: 'owner' };
+  map[ADMIN_NAME_KEY_] = {
+    nameKey: ADMIN_NAME_KEY_,
+    grantedBy: 'system',
+    grantedAt: 0,
+    isOwner: true,
+    role: 'owner',
+    tabPasscode: OWNER_ADMIN_TAB_PASSCODE_
+  };
   if (!sh) return map;
   const rows = sh.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
@@ -1440,15 +1449,30 @@ function getAdminsMap_() {
     if (!nKey) continue;
     const rawRole = String(rows[i][3] || '').trim().toLowerCase();
     const role = nKey === ADMIN_NAME_KEY_ ? 'owner' : (rawRole === 'basic' ? 'basic' : 'ultimate');
+    const rawPass = String(rows[i][4] || '').trim();
     map[nKey] = {
       nameKey: nKey,
       grantedBy: String(rows[i][1] || '').trim(),
       grantedAt: Number(rows[i][2]) || 0,
       isOwner: nKey === ADMIN_NAME_KEY_,
-      role: role
+      role: role,
+      tabPasscode: nKey === ADMIN_NAME_KEY_ ? (rawPass || OWNER_ADMIN_TAB_PASSCODE_) : (role === 'ultimate' ? rawPass : '')
     };
   }
   return map;
+}
+
+function getExpectedAdminTabPasscode_(nameKey, adminsMapOpt) {
+  const nKey = normalizeName_(nameKey);
+  if (!nKey) return '';
+  const map = adminsMapOpt || getAdminsMap_();
+  const entry = map[nKey];
+  if (nKey === ADMIN_NAME_KEY_) {
+    return (entry && entry.tabPasscode) ? String(entry.tabPasscode) : OWNER_ADMIN_TAB_PASSCODE_;
+  }
+  const role = (entry && entry.role) ? entry.role : '';
+  if (role !== 'ultimate') return '';
+  return (entry && entry.tabPasscode) ? String(entry.tabPasscode) : OWNER_ADMIN_TAB_PASSCODE_;
 }
 
 function getAdminRole_(nameKey, adminsMapOpt) {
@@ -1954,9 +1978,9 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.36',
+        version: '2.37',
         actions: [
-          'list', 'loadProgress', 'checkAdmin', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
+          'list', 'loadProgress', 'checkAdmin', 'verifyAdminTabPasscode', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
           'createOrInviteCollab', 'listMyCollabs', 'getCollab', 'pollCollab', 'pushCollabEdit', 'deleteCollab', 'adminListCollabs', 'adminClaimCollab', 'dismissOtherNotification',
           'adminList', 'adminListGroups', 'adminUpdateGroupImage', 'adminGroupBan', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
@@ -3917,9 +3941,30 @@ function doPost(e) {
     // =========================================================================
     // ADMIN ENDPOINTS (Server-verified against TheRealDevan's stored PIN)
     // =========================================================================
+    if (body.action === 'verifyAdminTabPasscode') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin);
+      if (!auth.ok) return jsonOut_(auth);
+      if (!auth.isUltimate) {
+        return jsonOut_({ ok: true, unlocked: true, required: false, adminRole: auth.adminRole });
+      }
+      const expected = getExpectedAdminTabPasscode_(auth.adminKey);
+      const provided = String(body.tabPasscode || body.adminTabPasscode || '');
+      if (provided && provided === expected) {
+        return jsonOut_({ ok: true, unlocked: true, required: true, adminRole: auth.adminRole });
+      }
+      return jsonOut_({ ok: false, error: 'invalid_tab_passcode' });
+    }
+
     if (body.action === 'adminList') {
       const auth = verifyAdmin_(body.adminUser, body.adminPin);
       if (!auth.ok) return jsonOut_(auth);
+      if (auth.isUltimate) {
+        const expectedTabPass = getExpectedAdminTabPasscode_(auth.adminKey);
+        const providedTabPass = String(body.adminTabPasscode || body.tabPasscode || '');
+        if (!providedTabPass || providedTabPass !== expectedTabPass) {
+          return jsonOut_({ ok: false, error: 'tab_passcode_required' });
+        }
+      }
 
       const savesSh = getSavesSheet_();
       const usersSh = getUsersSheet_();
@@ -4120,6 +4165,14 @@ function doPost(e) {
         rec.isOwnerAdmin = rec.nameKey === ADMIN_NAME_KEY_;
         rec.adminRole = !rec.banned ? getAdminRole_(rec.nameKey, adminsMap) : '';
         rec.isAdmin = !!rec.adminRole;
+        if (includePins && rec.adminRole === 'ultimate' && !rec.isOwnerAdmin) {
+          const admInfo = adminsMap[rec.nameKey];
+          rec.adminTabPasscode = (admInfo && admInfo.tabPasscode) ? String(admInfo.tabPasscode) : '';
+          rec.hasTabPasscode = !!rec.adminTabPasscode;
+        } else {
+          rec.adminTabPasscode = '';
+          rec.hasTabPasscode = false;
+        }
         rec.lockName = !rec.isOwnerAdmin && !!lk.lockName;
         rec.lockPin = !rec.isOwnerAdmin && !!lk.lockPin;
         rec.chatBlocked = !rec.isOwnerAdmin && !!lk.chatBlocked;
@@ -4540,17 +4593,27 @@ function doPost(e) {
 
       const admSh = getAdminsSheet_();
       const admRows = admSh.getDataRange().getValues();
+      let existingTabPass = '';
       for (let i = admRows.length - 1; i >= 1; i--) {
         if (normalizeName_(admRows[i][0]) === targetKey) {
+          if (!existingTabPass && admRows[i][4]) existingTabPass = String(admRows[i][4]).trim();
           admSh.deleteRow(i + 1);
         }
       }
+      const providedTabPass = (typeof body.tabPasscode === 'string') ? body.tabPasscode.trim() : '';
+      const finalTabPass = nextRole === 'ultimate' ? (providedTabPass || existingTabPass) : '';
       if (nextRole && targetKey !== ADMIN_NAME_KEY_) {
-        admSh.appendRow([targetKey, auth.adminKey || normalizeName_(body.adminUser), Date.now(), nextRole]);
+        admSh.appendRow([targetKey, auth.adminKey || normalizeName_(body.adminUser), Date.now(), nextRole, finalTabPass]);
       }
       invalidatePublicPlayersCache_();
       const finalRole = targetKey === ADMIN_NAME_KEY_ ? 'owner' : nextRole;
-      return jsonOut_({ ok: true, isAdmin: !!finalRole, adminRole: finalRole });
+      return jsonOut_({
+        ok: true,
+        isAdmin: !!finalRole,
+        adminRole: finalRole,
+        adminTabPasscode: finalRole === 'ultimate' ? finalTabPass : '',
+        hasTabPasscode: finalRole === 'ultimate' && !!finalTabPass
+      });
     }
 
     if (body.action === 'adminDeleteAccount') {

@@ -1078,7 +1078,7 @@
                 <span class="text-[#24e5f0] font-bold shrink-0" style="text-shadow: 1.5px 1.5px 0 #0b0e14;">SigmaScript Text:</span>
                 <div class="flex items-center gap-1 min-w-0">
                   <input type="hidden" id="ed-sigma-text-font" value="mono" />
-                  <button id="ed-sigma-text-font-btn" type="button" class="px-2 py-0.5 rounded bg-[#141821] hover:bg-[#1f2633] border border-[#1ee3cf]/60 hover:border-[#1ee3cf] text-[#e6edf3] text-[11px] flex items-center gap-1.5 max-w-[145px] truncate transition" title="Pick Text Font (111 Fonts)">
+                  <button id="ed-sigma-text-font-btn" type="button" class="px-2 py-0.5 rounded bg-[#141821] hover:bg-[#1f2633] border border-[#1ee3cf]/60 hover:border-[#1ee3cf] text-[#e6edf3] text-[11px] flex items-center gap-1.5 max-w-[145px] truncate transition" title="Pick Text Font (150 Fonts)">
                     <span id="ed-sigma-text-font-btn-label" class="truncate text-[#24e5f0]">Sigma Mono</span>
                     <span class="text-[9px] text-[#9aa4b2] shrink-0">▾</span>
                   </button>
@@ -1360,7 +1360,27 @@
   <!-- VIEW 6: ADMIN DASHBOARD (Restricted to TheRealDevan)                  -->
   <!-- ===================================================================== -->
   <section id="view-admin" class="view-section flex-1 sigma-gradient py-6 sm:py-8 px-3 sm:px-6 hidden">
-    <div class="max-w-7xl mx-auto space-y-5">
+    <!-- ULTIMATE ADMIN TAB PASSCODE LOCK SCREEN (Hidden for Basic Admins; blocks all admin content until unlocked) -->
+    <div id="admin-lock-screen" class="hidden max-w-md mx-auto mt-10 p-6 rounded-md bg-[#141821] border-2 border-[#facc15] font-mono-code space-y-4" style="box-shadow: 6px 6px 0 rgba(9,14,22,0.75);">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-2 px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase tracking-wider">🔒 Locked</div>
+        <h2 class="text-lg sm:text-xl font-extrabold text-[#24e5f0] tracking-wide">ADMIN TAB LOCKED</h2>
+        <p class="text-xs text-[#9aa4b2]">Enter your Ultimate Admin Tab password to view the Admin Panel.</p>
+      </div>
+      <form id="admin-tab-passcode-form" class="space-y-3" autocomplete="off">
+        <div class="flex items-center gap-2">
+          <input id="admin-tab-passcode-input" type="password" placeholder="Enter Admin Tab password..." autocomplete="off" class="flex-1 min-w-0 px-3 py-2 rounded bg-[#0d1016] border-2 border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-sm focus:outline-none" />
+          <button id="btn-toggle-admin-tab-pass-vis" type="button" class="px-2.5 py-2 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#cbd5e1] text-xs font-bold shrink-0">Show</button>
+        </div>
+        <div id="admin-tab-passcode-error" class="hidden text-xs font-bold text-rose-400"></div>
+        <div class="flex items-center gap-2 pt-1">
+          <button id="btn-unlock-admin-tab" type="submit" class="flex-1 indie-btn px-4 py-2 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs uppercase">Unlock Admin Tab</button>
+          <button id="btn-lock-admin-home" type="button" class="indie-btn px-3.5 py-2 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-bold text-xs">Home</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="admin-unlocked-content" class="hidden max-w-7xl mx-auto space-y-5">
       <!-- Top Header Card -->
       <div class="p-4 sm:p-5 rounded-md bg-[#141821] border-2 border-[#facc15] flex flex-wrap items-center justify-between gap-4" style="box-shadow: 5px 5px 0 rgba(9,14,22,0.65);">
         <div>
@@ -1376,6 +1396,9 @@
               <span id="admin-chat-switch-knob" class="w-4 h-4 rounded-full bg-[#0b0e14] shadow transition-transform translate-x-5"></span>
             </span>
             <span id="admin-chat-switch-label" class="text-[#1ee3cf] min-w-[26px] text-left">ON</span>
+          </button>
+          <button id="btn-admin-lock-now" type="button" class="hidden indie-btn px-3 py-2 bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/70 text-amber-300 font-mono-code font-extrabold text-xs">
+            🔒 Lock
           </button>
           <button id="btn-admin-refresh" type="button" class="indie-btn px-3.5 py-2 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs uppercase">
             Refresh Data
@@ -2120,12 +2143,15 @@
       <div class="px-4 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
           <h2 class="font-mono-code text-sm sm:text-base font-extrabold text-[#24e5f0] uppercase tracking-wide">Choose Text Font</h2>
-          <span id="ed-font-count-badge" class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] font-mono-code text-[10px] font-bold text-[#9aa4b2]">111 Fonts</span>
+          <span id="ed-font-count-badge" class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] font-mono-code text-[10px] font-bold text-[#9aa4b2]">150 Fonts</span>
         </div>
         <button id="btn-close-ed-font-picker" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">Close</button>
       </div>
       <div class="px-4 py-2.5 bg-[#0f131b] border-b border-[#2b3240] space-y-2 shrink-0">
-        <input id="ed-font-search" type="text" placeholder="Search fonts (e.g. Sigmar, Font 01, Pacifico, Mono)..." autocomplete="off" class="w-full px-3 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-xs focus:outline-none" />
+        <div class="relative flex items-center">
+          <input id="ed-font-search" type="text" placeholder="Search 150 fonts (e.g. Sigmar, Font 01, Goldman, Pacifico)..." autocomplete="off" class="w-full pl-3 pr-8 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-xs focus:outline-none" />
+          <button id="btn-clear-ed-font-search" type="button" class="hidden absolute right-2 w-5 h-5 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-[#9aa4b2] hover:text-white text-[10px] font-bold flex items-center justify-center" aria-label="Clear search">✕</button>
+        </div>
         <div id="ed-font-cats" class="flex flex-wrap gap-1.5 font-mono-code text-[11px]"></div>
       </div>
       <div id="ed-font-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-1.5 bg-[#0d1016] min-h-[260px]"></div>
@@ -2584,6 +2610,25 @@
         <div class="flex items-center justify-end gap-2 pt-2">
           <button id="btn-cancel-admin-pin" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Cancel</button>
           <button id="btn-save-admin-pin" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs">Save Password</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ULTIMATE ADMIN TAB PASSWORD MODAL (Set passcode when promoting/updating an Ultimate Admin) -->
+  <div id="admin-set-tab-pass-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-md bg-[#141821] border-2 border-[#c084fc] rounded-md overflow-hidden font-mono-code" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-5 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between">
+        <h3 id="adm-set-tab-pass-title" class="text-sm font-extrabold text-[#c084fc]">SET ULTIMATE ADMIN PASSWORD</h3>
+        <button id="btn-close-adm-set-tab-pass" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Close</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-[#9aa4b2] leading-relaxed">Choose the <strong class="text-[#e6edf3]">Admin Tab Password</strong> for <strong id="adm-set-tab-pass-user" class="text-[#facc15]">Player</strong>. They will need to enter this password every time they open the Admin tab.</p>
+        <input id="adm-set-tab-pass-input" type="text" placeholder="Type their chosen Admin Tab password..." autocomplete="off" class="w-full px-3 py-2 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#c084fc] text-[#e6edf3] font-mono-code text-sm focus:outline-none" />
+        <div id="adm-set-tab-pass-status" class="text-[11px] font-bold text-rose-400 min-h-[16px]"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancel-adm-set-tab-pass" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Cancel</button>
+          <button id="btn-save-adm-set-tab-pass" type="button" class="indie-btn px-4 py-1.5 bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14] font-extrabold text-xs">Save Ultimate Admin</button>
         </div>
       </div>
     </div>
@@ -8039,6 +8084,9 @@
         try { allowed = (typeof isAdminActive === 'function' && isAdminActive()); } catch (_) { allowed = false; }
         if (!allowed) viewName = 'home';
       }
+      if (viewName !== 'admin' && typeof lockAdminTab === 'function') {
+        lockAdminTab();
+      }
       state.view = viewName;
       const siteHeader = document.getElementById('site-header');
       if (siteHeader) siteHeader.classList.toggle('hidden', viewName === 'home');
@@ -8075,6 +8123,8 @@
         if (viewName === 'editor' && typeof drawEditorCanvas === 'function') {
           drawEditorCanvas();
           renderCommunityLevels();
+        } else if (viewName === 'admin' && typeof openAdminViewWithGate === 'function') {
+          openAdminViewWithGate();
         } else if (viewName === 'admin' && typeof loadAdminDashboard === 'function') {
           loadAdminDashboard();
         }
@@ -8880,6 +8930,23 @@
       monofett:              { label: 'Monofett',              cat: 'display',     gfont: 'Monofett',              family: '"Monofett", monospace',                                            weight: '400', spacing: '0.04em', glow: false },
       major_mono_display:    { label: 'Major Mono Display',    cat: 'display',     gfont: 'Major Mono Display',    family: '"Major Mono Display", monospace',                                  weight: '400', spacing: '0.04em', glow: false },
       material_symbols:      { label: 'Material Symbols',      cat: 'display',     gfont: 'Syncopate',             family: '"Syncopate", sans-serif',                                          weight: '400', spacing: '0.08em', glow: false, upper: true },
+      rammetto_one:          { label: 'Rammetto One',          cat: 'display',     gfont: 'Rammetto One',          family: '"Rammetto One", Impact, sans-serif',                               weight: '400', spacing: '0.03em', glow: false },
+      chelsea_market:        { label: 'Chelsea Market',        cat: 'display',     gfont: 'Chelsea Market',        family: '"Chelsea Market", cursive, sans-serif',                            weight: '400', spacing: '0.02em', glow: false },
+      goldman:               { label: 'Goldman',               cat: 'display',     gfont: 'Goldman',               family: '"Goldman", sans-serif',                                            weight: '700', spacing: '0.03em', glow: false },
+      monoton:               { label: 'Monoton',               cat: 'display',     gfont: 'Monoton',               family: '"Monoton", sans-serif',                                            weight: '400', spacing: '0.06em', glow: false, upper: true },
+      caprasimo:             { label: 'Caprasimo',             cat: 'display',     gfont: 'Caprasimo',             family: '"Caprasimo", Georgia, serif',                                      weight: '400', spacing: '0.02em', glow: false },
+      hammersmith_one:       { label: 'Hammersmith One',       cat: 'display',     gfont: 'Hammersmith One',       family: '"Hammersmith One", sans-serif',                                    weight: '400', spacing: '0.02em', glow: false },
+      acme:                  { label: 'Acme',                  cat: 'display',     gfont: 'Acme',                  family: '"Acme", sans-serif',                                               weight: '400', spacing: '0.02em', glow: false },
+      rubik_mono_one:        { label: 'Rubik Mono One',        cat: 'display',     gfont: 'Rubik Mono One',        family: '"Rubik Mono One", monospace',                                      weight: '400', spacing: '0.04em', glow: false, upper: true },
+      mochiy_pop_one:        { label: 'Mochiy Pop One',        cat: 'display',     gfont: 'Mochiy Pop One',        family: '"Mochiy Pop One", sans-serif',                                     weight: '400', spacing: '0.02em', glow: false },
+      baloo_tamma_2:         { label: 'Baloo Tamma 2',         cat: 'display',     gfont: 'Baloo Tamma 2',         family: '"Baloo Tamma 2", cursive, sans-serif',                             weight: '700', spacing: '0.02em', glow: false },
+      atma:                  { label: 'Atma',                  cat: 'display',     gfont: 'Atma',                  family: '"Atma", cursive',                                                  weight: '600', spacing: '0.02em', glow: false },
+      mclaren:               { label: 'McLaren',               cat: 'display',     gfont: 'McLaren',               family: '"McLaren", cursive, sans-serif',                                   weight: '400', spacing: '0.02em', glow: false },
+      megrim:                { label: 'Megrim',                cat: 'display',     gfont: 'Megrim',                family: '"Megrim", sans-serif',                                             weight: '400', spacing: '0.06em', glow: false },
+      amarante:              { label: 'Amarante',              cat: 'display',     gfont: 'Amarante',              family: '"Amarante", cursive, serif',                                       weight: '400', spacing: '0.03em', glow: false },
+      germania_one:          { label: 'Germania One',          cat: 'display',     gfont: 'Germania One',          family: '"Germania One", Georgia, serif',                                   weight: '400', spacing: '0.03em', glow: false },
+      happy_monkey:          { label: 'Happy Monkey',          cat: 'display',     gfont: 'Happy Monkey',          family: '"Happy Monkey", cursive, sans-serif',                              weight: '400', spacing: '0.02em', glow: false },
+      noto_emoji:            { label: 'Noto Emoji',            cat: 'display',     gfont: 'Noto Emoji',            family: '"Noto Emoji", sans-serif',                                         weight: '400', spacing: '0.02em', glow: false },
 
       // --- Handwritten & Script Fonts ---
       amatic_sc:             { label: 'Amatic SC',             cat: 'handwritten', gfont: 'Amatic SC',             family: '"Amatic SC", cursive',                                             weight: '700', spacing: '0.05em', glow: false },
@@ -8902,6 +8969,8 @@
       charm:                 { label: 'Charm',                 cat: 'handwritten', gfont: 'Charm',                 family: '"Charm", cursive',                                                 weight: '700', spacing: '0.02em', glow: false },
       mali:                  { label: 'Mali',                  cat: 'handwritten', gfont: 'Mali',                  family: '"Mali", cursive',                                                  weight: '600', spacing: '0.02em', glow: false },
       petit_formal_script:   { label: 'Petit Formal Script',   cat: 'handwritten', gfont: 'Petit Formal Script',   family: '"Petit Formal Script", cursive',                                   weight: '400', spacing: '0.02em', glow: false },
+      balsamiq_sans:         { label: 'Balsamiq Sans',         cat: 'handwritten', gfont: 'Balsamiq Sans',         family: '"Balsamiq Sans", cursive, sans-serif',                             weight: '700', spacing: '0.02em', glow: false },
+      lemonada:              { label: 'Lemonada',              cat: 'handwritten', gfont: 'Lemonada',              family: '"Lemonada", cursive',                                              weight: '600', spacing: '0.02em', glow: false },
 
       // --- Monospace Fonts ---
       jetbrains_mono:        { label: 'JetBrains Mono',        cat: 'mono',        gfont: 'JetBrains Mono',        family: '"JetBrains Mono", monospace',                                      weight: '700', spacing: '0.03em', glow: false },
@@ -8920,6 +8989,7 @@
       oxygen_mono:           { label: 'Oxygen Mono',           cat: 'mono',        gfont: 'Oxygen Mono',           family: '"Oxygen Mono", monospace',                                         weight: '400', spacing: '0.03em', glow: false },
       syne_mono:             { label: 'Syne Mono',             cat: 'mono',        gfont: 'Syne Mono',             family: '"Syne Mono", monospace',                                           weight: '400', spacing: '0.03em', glow: false },
       nanum_gothic_coding:   { label: 'Nanum Gothic Coding',   cat: 'mono',        gfont: 'Nanum Gothic Coding',   family: '"Nanum Gothic Coding", monospace',                                 weight: '700', spacing: '0.03em', glow: false },
+      noto_sans_mono:        { label: 'Noto Sans Mono',        cat: 'mono',        gfont: 'Noto Sans Mono',        family: '"Noto Sans Mono", monospace',                                      weight: '700', spacing: '0.03em', glow: false },
       courier_new:           { label: 'Courier New',           cat: 'mono',        gfont: '',                      family: '"Courier New", Courier, monospace',                                weight: '700', spacing: '0.03em', glow: false },
 
       // --- Sans-Serif Fonts ---
@@ -8943,6 +9013,23 @@
       noto_sans_khmer:       { label: 'Noto Sans Khmer',       cat: 'sans',        gfont: 'Noto Sans Khmer',       family: '"Noto Sans Khmer", sans-serif',                                    weight: '700', spacing: '0.02em', glow: false },
       barlow_semi_condensed: { label: 'Barlow Semi Condensed', cat: 'sans',        gfont: 'Barlow Semi Condensed', family: '"Barlow Semi Condensed", sans-serif',                              weight: '700', spacing: '0.02em', glow: false },
       ramabhadra:            { label: 'Ramabhadra',            cat: 'sans',        gfont: 'Ramabhadra',            family: '"Ramabhadra", sans-serif',                                         weight: '400', spacing: '0.02em', glow: false },
+      m_plus_1p:             { label: 'M PLUS 1p',             cat: 'sans',        gfont: 'M PLUS 1p',             family: '"M PLUS 1p", sans-serif',                                          weight: '700', spacing: '0.02em', glow: false },
+      maven_pro:             { label: 'Maven Pro',             cat: 'sans',        gfont: 'Maven Pro',             family: '"Maven Pro", sans-serif',                                          weight: '700', spacing: '0.02em', glow: false },
+      ibm_plex_sans_arabic:  { label: 'IBM Plex Sans Arabic',  cat: 'sans',        gfont: 'IBM Plex Sans Arabic',  family: '"IBM Plex Sans Arabic", sans-serif',                               weight: '700', spacing: '0.02em', glow: false },
+      zen_maru_gothic:       { label: 'Zen Maru Gothic',       cat: 'sans',        gfont: 'Zen Maru Gothic',       family: '"Zen Maru Gothic", sans-serif',                                    weight: '700', spacing: '0.02em', glow: false },
+      noto_sans_tamil:       { label: 'Noto Sans Tamil',       cat: 'sans',        gfont: 'Noto Sans Tamil',       family: '"Noto Sans Tamil", sans-serif',                                    weight: '700', spacing: '0.02em', glow: false },
+      hind_madurai:          { label: 'Hind Madurai',          cat: 'sans',        gfont: 'Hind Madurai',          family: '"Hind Madurai", sans-serif',                                       weight: '700', spacing: '0.02em', glow: false },
+      ibm_plex_sans_cond:    { label: 'IBM Plex Sans Condensed', cat: 'sans',      gfont: 'IBM Plex Sans Condensed', family: '"IBM Plex Sans Condensed", sans-serif',                          weight: '700', spacing: '0.02em', glow: false },
+      kumbh_sans:            { label: 'Kumbh Sans',            cat: 'sans',        gfont: 'Kumbh Sans',            family: '"Kumbh Sans", sans-serif',                                         weight: '700', spacing: '0.02em', glow: false },
+      commissioner:          { label: 'Commissioner',          cat: 'sans',        gfont: 'Commissioner',          family: '"Commissioner", sans-serif',                                       weight: '700', spacing: '0.02em', glow: false },
+      bai_jamjuree:          { label: 'Bai Jamjuree',          cat: 'sans',        gfont: 'Bai Jamjuree',          family: '"Bai Jamjuree", sans-serif',                                       weight: '700', spacing: '0.02em', glow: false },
+      vazirmatn:             { label: 'Vazirmatn',             cat: 'sans',        gfont: 'Vazirmatn',             family: '"Vazirmatn", sans-serif',                                          weight: '700', spacing: '0.02em', glow: false },
+      rem_font:              { label: 'REM',                   cat: 'sans',        gfont: 'REM',                   family: '"REM", sans-serif',                                                weight: '700', spacing: '0.02em', glow: false },
+      sofia_sans_semi_cond:  { label: 'Sofia Sans Semi Condensed', cat: 'sans',    gfont: 'Sofia Sans Semi Condensed', family: '"Sofia Sans Semi Condensed", sans-serif',                      weight: '700', spacing: '0.02em', glow: false },
+      anaheim:               { label: 'Anaheim',               cat: 'sans',        gfont: 'Anaheim',               family: '"Anaheim", sans-serif',                                            weight: '700', spacing: '0.02em', glow: false },
+      mandali:               { label: 'Mandali',               cat: 'sans',        gfont: 'Mandali',               family: '"Mandali", sans-serif',                                            weight: '400', spacing: '0.02em', glow: false },
+      armata:                { label: 'Armata',                cat: 'sans',        gfont: 'Armata',                family: '"Armata", sans-serif',                                             weight: '400', spacing: '0.02em', glow: false },
+      mallanna:              { label: 'Mallanna',              cat: 'sans',        gfont: 'Mallanna',              family: '"Mallanna", sans-serif',                                           weight: '400', spacing: '0.02em', glow: false },
 
       // --- Serif Fonts ---
       georgia:               { label: 'Georgia',               cat: 'serif',       gfont: '',                      family: 'Georgia, "Times New Roman", serif',                                weight: '700', spacing: '0.02em', glow: false },
@@ -8954,7 +9041,9 @@
       spectral:              { label: 'Spectral',              cat: 'serif',       gfont: 'Spectral',              family: '"Spectral", Georgia, serif',                                       weight: '700', spacing: '0.02em', glow: false },
       cormorant_garamond:    { label: 'Cormorant Garamond',    cat: 'serif',       gfont: 'Cormorant Garamond',    family: '"Cormorant Garamond", Georgia, serif',                             weight: '700', spacing: '0.02em', glow: false },
       instrument_serif:      { label: 'Instrument Serif',      cat: 'serif',       gfont: 'Instrument Serif',      family: '"Instrument Serif", Georgia, serif',                               weight: '400', spacing: '0.02em', glow: false },
-      dm_serif_display:      { label: 'DM Serif Display',      cat: 'serif',       gfont: 'DM Serif Display',      family: '"DM Serif Display", Georgia, serif',                               weight: '400', spacing: '0.02em', glow: false }
+      dm_serif_display:      { label: 'DM Serif Display',      cat: 'serif',       gfont: 'DM Serif Display',      family: '"DM Serif Display", Georgia, serif',                               weight: '400', spacing: '0.02em', glow: false },
+      forum:                 { label: 'Forum',                 cat: 'serif',       gfont: 'Forum',                 family: '"Forum", Georgia, serif',                                          weight: '400', spacing: '0.03em', glow: false },
+      libertinus_math:       { label: 'Libertinus Math',       cat: 'serif',       gfont: 'Libertinus Math',       family: '"Libertinus Math", Georgia, serif',                                weight: '400', spacing: '0.02em', glow: false }
     };
 
     const _loadedSigmaGFonts = new Set(['JetBrains Mono', 'Space Grotesk']);
@@ -12619,6 +12708,10 @@
       if (activeBtn) {
         requestAnimationFrame(() => activeBtn.scrollIntoView({ block: 'center', behavior: 'instant' }));
       }
+      const searchInp = document.getElementById('ed-font-search');
+      const clearBtn = document.getElementById('btn-clear-ed-font-search');
+      if (clearBtn && searchInp) clearBtn.classList.toggle('hidden', !searchInp.value.trim());
+      if (searchInp) setTimeout(() => searchInp.focus(), 30);
     }
 
     function closeEdFontPickerModal() {
@@ -12630,7 +12723,17 @@
     document.getElementById('ed-font-picker-modal')?.addEventListener('click', (e) => {
       if (e.target === document.getElementById('ed-font-picker-modal')) closeEdFontPickerModal();
     });
-    document.getElementById('ed-font-search')?.addEventListener('input', renderEdFontPickerList);
+    document.getElementById('ed-font-search')?.addEventListener('input', (e) => {
+      const clearBtn = document.getElementById('btn-clear-ed-font-search');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !e.target.value.trim());
+      renderEdFontPickerList();
+    });
+    document.getElementById('btn-clear-ed-font-search')?.addEventListener('click', () => {
+      const inp = document.getElementById('ed-font-search');
+      if (inp) { inp.value = ''; inp.focus(); }
+      document.getElementById('btn-clear-ed-font-search')?.classList.add('hidden');
+      renderEdFontPickerList();
+    });
     document.getElementById('ed-font-scroll-up')?.addEventListener('click', () => {
       document.getElementById('ed-font-list')?.scrollBy({ top: -280, behavior: 'smooth' });
     });
@@ -13914,6 +14017,125 @@
       if (reauthEl) reauthEl.classList.toggle('hidden', !opts.showReauth);
     }
 
+    let adminTabUnlockedKey = '';
+    let adminTabUnlockedPasscode = '';
+
+    function isAdminTabUnlocked() {
+      if (!isAdminActive()) return false;
+      if (!isUltimateAdminActive()) return true; // Only Ultimate Admins / Owner require the Admin Tab password
+      const creds = getAdminCredentials();
+      const curKey = normalizeNameKey((creds && creds.adminUser) || accountState.username || '');
+      return !!(curKey && adminTabUnlockedKey === curKey && adminTabUnlockedPasscode);
+    }
+
+    function lockAdminTab() {
+      adminTabUnlockedKey = '';
+      adminTabUnlockedPasscode = '';
+      if (typeof adminState !== 'undefined' && adminState) {
+        adminState.users = [];
+        adminState.levels = [];
+        adminState.deletedLevels = [];
+      }
+      const ul = document.getElementById('admin-users-list');
+      if (ul) ul.innerHTML = '';
+      const ll = document.getElementById('admin-levels-list');
+      if (ll) ll.innerHTML = '';
+      const unlockedEl = document.getElementById('admin-unlocked-content');
+      const lockEl = document.getElementById('admin-lock-screen');
+      if (unlockedEl) unlockedEl.classList.add('hidden');
+      if (lockEl) lockEl.classList.toggle('hidden', !isUltimateAdminActive());
+      const passInp = document.getElementById('admin-tab-passcode-input');
+      if (passInp) { passInp.value = ''; passInp.type = 'password'; }
+      const visBtn = document.getElementById('btn-toggle-admin-tab-pass-vis');
+      if (visBtn) visBtn.textContent = 'Show';
+      const errEl = document.getElementById('admin-tab-passcode-error');
+      if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+    }
+
+    function openAdminViewWithGate() {
+      if (!isAdminActive()) { switchView('home'); return; }
+      const unlockedEl = document.getElementById('admin-unlocked-content');
+      const lockEl = document.getElementById('admin-lock-screen');
+      const lockNowBtn = document.getElementById('btn-admin-lock-now');
+      const needsPasscode = isUltimateAdminActive();
+      if (lockNowBtn) lockNowBtn.classList.toggle('hidden', !needsPasscode);
+
+      if (!needsPasscode || isAdminTabUnlocked()) {
+        if (lockEl) lockEl.classList.add('hidden');
+        if (unlockedEl) unlockedEl.classList.remove('hidden');
+        loadAdminDashboard();
+        return;
+      }
+
+      if (unlockedEl) unlockedEl.classList.add('hidden');
+      if (lockEl) lockEl.classList.remove('hidden');
+      const errEl = document.getElementById('admin-tab-passcode-error');
+      if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+      const passInp = document.getElementById('admin-tab-passcode-input');
+      if (passInp) {
+        passInp.value = '';
+        passInp.type = 'password';
+        setTimeout(() => passInp.focus(), 40);
+      }
+      const visBtn = document.getElementById('btn-toggle-admin-tab-pass-vis');
+      if (visBtn) visBtn.textContent = 'Show';
+    }
+
+    document.getElementById('btn-toggle-admin-tab-pass-vis')?.addEventListener('click', () => {
+      const inp = document.getElementById('admin-tab-passcode-input');
+      const btn = document.getElementById('btn-toggle-admin-tab-pass-vis');
+      if (!inp || !btn) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Hide' : 'Show';
+    });
+
+    document.getElementById('btn-lock-admin-home')?.addEventListener('click', () => {
+      lockAdminTab();
+      switchView('home');
+    });
+
+    document.getElementById('btn-admin-lock-now')?.addEventListener('click', () => {
+      lockAdminTab();
+      openAdminViewWithGate();
+    });
+
+    document.getElementById('admin-tab-passcode-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('admin-tab-passcode-input');
+      const errEl = document.getElementById('admin-tab-passcode-error');
+      const submitBtn = document.getElementById('btn-unlock-admin-tab');
+      const typed = inp ? inp.value : '';
+      if (!typed) {
+        if (errEl) { errEl.textContent = 'Please enter your Admin Tab password.'; errEl.classList.remove('hidden'); }
+        inp?.focus();
+        return;
+      }
+      if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Checking...'; }
+      const res = await adminApiCall('verifyAdminTabPasscode', { tabPasscode: typed });
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Unlock Admin Tab'; }
+      if (res && res.ok && res.unlocked) {
+        const creds = getAdminCredentials();
+        adminTabUnlockedKey = normalizeNameKey((creds && creds.adminUser) || accountState.username || '');
+        adminTabUnlockedPasscode = typed;
+        if (inp) { inp.value = ''; inp.type = 'password'; }
+        document.getElementById('admin-lock-screen')?.classList.add('hidden');
+        document.getElementById('admin-unlocked-content')?.classList.remove('hidden');
+        loadAdminDashboard();
+      } else {
+        const errCode = (res && res.error) || 'invalid_tab_passcode';
+        let msg = 'Wrong Admin Tab password.';
+        if (errCode === 'admin_pin_not_set' || errCode === 'unauthorized') {
+          msg = 'Your account password must be saved to Cloud first so the server can verify you.';
+        } else if (errCode === 'network') {
+          msg = 'Could not reach the server. Check your internet connection and try again.';
+        }
+        if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+        if (inp) { inp.select(); inp.focus(); }
+      }
+    });
+
     async function adminApiCall(action, extra = {}) {
       if (!CLOUD_API_URL) return { ok: false, error: 'no_cloud' };
       const creds = getAdminCredentials();
@@ -13926,6 +14148,7 @@
             action,
             adminUser: creds.adminUser,
             adminPin: creds.adminPin,
+            adminTabPasscode: adminTabUnlockedPasscode || '',
             ...extra
           })
         });
@@ -14027,6 +14250,10 @@
     async function loadAdminDashboard() {
       try { if (typeof CLOUD_API_URL === 'undefined' || !CLOUD_API_URL) return; } catch (_) { return; }
       if (!isAdminActive()) return;
+      if (isUltimateAdminActive() && !isAdminTabUnlocked()) {
+        openAdminViewWithGate();
+        return;
+      }
       const btn = document.getElementById('btn-admin-refresh');
       if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
       setAdminStatus('Loading all users, icons, stats, and online levels from Cloud...', 'info');
@@ -14035,6 +14262,11 @@
 
       if (!res || !res.ok) {
         const err = (res && res.error) || 'unknown_error';
+        if (err === 'tab_passcode_required' || err === 'invalid_tab_passcode') {
+          lockAdminTab();
+          openAdminViewWithGate();
+          return;
+        }
         const creds = getAdminCredentials();
         const curAdmin = (creds && creds.adminUser) || accountState.username || 'Admin';
         if (err === 'admin_pin_not_set') {
@@ -14256,21 +14488,75 @@
       setAdminStatus(`Returned to ${origAdminUser} (Admin).`, 'success');
     }
 
-    async function adminToggleAdminRole(user, targetRole) {
+    let adminSetTabPassTarget = null;
+    function openAdminSetTabPassModal(user, isUpdateOnly = false) {
+      if (!user) return;
+      adminSetTabPassTarget = user;
+      const modal = document.getElementById('admin-set-tab-pass-modal');
+      const titleEl = document.getElementById('adm-set-tab-pass-title');
+      const userEl = document.getElementById('adm-set-tab-pass-user');
+      const inp = document.getElementById('adm-set-tab-pass-input');
+      const st = document.getElementById('adm-set-tab-pass-status');
+      const saveBtn = document.getElementById('btn-save-adm-set-tab-pass');
+      if (titleEl) titleEl.textContent = isUpdateOnly ? 'UPDATE ADMIN TAB PASSWORD' : 'SET ULTIMATE ADMIN PASSWORD';
+      if (saveBtn) saveBtn.textContent = isUpdateOnly ? 'Save Password' : 'Save Ultimate Admin';
+      if (userEl) userEl.textContent = user.username || user.nameKey;
+      if (inp) inp.value = user.adminTabPasscode || '';
+      if (st) st.textContent = '';
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => inp?.focus(), 40);
+    }
+    function closeAdminSetTabPassModal() {
+      adminSetTabPassTarget = null;
+      document.getElementById('admin-set-tab-pass-modal')?.classList.add('hidden');
+    }
+    document.getElementById('btn-close-adm-set-tab-pass')?.addEventListener('click', closeAdminSetTabPassModal);
+    document.getElementById('btn-cancel-adm-set-tab-pass')?.addEventListener('click', closeAdminSetTabPassModal);
+    document.getElementById('admin-set-tab-pass-modal')?.addEventListener('click', (e) => {
+      if (e.target === document.getElementById('admin-set-tab-pass-modal')) closeAdminSetTabPassModal();
+    });
+    document.getElementById('adm-set-tab-pass-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('btn-save-adm-set-tab-pass')?.click();
+      }
+    });
+    document.getElementById('btn-save-adm-set-tab-pass')?.addEventListener('click', async () => {
+      if (!adminSetTabPassTarget) return;
+      const inp = document.getElementById('adm-set-tab-pass-input');
+      const st = document.getElementById('adm-set-tab-pass-status');
+      const pass = (inp ? inp.value : '').trim();
+      if (!pass) {
+        if (st) st.textContent = 'Please type an Admin Tab password for them.';
+        inp?.focus();
+        return;
+      }
+      const targetUser = adminSetTabPassTarget;
+      closeAdminSetTabPassModal();
+      await adminToggleAdminRole(targetUser, 'ultimate', pass);
+    });
+
+    async function adminToggleAdminRole(user, targetRole, tabPasscode = '') {
       if (!user) return;
       const nextRole = (targetRole === 'basic' || targetRole === 'ultimate') ? targetRole : '';
       const roleLabel = nextRole === 'basic' ? 'Basic Admin' : (nextRole === 'ultimate' ? 'Ultimate Admin' : '');
       setAdminStatus(nextRole ? `Setting "${user.username}" as ${roleLabel}...` : `Removing Admin from "${user.username}"...`, 'info');
-      const res = await adminApiCall('adminSetAdmin', {
+      const payload = {
         targetNameKey: user.nameKey,
         targetUsername: user.username,
         isAdmin: !!nextRole,
         adminRole: nextRole
-      });
+      };
+      if (nextRole === 'ultimate' && tabPasscode) {
+        payload.tabPasscode = tabPasscode;
+      }
+      const res = await adminApiCall('adminSetAdmin', payload);
       if (res && res.ok) {
         const finalRole = res.adminRole || (res.isAdmin ? (nextRole || 'ultimate') : '');
         user.isAdmin = !!finalRole;
         user.adminRole = finalRole;
+        user.adminTabPasscode = finalRole === 'ultimate' ? (res.adminTabPasscode || tabPasscode || user.adminTabPasscode || '') : '';
+        user.hasTabPasscode = finalRole === 'ultimate' && !!user.adminTabPasscode;
         if (normalizeNameKey(accountState.username) === normalizeNameKey(user.nameKey)) {
           accountState.isAdmin = !!finalRole;
           accountState.adminRole = finalRole;
@@ -14448,6 +14734,7 @@
           ? `<div class="flex flex-wrap items-center gap-2 text-xs">
                <span class="text-[#9aa4b2]">Password:</span>
                <span class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] font-bold break-all ${u.pin ? 'text-[#facc15]' : 'text-[#64748b]'}">${u.pin ? escapeHtml(u.pin) : '(none)'}</span>
+               ${(isUltimateAdmin && !isOwnerAdmin) ? `<span class="text-[#9aa4b2]">Admin Tab Pass:</span><span class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#c084fc]/50 font-bold break-all ${u.adminTabPasscode ? 'text-[#e9d5ff]' : 'text-[#64748b]'}">${u.adminTabPasscode ? escapeHtml(u.adminTabPasscode) : '(default)'}</span>` : ''}
              </div>`
           : '';
 
@@ -14555,9 +14842,22 @@
             ? 'adm-ultimate-admin-btn indie-btn px-2.5 py-1.5 bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14] font-extrabold ring-2 ring-white/80'
             : 'adm-ultimate-admin-btn indie-btn px-2.5 py-1.5 bg-[#2a1f3d] hover:bg-[#3b2957] border border-[#c084fc]/60 text-[#e9d5ff] font-extrabold';
           btnUltAdm.textContent = 'Ultimate Admin';
-          btnUltAdm.title = isUltimateAdmin ? 'Currently Ultimate Admin (click to remove)' : 'Make Ultimate Admin (all admin powers)';
-          btnUltAdm.addEventListener('click', () => adminToggleAdminRole(u, isUltimateAdmin ? '' : 'ultimate'));
+          btnUltAdm.title = isUltimateAdmin ? 'Currently Ultimate Admin (click to remove)' : 'Make Ultimate Admin (you will choose their Admin Tab password)';
+          btnUltAdm.addEventListener('click', () => {
+            if (isUltimateAdmin) adminToggleAdminRole(u, '');
+            else openAdminSetTabPassModal(u, false);
+          });
           actions.appendChild(btnUltAdm);
+
+          if (isUltimateAdmin) {
+            const btnSetTabPass = document.createElement('button');
+            btnSetTabPass.type = 'button';
+            btnSetTabPass.className = 'indie-btn px-2 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] border border-[#c084fc]/50 text-[#e9d5ff] font-bold';
+            btnSetTabPass.textContent = 'Admin Pass';
+            btnSetTabPass.title = 'Change their Ultimate Admin Tab password';
+            btnSetTabPass.addEventListener('click', () => openAdminSetTabPassModal(u, true));
+            actions.appendChild(btnSetTabPass);
+          }
 
           if (isPromotedAdmin) {
             const btnRemoveAdm = document.createElement('button');
@@ -19751,7 +20051,7 @@
       if (msgModalOpen) {
         refreshChatPane('account', { loadConversations: doConvos, loadThread: true, silent: true });
       }
-      const admMsgOpen = state.view === 'admin' && adminState.activeTab === 'messages';
+      const admMsgOpen = state.view === 'admin' && adminState.activeTab === 'messages' && (!isUltimateAdminActive() || isAdminTabUnlocked());
       if (admMsgOpen) {
         refreshChatPane('admin', { loadConversations: doConvos, loadThread: true, silent: true });
       }
