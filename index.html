@@ -923,7 +923,7 @@
           <!-- Block Designs Picker (42 Styles for Walls / Blocks) -->
           <div id="ed-block-design-panel" class="p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-2 font-mono-code text-[11px]">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[#facc15] font-extrabold uppercase tracking-wider">Block Designs (42)</span>
+              <span class="text-[#facc15] font-extrabold uppercase tracking-wider">Block Designs (92)</span>
               <span id="ed-block-design-label" class="text-[#1ee3cf] font-bold text-[10px] truncate">Classic Stone</span>
             </div>
             <div id="ed-block-design-grid" class="grid grid-cols-4 gap-1.5 max-h-[200px] overflow-y-auto custom-scroll pr-0.5"></div>
@@ -8647,9 +8647,9 @@
           level: compactLevel,
           ownerToken: (typeof accountState !== 'undefined' && accountState && accountState.ownerToken) ? accountState.ownerToken : ''
         };
-        if (adminCreds && adminCreds.adminPin) {
+        if (adminCreds && adminCreds.adminUser) {
           postPayload.adminUser = adminCreds.adminUser;
-          postPayload.adminPin = adminCreds.adminPin;
+          if (adminCreds.adminPin) postPayload.adminPin = adminCreds.adminPin;
         }
         const res = await fetch(CLOUD_API_URL, {
           method: 'POST',
@@ -9137,7 +9137,59 @@
       { id: 'ss_toxic',     label: 'Toxic Ooze',         short: 'Toxic',     swatch: '#142608', accent: '#a3e635' },
       { id: 'ss_blueprint', label: 'Blueprint Grid',     short: 'Blueprnt',  swatch: '#0f296b', accent: '#93c5fd' },
       { id: 'ss_carbon',    label: 'Carbon Fiber',       short: 'Carbon',    swatch: '#141418', accent: '#52525b' },
-      { id: 'ss_hologram',  label: 'Holo Prism',         short: 'Holo',      swatch: '#111827', accent: '#67e8f9' }
+      { id: 'ss_hologram',  label: 'Holo Prism',         short: 'Holo',      swatch: '#111827', accent: '#67e8f9' },
+      // 30 More Iconic Geometry Dash Block Designs
+      { id: 'gd_backontrack',  label: 'GD Back on Track',    short: 'BackTrk',  swatch: '#1d4ed8', accent: '#ffffff' },
+      { id: 'gd_dryout',       label: 'GD Dry Out',          short: 'Dry Out',  swatch: '#78350f', accent: '#fbbf24' },
+      { id: 'gd_baseafterbase',label: 'GD Base After Base',  short: 'BaseAB',   swatch: '#312e81', accent: '#c7d2fe' },
+      { id: 'gd_cantletgo',    label: "GD Can't Let Go",     short: 'CantLet',  swatch: '#3b0718', accent: '#f43f5e' },
+      { id: 'gd_jumper',       label: 'GD Jumper',           short: 'Jumper',   swatch: '#4c1d95', accent: '#a3e635' },
+      { id: 'gd_timemachine',  label: 'GD Time Machine',     short: 'TimeMch',  swatch: '#831843', accent: '#22d3ee' },
+      { id: 'gd_cycles',       label: 'GD Cycles Gear',      short: 'Cycles',   swatch: '#1e293b', accent: '#38bdf8' },
+      { id: 'gd_xstep',        label: 'GD xStep',            short: 'xStep',    swatch: '#042f2e', accent: '#2dd4bf' },
+      { id: 'gd_clutterfunk',  label: 'GD Clutterfunk',      short: 'Clutter',  swatch: '#18181b', accent: '#ef4444' },
+      { id: 'gd_toe1',         label: 'GD Theory 1',         short: 'ToE 1',    swatch: '#1e1b4b', accent: '#67e8f9' },
+      { id: 'gd_electrodynamix',label:'GD Electrodynamix',   short: 'ElectroD', swatch: '#09090b', accent: '#facc15' },
+      { id: 'gd_geodom',       label: 'GD Geo Dominator',    short: 'GeoDom',   swatch: '#111827', accent: '#4ade80' },
+      { id: 'gd_explorers',    label: 'GD 2.2 Explorers',    short: 'Explore',  swatch: '#0b192c', accent: '#38bdf8' },
+      { id: 'gd_bloodbath',    label: 'GD Bloodbath',        short: 'Bloodbth', swatch: '#1c0406', accent: '#dc2626' },
+      { id: 'gd_ninecircles',  label: 'GD Nine Circles',     short: '9Circles', swatch: '#060919', accent: '#3b82f6' },
+      { id: 'gd_sonicwave',    label: 'GD Sonic Wave',       short: 'SonicWv',  swatch: '#03152e', accent: '#22d3ee' },
+      { id: 'gd_cataclysm',    label: 'GD Cataclysm',        short: 'Cataclym', swatch: '#1c0a04', accent: '#f97316' },
+      { id: 'gd_slaughterhouse',label:'GD Slaughterhouse',   short: 'Slaughtr', swatch: '#090204', accent: '#f43f5e' },
+      { id: 'gd_limbo',        label: 'GD Limbo Keys',       short: 'Limbo',    swatch: '#0c1222', accent: '#facc15' },
+      { id: 'gd_tidalwave',    label: 'GD Tidal Wave',       short: 'TidalWv',  swatch: '#083344', accent: '#fde047' },
+      { id: 'gd_changeofscene',label: 'GD Change of Scene',  short: 'Scene',    swatch: '#450a0a', accent: '#fbbf24' },
+      { id: 'gd_ispy',         label: 'GD iSpy Eye',         short: 'iSpy',     swatch: '#09090b', accent: '#ec4899' },
+      { id: 'gd_b_bee',        label: 'GD B Honeybee',       short: 'GD B',     swatch: '#422006', accent: '#facc15' },
+      { id: 'gd_acropolis',    label: 'GD Acropolis',        short: 'Acropls',  swatch: '#cbd5e1', accent: '#f59e0b' },
+      { id: 'gd_astral',       label: 'GD Astral Divinity',  short: 'Astral',   swatch: '#1b0736', accent: '#e879f9' },
+      { id: 'gd_occular',      label: 'GD Ocular Miracle',   short: 'Ocular',   swatch: '#e2e8f0', accent: '#06b6d4' },
+      { id: 'gd_sakupen',      label: 'GD Sakupen Hell',     short: 'Sakupen',  swatch: '#2a0404', accent: '#ef4444' },
+      { id: 'gd_tower',        label: 'GD 2.2 The Tower',    short: 'Tower',    swatch: '#292524', accent: '#84cc16' },
+      { id: 'gd_sewers',       label: 'GD 2.2 Sewers',       short: 'Sewers',   swatch: '#1f2937', accent: '#22c55e' },
+      { id: 'gd_retro22',      label: 'GD 2.2 Retro',        short: 'Retro2.2', swatch: '#1e1b4b', accent: '#818cf8' },
+      // 20 More Original Block Designs
+      { id: 'ss_diamond',      label: 'Diamond Ore',         short: 'Diamond',  swatch: '#1e293b', accent: '#22d3ee' },
+      { id: 'ss_ruby',         label: 'Ruby Crystal',        short: 'Ruby',     swatch: '#4c0519', accent: '#fb7185' },
+      { id: 'ss_cyberpink',    label: 'Cyberpunk Pink',      short: 'CyberPnk', swatch: '#120821', accent: '#f472b6' },
+      { id: 'ss_solar',        label: 'Solar Flare',         short: 'Solar',    swatch: '#431407', accent: '#fde047' },
+      { id: 'ss_void',         label: 'Void Portal',         short: 'Void',     swatch: '#05020d', accent: '#a855f7' },
+      { id: 'ss_frostbrick',   label: 'Frozen Brick',        short: 'Frost',    swatch: '#0c4a6e', accent: '#f0f9ff' },
+      { id: 'ss_jungle',       label: 'Jungle Ruins',        short: 'Jungle',   swatch: '#3f2e18', accent: '#22c55e' },
+      { id: 'ss_desert',       label: 'Egyptian Gold',       short: 'Egypt',    swatch: '#713f12', accent: '#facc15' },
+      { id: 'ss_steampunk',    label: 'Steampunk Brass',     short: 'Steam',    swatch: '#451a03', accent: '#d97706' },
+      { id: 'ss_arcade',       label: 'Arcade Cabinet',      short: 'Arcade',   swatch: '#09090b', accent: '#38bdf8' },
+      { id: 'ss_prism',        label: 'Crystal Prism',       short: 'Prism',    swatch: '#1e1b4b', accent: '#67e8f9' },
+      { id: 'ss_plasma',       label: 'Plasma Core',         short: 'Plasma',   swatch: '#0f172a', accent: '#c084fc' },
+      { id: 'ss_bamboo',       label: 'Bamboo Wall',         short: 'Bamboo',   swatch: '#14532d', accent: '#4ade80' },
+      { id: 'ss_chess',        label: 'Marble Chess',        short: 'Chess',    swatch: '#18181b', accent: '#f8fafc' },
+      { id: 'ss_magmacube',    label: 'Magma Cube',          short: 'MagmaCb',  swatch: '#1c1917', accent: '#fb923c' },
+      { id: 'ss_cloud',        label: 'Sky Cloud',           short: 'Cloud',    swatch: '#0284c7', accent: '#ffffff' },
+      { id: 'ss_synthwave',    label: 'Synthwave Sun',       short: 'Synth',    swatch: '#2e1065', accent: '#f43f5e' },
+      { id: 'ss_coral',        label: 'Ocean Coral',         short: 'Coral',    swatch: '#0f3d3e', accent: '#fb7185' },
+      { id: 'ss_quantum',      label: 'Quantum Cube',        short: 'Quantum',  swatch: '#041219', accent: '#2dd4bf' },
+      { id: 'ss_royal',        label: 'Royal Crown',         short: 'Royal',    swatch: '#450a0a', accent: '#facc15' }
     ];
 
     function drawStyledWallBlock(tctx, px, py, ts, styleId = 'stone', hash = 0) {
@@ -9739,6 +9791,520 @@
         tctx.strokeStyle = '#67e8f9';
         tctx.lineWidth = 1.6;
         tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'gd_backontrack') {
+        tctx.fillStyle = '#1e3a8a';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#2563eb';
+        tctx.fillRect(px + 3, py + 3, ts - 6, ts - 6);
+        tctx.fillStyle = '#1d4ed8';
+        tctx.fillRect(px + ts * 0.25, py + ts * 0.25, ts * 0.5, ts * 0.5);
+        tctx.strokeStyle = '#ffffff';
+        tctx.lineWidth = 1.8;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+      } else if (st === 'gd_dryout') {
+        tctx.fillStyle = '#451a03';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#92400e';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.fillStyle = '#fbbf24';
+        tctx.fillRect(px + ts * 0.18, py + ts * 0.18, ts * 0.64, Math.max(2, ts * 0.12));
+        tctx.fillRect(px + ts * 0.18, py + ts * 0.70, ts * 0.64, Math.max(2, ts * 0.12));
+        tctx.strokeStyle = '#fde68a';
+        tctx.lineWidth = 1.4;
+        tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'gd_baseafterbase') {
+        tctx.fillStyle = '#1e1b4b';
+        tctx.fillRect(px, py, ts, ts);
+        for (let i = 0; i < 4; i++) {
+          tctx.fillStyle = i % 2 === 0 ? '#4338ca' : '#312e81';
+          tctx.fillRect(px + 2, py + 2 + i * ((ts - 4) / 4), ts - 4, (ts - 4) / 4 - 0.5);
+        }
+        tctx.strokeStyle = '#e0e7ff';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+      } else if (st === 'gd_cantletgo') {
+        tctx.fillStyle = '#1a040c';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#f43f5e';
+        tctx.lineWidth = 1.8;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.strokeStyle = '#9f1239';
+        tctx.lineWidth = 1.2;
+        tctx.strokeRect(px + ts * 0.2, py + ts * 0.2, ts * 0.6, ts * 0.6);
+        tctx.fillStyle = '#fb7185';
+        tctx.beginPath(); tctx.arc(px + ts * 0.5, py + ts * 0.5, Math.max(2, ts * 0.14), 0, Math.PI * 2); tctx.fill();
+      } else if (st === 'gd_jumper') {
+        tctx.fillStyle = '#2e1065';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#a3e635';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.beginPath(); tctx.arc(px + ts * 0.5, py + ts * 0.5, ts * 0.26, 0, Math.PI * 2); tctx.stroke();
+        tctx.fillStyle = '#c084fc';
+        const d = Math.max(2, ts * 0.12);
+        tctx.fillRect(px + 3, py + 3, d, d); tctx.fillRect(px + ts - 3 - d, py + 3, d, d);
+        tctx.fillRect(px + 3, py + ts - 3 - d, d, d); tctx.fillRect(px + ts - 3 - d, py + ts - 3 - d, d, d);
+      } else if (st === 'gd_timemachine') {
+        tctx.fillStyle = '#831843';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#0e7490';
+        tctx.beginPath();
+        tctx.moveTo(px + ts, py); tctx.lineTo(px + ts, py + ts); tctx.lineTo(px, py + ts);
+        tctx.closePath(); tctx.fill();
+        tctx.strokeStyle = '#ffffff';
+        tctx.lineWidth = 1.6;
+        tctx.beginPath(); tctx.moveTo(px + 2, py + ts - 2); tctx.lineTo(px + ts - 2, py + 2); tctx.stroke();
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+      } else if (st === 'gd_cycles') {
+        tctx.fillStyle = '#0f172a';
+        tctx.fillRect(px, py, ts, ts);
+        const cx = px + ts * 0.5, cy = py + ts * 0.5;
+        tctx.strokeStyle = '#38bdf8';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.fillStyle = '#475569';
+        for (let a = 0; a < 8; a++) {
+          const ang = (Math.PI / 4) * a;
+          tctx.beginPath(); tctx.arc(cx + Math.cos(ang) * ts * 0.26, cy + Math.sin(ang) * ts * 0.26, Math.max(1.5, ts * 0.08), 0, Math.PI * 2); tctx.fill();
+        }
+        tctx.fillStyle = '#1e293b';
+        tctx.beginPath(); tctx.arc(cx, cy, ts * 0.22, 0, Math.PI * 2); tctx.fill();
+        tctx.fillStyle = '#38bdf8';
+        tctx.beginPath(); tctx.arc(cx, cy, ts * 0.1, 0, Math.PI * 2); tctx.fill();
+      } else if (st === 'gd_xstep') {
+        tctx.fillStyle = '#042f2e';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#2dd4bf';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.strokeStyle = '#14b8a6';
+        tctx.lineWidth = 1.4;
+        tctx.strokeRect(px + ts * 0.2, py + ts * 0.2, ts * 0.6, ts * 0.6);
+        tctx.fillStyle = '#5eead4';
+        tctx.fillRect(px + ts * 0.38, py + ts * 0.38, ts * 0.24, ts * 0.24);
+      } else if (st === 'gd_clutterfunk') {
+        tctx.fillStyle = '#18181b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#ef4444';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.strokeStyle = '#7f1d1d';
+        tctx.beginPath();
+        tctx.moveTo(px + 2, py + 2); tctx.lineTo(px + ts - 2, py + ts - 2);
+        tctx.moveTo(px + ts - 2, py + 2); tctx.lineTo(px + 2, py + ts - 2);
+        tctx.stroke();
+        tctx.fillStyle = '#fca5a5';
+        tctx.fillRect(px + ts * 0.38, py + ts * 0.38, ts * 0.24, ts * 0.24);
+      } else if (st === 'gd_toe1') {
+        tctx.fillStyle = '#1e1b4b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#818cf8';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        const cx = px + ts * 0.5, cy = py + ts * 0.5, r = ts * 0.32;
+        tctx.fillStyle = '#22d3ee';
+        tctx.beginPath();
+        tctx.moveTo(cx, cy - r); tctx.lineTo(cx + r, cy); tctx.lineTo(cx, cy + r); tctx.lineTo(cx - r, cy);
+        tctx.closePath(); tctx.fill();
+      } else if (st === 'gd_electrodynamix') {
+        tctx.fillStyle = '#09090b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#facc15';
+        tctx.lineWidth = 1.8;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.fillStyle = '#facc15';
+        tctx.beginPath();
+        tctx.moveTo(px + ts * 0.58, py + ts * 0.14);
+        tctx.lineTo(px + ts * 0.28, py + ts * 0.54);
+        tctx.lineTo(px + ts * 0.50, py + ts * 0.54);
+        tctx.lineTo(px + ts * 0.40, py + ts * 0.86);
+        tctx.lineTo(px + ts * 0.72, py + ts * 0.44);
+        tctx.lineTo(px + ts * 0.50, py + ts * 0.44);
+        tctx.closePath(); tctx.fill();
+      } else if (st === 'gd_geodom') {
+        const h = ts / 2;
+        tctx.fillStyle = '#ef4444'; tctx.fillRect(px, py, h, h);
+        tctx.fillStyle = '#facc15'; tctx.fillRect(px + h, py, h, h);
+        tctx.fillStyle = '#22c55e'; tctx.fillRect(px, py + h, h, h);
+        tctx.fillStyle = '#38bdf8'; tctx.fillRect(px + h, py + h, h, h);
+        tctx.strokeStyle = '#09090b';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+        tctx.beginPath(); tctx.moveTo(px + h, py); tctx.lineTo(px + h, py + ts); tctx.moveTo(px, py + h); tctx.lineTo(px + ts, py + h); tctx.stroke();
+      } else if (st === 'gd_explorers') {
+        tctx.fillStyle = '#0b192c';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#172554';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.fillStyle = '#38bdf8';
+        tctx.fillRect(px + ts * 0.18, py + ts * 0.26, ts * 0.64, Math.max(2, ts * 0.12));
+        tctx.fillRect(px + ts * 0.18, py + ts * 0.58, ts * 0.42, Math.max(2, ts * 0.12));
+        tctx.strokeStyle = '#7dd3fc';
+        tctx.lineWidth = 1.5;
+        tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'gd_bloodbath') {
+        tctx.fillStyle = '#140305';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#dc2626';
+        tctx.lineWidth = 2;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.fillStyle = '#991b1b';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts * 0.22);
+        tctx.strokeStyle = '#ef4444';
+        tctx.lineWidth = 1.5;
+        tctx.beginPath();
+        tctx.moveTo(px + ts * 0.28, py + ts * 0.22); tctx.lineTo(px + ts * 0.28, py + ts * 0.68);
+        tctx.moveTo(px + ts * 0.66, py + ts * 0.22); tctx.lineTo(px + ts * 0.66, py + ts * 0.82);
+        tctx.stroke();
+      } else if (st === 'gd_ninecircles') {
+        tctx.fillStyle = '#050816';
+        tctx.fillRect(px, py, ts, ts);
+        ['#3b82f6', '#050816', '#60a5fa', '#050816', '#93c5fd'].forEach((col, i) => {
+          const inset = i * (ts * 0.09);
+          tctx.strokeStyle = col;
+          tctx.lineWidth = Math.max(1.4, ts * 0.08);
+          tctx.strokeRect(px + inset + 1, py + inset + 1, Math.max(1, ts - inset * 2 - 2), Math.max(1, ts - inset * 2 - 2));
+        });
+      } else if (st === 'gd_sonicwave') {
+        tctx.fillStyle = '#03152e';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#22d3ee';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        const cx = px + ts * 0.5, cy = py + ts * 0.5;
+        [0.42, 0.24].forEach((s, idx) => {
+          tctx.strokeStyle = idx === 0 ? '#0284c7' : '#67e8f9';
+          tctx.beginPath();
+          tctx.moveTo(cx, cy - ts * s); tctx.lineTo(cx + ts * s, cy);
+          tctx.lineTo(cx, cy + ts * s); tctx.lineTo(cx - ts * s, cy);
+          tctx.closePath(); tctx.stroke();
+        });
+      } else if (st === 'gd_cataclysm') {
+        tctx.fillStyle = '#1a0804';
+        tctx.fillRect(px, py, ts, ts);
+        const cg = tctx.createRadialGradient(px + ts * 0.5, py + ts * 0.5, 1, px + ts * 0.5, py + ts * 0.5, ts * 0.55);
+        cg.addColorStop(0, '#fde047'); cg.addColorStop(0.45, '#ea580c'); cg.addColorStop(1, '#1c0904');
+        tctx.fillStyle = cg;
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.strokeStyle = '#f97316';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'gd_slaughterhouse') {
+        tctx.fillStyle = '#080203';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#be123c';
+        tctx.lineWidth = 2;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.strokeStyle = '#fb7185';
+        tctx.lineWidth = 2;
+        tctx.beginPath();
+        tctx.moveTo(px + ts * 0.16, py + ts * 0.84); tctx.lineTo(px + ts * 0.84, py + ts * 0.16);
+        tctx.moveTo(px + ts * 0.2, py + ts * 0.22); tctx.lineTo(px + ts * 0.45, py + ts * 0.45);
+        tctx.stroke();
+      } else if (st === 'gd_limbo') {
+        tctx.fillStyle = '#0c1222';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#eab308';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.fillStyle = '#facc15';
+        tctx.beginPath(); tctx.arc(px + ts * 0.5, py + ts * 0.38, ts * 0.16, 0, Math.PI * 2); tctx.fill();
+        tctx.fillRect(px + ts * 0.43, py + ts * 0.46, ts * 0.14, ts * 0.32);
+      } else if (st === 'gd_tidalwave') {
+        tctx.fillStyle = '#0284c7';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#22d3ee';
+        tctx.beginPath();
+        tctx.moveTo(px, py + ts * 0.5);
+        tctx.quadraticCurveTo(px + ts * 0.25, py + ts * 0.22, px + ts * 0.5, py + ts * 0.5);
+        tctx.quadraticCurveTo(px + ts * 0.75, py + ts * 0.78, px + ts, py + ts * 0.5);
+        tctx.lineTo(px + ts, py + ts); tctx.lineTo(px, py + ts); tctx.closePath();
+        tctx.fill();
+        tctx.fillStyle = '#fde047';
+        tctx.fillRect(px, py + ts - Math.max(2, ts * 0.15), ts, Math.max(2, ts * 0.15));
+        tctx.strokeStyle = '#e0f2fe';
+        tctx.lineWidth = 1.4;
+        tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'gd_changeofscene') {
+        tctx.fillStyle = '#450a0a';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#7f1d1d';
+        for (let i = 0; i < 4; i++) tctx.fillRect(px + 2 + i * ((ts - 4) / 4), py + 2, (ts - 4) / 8, ts - 4);
+        tctx.fillStyle = '#f59e0b';
+        tctx.fillRect(px, py, ts, Math.max(2, ts * 0.14));
+        tctx.strokeStyle = '#fbbf24';
+        tctx.lineWidth = 1.5;
+        tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'gd_ispy') {
+        tctx.fillStyle = '#09090b';
+        tctx.fillRect(px, py, ts, ts);
+        const cx = px + ts * 0.5, cy = py + ts * 0.5;
+        tctx.strokeStyle = '#ec4899'; tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.fillStyle = '#ffffff'; tctx.beginPath(); tctx.arc(cx, cy, ts * 0.3, 0, Math.PI * 2); tctx.fill();
+        tctx.fillStyle = '#22d3ee'; tctx.beginPath(); tctx.arc(cx, cy, ts * 0.18, 0, Math.PI * 2); tctx.fill();
+        tctx.fillStyle = '#09090b'; tctx.beginPath(); tctx.arc(cx, cy, ts * 0.09, 0, Math.PI * 2); tctx.fill();
+      } else if (st === 'gd_b_bee') {
+        tctx.fillStyle = '#facc15';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#271705';
+        tctx.fillRect(px, py + ts * 0.22, ts, ts * 0.2);
+        tctx.fillRect(px, py + ts * 0.62, ts, ts * 0.2);
+        tctx.strokeStyle = '#fef08a';
+        tctx.lineWidth = 1.5;
+        tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'gd_acropolis') {
+        tctx.fillStyle = '#e2e8f0';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#cbd5e1';
+        tctx.fillRect(px + 2, py + ts * 0.25, ts - 4, ts * 0.5);
+        tctx.strokeStyle = '#d97706';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1.5, py + 1.5, ts - 3, ts - 3);
+        tctx.fillStyle = '#94a3b8';
+        tctx.fillRect(px + ts * 0.35, py + ts * 0.35, ts * 0.3, ts * 0.3);
+      } else if (st === 'gd_astral') {
+        tctx.fillStyle = '#1b0736';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#e879f9';
+        tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        const cx = px + ts * 0.5, cy = py + ts * 0.5, r1 = ts * 0.34, r2 = ts * 0.1;
+        tctx.fillStyle = '#f0abfc';
+        tctx.beginPath();
+        for (let a = 0; a < 8; a++) {
+          const ang = (Math.PI / 4) * a;
+          const rr = a % 2 === 0 ? r1 : r2;
+          const sx = cx + Math.cos(ang) * rr, sy = cy + Math.sin(ang) * rr;
+          if (a === 0) tctx.moveTo(sx, sy); else tctx.lineTo(sx, sy);
+        }
+        tctx.closePath(); tctx.fill();
+      } else if (st === 'gd_occular') {
+        tctx.fillStyle = '#f1f5f9';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#cffafe';
+        tctx.fillRect(px + 3, py + 3, ts - 6, ts - 6);
+        tctx.strokeStyle = '#06b6d4';
+        tctx.lineWidth = 1.8;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.beginPath(); tctx.moveTo(px + 3, py + ts * 0.5); tctx.lineTo(px + ts - 3, py + ts * 0.5); tctx.stroke();
+      } else if (st === 'gd_sakupen') {
+        tctx.fillStyle = '#220303';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ef4444';
+        for (let i = 0; i < 3; i++) tctx.fillRect(px + ts * (0.18 + i * 0.28), py + 2, Math.max(2, ts * 0.1), ts - 4);
+        tctx.strokeStyle = '#b91c1c';
+        tctx.lineWidth = 1.8;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+      } else if (st === 'gd_tower') {
+        tctx.fillStyle = '#292524';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#44403c';
+        tctx.fillRect(px + 2, py + ts * 0.24, ts * 0.45, ts * 0.34);
+        tctx.fillRect(px + ts * 0.52, py + ts * 0.24, ts * 0.44, ts * 0.34);
+        tctx.fillRect(px + 2, py + ts * 0.62, ts - 4, ts * 0.32);
+        tctx.fillStyle = '#65a30d';
+        tctx.fillRect(px + 1, py + 1, ts - 2, Math.max(3, ts * 0.2));
+        tctx.strokeStyle = '#1c1917'; tctx.lineWidth = 1.2; tctx.strokeRect(px + 0.6, py + 0.6, ts - 1.2, ts - 1.2);
+      } else if (st === 'gd_sewers') {
+        tctx.fillStyle = '#1f2937';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#374151';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts * 0.42);
+        tctx.fillRect(px + 2, py + ts * 0.52, ts - 4, ts * 0.42);
+        tctx.fillStyle = '#22c55e';
+        tctx.fillRect(px + ts * 0.15, py + ts * 0.44, ts * 0.7, Math.max(2, ts * 0.12));
+        tctx.strokeStyle = '#15803d'; tctx.lineWidth = 1.4; tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'gd_retro22') {
+        tctx.fillStyle = '#1e1b4b';
+        tctx.fillRect(px, py, ts, ts);
+        const p4 = ts / 4;
+        for (let ry = 0; ry < 4; ry++) {
+          for (let rx = 0; rx < 4; rx++) {
+            tctx.fillStyle = (rx + ry) % 2 === 0 ? '#4f46e5' : '#312e81';
+            tctx.fillRect(px + rx * p4 + 0.5, py + ry * p4 + 0.5, p4 - 1, p4 - 1);
+          }
+        }
+        tctx.strokeStyle = '#a5b4fc'; tctx.lineWidth = 1.6; tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'ss_diamond') {
+        tctx.fillStyle = '#1e293b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#334155';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.fillStyle = '#22d3ee';
+        [[0.22, 0.25, 0.18], [0.62, 0.22, 0.16], [0.42, 0.58, 0.22], [0.72, 0.65, 0.14]].forEach(([dx, dy, ds]) => {
+          tctx.fillRect(px + ts * dx, py + ts * dy, ts * ds, ts * ds);
+        });
+        tctx.strokeStyle = '#67e8f9'; tctx.lineWidth = 1.2; tctx.strokeRect(px + 0.6, py + 0.6, ts - 1.2, ts - 1.2);
+      } else if (st === 'ss_ruby') {
+        tctx.fillStyle = '#4c0519';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#e11d48';
+        tctx.fillRect(px + 3, py + 3, ts - 6, ts - 6);
+        tctx.fillStyle = '#fb7185';
+        tctx.beginPath(); tctx.moveTo(px + 3, py + 3); tctx.lineTo(px + ts - 3, py + 3); tctx.lineTo(px + ts * 0.5, py + ts * 0.5); tctx.closePath(); tctx.fill();
+        tctx.strokeStyle = '#fda4af'; tctx.lineWidth = 1.5; tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'ss_cyberpink') {
+        tctx.fillStyle = '#120821';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#f472b6'; tctx.lineWidth = 1.8;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.beginPath();
+        tctx.moveTo(px + 3, py + ts * 0.35); tctx.lineTo(px + ts * 0.65, py + ts * 0.35); tctx.lineTo(px + ts * 0.65, py + ts - 3);
+        tctx.stroke();
+        tctx.fillStyle = '#22d3ee';
+        tctx.fillRect(px + ts * 0.2, py + ts * 0.62, ts * 0.22, ts * 0.22);
+      } else if (st === 'ss_solar') {
+        const sg = tctx.createRadialGradient(px + ts * 0.5, py + ts * 0.5, 1, px + ts * 0.5, py + ts * 0.5, ts * 0.65);
+        sg.addColorStop(0, '#fef08a'); sg.addColorStop(0.5, '#f97316'); sg.addColorStop(1, '#7c2d12');
+        tctx.fillStyle = sg;
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#fde047'; tctx.lineWidth = 1.6; tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'ss_void') {
+        tctx.fillStyle = '#05020d';
+        tctx.fillRect(px, py, ts, ts);
+        const cx = px + ts * 0.5, cy = py + ts * 0.5;
+        tctx.strokeStyle = '#9333ea'; tctx.lineWidth = 2;
+        tctx.beginPath(); tctx.arc(cx, cy, ts * 0.34, 0, Math.PI * 2); tctx.stroke();
+        tctx.strokeStyle = '#d8b4fe'; tctx.lineWidth = 1.2;
+        tctx.beginPath(); tctx.arc(cx, cy, ts * 0.18, 0, Math.PI * 2); tctx.stroke();
+        tctx.strokeStyle = '#581c87'; tctx.lineWidth = 1.4; tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'ss_frostbrick') {
+        tctx.fillStyle = '#0c4a6e';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#38bdf8';
+        tctx.fillRect(px + 2, py + ts * 0.24, ts * 0.45, ts * 0.34);
+        tctx.fillRect(px + ts * 0.52, py + ts * 0.24, ts * 0.44, ts * 0.34);
+        tctx.fillRect(px + 2, py + ts * 0.62, ts - 4, ts * 0.32);
+        tctx.fillStyle = '#f0f9ff';
+        tctx.fillRect(px + 1, py + 1, ts - 2, Math.max(3, ts * 0.2));
+      } else if (st === 'ss_jungle') {
+        tctx.fillStyle = '#44321c';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#785a32';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.strokeStyle = '#22c55e'; tctx.lineWidth = 2;
+        tctx.beginPath();
+        tctx.moveTo(px + ts * 0.2, py + 1); tctx.quadraticCurveTo(px + ts * 0.35, py + ts * 0.5, px + ts * 0.22, py + ts - 2);
+        tctx.moveTo(px + ts * 0.72, py + 1); tctx.quadraticCurveTo(px + ts * 0.6, py + ts * 0.4, px + ts * 0.76, py + ts * 0.78);
+        tctx.stroke();
+      } else if (st === 'ss_desert') {
+        tctx.fillStyle = '#a16207';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#ca8a04';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.fillStyle = '#fef08a';
+        tctx.fillRect(px + 2, py + ts * 0.2, ts - 4, Math.max(2, ts * 0.1));
+        tctx.fillRect(px + 2, py + ts * 0.7, ts - 4, Math.max(2, ts * 0.1));
+        tctx.strokeStyle = '#713f12'; tctx.lineWidth = 1.4; tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'ss_steampunk') {
+        tctx.fillStyle = '#451a03';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#92400e';
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.strokeStyle = '#f59e0b'; tctx.lineWidth = 1.8;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.beginPath(); tctx.arc(px + ts * 0.5, py + ts * 0.5, ts * 0.26, 0, Math.PI * 2); tctx.stroke();
+        tctx.fillStyle = '#fcd34d';
+        tctx.beginPath(); tctx.arc(px + ts * 0.5, py + ts * 0.5, ts * 0.09, 0, Math.PI * 2); tctx.fill();
+      } else if (st === 'ss_arcade') {
+        tctx.fillStyle = '#09090b';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#38bdf8'; tctx.lineWidth = 1.6;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        const r = Math.max(1.8, ts * 0.11);
+        tctx.fillStyle = '#ef4444'; tctx.beginPath(); tctx.arc(px + ts * 0.3, py + ts * 0.5, r, 0, Math.PI * 2); tctx.fill();
+        tctx.fillStyle = '#22c55e'; tctx.beginPath(); tctx.arc(px + ts * 0.62, py + ts * 0.38, r * 0.8, 0, Math.PI * 2); tctx.fill();
+        tctx.fillStyle = '#facc15'; tctx.beginPath(); tctx.arc(px + ts * 0.74, py + ts * 0.62, r * 0.8, 0, Math.PI * 2); tctx.fill();
+      } else if (st === 'ss_prism') {
+        const pg = tctx.createLinearGradient(px, py, px + ts, py + ts);
+        pg.addColorStop(0, '#38bdf8'); pg.addColorStop(0.5, '#c084fc'); pg.addColorStop(1, '#f472b6');
+        tctx.fillStyle = pg;
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#ffffff'; tctx.lineWidth = 1.4;
+        tctx.beginPath();
+        tctx.moveTo(px + ts * 0.5, py + 2); tctx.lineTo(px + ts - 2, py + ts * 0.5);
+        tctx.lineTo(px + ts * 0.5, py + ts - 2); tctx.lineTo(px + 2, py + ts * 0.5);
+        tctx.closePath(); tctx.stroke();
+      } else if (st === 'ss_plasma') {
+        tctx.fillStyle = '#0f172a';
+        tctx.fillRect(px, py, ts, ts);
+        const plg = tctx.createRadialGradient(px + ts * 0.5, py + ts * 0.5, 1, px + ts * 0.5, py + ts * 0.5, ts * 0.45);
+        plg.addColorStop(0, '#f5d0fe'); plg.addColorStop(0.5, '#a855f7'); plg.addColorStop(1, '#0f172a');
+        tctx.fillStyle = plg;
+        tctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+        tctx.strokeStyle = '#c084fc'; tctx.lineWidth = 1.6; tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'ss_bamboo') {
+        tctx.fillStyle = '#14532d';
+        tctx.fillRect(px, py, ts, ts);
+        for (let i = 0; i < 3; i++) {
+          tctx.fillStyle = i % 2 === 0 ? '#22c55e' : '#16a34a';
+          tctx.fillRect(px + 2 + i * ((ts - 4) / 3), py + 1, (ts - 4) / 3 - 1.2, ts - 2);
+        }
+        tctx.fillStyle = '#052e16';
+        tctx.fillRect(px + 1, py + ts * 0.34, ts - 2, 1.5);
+        tctx.fillRect(px + 1, py + ts * 0.68, ts - 2, 1.5);
+      } else if (st === 'ss_chess') {
+        const h = ts / 2;
+        tctx.fillStyle = '#f8fafc'; tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#18181b'; tctx.fillRect(px, py, h, h); tctx.fillRect(px + h, py + h, h, h);
+        tctx.strokeStyle = '#94a3b8'; tctx.lineWidth = 1.2; tctx.strokeRect(px + 0.6, py + 0.6, ts - 1.2, ts - 1.2);
+      } else if (st === 'ss_magmacube') {
+        tctx.fillStyle = '#fb923c';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#fef08a';
+        tctx.fillRect(px + ts * 0.25, py + ts * 0.25, ts * 0.5, ts * 0.5);
+        tctx.strokeStyle = '#1c1917'; tctx.lineWidth = Math.max(2.5, ts * 0.16);
+        tctx.strokeRect(px + ts * 0.08, py + ts * 0.08, ts * 0.84, ts * 0.84);
+      } else if (st === 'ss_cloud') {
+        tctx.fillStyle = '#0284c7';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#f8fafc';
+        tctx.beginPath();
+        tctx.arc(px + ts * 0.32, py + ts * 0.56, ts * 0.22, 0, Math.PI * 2);
+        tctx.arc(px + ts * 0.52, py + ts * 0.44, ts * 0.26, 0, Math.PI * 2);
+        tctx.arc(px + ts * 0.72, py + ts * 0.58, ts * 0.2, 0, Math.PI * 2);
+        tctx.fill();
+        tctx.strokeStyle = '#bae6fd'; tctx.lineWidth = 1.2; tctx.strokeRect(px + 0.6, py + 0.6, ts - 1.2, ts - 1.2);
+      } else if (st === 'ss_synthwave') {
+        const syg = tctx.createLinearGradient(px, py, px, py + ts);
+        syg.addColorStop(0, '#facc15'); syg.addColorStop(0.5, '#f43f5e'); syg.addColorStop(1, '#2e1065');
+        tctx.fillStyle = syg;
+        tctx.fillRect(px, py, ts, ts);
+        tctx.fillStyle = '#2e1065';
+        tctx.fillRect(px + 1, py + ts * 0.56, ts - 2, 1.5);
+        tctx.fillRect(px + 1, py + ts * 0.72, ts - 2, 2);
+        tctx.strokeStyle = '#f472b6'; tctx.lineWidth = 1.4; tctx.strokeRect(px + 0.8, py + 0.8, ts - 1.6, ts - 1.6);
+      } else if (st === 'ss_coral') {
+        tctx.fillStyle = '#0f3d3e';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#fb7185'; tctx.lineWidth = 2;
+        tctx.beginPath();
+        tctx.moveTo(px + ts * 0.5, py + ts - 2); tctx.lineTo(px + ts * 0.5, py + ts * 0.3);
+        tctx.moveTo(px + ts * 0.5, py + ts * 0.62); tctx.lineTo(px + ts * 0.25, py + ts * 0.38);
+        tctx.moveTo(px + ts * 0.5, py + ts * 0.55); tctx.lineTo(px + ts * 0.76, py + ts * 0.32);
+        tctx.stroke();
+        tctx.strokeStyle = '#2dd4bf'; tctx.lineWidth = 1.2; tctx.strokeRect(px + 0.6, py + 0.6, ts - 1.2, ts - 1.2);
+      } else if (st === 'ss_quantum') {
+        tctx.fillStyle = '#041219';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#2dd4bf'; tctx.lineWidth = 1.4;
+        tctx.strokeRect(px + 2, py + 2, ts * 0.62, ts * 0.62);
+        tctx.strokeRect(px + ts * 0.36 - 2, py + ts * 0.36 - 2, ts * 0.62, ts * 0.62);
+        tctx.beginPath();
+        tctx.moveTo(px + 2, py + 2); tctx.lineTo(px + ts * 0.36 - 2, py + ts * 0.36 - 2);
+        tctx.moveTo(px + ts * 0.62 + 2, py + ts * 0.62 + 2); tctx.lineTo(px + ts - 2, py + ts - 2);
+        tctx.stroke();
+      } else if (st === 'ss_royal') {
+        tctx.fillStyle = '#450a0a';
+        tctx.fillRect(px, py, ts, ts);
+        tctx.strokeStyle = '#facc15'; tctx.lineWidth = 2;
+        tctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        tctx.fillStyle = '#facc15';
+        const cx = px + ts * 0.5, cy = py + ts * 0.5, r = ts * 0.24;
+        tctx.beginPath();
+        tctx.moveTo(cx, cy - r); tctx.lineTo(cx + r, cy); tctx.lineTo(cx, cy + r); tctx.lineTo(cx - r, cy);
+        tctx.closePath(); tctx.fill();
       } else {
         // Classic Stone
         tctx.fillStyle = '#1b1e26';

@@ -1978,7 +1978,7 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.37',
+        version: '2.38',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'verifyAdminTabPasscode', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
@@ -5274,8 +5274,53 @@ function doPost(e) {
 
     if (body.action === 'post' && body.level && body.level.uid) {
       const lv = body.level;
-      const adminAuth = body.adminUser ? verifyAdmin_(body.adminUser, body.adminPin) : { ok: false };
-      const adminOverride = !!(adminAuth && adminAuth.ok);
+      let adminAuth = (body.adminUser && body.adminPin) ? verifyAdmin_(body.adminUser, body.adminPin) : { ok: false };
+      let adminOverride = !!(adminAuth && adminAuth.ok);
+      let adminRaterKey = adminOverride ? (adminAuth.adminKey || normalizeName_(body.adminUser)) : '';
+
+      // Server-verified ownerToken fallback so Basic & Ultimate Admins ALWAYS auto-rate even if local adminPin wasn't sent
+      if (!adminOverride) {
+        const posterTok = String(body.ownerToken || '').trim();
+        const candidateKeys = [];
+        const k1 = normalizeName_(body.adminUser);
+        const k2 = normalizeName_(lv.author);
+        if (k1) candidateKeys.push(k1);
+        if (k2 && k2 !== k1) candidateKeys.push(k2);
+        if (posterTok && candidateKeys.length > 0) {
+          const adminsMapNow = getAdminsMap_();
+          for (let ci = 0; ci < candidateKeys.length; ci++) {
+            const cKey = candidateKeys[ci];
+            const cRole = getAdminRole_(cKey, adminsMapNow);
+            if (!cRole) continue;
+            if (cKey !== ADMIN_NAME_KEY_ && isBanned_(cKey, posterTok, bannedMap).banned) continue;
+            // Confirm posterTok actually belongs to this admin in Saves or Users
+            let tokenVerified = false;
+            const saveMeta = getSavesMetaRows_();
+            for (let si = saveMeta.length - 1; si >= 0; si--) {
+              if (normalizeName_(saveMeta[si][0]) === cKey && String(saveMeta[si][3] || '').trim() === posterTok) {
+                tokenVerified = true;
+                break;
+              }
+            }
+            if (!tokenVerified) {
+              const uSh = getUsersSheet_();
+              const uRows = uSh.getDataRange().getValues();
+              for (let ui = uRows.length - 1; ui >= 1; ui--) {
+                if (normalizeName_(uRows[ui][0]) === cKey && String(uRows[ui][2] || '').trim() === posterTok) {
+                  tokenVerified = true;
+                  break;
+                }
+              }
+            }
+            if (tokenVerified) {
+              adminOverride = true;
+              adminRaterKey = cKey;
+              break;
+            }
+          }
+        }
+      }
+
       if (!adminOverride) {
         const banCheck = isBanned_(normalizeName_(lv.author), String(body.ownerToken || '').trim(), bannedMap);
         if (banCheck.banned) return jsonOut_({ ok: false, error: 'banned', reason: banCheck.reason });
@@ -5286,7 +5331,7 @@ function doPost(e) {
       if (adminOverride) {
         lv.difficulty = lv.requestedDifficulty;
         lv.adminRated = true;
-        lv.adminRatedBy = adminAuth.adminKey || normalizeName_(body.adminUser);
+        lv.adminRatedBy = adminRaterKey || normalizeName_(body.adminUser || lv.author);
         lv.adminRatedAt = Date.now();
       } else {
         lv.difficulty = 'Unrated';
