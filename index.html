@@ -1075,19 +1075,14 @@
 
             <div class="pt-2 border-t border-[#2b3240] space-y-1.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[#24e5f0] font-bold" style="text-shadow: 1.5px 1.5px 0 #0b0e14;">SigmaScript Text:</span>
-                <div class="flex items-center gap-1">
-                  <select id="ed-sigma-text-font" class="px-1.5 py-0.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-[10px] max-w-[115px]" title="Choose Font">
-                    <option value="mono" selected>Sigma Mono</option>
-                    <option value="arcade">Arcade Pixel</option>
-                    <option value="impact">Bold Impact</option>
-                    <option value="comic">Comic Fun</option>
-                    <option value="medieval">Medieval Serif</option>
-                    <option value="neon">Neon Cyber</option>
-                    <option value="script">Handwritten</option>
-                    <option value="rounded">Bubble Rounded</option>
-                  </select>
-                  <select id="ed-sigma-text-size" class="px-1.5 py-0.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-[10px]">
+                <span class="text-[#24e5f0] font-bold shrink-0" style="text-shadow: 1.5px 1.5px 0 #0b0e14;">SigmaScript Text:</span>
+                <div class="flex items-center gap-1 min-w-0">
+                  <input type="hidden" id="ed-sigma-text-font" value="mono" />
+                  <button id="ed-sigma-text-font-btn" type="button" class="px-2 py-0.5 rounded bg-[#141821] hover:bg-[#1f2633] border border-[#1ee3cf]/60 hover:border-[#1ee3cf] text-[#e6edf3] text-[11px] flex items-center gap-1.5 max-w-[145px] truncate transition" title="Pick Text Font (111 Fonts)">
+                    <span id="ed-sigma-text-font-btn-label" class="truncate text-[#24e5f0]">Sigma Mono</span>
+                    <span class="text-[9px] text-[#9aa4b2] shrink-0">▾</span>
+                  </button>
+                  <select id="ed-sigma-text-size" class="px-1.5 py-0.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-[10px] shrink-0">
                     <option value="sm">Small</option>
                     <option value="md" selected>Medium</option>
                     <option value="lg">Big</option>
@@ -2117,6 +2112,31 @@
       <button id="btn-close-chat-lightbox" type="button" class="w-9 h-9 rounded-full bg-[#1a1f29] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] text-base font-bold flex items-center justify-center" aria-label="Close image">✕</button>
     </div>
     <img id="chat-lightbox-img" src="" alt="Chat photo" class="max-w-full max-h-[88vh] rounded-xl border-2 border-[#2b3240] shadow-2xl object-contain" />
+  </div>
+
+  <!-- EDITOR FONT PICKER MODAL (Scrollable Live Font Previews) -->
+  <div id="ed-font-picker-modal" class="hidden fixed inset-0 z-[75] bg-black/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-2xl max-h-[86vh] bg-[#141821] border-2 border-[#2b3240] rounded-lg flex flex-col overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
+      <div class="px-4 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <h2 class="font-mono-code text-sm sm:text-base font-extrabold text-[#24e5f0] uppercase tracking-wide">Choose Text Font</h2>
+          <span id="ed-font-count-badge" class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] font-mono-code text-[10px] font-bold text-[#9aa4b2]">111 Fonts</span>
+        </div>
+        <button id="btn-close-ed-font-picker" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">Close</button>
+      </div>
+      <div class="px-4 py-2.5 bg-[#0f131b] border-b border-[#2b3240] space-y-2 shrink-0">
+        <input id="ed-font-search" type="text" placeholder="Search fonts (e.g. Sigmar, Font 01, Pacifico, Mono)..." autocomplete="off" class="w-full px-3 py-1.5 rounded bg-[#141821] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] placeholder-[#7d8898] font-mono-code text-xs focus:outline-none" />
+        <div id="ed-font-cats" class="flex flex-wrap gap-1.5 font-mono-code text-[11px]"></div>
+      </div>
+      <div id="ed-font-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-1.5 bg-[#0d1016] min-h-[260px]"></div>
+      <div class="px-4 py-2.5 bg-[#1a1f29] border-t border-[#2b3240] flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <button id="ed-font-scroll-up" type="button" class="px-2.5 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] font-mono-code text-xs font-bold">▲ Scroll Up</button>
+          <button id="ed-font-scroll-down" type="button" class="px-2.5 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] font-mono-code text-xs font-bold">▼ Scroll Down</button>
+        </div>
+        <span class="font-mono-code text-[10px] text-[#9aa4b2]">Click any font to apply</span>
+      </div>
+    </div>
   </div>
 
   <!-- SEND LEVEL IN CHAT MODAL (Send to Verify or Share Any Level) -->
@@ -8811,15 +8831,178 @@
     }
 
     const SIGMA_TEXT_FONTS = {
-      mono:     { label: 'Sigma Mono',     family: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace', weight: '700', spacing: '0.06em', glow: false },
-      arcade:   { label: 'Arcade Pixel',   family: '"Courier New", "Lucida Console", monospace',                       weight: '900', spacing: '0.12em', glow: false, upper: true },
-      impact:   { label: 'Bold Impact',    family: 'Impact, "Arial Black", sans-serif',                                weight: '900', spacing: '0.04em', glow: false },
-      comic:    { label: 'Comic Fun',      family: '"Comic Sans MS", "Chalkboard SE", cursive, sans-serif',            weight: '700', spacing: '0.03em', glow: false },
-      medieval: { label: 'Medieval Serif', family: 'Georgia, "Palatino Linotype", "Times New Roman", serif',           weight: '700', spacing: '0.05em', glow: false, italic: true },
-      neon:     { label: 'Neon Cyber',     family: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif',                weight: '800', spacing: '0.10em', glow: true },
-      script:   { label: 'Handwritten',    family: '"Brush Script MT", "Snell Roundhand", "Segoe Script", cursive',    weight: '700', spacing: '0.02em', glow: false },
-      rounded:  { label: 'Bubble Rounded', family: '"Arial Rounded MT Bold", "Helvetica Rounded", system-ui, sans-serif', weight: '800', spacing: '0.04em', glow: false }
+      // --- Original Built-In Fonts (kept for 100% backward compatibility) ---
+      mono:                  { label: 'Sigma Mono',            cat: 'mono',        gfont: 'JetBrains Mono',        family: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace', weight: '700', spacing: '0.06em', glow: false },
+      arcade:                { label: 'Arcade Pixel',          cat: 'game',        gfont: 'Press Start 2P',        family: '"Press Start 2P", "Courier New", monospace',                       weight: '400', spacing: '0.06em', glow: false, upper: true },
+      impact:                { label: 'Impact',                cat: 'display',     gfont: '',                      family: 'Impact, "Arial Black", sans-serif',                                weight: '900', spacing: '0.04em', glow: false },
+      comic:                 { label: 'Comic Sans MS',         cat: 'handwritten', gfont: '',                      family: '"Comic Sans MS", "Chalkboard SE", cursive, sans-serif',            weight: '700', spacing: '0.03em', glow: false },
+      medieval:              { label: 'Medieval Serif',        cat: 'serif',       gfont: '',                      family: 'Georgia, "Palatino Linotype", "Times New Roman", serif',           weight: '700', spacing: '0.05em', glow: false, italic: true },
+      neon:                  { label: 'Neon Cyber',            cat: 'display',     gfont: '',                      family: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif',                weight: '800', spacing: '0.10em', glow: true },
+      script:                { label: 'Handwritten',           cat: 'handwritten', gfont: '',                      family: '"Brush Script MT", "Snell Roundhand", "Segoe Script", cursive',    weight: '700', spacing: '0.02em', glow: false },
+      rounded:               { label: 'Bubble Rounded',        cat: 'display',     gfont: '',                      family: '"Arial Rounded MT Bold", "Helvetica Rounded", system-ui, sans-serif', weight: '800', spacing: '0.04em', glow: false },
+
+      // --- Game Fonts (Font 01 – Font 14, Font 19 – Font 25) ---
+      gd01:                  { label: 'Font 01',               cat: 'game',        gfont: 'Lilita One',            family: '"Lilita One", Impact, sans-serif',                                 weight: '400', spacing: '0.04em', glow: false, upper: true },
+      gd02:                  { label: 'Font 02',               cat: 'game',        gfont: 'Rubik Pixels',          family: '"Rubik Pixels", monospace',                                        weight: '400', spacing: '0.05em', glow: false, upper: true },
+      gd03:                  { label: 'Font 03',               cat: 'game',        gfont: 'Bowlby One SC',         family: '"Bowlby One SC", Impact, sans-serif',                              weight: '400', spacing: '0.04em', glow: false, upper: true },
+      gd04:                  { label: 'Font 04',               cat: 'game',        gfont: 'Audiowide',             family: '"Audiowide", sans-serif',                                          weight: '400', spacing: '0.04em', glow: false },
+      gd05:                  { label: 'Font 05',               cat: 'game',        gfont: 'Press Start 2P',        family: '"Press Start 2P", monospace',                                      weight: '400', spacing: '0.05em', glow: false, upper: true },
+      gd06:                  { label: 'Font 06',               cat: 'game',        gfont: 'Patrick Hand',          family: '"Patrick Hand", cursive',                                          weight: '400', spacing: '0.03em', glow: false },
+      gd07:                  { label: 'Font 07',               cat: 'game',        gfont: 'Kaushan Script',        family: '"Kaushan Script", cursive',                                        weight: '400', spacing: '0.02em', glow: false },
+      gd08:                  { label: 'Font 08',               cat: 'game',        gfont: 'Black Ops One',         family: '"Black Ops One", sans-serif',                                      weight: '400', spacing: '0.04em', glow: false },
+      gd09:                  { label: 'Font 09',               cat: 'game',        gfont: 'Orbitron',              family: '"Orbitron", sans-serif',                                           weight: '700', spacing: '0.06em', glow: false, upper: true },
+      gd10:                  { label: 'Font 10',               cat: 'game',        gfont: 'Bungee',                family: '"Bungee", sans-serif',                                             weight: '400', spacing: '0.04em', glow: false },
+      gd11:                  { label: 'Font 11',               cat: 'game',        gfont: 'Titan One',             family: '"Titan One", sans-serif',                                          weight: '400', spacing: '0.03em', glow: false, upper: true },
+      gd12:                  { label: 'Font 12',               cat: 'game',        gfont: 'Boogaloo',              family: '"Boogaloo", sans-serif',                                           weight: '400', spacing: '0.03em', glow: false },
+      gd13:                  { label: 'Font 13',               cat: 'game',        gfont: 'Chewy',                 family: '"Chewy", cursive',                                                 weight: '400', spacing: '0.03em', glow: false },
+      gd14:                  { label: 'Font 14',               cat: 'game',        gfont: 'Shadows Into Light',    family: '"Shadows Into Light", cursive',                                    weight: '400', spacing: '0.05em', glow: false, upper: true },
+      gd19:                  { label: 'Font 19',               cat: 'game',        gfont: 'Silkscreen',            family: '"Silkscreen", monospace',                                          weight: '400', spacing: '0.04em', glow: false },
+      gd20:                  { label: 'Font 20',               cat: 'game',        gfont: 'Cinzel',                family: '"Cinzel", Georgia, serif',                                         weight: '700', spacing: '0.05em', glow: false, upper: true },
+      gd21:                  { label: 'Font 21',               cat: 'game',        gfont: 'Lobster Two',           family: '"Lobster Two", cursive',                                           weight: '700', spacing: '0.02em', glow: false, italic: true },
+      gd22:                  { label: 'Font 22',               cat: 'game',        gfont: 'Trade Winds',           family: '"Trade Winds", cursive',                                           weight: '400', spacing: '0.03em', glow: false },
+      gd23:                  { label: 'Font 23',               cat: 'game',        gfont: 'Caesar Dressing',       family: '"Caesar Dressing", cursive',                                       weight: '400', spacing: '0.04em', glow: false },
+      gd24:                  { label: 'Font 24',               cat: 'game',        gfont: 'Bungee Shade',          family: '"Bungee Shade", sans-serif',                                       weight: '400', spacing: '0.04em', glow: false, upper: true },
+      gd25:                  { label: 'Font 25',               cat: 'game',        gfont: 'Creepster',             family: '"Creepster", cursive',                                             weight: '400', spacing: '0.04em', glow: false },
+
+      // --- Display & Fun Fonts ---
+      sigmar_one:            { label: 'Sigmar One',            cat: 'display',     gfont: 'Sigmar One',            family: '"Sigmar One", Impact, sans-serif',                                 weight: '400', spacing: '0.03em', glow: false },
+      agbalumo:              { label: 'Agbalumo',              cat: 'display',     gfont: 'Agbalumo',              family: '"Agbalumo", cursive, sans-serif',                                  weight: '400', spacing: '0.02em', glow: false },
+      bubblegum_sans:        { label: 'Bubblegum Sans',        cat: 'display',     gfont: 'Bubblegum Sans',        family: '"Bubblegum Sans", cursive, sans-serif',                            weight: '400', spacing: '0.03em', glow: false },
+      macondo:               { label: 'Macondo',               cat: 'display',     gfont: 'Macondo',               family: '"Macondo", cursive',                                               weight: '400', spacing: '0.03em', glow: false },
+      comic_relief:          { label: 'Comic Relief',          cat: 'display',     gfont: 'Comic Relief',          family: '"Comic Relief", cursive, sans-serif',                              weight: '400', spacing: '0.02em', glow: false },
+      medieval_sharp:        { label: 'MedievalSharp',         cat: 'display',     gfont: 'MedievalSharp',         family: '"MedievalSharp", Georgia, serif',                                  weight: '400', spacing: '0.03em', glow: false },
+      metal_mania:           { label: 'Metal Mania',           cat: 'display',     gfont: 'Metal Mania',           family: '"Metal Mania", Impact, sans-serif',                                weight: '400', spacing: '0.04em', glow: false },
+      metamorphous:          { label: 'Metamorphous',          cat: 'display',     gfont: 'Metamorphous',          family: '"Metamorphous", Georgia, serif',                                   weight: '400', spacing: '0.03em', glow: false },
+      lobster:               { label: 'Lobster',               cat: 'display',     gfont: 'Lobster',               family: '"Lobster", cursive',                                               weight: '400', spacing: '0.02em', glow: false },
+      pacifico:              { label: 'Pacifico',              cat: 'display',     gfont: 'Pacifico',              family: '"Pacifico", cursive',                                              weight: '400', spacing: '0.02em', glow: false },
+      comfortaa:             { label: 'Comfortaa',             cat: 'display',     gfont: 'Comfortaa',             family: '"Comfortaa", sans-serif',                                          weight: '700', spacing: '0.03em', glow: false },
+      oswald:                { label: 'Oswald',                cat: 'display',     gfont: 'Oswald',                family: '"Oswald", sans-serif',                                             weight: '700', spacing: '0.04em', glow: false },
+      monofett:              { label: 'Monofett',              cat: 'display',     gfont: 'Monofett',              family: '"Monofett", monospace',                                            weight: '400', spacing: '0.04em', glow: false },
+      major_mono_display:    { label: 'Major Mono Display',    cat: 'display',     gfont: 'Major Mono Display',    family: '"Major Mono Display", monospace',                                  weight: '400', spacing: '0.04em', glow: false },
+      material_symbols:      { label: 'Material Symbols',      cat: 'display',     gfont: 'Syncopate',             family: '"Syncopate", sans-serif',                                          weight: '400', spacing: '0.08em', glow: false, upper: true },
+
+      // --- Handwritten & Script Fonts ---
+      amatic_sc:             { label: 'Amatic SC',             cat: 'handwritten', gfont: 'Amatic SC',             family: '"Amatic SC", cursive',                                             weight: '700', spacing: '0.05em', glow: false },
+      caveat:                { label: 'Caveat',                cat: 'handwritten', gfont: 'Caveat',                family: '"Caveat", cursive',                                                weight: '700', spacing: '0.02em', glow: false },
+      permanent_marker:      { label: 'Permanent Marker',      cat: 'handwritten', gfont: 'Permanent Marker',      family: '"Permanent Marker", cursive',                                      weight: '400', spacing: '0.03em', glow: false },
+      kalam:                 { label: 'Kalam',                 cat: 'handwritten', gfont: 'Kalam',                 family: '"Kalam", cursive',                                                 weight: '700', spacing: '0.02em', glow: false },
+      comic_neue:            { label: 'Comic Neue',            cat: 'handwritten', gfont: 'Comic Neue',            family: '"Comic Neue", cursive, sans-serif',                                weight: '700', spacing: '0.02em', glow: false },
+      sacramento:            { label: 'Sacramento',            cat: 'handwritten', gfont: 'Sacramento',            family: '"Sacramento", cursive',                                            weight: '400', spacing: '0.02em', glow: false },
+      homemade_apple:        { label: 'Homemade Apple',        cat: 'handwritten', gfont: 'Homemade Apple',        family: '"Homemade Apple", cursive',                                        weight: '400', spacing: '0.02em', glow: false },
+      nanum_pen_script:      { label: 'Nanum Pen Script',      cat: 'handwritten', gfont: 'Nanum Pen Script',      family: '"Nanum Pen Script", cursive',                                      weight: '400', spacing: '0.02em', glow: false },
+      mrs_saint_delafield:   { label: 'Mrs Saint Delafield',   cat: 'handwritten', gfont: 'Mrs Saint Delafield',   family: '"Mrs Saint Delafield", cursive',                                   weight: '400', spacing: '0.02em', glow: false },
+      merienda:              { label: 'Merienda',              cat: 'handwritten', gfont: 'Merienda',              family: '"Merienda", cursive',                                              weight: '700', spacing: '0.02em', glow: false },
+      mr_dafoe:              { label: 'Mr Dafoe',              cat: 'handwritten', gfont: 'Mr Dafoe',              family: '"Mr Dafoe", cursive',                                              weight: '400', spacing: '0.02em', glow: false },
+      marck_script:          { label: 'Marck Script',          cat: 'handwritten', gfont: 'Marck Script',          family: '"Marck Script", cursive',                                          weight: '400', spacing: '0.02em', glow: false },
+      ms_madi:               { label: 'Ms Madi',               cat: 'handwritten', gfont: 'Ms Madi',               family: '"Ms Madi", cursive',                                               weight: '400', spacing: '0.02em', glow: false },
+      itim:                  { label: 'Itim',                  cat: 'handwritten', gfont: 'Itim',                  family: '"Itim", cursive',                                                  weight: '400', spacing: '0.02em', glow: false },
+      ma_shan_zheng:         { label: 'Ma Shan Zheng',         cat: 'handwritten', gfont: 'Ma Shan Zheng',         family: '"Ma Shan Zheng", cursive',                                         weight: '400', spacing: '0.02em', glow: false },
+      damion:                { label: 'Damion',                cat: 'handwritten', gfont: 'Damion',                family: '"Damion", cursive',                                                weight: '400', spacing: '0.02em', glow: false },
+      hachi_maru_pop:        { label: 'Hachi Maru Pop',        cat: 'handwritten', gfont: 'Hachi Maru Pop',        family: '"Hachi Maru Pop", cursive',                                        weight: '400', spacing: '0.02em', glow: false },
+      charm:                 { label: 'Charm',                 cat: 'handwritten', gfont: 'Charm',                 family: '"Charm", cursive',                                                 weight: '700', spacing: '0.02em', glow: false },
+      mali:                  { label: 'Mali',                  cat: 'handwritten', gfont: 'Mali',                  family: '"Mali", cursive',                                                  weight: '600', spacing: '0.02em', glow: false },
+      petit_formal_script:   { label: 'Petit Formal Script',   cat: 'handwritten', gfont: 'Petit Formal Script',   family: '"Petit Formal Script", cursive',                                   weight: '400', spacing: '0.02em', glow: false },
+
+      // --- Monospace Fonts ---
+      jetbrains_mono:        { label: 'JetBrains Mono',        cat: 'mono',        gfont: 'JetBrains Mono',        family: '"JetBrains Mono", monospace',                                      weight: '700', spacing: '0.03em', glow: false },
+      roboto_mono:           { label: 'Roboto Mono',           cat: 'mono',        gfont: 'Roboto Mono',           family: '"Roboto Mono", monospace',                                         weight: '700', spacing: '0.03em', glow: false },
+      ibm_plex_mono:         { label: 'IBM Plex Mono',         cat: 'mono',        gfont: 'IBM Plex Mono',         family: '"IBM Plex Mono", monospace',                                       weight: '700', spacing: '0.03em', glow: false },
+      ubuntu_mono:           { label: 'Ubuntu Mono',           cat: 'mono',        gfont: 'Ubuntu Mono',           family: '"Ubuntu Mono", monospace',                                         weight: '700', spacing: '0.03em', glow: false },
+      fira_mono:             { label: 'Fira Mono',             cat: 'mono',        gfont: 'Fira Mono',             family: '"Fira Mono", monospace',                                           weight: '700', spacing: '0.03em', glow: false },
+      anonymous_pro:         { label: 'Anonymous Pro',         cat: 'mono',        gfont: 'Anonymous Pro',         family: '"Anonymous Pro", monospace',                                       weight: '700', spacing: '0.03em', glow: false },
+      cutive_mono:           { label: 'Cutive Mono',           cat: 'mono',        gfont: 'Cutive Mono',           family: '"Cutive Mono", monospace',                                         weight: '400', spacing: '0.03em', glow: false },
+      overpass_mono:         { label: 'Overpass Mono',         cat: 'mono',        gfont: 'Overpass Mono',         family: '"Overpass Mono", monospace',                                       weight: '700', spacing: '0.03em', glow: false },
+      martian_mono:          { label: 'Martian Mono',          cat: 'mono',        gfont: 'Martian Mono',          family: '"Martian Mono", monospace',                                        weight: '700', spacing: '0.02em', glow: false },
+      chivo_mono:            { label: 'Chivo Mono',            cat: 'mono',        gfont: 'Chivo Mono',            family: '"Chivo Mono", monospace',                                          weight: '700', spacing: '0.03em', glow: false },
+      red_hat_mono:          { label: 'Red Hat Mono',          cat: 'mono',        gfont: 'Red Hat Mono',          family: '"Red Hat Mono", monospace',                                        weight: '700', spacing: '0.03em', glow: false },
+      sometype_mono:         { label: 'Sometype Mono',         cat: 'mono',        gfont: 'Sometype Mono',         family: '"Sometype Mono", monospace',                                       weight: '700', spacing: '0.03em', glow: false },
+      b612_mono:             { label: 'B612 Mono',             cat: 'mono',        gfont: 'B612 Mono',             family: '"B612 Mono", monospace',                                           weight: '700', spacing: '0.03em', glow: false },
+      oxygen_mono:           { label: 'Oxygen Mono',           cat: 'mono',        gfont: 'Oxygen Mono',           family: '"Oxygen Mono", monospace',                                         weight: '400', spacing: '0.03em', glow: false },
+      syne_mono:             { label: 'Syne Mono',             cat: 'mono',        gfont: 'Syne Mono',             family: '"Syne Mono", monospace',                                           weight: '400', spacing: '0.03em', glow: false },
+      nanum_gothic_coding:   { label: 'Nanum Gothic Coding',   cat: 'mono',        gfont: 'Nanum Gothic Coding',   family: '"Nanum Gothic Coding", monospace',                                 weight: '700', spacing: '0.03em', glow: false },
+      courier_new:           { label: 'Courier New',           cat: 'mono',        gfont: '',                      family: '"Courier New", Courier, monospace',                                weight: '700', spacing: '0.03em', glow: false },
+
+      // --- Sans-Serif Fonts ---
+      arial:                 { label: 'Arial',                 cat: 'sans',        gfont: '',                      family: 'Arial, Helvetica, sans-serif',                                     weight: '700', spacing: '0.02em', glow: false },
+      lexend:                { label: 'Lexend',                cat: 'sans',        gfont: 'Lexend',                family: '"Lexend", sans-serif',                                             weight: '700', spacing: '0.02em', glow: false },
+      montserrat:            { label: 'Montserrat',            cat: 'sans',        gfont: 'Montserrat',            family: '"Montserrat", sans-serif',                                         weight: '700', spacing: '0.02em', glow: false },
+      nunito:                { label: 'Nunito',                cat: 'sans',        gfont: 'Nunito',                family: '"Nunito", sans-serif',                                             weight: '700', spacing: '0.02em', glow: false },
+      roboto:                { label: 'Roboto',                cat: 'sans',        gfont: 'Roboto',                family: '"Roboto", sans-serif',                                             weight: '700', spacing: '0.02em', glow: false },
+      arimo:                 { label: 'Arimo',                 cat: 'sans',        gfont: 'Arimo',                 family: '"Arimo", sans-serif',                                              weight: '700', spacing: '0.02em', glow: false },
+      dm_sans:               { label: 'DM Sans',               cat: 'sans',        gfont: 'DM Sans',               family: '"DM Sans", sans-serif',                                            weight: '700', spacing: '0.02em', glow: false },
+      manrope:               { label: 'Manrope',               cat: 'sans',        gfont: 'Manrope',               family: '"Manrope", sans-serif',                                            weight: '700', spacing: '0.02em', glow: false },
+      ibm_plex_sans:         { label: 'IBM Plex Sans',         cat: 'sans',        gfont: 'IBM Plex Sans',         family: '"IBM Plex Sans", sans-serif',                                      weight: '700', spacing: '0.02em', glow: false },
+      prompt:                { label: 'Prompt',                cat: 'sans',        gfont: 'Prompt',                family: '"Prompt", sans-serif',                                             weight: '700', spacing: '0.02em', glow: false },
+      smooch_sans:           { label: 'Smooch Sans',           cat: 'sans',        gfont: 'Smooch Sans',           family: '"Smooch Sans", sans-serif',                                        weight: '700', spacing: '0.03em', glow: false },
+      titillium_web:         { label: 'Titillium Web',         cat: 'sans',        gfont: 'Titillium Web',         family: '"Titillium Web", sans-serif',                                      weight: '700', spacing: '0.02em', glow: false },
+      merriweather_sans:     { label: 'Merriweather Sans',     cat: 'sans',        gfont: 'Merriweather Sans',     family: '"Merriweather Sans", sans-serif',                                  weight: '700', spacing: '0.02em', glow: false },
+      instrument_sans:       { label: 'Instrument Sans',       cat: 'sans',        gfont: 'Instrument Sans',       family: '"Instrument Sans", sans-serif',                                    weight: '700', spacing: '0.02em', glow: false },
+      nanum_gothic:          { label: 'Nanum Gothic',          cat: 'sans',        gfont: 'Nanum Gothic',          family: '"Nanum Gothic", sans-serif',                                       weight: '700', spacing: '0.02em', glow: false },
+      m_plus_rounded_1c:     { label: 'M PLUS Rounded 1c',     cat: 'sans',        gfont: 'M PLUS Rounded 1c',     family: '"M PLUS Rounded 1c", sans-serif',                                  weight: '700', spacing: '0.02em', glow: false },
+      mukta:                 { label: 'Mukta',                 cat: 'sans',        gfont: 'Mukta',                 family: '"Mukta", sans-serif',                                              weight: '700', spacing: '0.02em', glow: false },
+      noto_sans_khmer:       { label: 'Noto Sans Khmer',       cat: 'sans',        gfont: 'Noto Sans Khmer',       family: '"Noto Sans Khmer", sans-serif',                                    weight: '700', spacing: '0.02em', glow: false },
+      barlow_semi_condensed: { label: 'Barlow Semi Condensed', cat: 'sans',        gfont: 'Barlow Semi Condensed', family: '"Barlow Semi Condensed", sans-serif',                              weight: '700', spacing: '0.02em', glow: false },
+      ramabhadra:            { label: 'Ramabhadra',            cat: 'sans',        gfont: 'Ramabhadra',            family: '"Ramabhadra", sans-serif',                                         weight: '400', spacing: '0.02em', glow: false },
+
+      // --- Serif Fonts ---
+      georgia:               { label: 'Georgia',               cat: 'serif',       gfont: '',                      family: 'Georgia, "Times New Roman", serif',                                weight: '700', spacing: '0.02em', glow: false },
+      eb_garamond:           { label: 'EB Garamond',           cat: 'serif',       gfont: 'EB Garamond',           family: '"EB Garamond", Georgia, serif',                                    weight: '700', spacing: '0.02em', glow: false },
+      lora:                  { label: 'Lora',                  cat: 'serif',       gfont: 'Lora',                  family: '"Lora", Georgia, serif',                                           weight: '700', spacing: '0.02em', glow: false },
+      merriweather:          { label: 'Merriweather',          cat: 'serif',       gfont: 'Merriweather',          family: '"Merriweather", Georgia, serif',                                   weight: '700', spacing: '0.02em', glow: false },
+      playfair_display:      { label: 'Playfair Display',      cat: 'serif',       gfont: 'Playfair Display',      family: '"Playfair Display", Georgia, serif',                               weight: '700', spacing: '0.02em', glow: false },
+      roboto_serif:          { label: 'Roboto Serif',          cat: 'serif',       gfont: 'Roboto Serif',          family: '"Roboto Serif", Georgia, serif',                                   weight: '700', spacing: '0.02em', glow: false },
+      spectral:              { label: 'Spectral',              cat: 'serif',       gfont: 'Spectral',              family: '"Spectral", Georgia, serif',                                       weight: '700', spacing: '0.02em', glow: false },
+      cormorant_garamond:    { label: 'Cormorant Garamond',    cat: 'serif',       gfont: 'Cormorant Garamond',    family: '"Cormorant Garamond", Georgia, serif',                             weight: '700', spacing: '0.02em', glow: false },
+      instrument_serif:      { label: 'Instrument Serif',      cat: 'serif',       gfont: 'Instrument Serif',      family: '"Instrument Serif", Georgia, serif',                               weight: '400', spacing: '0.02em', glow: false },
+      dm_serif_display:      { label: 'DM Serif Display',      cat: 'serif',       gfont: 'DM Serif Display',      family: '"DM Serif Display", Georgia, serif',                               weight: '400', spacing: '0.02em', glow: false }
     };
+
+    const _loadedSigmaGFonts = new Set(['JetBrains Mono', 'Space Grotesk']);
+    let _allSigmaFontsRequested = false;
+
+    function _injectGFontBatch(familyNames) {
+      const fresh = familyNames.filter(f => f && !_loadedSigmaGFonts.has(f));
+      if (!fresh.length) return;
+      fresh.forEach(f => _loadedSigmaGFonts.add(f));
+      for (let i = 0; i < fresh.length; i += 20) {
+        const batch = fresh.slice(i, i + 20);
+        const qs = batch.map(f => 'family=' + encodeURIComponent(f).replace(/%20/g, '+')).join('&');
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = `https://fonts.googleapis.com/css2?${qs}&display=swap`;
+        link.addEventListener('load', () => {
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+              if (typeof state !== 'undefined') {
+                if (state.view === 'editor' && typeof drawEditor === 'function') drawEditor();
+                else if (state.view === 'coder' && typeof drawDungeon === 'function') drawDungeon();
+              }
+            });
+          }
+        });
+        document.head.appendChild(link);
+      }
+    }
+
+    function ensureSigmaFontLoaded(fontId) {
+      const def = SIGMA_TEXT_FONTS[fontId];
+      if (!def || !def.gfont || _loadedSigmaGFonts.has(def.gfont)) return;
+      _injectGFontBatch([def.gfont]);
+    }
+
+    function ensureAllSigmaFontsLoaded() {
+      if (_allSigmaFontsRequested) return;
+      _allSigmaFontsRequested = true;
+      const unique = [];
+      const seen = new Set();
+      Object.values(SIGMA_TEXT_FONTS).forEach(def => {
+        if (def && def.gfont && !seen.has(def.gfont)) {
+          seen.add(def.gfont);
+          unique.push(def.gfont);
+        }
+      });
+      _injectGFontBatch(unique);
+    }
 
     const BLOCK_DESIGNS = [
       { id: 'stone',        label: 'Classic Stone',      short: 'Stone',     swatch: '#334155', accent: '#94a3b8' },
@@ -9482,6 +9665,7 @@
 
     function drawSigmaScriptCanvasText(targetCtx, text, cx, cy, ts, size = 'md', fontId = 'mono') {
       if (!targetCtx || !text) return;
+      ensureSigmaFontLoaded(fontId);
       const scaleMap = { sm: 0.44, md: 0.68, lg: 1.02, xl: 1.48 };
       const mult = scaleMap[size] || scaleMap.md;
       const fontDef = SIGMA_TEXT_FONTS[fontId] || SIGMA_TEXT_FONTS.mono;
@@ -12285,12 +12469,174 @@
       if (tBadge) tBadge.textContent = `"${tVal.length > 10 ? tVal.slice(0, 9) + '…' : tVal}"`;
 
       const fSel = document.getElementById('ed-sigma-text-font');
-      const fDef = SIGMA_TEXT_FONTS[(fSel ? fSel.value : 'mono') || 'mono'] || SIGMA_TEXT_FONTS.mono;
+      const fId = (fSel ? fSel.value : 'mono') || 'mono';
+      const fDef = SIGMA_TEXT_FONTS[fId] || SIGMA_TEXT_FONTS.mono;
+      ensureSigmaFontLoaded(fId);
       if (tInp) {
         tInp.style.fontFamily = fDef.family;
         tInp.style.fontStyle = fDef.italic ? 'italic' : 'normal';
+        tInp.style.fontWeight = fDef.weight || '700';
+        tInp.style.textTransform = fDef.upper ? 'uppercase' : 'none';
+      }
+      const fBtnLbl = document.getElementById('ed-sigma-text-font-btn-label');
+      if (fBtnLbl) {
+        fBtnLbl.textContent = fDef.label;
+        fBtnLbl.style.fontFamily = fDef.family;
+        fBtnLbl.style.fontStyle = fDef.italic ? 'italic' : 'normal';
       }
     }
+
+    // --- Scrollable Visual Font Picker Modal ---
+    const ED_FONT_CATS = [
+      { id: 'all',         label: 'All' },
+      { id: 'game',        label: 'Game (01-25)' },
+      { id: 'display',     label: 'Display' },
+      { id: 'handwritten', label: 'Handwritten' },
+      { id: 'mono',        label: 'Mono' },
+      { id: 'sans',        label: 'Sans' },
+      { id: 'serif',       label: 'Serif' }
+    ];
+    let edFontPickerCat = 'all';
+
+    function renderEdFontPickerCats() {
+      const wrap = document.getElementById('ed-font-cats');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      ED_FONT_CATS.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = edFontPickerCat === c.id;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded bg-[#1ee3cf] text-[#0b0e14] font-extrabold border border-[#1ee3cf]'
+          : 'px-2.5 py-1 rounded bg-[#141821] hover:bg-[#1f242e] text-[#cbd5e1] border border-[#2b3240] font-bold';
+        btn.textContent = c.label;
+        btn.addEventListener('click', () => {
+          edFontPickerCat = c.id;
+          renderEdFontPickerCats();
+          renderEdFontPickerList();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderEdFontPickerList() {
+      const listEl = document.getElementById('ed-font-list');
+      const badgeEl = document.getElementById('ed-font-count-badge');
+      if (!listEl) return;
+      const q = (document.getElementById('ed-font-search')?.value || '').trim().toLowerCase();
+      const curId = document.getElementById('ed-sigma-text-font')?.value || 'mono';
+      const rawSample = (document.getElementById('ed-sigma-text-input')?.value || '').trim() || 'SIGMA';
+      const sampleBase = rawSample.length > 20 ? rawSample.slice(0, 19) + '…' : rawSample;
+
+      const entries = Object.entries(SIGMA_TEXT_FONTS).filter(([id, def]) => {
+        if (edFontPickerCat !== 'all' && def.cat !== edFontPickerCat) return false;
+        if (q && !def.label.toLowerCase().includes(q) && !id.toLowerCase().includes(q) && !(def.cat || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (badgeEl) badgeEl.textContent = `${entries.length} Font${entries.length === 1 ? '' : 's'}`;
+      listEl.innerHTML = '';
+
+      if (!entries.length) {
+        const empty = document.createElement('div');
+        empty.className = 'py-10 text-center font-mono-code text-xs text-[#9aa4b2]';
+        empty.textContent = 'No fonts match your search.';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      entries.forEach(([id, def]) => {
+        const selected = id === curId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.fontId = id;
+        btn.className = selected
+          ? 'w-full px-3.5 py-2.5 rounded-md bg-[#162330] border-2 border-[#1ee3cf] flex items-center justify-between gap-3 text-left transition'
+          : 'w-full px-3.5 py-2.5 rounded-md bg-[#141821] hover:bg-[#1a2230] border border-[#2b3240] hover:border-[#1ee3cf]/70 flex items-center justify-between gap-3 text-left transition';
+
+        const left = document.createElement('div');
+        left.className = 'min-w-0 flex-1';
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'text-[#e6edf3] text-base sm:text-lg leading-snug truncate';
+        nameEl.style.fontFamily = def.family;
+        nameEl.style.fontStyle = def.italic ? 'italic' : 'normal';
+        nameEl.style.fontWeight = def.weight || '400';
+        nameEl.style.letterSpacing = def.spacing || '0.02em';
+        nameEl.textContent = def.upper ? def.label.toUpperCase() : def.label;
+
+        const metaEl = document.createElement('div');
+        metaEl.className = 'font-mono-code text-[10px] text-[#7d8898] mt-0.5 flex items-center gap-1.5';
+        metaEl.textContent = `${def.label} · ${(def.cat || 'font').toUpperCase()}`;
+        left.appendChild(nameEl);
+        left.appendChild(metaEl);
+
+        const right = document.createElement('div');
+        right.className = 'shrink-0 flex items-center gap-2.5 max-w-[46%]';
+
+        const prevEl = document.createElement('span');
+        prevEl.className = 'px-2.5 py-1 rounded bg-[#0b0e14] border border-[#2b3240] text-[#24e5f0] text-sm sm:text-base leading-tight truncate max-w-[200px]';
+        prevEl.style.fontFamily = def.family;
+        prevEl.style.fontStyle = def.italic ? 'italic' : 'normal';
+        prevEl.style.fontWeight = def.weight || '400';
+        prevEl.style.letterSpacing = def.spacing || '0.04em';
+        prevEl.style.textShadow = def.glow ? '0 0 8px #24e5f0, 2px 2px 0 #0b0e14' : '2px 2px 0 #000000';
+        prevEl.textContent = def.upper ? sampleBase.toUpperCase() : sampleBase;
+        right.appendChild(prevEl);
+
+        if (selected) {
+          const chk = document.createElement('span');
+          chk.className = 'w-5 h-5 rounded-full bg-[#1ee3cf] text-[#0b0e14] font-mono-code text-xs font-extrabold flex items-center justify-center shrink-0';
+          chk.textContent = '✓';
+          right.appendChild(chk);
+        }
+
+        btn.appendChild(left);
+        btn.appendChild(right);
+        btn.addEventListener('click', () => {
+          const hidden = document.getElementById('ed-sigma-text-font');
+          if (hidden) hidden.value = id;
+          ensureSigmaFontLoaded(id);
+          syncEditorPaletteHints();
+          saveEditorDraft();
+          closeEdFontPickerModal();
+        });
+        frag.appendChild(btn);
+      });
+      listEl.appendChild(frag);
+    }
+
+    function openEdFontPickerModal() {
+      const modal = document.getElementById('ed-font-picker-modal');
+      if (!modal) return;
+      ensureAllSigmaFontsLoaded();
+      renderEdFontPickerCats();
+      renderEdFontPickerList();
+      modal.classList.remove('hidden');
+      const curId = document.getElementById('ed-sigma-text-font')?.value || 'mono';
+      const activeBtn = document.querySelector(`#ed-font-list button[data-font-id="${curId}"]`);
+      if (activeBtn) {
+        requestAnimationFrame(() => activeBtn.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      }
+    }
+
+    function closeEdFontPickerModal() {
+      document.getElementById('ed-font-picker-modal')?.classList.add('hidden');
+    }
+
+    document.getElementById('ed-sigma-text-font-btn')?.addEventListener('click', openEdFontPickerModal);
+    document.getElementById('btn-close-ed-font-picker')?.addEventListener('click', closeEdFontPickerModal);
+    document.getElementById('ed-font-picker-modal')?.addEventListener('click', (e) => {
+      if (e.target === document.getElementById('ed-font-picker-modal')) closeEdFontPickerModal();
+    });
+    document.getElementById('ed-font-search')?.addEventListener('input', renderEdFontPickerList);
+    document.getElementById('ed-font-scroll-up')?.addEventListener('click', () => {
+      document.getElementById('ed-font-list')?.scrollBy({ top: -280, behavior: 'smooth' });
+    });
+    document.getElementById('ed-font-scroll-down')?.addEventListener('click', () => {
+      document.getElementById('ed-font-list')?.scrollBy({ top: 280, behavior: 'smooth' });
+    });
 
     document.getElementById('ed-guard-dir')?.addEventListener('change', syncEditorPaletteHints);
     document.getElementById('ed-sigma-text-input')?.addEventListener('input', syncEditorPaletteHints);
