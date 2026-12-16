@@ -1059,6 +1059,80 @@ function collectFriendKeysForUser_(selfKey, extraClientFriends) {
   return Object.keys(friendSet);
 }
 
+const GLOBE_ACTIVE_TTL_MS_ = 15 * 1000;
+
+function sanitizeGlobeLevelKey_(raw) {
+  return String(raw || '').trim().replace(/[^a-zA-Z0-9:_-]/g, '').slice(0, 80);
+}
+
+function getGlobeLevelMap_(levelKey) {
+  const lk = sanitizeGlobeLevelKey_(levelKey);
+  if (!lk) return {};
+  try {
+    const raw = CacheService.getScriptCache().get('GLOBE_LVL_' + lk);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (_) {}
+  return {};
+}
+
+function saveGlobeLevelMap_(levelKey, map) {
+  const lk = sanitizeGlobeLevelKey_(levelKey);
+  if (!lk) return;
+  try {
+    const str = JSON.stringify(map || {});
+    if (str.length < 90000) {
+      CacheService.getScriptCache().put('GLOBE_LVL_' + lk, str, 60);
+    }
+  } catch (_) {}
+}
+
+function pruneGlobeMap_(map, nowTs) {
+  const pruned = {};
+  const ts = nowTs || Date.now();
+  const keys = Object.keys(map || {});
+  // Cap at 40 active players per level to keep cache payload compact
+  keys.sort(function (a, b) { return (Number(map[b] && map[b].at) || 0) - (Number(map[a] && map[a].at) || 0); });
+  for (let i = 0; i < keys.length && i < 40; i++) {
+    const k = keys[i];
+    const item = map[k];
+    if (!item || !item.key) continue;
+    if ((ts - (Number(item.at) || 0)) <= GLOBE_ACTIVE_TTL_MS_) {
+      pruned[k] = item;
+    }
+  }
+  return pruned;
+}
+
+function sanitizeGlobeEntry_(selfKey, selfUser, body, nowTs) {
+  const facingRaw = String(body.facing || 'right').trim().toLowerCase();
+  const facing = (facingRaw === 'left' || facingRaw === 'up' || facingRaw === 'down') ? facingRaw : 'right';
+  const stRaw = String(body.st || 'coding').trim().toLowerCase();
+  const st = (stRaw === 'running' || stRaw === 'failed' || stRaw === 'won') ? stRaw : 'coding';
+  const shareStats = body.shareStats !== false;
+  return {
+    key: selfKey,
+    user: String(selfUser || selfKey).trim().slice(0, 32) || selfKey,
+    x: Math.max(0, Math.min(200, Number(body.x) || 0)),
+    y: Math.max(0, Math.min(200, Number(body.y) || 0)),
+    facing: facing,
+    jumpArc: Math.max(0, Math.min(1, Number(body.jumpArc) || 0)),
+    st: st,
+    move: String(body.move || '').trim().slice(0, 32),
+    steps: Math.max(0, Math.min(9999, Math.round(Number(body.steps) || 0))),
+    eq: String(body.eq || 'default').trim().slice(0, 24),
+    col: String(body.col || '#1ee3cf').trim().slice(0, 16),
+    bossSkin: String(body.bossSkin || 'boss_kid').trim().slice(0, 24),
+    memeId: String(body.memeId || 'm1').trim().slice(0, 16),
+    shareStats: shareStats,
+    aura: shareStats ? Math.max(0, Math.round(Number(body.aura) || 0)) : null,
+    level: shareStats ? Math.max(1, Math.min(68, Math.round(Number(body.level) || 1))) : null,
+    at: nowTs || Date.now()
+  };
+}
+
 function getCollabActiveCache_(collabId) {
   const cid = String(collabId || '').trim();
   if (!cid) return {};
@@ -2400,12 +2474,13 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.40',
+        version: '2.41',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'verifyAdminTabPasscode', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
           'createOrInviteCollab', 'listMyCollabs', 'getCollab', 'pollCollab', 'pushCollabEdit', 'deleteCollab', 'adminListCollabs', 'adminClaimCollab', 'dismissOtherNotification',
           'versusLobby', 'versusQueue', 'versusCreateRoom', 'versusJoinRoom', 'versusStartRoom', 'versusPoll', 'versusFinish', 'versusCancel',
+          'globeSync', 'globeInspect',
           'adminList', 'adminListGroups', 'adminUpdateGroupImage', 'adminGroupBan', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
           'adminRenameUser', 'adminSetLocks'
@@ -4434,6 +4509,77 @@ function doPost(e) {
       } finally {
         try { lock.releaseLock(); } catch (_) {}
       }
+    }
+
+    // ==================== GLOBE MODE (LIVE TRANSPARENT GHOSTS PER LEVEL) ====================
+    if (body.action === 'globeSync') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const selfUser = String(body.username || body.nameKey || '').trim();
+      const levelKey = sanitizeGlobeLevelKey_(body.levelKey);
+      if (!levelKey) return jsonOut_({ ok: false, error: 'missing_level_key' });
+      const nowTs = Date.now();
+
+      // If caller switched levels, also remove them from their previous level cleanly
+      const prevLevelKey = sanitizeGlobeLevelKey_(body.prevLevelKey);
+      if (selfKey && prevLevelKey && prevLevelKey !== levelKey) {
+        try {
+          const prevMap = pruneGlobeMap_(getGlobeLevelMap_(prevLevelKey), nowTs);
+          if (prevMap[selfKey]) {
+            delete prevMap[selfKey];
+            saveGlobeLevelMap_(prevLevelKey, prevMap);
+          }
+        } catch (_) {}
+      }
+
+      const map = pruneGlobeMap_(getGlobeLevelMap_(levelKey), nowTs);
+      if (selfKey) {
+        if (body.leaving) {
+          delete map[selfKey];
+        } else {
+          map[selfKey] = sanitizeGlobeEntry_(selfKey, selfUser, body, nowTs);
+        }
+        saveGlobeLevelMap_(levelKey, map);
+      }
+
+      const players = Object.keys(map).map(function (k) { return map[k]; });
+      players.sort(function (a, b) {
+        if (a.key === selfKey) return -1;
+        if (b.key === selfKey) return 1;
+        return (b.at || 0) - (a.at || 0);
+      });
+      return jsonOut_({ ok: true, levelKey: levelKey, players: players, serverTime: nowTs });
+    }
+
+    if (body.action === 'globeInspect') {
+      const targetKey = normalizeName_(body.targetKey || body.targetUsername);
+      if (!targetKey) return jsonOut_({ ok: false, error: 'missing_target' });
+      const nowTs = Date.now();
+      const pubMap = getCachedPublicPlayersMap_();
+      const pub = pubMap[targetKey] || null;
+      const lbList = getCachedLeaderboardStats_();
+      const lb = lbList.find(function (p) { return p && normalizeName_(p.nameKey) === targetKey; }) || null;
+      const shareStats = !(pub && pub.shareStats === false);
+      const profile = {
+        nameKey: targetKey,
+        username: (pub && pub.username) || (lb && lb.username) || targetKey,
+        isAdmin: !!(pub ? pub.isAdmin : (lb && lb.isAdmin)),
+        adminRole: (pub && pub.adminRole) || (lb && lb.adminRole) || '',
+        isOnline: !!(pub ? pub.isOnline : (lb && lb.isOnline)),
+        shareStats: shareStats,
+        equipped: (lb && lb.equipped) || (pub && pub.equipped) || 'default',
+        solidColor: (lb && lb.solidColor) || (pub && pub.solidColor) || '#1ee3cf',
+        selectedBossSkin: (lb && lb.selectedBossSkin) || 'boss_kid',
+        selectedMemeId: (lb && lb.selectedMemeId) || 'm1',
+        aura: shareStats ? (lb ? lb.aura : (pub && typeof pub.aura === 'number' ? pub.aura : 0)) : null,
+        currentLevel: shareStats ? (lb ? lb.currentLevel : (pub && pub.currentLevel ? pub.currentLevel : 1)) : null,
+        coderLevelsBeaten: shareStats ? (lb ? lb.coderLevelsBeaten : 0) : null,
+        levelsBeaten: shareStats ? (lb ? lb.levelsBeaten : 0) : null,
+        achievements: shareStats ? (lb ? lb.achievements : 0) : null,
+        levelsMadeCount: shareStats ? (lb ? lb.levelsMadeCount : 0) : null,
+        ratedLevelsCount: shareStats ? (lb ? lb.ratedLevelsCount : 0) : null,
+        joinedAt: shareStats ? ((pub && pub.joinedAt) || (lb && lb.joinedAt) || 0) : null
+      };
+      return jsonOut_({ ok: true, profile: profile, serverTime: nowTs });
     }
 
     if (body.action === 'adminListCollabs') {

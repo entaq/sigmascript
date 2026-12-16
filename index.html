@@ -119,7 +119,7 @@
 
     .sigma-title-glow {
       color: #24e5f0;
-      text-shadow: 4px 4px 0 #0b0e14, 0 0 28px rgba(36, 229, 240, 0.28);
+      text-shadow: 4px 4px 0 #0b0e14;
     }
 
     .home-mode-card {
@@ -598,7 +598,7 @@
             SigmaScript
           </h1>
           <p class="font-mono-code text-xs sm:text-sm font-semibold text-[#e6edf3] tracking-wide" style="text-shadow: 2px 2px 0 #0b0e14;">
-            Code your way through The Sigma Citadel
+            Code Your Way with Gen Alpha
           </p>
         </div>
 
@@ -707,6 +707,14 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-globe-switch" type="button" role="switch" aria-checked="false" class="px-2.5 py-1.5 rounded-md bg-[#0d1016] border-2 border-[#2b3240] hover:border-[#38bdf8] font-mono-code text-xs font-extrabold inline-flex items-center gap-2 transition" title="Toggle Globe: see transparent live ghosts of players on this level!">
+            <span class="text-[#38bdf8]">🌐 Globe</span>
+            <span id="globe-switch-track" class="relative w-9 h-4.5 rounded-full bg-[#2b3240] transition-colors inline-flex items-center px-0.5" style="height: 18px;">
+              <span id="globe-switch-knob" class="w-3.5 h-3.5 rounded-full bg-[#e6edf3] shadow transition-transform translate-x-0"></span>
+            </span>
+            <span id="globe-switch-label" class="text-[#9aa4b2] text-[11px] min-w-[22px] text-left">OFF</span>
+            <span id="globe-count-badge" class="hidden px-1.5 py-0.5 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf]/60 text-[#1ee3cf] text-[10px] font-extrabold">0</span>
+          </button>
           <button id="btn-shop" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#facc15] font-mono-code font-bold text-xs sm:text-sm flex items-center gap-2">
             <span>The Shop</span>
             <span id="shop-btn-aura" class="px-1.5 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] text-[#1ee3cf] text-[11px]">0 Aura</span>
@@ -714,6 +722,15 @@
           <button id="btn-run" type="button" class="indie-btn px-4 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-xs sm:text-sm">
             Let Him Cook
           </button>
+        </div>
+      </div>
+
+      <!-- GLOBE LIVE PLAYERS BAR (Shown when Globe switch is ON) -->
+      <div id="globe-players-bar" class="hidden mb-4 p-2.5 sm:px-3.5 rounded-md bg-[#121926] border-2 border-[#38bdf8]/80 font-mono-code flex flex-wrap items-center justify-between gap-2" style="box-shadow: 3px 3px 0 rgba(9,14,22,0.55);">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-[#38bdf8] text-[#0b0e14] font-extrabold text-[10px] uppercase tracking-wider shrink-0">🌐 GLOBE LIVE</span>
+          <span id="globe-bar-hint" class="text-[11px] text-[#9aa4b2]">Click any player or transparent ghost to see their account &amp; stats:</span>
+          <div id="globe-players-list" class="flex flex-wrap items-center gap-1.5"></div>
         </div>
       </div>
 
@@ -2058,6 +2075,30 @@
           <div class="w-full h-2.5 rounded-full bg-[#0b0e14] border border-[#2b3240] overflow-hidden">
             <div id="vs-spec-pct-bar" class="h-full bg-gradient-to-r from-[#1ee3cf] via-[#38bdf8] to-[#facc15] transition-all duration-300" style="width: 0%;"></div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOBE PLAYER ACCOUNT & STATS MODAL (Opened by clicking a player pill or transparent ghost) -->
+  <div id="globe-profile-modal" class="hidden fixed inset-0 z-[88] bg-black/75 flex items-center justify-center p-4 font-mono-code">
+    <div class="w-full max-w-md bg-[#141821] border-2 border-[#38bdf8] rounded-lg overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.8);">
+      <div class="px-4 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="globe-prof-dot" class="w-3.5 h-3.5 rounded-full border-2 border-white shrink-0" style="background:#1ee3cf;"></span>
+          <h3 id="globe-prof-name" class="text-sm sm:text-base font-extrabold text-[#e6edf3] truncate">Player</h3>
+          <span id="globe-prof-role" class="hidden px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] text-[10px] font-extrabold uppercase">Admin</span>
+        </div>
+        <button id="btn-globe-prof-close" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] text-xs font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3.5 text-xs">
+        <div id="globe-prof-live" class="p-2.5 rounded bg-[#0d1016] border border-[#38bdf8]/50 text-[#7dd3fc] font-bold text-[11px]">
+          🌐 Live on this level...
+        </div>
+        <div id="globe-prof-stats" class="grid grid-cols-2 gap-2"></div>
+        <div id="globe-prof-actions" class="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <button id="btn-globe-prof-friend" type="button" class="indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs">★ Add Friend</button>
+          <button id="btn-globe-prof-chat" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs">💬 Chat</button>
         </div>
       </div>
     </div>
@@ -6171,6 +6212,7 @@
       }
       renderLevelPills();
       resetLevelState();
+      if (typeof onGlobeLevelChanged === 'function') onGlobeLevelChanged();
       saveSessionState();
       const loadedLvl = getCurrentLevel();
       if (loadedLvl) {
@@ -8218,6 +8260,11 @@
         }
       }
 
+      // 2b. Globe Live Transparent Ghosts (other players playing this level right now)
+      if (typeof drawGlobeGhosts === 'function') {
+        drawGlobeGhosts(ctx, ts, cols, rows);
+      }
+
       // 3. Player (67 Circle Character)
       const px = (state.player.renderX + 0.5) * ts;
       const py = (state.player.renderY + 0.5) * ts;
@@ -8335,6 +8382,17 @@
         if (state.strongPotionPos) {
           ctx.fillStyle = '#fb923c';
           ctx.fillRect(mx0 + state.strongPotionPos.x * ms, my0 + state.strongPotionPos.y * ms, ms, ms);
+        }
+        // Globe Ghost dots on mini-map
+        if (typeof globeState !== 'undefined' && globeState.enabled && globeState.ghosts) {
+          ctx.save();
+          ctx.globalAlpha = 0.65;
+          ctx.fillStyle = '#c084fc';
+          Object.values(globeState.ghosts).forEach(gh => {
+            if (!gh || gh.isMe) return;
+            ctx.fillRect(mx0 + (gh.renderX || 0) * ms, my0 + (gh.renderY || 0) * ms, ms, ms);
+          });
+          ctx.restore();
         }
         // Player dot
         ctx.fillStyle = '#38bdf8';
@@ -8464,11 +8522,13 @@
       if (viewName === 'coder') {
         resizeCanvas();
         startRenderLoop();
+        if (typeof onGlobeViewChanged === 'function') onGlobeViewChanged('coder');
         requestAnimationFrame(() => resizeCanvas());
         setTimeout(resizeCanvas, 80);
         setTimeout(resizeCanvas, 300);
       } else {
         stopRenderLoop();
+        if (typeof onGlobeViewChanged === 'function') onGlobeViewChanged(viewName);
         if (viewName === 'editor' && typeof drawEditorCanvas === 'function') {
           drawEditorCanvas();
           renderCommunityLevels();
@@ -24512,6 +24572,585 @@
         }
       }
     });
+
+    // =========================================================================
+    // 15. GLOBE MODE (LIVE TRANSPARENT PLAYER GHOSTS & ACCOUNT INSPECTOR IN CODER)
+    // =========================================================================
+    const globeState = {
+      enabled: false,
+      currentLevelKey: '',
+      players: [],
+      ghosts: {},     // keyed by playerKey -> { ...player, renderX, renderY, renderJump, screenX, screenY, screenR }
+      syncTimer: null,
+      inFlight: false,
+      inspectingKey: '',
+      inspectingUser: ''
+    };
+
+    function getCurrentGlobeLevelKey() {
+      const lvl = typeof getCurrentLevel === 'function' ? getCurrentLevel() : null;
+      if (!lvl) return `coder:${state.levelIdx || 0}`;
+      if (lvl.isCommunity && lvl.uid) return `community:${lvl.uid}`;
+      return `coder:${state.levelIdx || 0}`;
+    }
+
+    function getCurrentGlobeMoveLabel() {
+      if (state.status === 'won') return '🏆 Finished!';
+      if (state.status === 'failed') return '💀 Crashed';
+      if (state.status === 'running') {
+        const raw = String(state.activeRawCmd || '').trim();
+        return raw ? raw.slice(0, 28) : '▶ Running code';
+      }
+      return 'Standing';
+    }
+
+    function updateGlobeSwitchUI() {
+      const btn = document.getElementById('btn-globe-switch');
+      const track = document.getElementById('globe-switch-track');
+      const knob = document.getElementById('globe-switch-knob');
+      const lbl = document.getElementById('globe-switch-label');
+      const badge = document.getElementById('globe-count-badge');
+      const bar = document.getElementById('globe-players-bar');
+      const on = !!globeState.enabled;
+      if (btn) {
+        btn.setAttribute('aria-checked', on ? 'true' : 'false');
+        btn.className = on
+          ? 'px-2.5 py-1.5 rounded-md bg-[#0e1f2e] border-2 border-[#38bdf8] hover:border-[#7dd3fc] font-mono-code text-xs font-extrabold inline-flex items-center gap-2 transition'
+          : 'px-2.5 py-1.5 rounded-md bg-[#0d1016] border-2 border-[#2b3240] hover:border-[#38bdf8] font-mono-code text-xs font-extrabold inline-flex items-center gap-2 transition';
+      }
+      if (track) track.style.background = on ? '#38bdf8' : '#2b3240';
+      if (knob) {
+        knob.style.transform = on ? 'translateX(18px)' : 'translateX(0px)';
+        knob.style.background = on ? '#0b0e14' : '#e6edf3';
+      }
+      if (lbl) {
+        lbl.textContent = on ? 'ON' : 'OFF';
+        lbl.className = on ? 'text-[#38bdf8] text-[11px] min-w-[22px] text-left font-extrabold' : 'text-[#9aa4b2] text-[11px] min-w-[22px] text-left';
+      }
+      if (badge) {
+        if (on) {
+          const cnt = (globeState.players || []).length;
+          badge.textContent = `${cnt} here`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+      if (bar) {
+        if (on && state.view === 'coder') bar.classList.remove('hidden');
+        else bar.classList.add('hidden');
+      }
+    }
+
+    function renderGlobePlayersBar() {
+      const listEl = document.getElementById('globe-players-list');
+      const hintEl = document.getElementById('globe-bar-hint');
+      if (!listEl) return;
+      const selfKey = normalizeNameKey(accountState.username);
+      const players = Array.isArray(globeState.players) ? globeState.players : [];
+      listEl.innerHTML = '';
+
+      if (players.length === 0) {
+        if (hintEl) hintEl.textContent = 'Connecting to Globe on this level...';
+        return;
+      }
+
+      const others = players.filter(p => p && normalizeNameKey(p.key) !== selfKey);
+      if (hintEl) {
+        hintEl.textContent = others.length > 0
+          ? `${players.length} playing this level — click any account to inspect stats:`
+          : 'You are here! Waiting for other players to turn Globe ON in this level:';
+      }
+
+      players.forEach(p => {
+        if (!p || !p.key) return;
+        const pk = normalizeNameKey(p.key);
+        const isMe = pk === selfKey;
+        const isFriend = !isMe && typeof isVersusFriendKey === 'function' && isVersusFriendKey(pk);
+        const col = (p.col && /^#[0-9a-f]{3,8}$/i.test(p.col)) ? p.col : '#1ee3cf';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isMe
+          ? 'px-2.5 py-1 rounded-full bg-[#1ee3cf]/20 border border-[#1ee3cf] text-[#1ee3cf] text-[11px] font-extrabold inline-flex items-center gap-1.5 hover:bg-[#1ee3cf]/30 transition'
+          : (isFriend
+              ? 'px-2.5 py-1 rounded-full bg-[#241e0d] border border-[#facc15] text-[#fde047] text-[11px] font-extrabold inline-flex items-center gap-1.5 hover:bg-[#332a12] transition'
+              : 'px-2.5 py-1 rounded-full bg-[#1a1f29] border border-[#38bdf8]/60 text-[#e6edf3] text-[11px] font-bold inline-flex items-center gap-1.5 hover:bg-[#242c3b] transition');
+        const moveTxt = p.move && p.move !== 'Standing' ? ` · ${p.move}` : (p.st === 'running' ? ' · ▶ Running' : '');
+        btn.innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full border border-white/80 shrink-0" style="background:${escapeHtml(col)};"></span>
+          <span>${isFriend ? '★ ' : ''}${escapeHtml(p.user || p.key)}${isMe ? ' (You)' : ''}</span>
+          ${moveTxt ? `<span class="text-[10px] opacity-80 font-normal">${escapeHtml(moveTxt)}</span>` : ''}
+        `;
+        btn.addEventListener('click', () => openGlobeProfileModal(pk, p.user || p.key, p));
+        listEl.appendChild(btn);
+      });
+      updateGlobeSwitchUI();
+    }
+
+    async function syncGlobeNow(opts = {}) {
+      if (!CLOUD_API_URL) return;
+      if (!opts.leaving && (!globeState.enabled || state.view !== 'coder')) return;
+      if (globeState.inFlight && !opts.leaving) return;
+      const levelKey = opts.levelKey || getCurrentGlobeLevelKey();
+      const prevLevelKey = opts.prevLevelKey || (globeState.currentLevelKey && globeState.currentLevelKey !== levelKey ? globeState.currentLevelKey : '');
+      globeState.currentLevelKey = opts.leaving ? '' : levelKey;
+
+      const shareStats = !(accountState && accountState.settings && accountState.settings.shareStats === false);
+      const px = state && state.player ? Number(state.player.renderX ?? state.player.x ?? 0) : 0;
+      const py = state && state.player ? Number(state.player.renderY ?? state.player.y ?? 0) : 0;
+      const payload = {
+        levelKey,
+        prevLevelKey,
+        leaving: !!opts.leaving,
+        x: Math.round(px * 100) / 100,
+        y: Math.round(py * 100) / 100,
+        facing: (state && state.player && state.player.facing) || 'right',
+        jumpArc: Math.round(((state && state.player && Number(state.player.jumpArc)) || 0) * 100) / 100,
+        st: state.status === 'running' ? 'running' : (state.status === 'failed' ? 'failed' : (state.status === 'won' ? 'won' : 'coding')),
+        move: getCurrentGlobeMoveLabel(),
+        steps: Number(state.steps) || 0,
+        eq: String((shopState && shopState.equipped) || 'default'),
+        col: String((shopState && shopState.solidColor) || '#1ee3cf'),
+        bossSkin: String((shopState && shopState.selectedBossSkin) || 'boss_kid'),
+        memeId: String((shopState && shopState.selectedMemeId) || 'm1'),
+        shareStats,
+        aura: shareStats ? Math.max(0, Number(shopState && shopState.totalAura) || 0) : null,
+        level: shareStats ? Math.min(68, (Number(progressState && progressState.maxUnlockedIdx) || 0) + 1) : null
+      };
+
+      globeState.inFlight = true;
+      try {
+        const res = await chatApiCall('globeSync', payload, 'account', 1);
+        if (opts.leaving) return;
+        if (!res || !res.ok) return;
+        // Ignore stale response if user switched levels mid-flight
+        if (res.levelKey && res.levelKey !== getCurrentGlobeLevelKey()) return;
+        const selfKey = normalizeNameKey(accountState.username);
+        const list = Array.isArray(res.players) ? res.players : [];
+        globeState.players = list;
+
+        const nextKeys = new Set();
+        list.forEach(p => {
+          if (!p || !p.key) return;
+          const pk = normalizeNameKey(p.key);
+          nextKeys.add(pk);
+          const existing = globeState.ghosts[pk];
+          if (existing) {
+            existing.user = p.user || pk;
+            existing.targetX = Number(p.x) || 0;
+            existing.targetY = Number(p.y) || 0;
+            existing.targetJump = Number(p.jumpArc) || 0;
+            existing.facing = p.facing || 'right';
+            existing.st = p.st || 'coding';
+            existing.move = p.move || '';
+            existing.steps = Number(p.steps) || 0;
+            existing.eq = p.eq || 'default';
+            existing.col = p.col || '#1ee3cf';
+            existing.bossSkin = p.bossSkin || 'boss_kid';
+            existing.memeId = p.memeId || 'm1';
+            existing.aura = p.aura;
+            existing.level = p.level;
+            existing.shareStats = p.shareStats !== false;
+            existing.isMe = pk === selfKey;
+            existing.at = p.at || Date.now();
+          } else {
+            globeState.ghosts[pk] = {
+              ...p,
+              key: pk,
+              isMe: pk === selfKey,
+              renderX: Number(p.x) || 0,
+              renderY: Number(p.y) || 0,
+              renderJump: Number(p.jumpArc) || 0,
+              targetX: Number(p.x) || 0,
+              targetY: Number(p.y) || 0,
+              targetJump: Number(p.jumpArc) || 0,
+              screenX: -999,
+              screenY: -999,
+              screenR: 0
+            };
+          }
+        });
+        Object.keys(globeState.ghosts).forEach(k => {
+          if (!nextKeys.has(k)) delete globeState.ghosts[k];
+        });
+        renderGlobePlayersBar();
+      } finally {
+        globeState.inFlight = false;
+      }
+    }
+
+    function startGlobeLoop() {
+      stopGlobeLoop();
+      if (!globeState.enabled || state.view !== 'coder') return;
+      syncGlobeNow();
+      globeState.syncTimer = setInterval(() => {
+        if (!globeState.enabled || state.view !== 'coder' || document.visibilityState !== 'visible') return;
+        syncGlobeNow();
+      }, 1250);
+    }
+
+    function stopGlobeLoop() {
+      if (globeState.syncTimer) {
+        clearInterval(globeState.syncTimer);
+        globeState.syncTimer = null;
+      }
+    }
+
+    function setGlobeEnabled(enabled, opts = {}) {
+      const next = !!enabled;
+      if (next && !hasSignedInAccount()) {
+        openAccountModal(true);
+        return;
+      }
+      const prev = globeState.enabled;
+      globeState.enabled = next;
+      try { localStorage.setItem('sigmascript_globe_enabled', next ? '1' : '0'); } catch (_) {}
+      if (!next) {
+        stopGlobeLoop();
+        const prevLk = globeState.currentLevelKey || getCurrentGlobeLevelKey();
+        globeState.players = [];
+        globeState.ghosts = {};
+        if (prev && !opts.silentLeave && prevLk) {
+          syncGlobeNow({ leaving: true, levelKey: prevLk });
+        }
+      } else {
+        globeState.players = [];
+        globeState.ghosts = {};
+        if (state.view === 'coder') startGlobeLoop();
+      }
+      updateGlobeSwitchUI();
+      renderGlobePlayersBar();
+    }
+
+    function onGlobeLevelChanged() {
+      if (!globeState.enabled || state.view !== 'coder') return;
+      const prevLk = globeState.currentLevelKey;
+      const newLk = getCurrentGlobeLevelKey();
+      if (prevLk && prevLk !== newLk) {
+        globeState.players = [];
+        globeState.ghosts = {};
+        renderGlobePlayersBar();
+        syncGlobeNow({ levelKey: newLk, prevLevelKey: prevLk });
+      }
+    }
+
+    function onGlobeViewChanged(viewName) {
+      if (!globeState.enabled) {
+        updateGlobeSwitchUI();
+        return;
+      }
+      if (viewName === 'coder') {
+        updateGlobeSwitchUI();
+        startGlobeLoop();
+      } else {
+        stopGlobeLoop();
+        const prevLk = globeState.currentLevelKey;
+        globeState.players = [];
+        globeState.ghosts = {};
+        updateGlobeSwitchUI();
+        if (prevLk) syncGlobeNow({ leaving: true, levelKey: prevLk });
+      }
+    }
+
+    function getGlobeGhostBossImg(bossSkin) {
+      if (typeof BOSS_SKIN_IMAGES !== 'undefined' && BOSS_SKIN_IMAGES[bossSkin]) return BOSS_SKIN_IMAGES[bossSkin];
+      return null;
+    }
+
+    // Draw all other Globe players as smooth, semi-transparent ghosts right on the dungeon board!
+    function drawGlobeGhosts(tctx, ts, cols, rows) {
+      if (!globeState.enabled || !globeState.ghosts) return;
+      const ghosts = Object.values(globeState.ghosts);
+      if (ghosts.length === 0) return;
+
+      ghosts.forEach(gh => {
+        if (!gh || gh.isMe) return;
+        // Smooth glide interpolation toward latest live tile
+        gh.renderX += ((gh.targetX ?? gh.renderX) - gh.renderX) * 0.26;
+        gh.renderY += ((gh.targetY ?? gh.renderY) - gh.renderY) * 0.26;
+        gh.renderJump += ((gh.targetJump ?? 0) - (gh.renderJump || 0)) * 0.3;
+
+        const gx = (gh.renderX + 0.5) * ts;
+        const gy = (gh.renderY + 0.5) * ts;
+        const lift = (gh.renderJump || 0) * ts * 0.48;
+        const r = ts * 0.32;
+
+        // Save screen coords for direct canvas click hit-testing!
+        gh.screenX = gx - Math.round(state.camX || 0);
+        gh.screenY = gy - lift - Math.round(state.camY || 0);
+        gh.screenR = r + 6;
+
+        tctx.save();
+        // Clearly transparent ghost compared to the local player's solid 100% character
+        tctx.globalAlpha = 0.46;
+
+        // Ground shadow
+        tctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        tctx.beginPath();
+        tctx.ellipse(gx, gy + ts * 0.26, ts * 0.25, ts * 0.1, 0, 0, Math.PI * 2);
+        tctx.fill();
+
+        // Ghost runner body (respects their equipped solid color / boss skin / meme cell / default 67!)
+        let drewSprite = false;
+        if (gh.eq === 'meme' && typeof SHOP_MEME_TABLE_IMG !== 'undefined' && isImgReady(SHOP_MEME_TABLE_IMG) && typeof SHOP_MEME_CELLS !== 'undefined') {
+          const cell = SHOP_MEME_CELLS.find(c => c.id === gh.memeId) || SHOP_MEME_CELLS[0];
+          if (cell) {
+            tctx.save();
+            tctx.beginPath();
+            tctx.arc(gx, gy - lift, r, 0, Math.PI * 2);
+            tctx.clip();
+            tctx.drawImage(SHOP_MEME_TABLE_IMG, cell.x, cell.y, cell.w, cell.h, gx - r, gy - lift - r, r * 2, r * 2);
+            tctx.restore();
+            drewSprite = true;
+          }
+        } else if (gh.eq === 'boss') {
+          const bImg = getGlobeGhostBossImg(gh.bossSkin);
+          if (bImg && isImgReady(bImg)) {
+            tctx.save();
+            tctx.beginPath();
+            tctx.arc(gx, gy - lift, r, 0, Math.PI * 2);
+            tctx.clip();
+            tctx.drawImage(bImg, gx - r, gy - lift - r, r * 2, r * 2);
+            tctx.restore();
+            drewSprite = true;
+          }
+        }
+        if (!drewSprite) {
+          const fillCol = (gh.eq === 'solid' && gh.col && /^#[0-9a-f]{3,8}$/i.test(gh.col)) ? gh.col : '#16243d';
+          tctx.fillStyle = fillCol;
+          tctx.beginPath();
+          tctx.arc(gx, gy - lift, r, 0, Math.PI * 2);
+          tctx.fill();
+        }
+
+        // Translucent dashed ghost ring
+        tctx.strokeStyle = '#38bdf8';
+        tctx.lineWidth = 2;
+        tctx.setLineDash([4, 3]);
+        tctx.beginPath();
+        tctx.arc(gx, gy - lift, r, 0, Math.PI * 2);
+        tctx.stroke();
+        tctx.setLineDash([]);
+
+        if (!drewSprite && gh.eq !== 'solid') {
+          tctx.fillStyle = '#fde047';
+          tctx.font = `700 ${Math.round(ts * 0.27)}px "JetBrains Mono", monospace`;
+          tctx.textAlign = 'center';
+          tctx.textBaseline = 'middle';
+          tctx.fillText('67', gx, gy - lift + 1);
+        }
+
+        // Facing direction indicator dot
+        const fx = gh.facing === 'right' ? 1 : (gh.facing === 'left' ? -1 : 0);
+        const fy = gh.facing === 'down' ? 1 : (gh.facing === 'up' ? -1 : 0);
+        tctx.fillStyle = '#fde047';
+        tctx.beginPath();
+        tctx.arc(gx + fx * (r + 3), gy - lift + fy * (r + 3), Math.max(2.5, ts * 0.07), 0, Math.PI * 2);
+        tctx.fill();
+
+        // Slightly more readable transparent nameplate + current move above ghost
+        tctx.globalAlpha = 0.72;
+        const nameText = String(gh.user || gh.key).slice(0, 16);
+        const moveText = (gh.move && gh.move !== 'Standing') ? String(gh.move).slice(0, 20) : '';
+        const fontSize = Math.max(9, Math.round(ts * 0.24));
+        tctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+        const w1 = tctx.measureText(nameText).width;
+        const w2 = moveText ? tctx.measureText(moveText).width : 0;
+        const boxW = Math.max(w1, w2) + 10;
+        const boxH = moveText ? (fontSize * 2 + 8) : (fontSize + 7);
+        const bx = gx - boxW / 2;
+        const by = gy - lift - r - boxH - 6;
+
+        tctx.fillStyle = 'rgba(11, 14, 20, 0.82)';
+        tctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+        tctx.lineWidth = 1;
+        tctx.beginPath();
+        tctx.roundRect(bx, by, boxW, boxH, 4);
+        tctx.fill();
+        tctx.stroke();
+
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'top';
+        tctx.fillStyle = '#7dd3fc';
+        tctx.fillText(nameText, gx, by + 3);
+        if (moveText) {
+          tctx.fillStyle = gh.st === 'won' ? '#fde047' : (gh.st === 'failed' ? '#fda4af' : '#34d399');
+          tctx.fillText(moveText, gx, by + fontSize + 4);
+        }
+        tctx.restore();
+      });
+    }
+
+    async function openGlobeProfileModal(targetKey, targetUser, liveGhost = null) {
+      const modal = document.getElementById('globe-profile-modal');
+      const dotEl = document.getElementById('globe-prof-dot');
+      const nameEl = document.getElementById('globe-prof-name');
+      const roleEl = document.getElementById('globe-prof-role');
+      const liveEl = document.getElementById('globe-prof-live');
+      const statsEl = document.getElementById('globe-prof-stats');
+      const friendBtn = document.getElementById('btn-globe-prof-friend');
+      const chatBtn = document.getElementById('btn-globe-prof-chat');
+      if (!modal) return;
+
+      const tk = normalizeNameKey(targetKey);
+      const selfKey = normalizeNameKey(accountState.username);
+      const isMe = tk === selfKey;
+      globeState.inspectingKey = tk;
+      globeState.inspectingUser = targetUser || tk;
+
+      const gh = liveGhost || (globeState.ghosts && globeState.ghosts[tk]) || null;
+      if (dotEl) dotEl.style.background = (gh && gh.col && /^#[0-9a-f]{3,8}$/i.test(gh.col)) ? gh.col : '#1ee3cf';
+      if (nameEl) nameEl.textContent = (gh && gh.user) || targetUser || tk;
+      if (roleEl) roleEl.classList.add('hidden');
+
+      if (liveEl) {
+        if (gh) {
+          const rx = Math.round(Number(gh.targetX ?? gh.x ?? 0));
+          const ry = Math.round(Number(gh.targetY ?? gh.y ?? 0));
+          const mv = gh.move || (gh.st === 'running' ? 'Running code' : 'Standing');
+          liveEl.textContent = `🌐 On this level · Tile (${rx}, ${ry}) · Facing ${gh.facing || 'right'} · ${mv}`;
+        } else {
+          liveEl.textContent = '🌐 Playing in Globe';
+        }
+      }
+
+      if (friendBtn) {
+        if (isMe) {
+          friendBtn.classList.add('hidden');
+        } else {
+          friendBtn.classList.remove('hidden');
+          const already = typeof isVersusFriendKey === 'function' && isVersusFriendKey(tk);
+          friendBtn.textContent = already ? '★ Friends' : '★ Add Friend';
+          friendBtn.className = already
+            ? 'indie-btn px-3 py-1.5 bg-[#1f242e] text-[#facc15] font-extrabold text-xs'
+            : 'indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs';
+        }
+      }
+      if (chatBtn) {
+        if (isMe) chatBtn.classList.add('hidden');
+        else chatBtn.classList.remove('hidden');
+      }
+
+      if (statsEl) {
+        statsEl.innerHTML = '<div class="col-span-2 py-4 text-center text-[#9aa4b2]">Loading account stats...</div>';
+      }
+      modal.classList.remove('hidden');
+
+      const res = await chatApiCall('globeInspect', { targetKey: tk, targetUsername: targetUser || tk }, 'account', 2);
+      if (globeState.inspectingKey !== tk) return;
+      if (!res || !res.ok || !res.profile) {
+        if (statsEl) statsEl.innerHTML = '<div class="col-span-2 py-3 text-center text-rose-300">Could not load account stats right now.</div>';
+        return;
+      }
+      const pr = res.profile;
+      globeState.inspectingUser = pr.username || targetUser || tk;
+      if (nameEl) nameEl.textContent = pr.username || tk;
+      if (dotEl && pr.solidColor && /^#[0-9a-f]{3,8}$/i.test(pr.solidColor)) dotEl.style.background = pr.solidColor;
+      if (roleEl) {
+        if (pr.isAdmin) {
+          roleEl.textContent = pr.adminRole === 'owner' ? 'Owner' : (pr.adminRole === 'basic' ? 'Basic Admin' : 'Admin');
+          roleEl.classList.remove('hidden');
+        } else {
+          roleEl.classList.add('hidden');
+        }
+      }
+
+      if (!statsEl) return;
+      if (pr.shareStats === false) {
+        statsEl.innerHTML = '<div class="col-span-2 p-3 rounded bg-[#0d1016] border border-[#2b3240] text-center text-[#9aa4b2]">🔒 This player chose to keep their stats private in Settings.</div>';
+        return;
+      }
+      const joinedStr = pr.joinedAt > 0
+        ? new Date(pr.joinedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+        : '—';
+      const statCards = [
+        ['Aura', `${(Number(pr.aura) || 0).toLocaleString()}`, 'text-[#facc15]'],
+        ['Current Level', `Level ${pr.currentLevel || 1}`, 'text-[#1ee3cf]'],
+        ['Coder Beaten', `${pr.coderLevelsBeaten || 0} / 67`, 'text-[#38bdf8]'],
+        ['Total Beaten', `${pr.levelsBeaten || 0}`, 'text-emerald-300'],
+        ['Achievements', `${pr.achievements || 0}`, 'text-[#c084fc]'],
+        ['Levels Made', `${pr.levelsMadeCount || 0} (${pr.ratedLevelsCount || 0} rated)`, 'text-[#fde047]'],
+        ['Runner Skin', String(pr.equipped || 'default'), 'text-[#e6edf3]'],
+        ['Joined', joinedStr, 'text-[#cbd5e1]']
+      ];
+      statsEl.innerHTML = statCards.map(([k, v, cls]) => `
+        <div class="p-2.5 rounded bg-[#0d1016] border border-[#2b3240]">
+          <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">${escapeHtml(k)}</div>
+          <div class="text-xs sm:text-sm font-extrabold ${cls} mt-0.5 truncate">${escapeHtml(v)}</div>
+        </div>
+      `).join('');
+    }
+
+    // --- Globe Event Listeners ---
+    document.getElementById('btn-globe-switch')?.addEventListener('click', () => {
+      setGlobeEnabled(!globeState.enabled);
+    });
+    document.getElementById('btn-globe-prof-close')?.addEventListener('click', () => {
+      document.getElementById('globe-profile-modal')?.classList.add('hidden');
+    });
+    document.getElementById('btn-globe-prof-friend')?.addEventListener('click', () => {
+      const tk = globeState.inspectingKey;
+      if (!tk) return;
+      if (!Array.isArray(accountState.friends)) accountState.friends = [];
+      const idx = accountState.friends.findIndex(f => normalizeNameKey(f) === tk);
+      if (idx >= 0) {
+        accountState.friends.splice(idx, 1);
+      } else {
+        accountState.friends.push(tk);
+      }
+      if (typeof saveAccountState === 'function') saveAccountState();
+      scheduleAutoCloudSave(250);
+      const btn = document.getElementById('btn-globe-prof-friend');
+      const nowFriend = accountState.friends.some(f => normalizeNameKey(f) === tk);
+      if (btn) {
+        btn.textContent = nowFriend ? '★ Friends' : '★ Add Friend';
+        btn.className = nowFriend
+          ? 'indie-btn px-3 py-1.5 bg-[#1f242e] text-[#facc15] font-extrabold text-xs'
+          : 'indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs';
+      }
+      renderGlobePlayersBar();
+    });
+    document.getElementById('btn-globe-prof-chat')?.addEventListener('click', async () => {
+      const tk = globeState.inspectingKey;
+      const tu = globeState.inspectingUser || tk;
+      document.getElementById('globe-profile-modal')?.classList.add('hidden');
+      if (!tk) return;
+      if (typeof openMessagesModalFromAccount === 'function') {
+        await openMessagesModalFromAccount(null);
+      }
+      if (typeof openChatWithPeer === 'function') {
+        openChatWithPeer('account', { nameKey: tk, username: tu });
+      }
+    });
+    // Click directly on any transparent Globe ghost on the dungeon canvas to inspect their account & stats!
+    canvas?.addEventListener('click', (e) => {
+      if (!globeState.enabled || state.view !== 'coder') return;
+      const rect = canvas.getBoundingClientRect();
+      const cx = e.clientX - rect.left;
+      const cy = e.clientY - rect.top;
+      const ghosts = Object.values(globeState.ghosts || {});
+      for (let i = ghosts.length - 1; i >= 0; i--) {
+        const gh = ghosts[i];
+        if (!gh || gh.isMe || !gh.screenR) continue;
+        const dx = cx - gh.screenX;
+        const dy = cy - gh.screenY;
+        if ((dx * dx + dy * dy) <= (gh.screenR * gh.screenR)) {
+          openGlobeProfileModal(gh.key, gh.user, gh);
+          return;
+        }
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (globeState.enabled && globeState.currentLevelKey) {
+        syncGlobeNow({ leaving: true, levelKey: globeState.currentLevelKey });
+      }
+    });
+    try {
+      if (localStorage.getItem('sigmascript_globe_enabled') === '1') {
+        globeState.enabled = true;
+      }
+    } catch (_) {}
+    updateGlobeSwitchUI();
 
     restoreBackupFromWindowOrSession();
     syncCommunityLevelsIntoGame();
