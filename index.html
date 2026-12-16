@@ -7573,18 +7573,24 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, state.viewW, state.viewH);
 
-      // Determine active background: level's own background first, else player's Shop custom background
+      // Determine active background:
+      // - Level's own custom background (from The Editor) shows behind the floor/path as the creator designed.
+      // - Player's Shop custom background (custom_bg) changes the STONE WALL BLOCKS ('#') and NOT the path!
       let activeBgId = (lvl && lvl.bgId) ? lvl.bgId : 'bg_01';
       let activeBgCol = (lvl && lvl.bgCustomColor) ? lvl.bgCustomColor : '';
-      if (!hasCustomCanvasBackground(activeBgId, activeBgCol) && typeof shopState !== 'undefined' && shopState.owned && shopState.owned.includes('custom_bg')) {
+      const hasLevelCustomBg = hasCustomCanvasBackground(activeBgId, activeBgCol);
+      let useShopWallBg = false;
+      if (!hasLevelCustomBg && typeof shopState !== 'undefined' && shopState.owned && shopState.owned.includes('custom_bg')) {
         if (shopState.bgMode === 'color' && shopState.bgColor) {
           activeBgCol = shopState.bgColor;
+          useShopWallBg = true;
         } else if (shopState.bgMode === 'preset' && shopState.bgId && shopState.bgId !== 'bg_01') {
           activeBgId = shopState.bgId;
+          useShopWallBg = true;
         }
       }
-      const useCustomBg = hasCustomCanvasBackground(activeBgId, activeBgCol);
-      if (useCustomBg) {
+      const useCustomBg = hasLevelCustomBg;
+      if (hasLevelCustomBg || useShopWallBg) {
         drawLevelBackground(ctx, state.viewW, state.viewH, activeBgId, activeBgCol, state.camX || 0, state.camY || 0, state.pulseTick || 0);
       }
 
@@ -7603,6 +7609,38 @@
             const customBlkStyle = lvl.blockStyles && lvl.blockStyles[`${x},${y}`];
             if (customBlkStyle && customBlkStyle !== 'stone' && typeof drawStyledWallBlock === 'function') {
               drawStyledWallBlock(ctx, px, py, ts, customBlkStyle, hash);
+            } else if (useShopWallBg) {
+              // Shop Custom Background shows on the STONE BLOCKS (with subtle translucent brick mortar & bevel!)
+              ctx.fillStyle = (hash % 2 === 0) ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.06)';
+              ctx.fillRect(px + 2, py + 2, ts - 4, ts * 0.44);
+              ctx.fillStyle = (hash % 3 === 0) ? 'rgba(0, 0, 0, 0.18)' : 'rgba(255, 255, 255, 0.04)';
+              ctx.fillRect(px + 2, py + ts * 0.52, ts * 0.46, ts * 0.44);
+              ctx.fillRect(px + ts * 0.52, py + ts * 0.52, ts * 0.44, ts * 0.44);
+              ctx.strokeStyle = 'rgba(0, 0, 0, 0.42)';
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(px + 0.75, py + 0.75, ts - 1.5, ts - 1.5);
+              ctx.beginPath();
+              ctx.moveTo(px + 1, py + ts * 0.5);
+              ctx.lineTo(px + ts - 1, py + ts * 0.5);
+              ctx.moveTo(px + ts * 0.5, py + ts * 0.5);
+              ctx.lineTo(px + ts * 0.5, py + ts - 1);
+              ctx.stroke();
+              // Subtle top highlight so wall blocks read clearly as raised bricks
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+              ctx.fillRect(px + 2, py + 2, ts - 4, 2);
+              // Steady wall torch on selected upper wall bricks
+              if (y < rows - 1 && lvl.grid[y + 1][x] !== '#' && (x + y) % 4 === 1) {
+                ctx.fillStyle = '#5c4033';
+                ctx.fillRect(px + ts * 0.46, py + ts * 0.52, ts * 0.08, ts * 0.28);
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.arc(px + ts * 0.5, py + ts * 0.46, ts * 0.1, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(px + ts * 0.5, py + ts * 0.46, ts * 0.05, 0, Math.PI * 2);
+                ctx.fill();
+              }
             } else {
               // Medieval stone brick wall
               ctx.fillStyle = '#1b1e26';
@@ -11467,15 +11505,19 @@
 
       let activeEdBgId = edState.bgId || 'bg_01';
       let activeEdBgCol = edState.bgCustomColor || '';
-      if (!hasCustomCanvasBackground(activeEdBgId, activeEdBgCol) && typeof shopState !== 'undefined' && shopState.owned && shopState.owned.includes('custom_bg')) {
+      const hasEdLevelBg = hasCustomCanvasBackground(activeEdBgId, activeEdBgCol);
+      let useEdShopWallBg = false;
+      if (!hasEdLevelBg && typeof shopState !== 'undefined' && shopState.owned && shopState.owned.includes('custom_bg')) {
         if (shopState.bgMode === 'color' && shopState.bgColor) {
           activeEdBgCol = shopState.bgColor;
+          useEdShopWallBg = true;
         } else if (shopState.bgMode === 'preset' && shopState.bgId && shopState.bgId !== 'bg_01') {
           activeEdBgId = shopState.bgId;
+          useEdShopWallBg = true;
         }
       }
-      const useEdCustomBg = hasCustomCanvasBackground(activeEdBgId, activeEdBgCol);
-      if (useEdCustomBg) {
+      const useEdCustomBg = hasEdLevelBg;
+      if (hasEdLevelBg || useEdShopWallBg) {
         drawLevelBackground(ectx, cw, ch, activeEdBgId, activeEdBgCol, edState.camX * ts, edState.camY * ts, 0);
       }
 
@@ -11491,6 +11533,14 @@
             const bHash = ((wx * 73856093) ^ (wy * 19349663)) & 255;
             if (bStyle !== 'stone') {
               drawStyledWallBlock(ectx, px, py, ts, bStyle, bHash);
+            } else if (useEdShopWallBg) {
+              ectx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+              ectx.fillRect(px + 1, py + 1, ts - 2, ts - 2);
+              ectx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+              ectx.lineWidth = 1.5;
+              ectx.strokeRect(px + 0.75, py + 0.75, ts - 1.5, ts - 1.5);
+              ectx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+              ectx.fillRect(px + 2, py + 2, ts - 4, 2);
             } else {
               ectx.fillStyle = '#334155';
               ectx.fillRect(px, py, ts, ts);
