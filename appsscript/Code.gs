@@ -189,6 +189,17 @@ function markVersusKicked_(matchId, targetKey) {
   } catch (_) {}
 }
 
+function isForbiddenVersusLevel_(levelKey, levelTitle) {
+  const lk = String(levelKey || '').trim().toLowerCase();
+  if (lk.indexOf('coder:') === 0) {
+    const idx = parseInt(lk.slice(6), 10);
+    if (!isNaN(idx) && idx >= 67) return true;
+  }
+  const t = String(levelTitle || '').trim().toLowerCase();
+  if (t.indexOf('ultimate exit') >= 0 || /^level\s*68\b/.test(t)) return true;
+  return false;
+}
+
 function isVersusKicked_(matchId, targetKey) {
   if (!matchId || !targetKey) return false;
   try {
@@ -4149,6 +4160,9 @@ function doPost(e) {
       const difficulty = String(body.difficulty || 'Medium').trim().slice(0, 30);
       const targetMatchId = String(body.targetMatchId || '').trim();
       if (!levelKey && !targetMatchId) return jsonOut_({ ok: false, error: 'missing_level' });
+      if (levelKey && isForbiddenVersusLevel_(levelKey, levelTitle)) {
+        return jsonOut_({ ok: false, error: 'level_not_allowed' });
+      }
 
       const lock = LockService.getScriptLock();
       lock.waitLock(6000);
@@ -4307,6 +4321,9 @@ function doPost(e) {
       const maxPlayers = Math.max(2, Math.min(10, Math.round(Number(body.maxPlayers) || 10)));
       const roomName = String(body.roomName || '').trim().slice(0, 50) || ((selfUser || selfKey) + "'s Group Race");
       if (!levelKey) return jsonOut_({ ok: false, error: 'missing_level' });
+      if (isForbiddenVersusLevel_(levelKey, levelTitle)) {
+        return jsonOut_({ ok: false, error: 'level_not_allowed' });
+      }
 
       const lock = LockService.getScriptLock();
       lock.waitLock(6000);

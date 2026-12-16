@@ -23882,6 +23882,7 @@
         for (let i = 0; i < coreCount; i++) {
           const lv = LEVELS[i];
           if (!lv || lv.isCommunity) continue;
+          if (lv.isTheEnd || Number(lv.id) >= 68 || i >= 67) continue; // Block Level 68 / THE ULTIMATE EXIT in Versus
           const diff = getCoderLevelDifficultyForVersus(lv, i);
           const fl = getFloorNumber(lv) || (Math.floor(i / 10) + 1);
           items.push({
@@ -24196,7 +24197,9 @@
         const err = (res && res.error) || 'error';
         const msg = err === 'versus_banned'
           ? '🚫 You have been banned from Versus Mode by an Ultimate Admin.'
-          : (err === 'match_unavailable' ? 'That race already started or was cancelled — try picking the level below!' : `Could not join Versus (${err}).`);
+          : (err === 'level_not_allowed'
+              ? 'Level 68 (THE ULTIMATE EXIT) cannot be played in Versus Mode!'
+              : (err === 'match_unavailable' ? 'That race already started or was cancelled — try picking the level below!' : `Could not join Versus (${err}).`));
         setVersusStatusMsg(msg, 'error');
         loadVersusLobby({ silent: true });
         return;
@@ -24235,7 +24238,10 @@
       }, 'account', 3);
       if (!res || !res.ok || !res.match) {
         const err = (res && res.error) || 'error';
-        setVersusStatusMsg(err === 'versus_banned' ? '🚫 You have been banned from Versus Mode by an Ultimate Admin.' : `Could not create Multiplayer room (${err}).`, 'error');
+        const msg = err === 'versus_banned'
+          ? '🚫 You have been banned from Versus Mode by an Ultimate Admin.'
+          : (err === 'level_not_allowed' ? 'Level 68 (THE ULTIMATE EXIT) cannot be played in Versus Mode!' : `Could not create Multiplayer room (${err}).`);
+        setVersusStatusMsg(msg, 'error');
         return;
       }
       versusState.activeMatch = res.match;
@@ -24352,7 +24358,7 @@
       if (match.levelKey.startsWith('coder:')) {
         const idx = parseInt(match.levelKey.slice(6), 10);
         const coreCount = (typeof CORE_LEVEL_COUNT === 'number') ? CORE_LEVEL_COUNT : 67;
-        if (!isNaN(idx) && idx >= 0 && idx < coreCount) return idx;
+        if (!isNaN(idx) && idx >= 0 && idx < Math.min(67, coreCount) && !(LEVELS[idx] && LEVELS[idx].isTheEnd)) return idx;
         return -1;
       }
       if (match.levelKey.startsWith('community:')) {
