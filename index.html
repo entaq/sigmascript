@@ -123,48 +123,39 @@
     }
 
     .home-mode-card {
-      background: rgba(14, 18, 26, 0.86);
-      backdrop-filter: blur(8px);
-      border: 2px solid #0b0e14;
-      border-radius: 10px;
-      box-shadow: 4px 4px 0 #0b0e14;
-      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+      background: #000000;
+      border: 2px solid #262e3d;
+      border-radius: 12px;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.85);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.14s ease;
     }
     .home-mode-card:hover {
       transform: translate(-2px, -2px);
-      box-shadow: 6px 6px 0 #0b0e14;
-      background: rgba(20, 26, 38, 0.94);
+      box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.9);
+      background: #000000;
     }
     .home-mode-card:active {
       transform: translate(1px, 1px);
-      box-shadow: 2px 2px 0 #0b0e14;
-    }
-    .home-mode-card-primary {
-      background: rgba(30, 227, 207, 0.95);
-      color: #0b0e14;
-    }
-    .home-mode-card-primary:hover {
-      background: #3bf0dd;
+      box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.85);
     }
 
     .home-pill-btn {
-      background: rgba(14, 18, 26, 0.84);
-      backdrop-filter: blur(8px);
-      border: 2px solid #0b0e14;
-      border-radius: 8px;
-      box-shadow: 3px 3px 0 #0b0e14;
+      background: #000000;
+      border: 2px solid #262e3d;
+      border-radius: 9px;
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.85);
       color: #e6edf3;
-      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease, color 0.12s ease;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.14s ease, color 0.12s ease;
     }
     .home-pill-btn:hover {
       transform: translate(-1px, -1px);
-      box-shadow: 4px 4px 0 #0b0e14;
-      background: rgba(24, 31, 45, 0.95);
-      color: #24e5f0;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.9);
+      background: #000000;
+      border-color: #24e5f0;
     }
     .home-pill-btn:active {
       transform: translate(1px, 1px);
-      box-shadow: 1px 1px 0 #0b0e14;
+      box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
     }
 
     .nav-link-glow {
@@ -563,27 +554,27 @@
     <div id="code-wall" class="code-wall-text" aria-hidden="true"></div>
     <div class="code-wall-overlay" aria-hidden="true"></div>
 
-    <!-- Clean Top Bar (No lines — Brand/Version left, Account & Utilities right) -->
+    <!-- Clean Top Bar (All black boxes except gold Admin button) -->
     <div class="relative z-30 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
-        <img src="assets/images/sigmascript-logo.png" alt="SigmaScript" class="w-9 h-9 rounded-lg object-cover border-2 border-[#0b0e14]" style="box-shadow: 2px 2px 0 #0b0e14;">
-        <span class="px-2.5 py-1 rounded-md bg-[#0e121a]/90 border-2 border-[#0b0e14] font-mono-code text-xs font-extrabold text-[#24e5f0] tracking-wider select-none" style="box-shadow: 2px 2px 0 #0b0e14;">
+        <img src="assets/images/sigmascript-logo.png" alt="SigmaScript" class="w-9 h-9 rounded-lg object-cover border-2 border-[#262e3d] bg-black" style="box-shadow: 2px 2px 0 rgba(0,0,0,0.85);">
+        <span class="px-3 py-1.5 rounded-lg bg-black border-2 border-[#262e3d] font-mono-code text-xs font-extrabold text-[#24e5f0] tracking-wider select-none" style="box-shadow: 2px 2px 0 rgba(0,0,0,0.85);">
           Version 2.2
         </span>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button id="btn-home-save" type="button" class="home-pill-btn px-3 py-1.5 font-mono-code font-bold text-xs tracking-wide text-[#1ee3cf]">
+        <button id="btn-home-save" type="button" class="home-pill-btn px-3.5 py-1.5 font-mono-code font-bold text-xs tracking-wide text-[#1ee3cf]">
           Save Progress
         </button>
-        <button id="btn-home-account" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs tracking-wide inline-flex items-center gap-1.5">
+        <button id="btn-home-account" type="button" class="home-pill-btn px-3.5 py-1.5 font-mono-code font-extrabold text-xs tracking-wide text-[#1ee3cf] inline-flex items-center gap-1.5">
           <span>Account</span>
           <span id="home-account-unread-badge" class="hidden px-1.5 py-0 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-tight">0</span>
         </button>
-        <button id="btn-home-admin" type="button" class="hidden indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-xs tracking-wide">
+        <button id="btn-home-admin" type="button" class="hidden indie-btn px-3.5 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-xs tracking-wide">
           Admin
         </button>
-        <button id="btn-credits" type="button" class="home-pill-btn px-3 py-1.5 font-mono-code font-bold text-xs tracking-wide text-[#cbd5e1]">
+        <button id="btn-credits" type="button" class="home-pill-btn px-3.5 py-1.5 font-mono-code font-bold text-xs tracking-wide text-[#cbd5e1]">
           Credits
         </button>
       </div>
@@ -591,9 +582,9 @@
 
     <!-- Centered Hero Title + Organized Game Menu -->
     <div class="relative z-20 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-8 text-center">
-      <div class="w-full max-w-3xl flex flex-col items-center gap-7 sm:gap-9">
+      <div class="w-full max-w-3xl flex flex-col items-center gap-6 sm:gap-8">
         <!-- Title Block -->
-        <div class="space-y-2.5">
+        <div class="space-y-2">
           <h1 class="font-mono-code text-5xl sm:text-7xl md:text-8xl font-bold tracking-[0.05em] sigma-title-glow select-none leading-none">
             SigmaScript
           </h1>
@@ -602,45 +593,77 @@
           </p>
         </div>
 
-        <!-- Primary Play Modes (3 Clean Organized Cards — No Lines) -->
-        <div class="w-full grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
-          <button data-goto="coder" type="button" class="home-mode-card home-mode-card-primary group p-5 text-left flex flex-col justify-between gap-3 cursor-pointer focus:outline-none">
-            <div class="flex items-center justify-between">
-              <span class="font-mono-code text-xl sm:text-2xl font-extrabold tracking-wide">Coder</span>
-              <span class="font-mono-code text-lg font-extrabold transition-transform group-hover:translate-x-0.5">▶</span>
+        <!-- Primary Play Modes (3 Balanced Black Cards with Custom Icons) -->
+        <div class="w-full grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- CODER CARD (Block of Code Icon) -->
+          <button data-goto="coder" type="button" class="home-mode-card border-[#1ee3cf]/65 hover:border-[#1ee3cf] group p-5 flex flex-col items-center text-center justify-between gap-3.5 cursor-pointer focus:outline-none">
+            <div class="w-14 h-14 rounded-xl bg-[#090d14] border border-[#1ee3cf]/45 flex items-center justify-center transition-transform group-hover:scale-105">
+              <!-- Block of Code SVG -->
+              <svg class="w-9 h-9 text-[#1ee3cf]" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="3" y="4" width="30" height="28" rx="4" stroke="currentColor" stroke-width="2.2" fill="#050a10"/>
+                <line x1="3" y1="11" x2="33" y2="11" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.7"/>
+                <circle cx="7.5" cy="7.5" r="1.3" fill="#f87171"/>
+                <circle cx="11.5" cy="7.5" r="1.3" fill="#facc15"/>
+                <circle cx="15.5" cy="7.5" r="1.3" fill="#34d399"/>
+                <path d="M12.5 16.5L8.5 20.5L12.5 24.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M23.5 16.5L27.5 20.5L23.5 24.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M19.5 15.5L16.5 25.5" stroke="#24e5f0" stroke-width="2.1" stroke-linecap="round"/>
+              </svg>
             </div>
-            <p class="font-mono-code text-[11px] font-bold opacity-85 leading-snug">
-              Play 67 levels, collect Aura &amp; defeat bosses
-            </p>
+            <div class="space-y-1">
+              <div class="font-mono-code text-xl sm:text-2xl font-extrabold text-[#1ee3cf] tracking-wide">Coder</div>
+              <p class="font-mono-code text-[11px] font-medium text-[#cbd5e1] leading-snug">
+                Play 67 levels, earn Aura &amp; beat bosses
+              </p>
+            </div>
           </button>
 
-          <button data-goto="editor" type="button" class="home-mode-card group p-5 text-left flex flex-col justify-between gap-3 cursor-pointer focus:outline-none">
-            <div class="flex items-center justify-between">
-              <span class="font-mono-code text-xl sm:text-2xl font-extrabold text-[#24e5f0] tracking-wide">The Editor</span>
-              <span class="font-mono-code text-sm font-extrabold text-[#24e5f0] transition-transform group-hover:translate-x-0.5">→</span>
+          <!-- THE EDITOR CARD (GD-style Crossed Hammer & Wrench Icon) -->
+          <button data-goto="editor" type="button" class="home-mode-card border-[#24e5f0]/65 hover:border-[#24e5f0] group p-5 flex flex-col items-center text-center justify-between gap-3.5 cursor-pointer focus:outline-none">
+            <div class="w-14 h-14 rounded-xl bg-[#090d14] border border-[#24e5f0]/45 flex items-center justify-center transition-transform group-hover:scale-105">
+              <!-- Intersecting Hammer & Wrench SVG (Geometry Dash style) -->
+              <svg class="w-9 h-9 text-[#24e5f0]" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <!-- Wrench (top-right to bottom-left) -->
+                <path d="M24.2 5.4a5.4 5.4 0 0 0-6.2 6.8L6.5 23.7a2.6 2.6 0 0 0 3.7 3.7l11.5-11.5a5.4 5.4 0 0 0 6.8-6.2l-3.1 3.1-3.2-1.1-1.1-3.2 3.1-3.1Z" fill="currentColor" stroke="#000000" stroke-width="1.3" stroke-linejoin="round"/>
+                <!-- Hammer intersecting across Wrench (top-left to bottom-right) -->
+                <path d="M14.8 11.4L28.7 25.3a2.4 2.4 0 0 1-3.4 3.4L11.4 14.8l3.4-3.4Z" fill="#1ee3cf" stroke="#000000" stroke-width="1.3" stroke-linejoin="round"/>
+                <path d="M13.6 5.2L20.2 11.8l-3.6 3.6-1.9-1.9-2.8 2.8-3.8-3.8 2.8-2.8-2.1-2.1 4.8-2.4Z" fill="currentColor" stroke="#000000" stroke-width="1.3" stroke-linejoin="round"/>
+              </svg>
             </div>
-            <p class="font-mono-code text-[11px] font-medium text-[#cbd5e1] leading-snug">
-              Build custom levels &amp; play player creations
-            </p>
+            <div class="space-y-1">
+              <div class="font-mono-code text-xl sm:text-2xl font-extrabold text-[#24e5f0] tracking-wide">The Editor</div>
+              <p class="font-mono-code text-[11px] font-medium text-[#cbd5e1] leading-snug">
+                Build custom levels &amp; play creations
+              </p>
+            </div>
           </button>
 
-          <button data-goto="versus" type="button" class="home-mode-card group p-5 text-left flex flex-col justify-between gap-3 cursor-pointer focus:outline-none">
-            <div class="flex items-center justify-between">
-              <span class="font-mono-code text-xl sm:text-2xl font-extrabold text-[#facc15] tracking-wide">Versus</span>
-              <span class="font-mono-code text-sm font-extrabold text-[#facc15] transition-transform group-hover:translate-x-0.5">⚔️</span>
+          <!-- VERSUS CARD (Crossed Swords Icon) -->
+          <button data-goto="versus" type="button" class="home-mode-card border-[#facc15]/65 hover:border-[#facc15] group p-5 flex flex-col items-center text-center justify-between gap-3.5 cursor-pointer focus:outline-none">
+            <div class="w-14 h-14 rounded-xl bg-[#090d14] border border-[#facc15]/45 flex items-center justify-center transition-transform group-hover:scale-105">
+              <!-- Crossed Swords SVG -->
+              <svg class="w-9 h-9 text-[#facc15]" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M6 6l6 2 15 15-3 3L9 11 6 6Z" fill="currentColor" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/>
+                <path d="M21 27l6-6M25 25l4 4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M30 6l-6 2L9 23l3 3 15-15 3-5Z" fill="#fde047" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/>
+                <path d="M15 27l-6-6M11 25l-4 4" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+              </svg>
             </div>
-            <p class="font-mono-code text-[11px] font-medium text-[#cbd5e1] leading-snug">
-              1v1 &amp; 2–10 player live coding races for Aura
-            </p>
+            <div class="space-y-1">
+              <div class="font-mono-code text-xl sm:text-2xl font-extrabold text-[#facc15] tracking-wide">Versus</div>
+              <p class="font-mono-code text-[11px] font-medium text-[#cbd5e1] leading-snug">
+                1v1 &amp; 2–10P live coding races
+              </p>
+            </div>
           </button>
         </div>
 
-        <!-- Secondary Guides Row (Clean Pill Buttons — No Lines) -->
-        <div class="flex flex-wrap items-center justify-center gap-3">
-          <button data-goto="howto" type="button" class="home-pill-btn px-5 py-2.5 font-mono-code text-xs sm:text-sm font-bold tracking-wide cursor-pointer focus:outline-none">
+        <!-- Secondary Guides Row (Clean Symmetrical Black Boxes) -->
+        <div class="w-full max-w-md grid grid-cols-2 gap-3">
+          <button data-goto="howto" type="button" class="home-pill-btn px-4 py-2.5 font-mono-code text-xs sm:text-sm font-bold text-[#e6edf3] tracking-wide cursor-pointer focus:outline-none">
             How to code
           </button>
-          <button data-goto="backstory" type="button" class="home-pill-btn px-5 py-2.5 font-mono-code text-xs sm:text-sm font-bold tracking-wide cursor-pointer focus:outline-none">
+          <button data-goto="backstory" type="button" class="home-pill-btn px-4 py-2.5 font-mono-code text-xs sm:text-sm font-bold text-[#e6edf3] tracking-wide cursor-pointer focus:outline-none">
             Backstory
           </button>
         </div>
