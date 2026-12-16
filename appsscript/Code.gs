@@ -141,7 +141,9 @@ function getAccountLocksSheet_() {
   let sh = ss.getSheetByName('AccountLocks');
   if (!sh) {
     sh = ss.insertSheet('AccountLocks');
-    sh.appendRow(['nameKey', 'lockName', 'lockPin', 'lockedBy', 'lockedAt', 'chatBlocked']);
+    sh.appendRow(['nameKey', 'lockName', 'lockPin', 'lockedBy', 'lockedAt', 'chatBlocked', 'versusBlocked']);
+  } else if (sh.getLastColumn() < 7) {
+    sh.getRange(1, 7).setValue('versusBlocked');
   }
   return sh;
 }
@@ -158,15 +160,42 @@ function getAccountLocksMap_() {
     const lockName = rows[i][1] === true || String(rows[i][1] || '').toLowerCase() === 'true';
     const lockPin = rows[i][2] === true || String(rows[i][2] || '').toLowerCase() === 'true';
     const chatBlocked = rows[i][5] === true || String(rows[i][5] || '').toLowerCase() === 'true';
+    const versusBlocked = rows[i][6] === true || String(rows[i][6] || '').toLowerCase() === 'true';
     map[nKey] = {
       lockName: lockName,
       lockPin: lockPin,
       chatBlocked: chatBlocked,
+      versusBlocked: versusBlocked,
       lockedBy: String(rows[i][3] || '').trim(),
       lockedAt: Number(rows[i][4]) || 0
     };
   }
   return map;
+}
+
+function isUserVersusBlocked_(userKey, locksMapOpt) {
+  const k = normalizeName_(userKey);
+  if (!k || k === ADMIN_NAME_KEY_) return false;
+  const role = getAdminRole_(k);
+  if (isUltimateAdminRole_(role)) return false;
+  const map = locksMapOpt || getAccountLocksMap_();
+  return !!(map[k] && map[k].versusBlocked);
+}
+
+function markVersusKicked_(matchId, targetKey) {
+  if (!matchId || !targetKey) return;
+  try {
+    CacheService.getScriptCache().put('VERSUS_KICK_' + matchId + '_' + normalizeName_(targetKey), '1', 900);
+  } catch (_) {}
+}
+
+function isVersusKicked_(matchId, targetKey) {
+  if (!matchId || !targetKey) return false;
+  try {
+    return !!CacheService.getScriptCache().get('VERSUS_KICK_' + matchId + '_' + normalizeName_(targetKey));
+  } catch (_) {
+    return false;
+  }
 }
 
 function getPresenceSheet_() {
@@ -689,7 +718,8 @@ function normalizeVersusPlayers_(m) {
         rank: Number(p.rank) || 0,
         auraDelta: Number(p.auraDelta) || 0,
         auraApplied: !!p.auraApplied,
-        forfeited: !!p.forfeited
+        forfeited: !!p.forfeited,
+        kicked: !!p.kicked
       };
     });
   }
@@ -2685,12 +2715,12 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.42',
+        version: '2.43',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'verifyAdminTabPasscode', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
           'createOrInviteCollab', 'listMyCollabs', 'getCollab', 'pollCollab', 'pushCollabEdit', 'deleteCollab', 'adminListCollabs', 'adminClaimCollab', 'dismissOtherNotification',
-          'versusLobby', 'versusQueue', 'versusCreateRoom', 'versusJoinRoom', 'versusStartRoom', 'versusPoll', 'versusFinish', 'versusCancel', 'versusChatSend', 'versusChatList',
+          'versusLobby', 'versusQueue', 'versusCreateRoom', 'versusJoinRoom', 'versusStartRoom', 'versusKickPlayer', 'versusPoll', 'versusFinish', 'versusCancel', 'versusChatSend', 'versusChatList', 'adminCloseVersusRoom',
           'globeSync', 'globeInspect',
           'adminList', 'adminListGroups', 'adminUpdateGroupImage', 'adminGroupBan', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
@@ -2834,6 +2864,7 @@ function handleLoadProgress_(p) {
         lockName: !!lk.lockName,
         lockPin: !!lk.lockPin,
         chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+        versusBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.versusBlocked,
         chatEnabled: isGlobalChatEnabled_(),
         serverTime: Date.now(),
         unreadMessages: countUnreadForUser_(rKey),
@@ -2868,6 +2899,7 @@ function handleLoadProgress_(p) {
         lockName: !!lk.lockName,
         lockPin: !!lk.lockPin,
         chatBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+        versusBlocked: rKey !== ADMIN_NAME_KEY_ && !!lk.versusBlocked,
         chatEnabled: isGlobalChatEnabled_(),
         serverTime: Date.now(),
         unreadMessages: countUnreadForUser_(rKey),
@@ -3466,6 +3498,7 @@ function doPost(e) {
         lockName: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockName,
         lockPin: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.lockPin,
         chatBlocked: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.chatBlocked,
+        versusBlocked: resolvedKey !== ADMIN_NAME_KEY_ && !!lk.versusBlocked,
         chatEnabled: isGlobalChatEnabled_(),
         adminSync: adminSync,
         onlineFriends: onlineFriends,
@@ -4003,11 +4036,14 @@ function doPost(e) {
       const sh = ss.getSheetByName('VersusMatches');
       const waiting = [];
       const rooms = [];
+      const activeRooms = [];
       const recent = [];
       let myMatch = null;
       let wins = 0;
       let losses = 0;
       let auraEarned = 0;
+      const callerIsUlt = isUltimateAdminRole_(getAdminRole_(selfKey));
+      const versusBlocked = isUserVersusBlocked_(selfKey);
 
       if (sh && sh.getLastRow() >= 2) {
         const rows = sh.getDataRange().getValues();
@@ -4051,6 +4087,20 @@ function doPost(e) {
             if (inMatch && !myMatch) myMatch = m;
           } else if (m.status === 'active') {
             if ((nowTs - (m.startedAt || m.updatedAt || m.createdAt)) > VERSUS_ACTIVE_TTL_MS_) continue;
+            if (callerIsUlt) {
+              activeRooms.push({
+                matchId: m.matchId,
+                mode: m.mode,
+                roomName: m.roomName || (m.mode === 'multiplayer' ? (m.p1User + "'s Room") : (m.p1User + ' vs ' + m.p2User)),
+                maxPlayers: m.maxPlayers,
+                levelTitle: m.levelTitle,
+                difficulty: m.difficulty,
+                p1Key: m.p1Key,
+                p1User: m.p1User,
+                players: m.players,
+                startedAt: m.startedAt
+              });
+            }
             const myEntry = inMatch ? m.players.find(function (p) { return p.key === selfKey; }) : null;
             if (inMatch && !(myEntry && myEntry.forfeited) && !myMatch) {
               myMatch = m;
@@ -4071,8 +4121,10 @@ function doPost(e) {
         ok: true,
         waiting: waiting,
         rooms: rooms,
+        activeRooms: activeRooms,
         myMatch: myMatch,
         recent: recent,
+        versusBlocked: versusBlocked,
         myStats: { wins: wins, losses: losses, auraEarned: auraEarned },
         serverTime: nowTs
       });
@@ -4086,6 +4138,9 @@ function doPost(e) {
       if (!idCheck.ok) return jsonOut_(idCheck);
       if (!idCheck.isAdmin && isBanned_(selfKey, String(body.ownerToken || '').trim()).banned) {
         return jsonOut_({ ok: false, error: 'banned' });
+      }
+      if (isUserVersusBlocked_(selfKey)) {
+        return jsonOut_({ ok: false, error: 'versus_banned', message: 'You have been banned from Versus Mode by an Ultimate Admin.' });
       }
 
       const levelKey = String(body.levelKey || '').trim().slice(0, 80);
@@ -4241,6 +4296,9 @@ function doPost(e) {
       if (!idCheck.isAdmin && isBanned_(selfKey, String(body.ownerToken || '').trim()).banned) {
         return jsonOut_({ ok: false, error: 'banned' });
       }
+      if (isUserVersusBlocked_(selfKey)) {
+        return jsonOut_({ ok: false, error: 'versus_banned', message: 'You have been banned from Versus Mode by an Ultimate Admin.' });
+      }
 
       const levelKey = String(body.levelKey || '').trim().slice(0, 80);
       const levelType = String(body.levelType || 'coder').trim().toLowerCase() === 'community' ? 'community' : 'coder';
@@ -4346,6 +4404,9 @@ function doPost(e) {
       if (!idCheck.isAdmin && isBanned_(selfKey, String(body.ownerToken || '').trim()).banned) {
         return jsonOut_({ ok: false, error: 'banned' });
       }
+      if (isUserVersusBlocked_(selfKey)) {
+        return jsonOut_({ ok: false, error: 'versus_banned', message: 'You have been banned from Versus Mode by an Ultimate Admin.' });
+      }
 
       const lock = LockService.getScriptLock();
       lock.waitLock(6000);
@@ -4370,6 +4431,9 @@ function doPost(e) {
 
         const alreadyIn = m.players.some(function (p) { return p.key === selfKey; });
         if (!alreadyIn) {
+          if (isVersusKicked_(matchId, selfKey)) {
+            return jsonOut_({ ok: false, error: 'kicked_from_room' });
+          }
           if (m.players.length >= m.maxPlayers) {
             return jsonOut_({ ok: false, error: 'room_full' });
           }
@@ -4411,6 +4475,10 @@ function doPost(e) {
       const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
       if (!idCheck.ok) return jsonOut_(idCheck);
 
+      if (isUserVersusBlocked_(selfKey)) {
+        return jsonOut_({ ok: false, error: 'versus_banned', message: 'You have been banned from Versus Mode by an Ultimate Admin.' });
+      }
+
       const lock = LockService.getScriptLock();
       lock.waitLock(6000);
       try {
@@ -4438,6 +4506,131 @@ function doPost(e) {
         cacheVersusMatch_(m);
         m.players.forEach(function (p) { touchVersusLive_(m.matchId, p.key, 'coding', 0, nowTs); });
         return jsonOut_({ ok: true, match: m, started: true, serverTime: nowTs });
+      } finally {
+        try { lock.releaseLock(); } catch (_) {}
+      }
+    }
+
+    if (body.action === 'versusKickPlayer') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const selfUser = String(body.username || body.nameKey || '').trim();
+      const matchId = String(body.matchId || '').trim();
+      const targetKey = normalizeName_(body.targetKey || body.targetUsername);
+      if (!selfKey || !matchId || !targetKey) return jsonOut_({ ok: false, error: 'invalid_request' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      const lock = LockService.getScriptLock();
+      lock.waitLock(6000);
+      try {
+        const sh = getVersusMatchesSheet_();
+        const nowTs = Date.now();
+        const rows = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [];
+        let rowIdx = -1;
+        let m = null;
+        for (let i = rows.length - 1; i >= 1; i--) {
+          if (String(rows[i][0] || '').trim() === matchId) {
+            rowIdx = i + 1;
+            m = parseVersusRow_(rows[i]);
+            break;
+          }
+        }
+        if (!m || rowIdx < 2 || m.mode !== 'multiplayer') return jsonOut_({ ok: false, error: 'room_not_found' });
+        const callerIsUlt = isUltimateAdminRole_(getAdminRole_(selfKey));
+        if (m.p1Key !== selfKey && !callerIsUlt) return jsonOut_({ ok: false, error: 'host_only' });
+        if (targetKey === m.p1Key) return jsonOut_({ ok: false, error: 'cannot_kick_host' });
+        if (targetKey === selfKey) return jsonOut_({ ok: false, error: 'cannot_kick_self' });
+
+        const targetP = m.players.find(function (p) { return p && normalizeName_(p.key) === targetKey; });
+        if (!targetP) return jsonOut_({ ok: false, error: 'player_not_in_room' });
+
+        markVersusKicked_(matchId, targetKey);
+        if (m.status === 'waiting') {
+          m.players = m.players.filter(function (p) { return normalizeName_(p.key) !== targetKey; });
+          if (m.p2Key === targetKey) {
+            m.p2Key = m.players.length >= 2 ? m.players[1].key : '';
+            m.p2User = m.players.length >= 2 ? m.players[1].user : '';
+          }
+        } else if (m.status === 'active') {
+          // Remove from active racing cleanly (kicked by host — no Aura penalty!)
+          targetP.forfeited = true;
+          targetP.kicked = true;
+          targetP.auraApplied = true;
+          targetP.auraDelta = 0;
+          const remaining = m.players.filter(function (p) { return !p.forfeited && (Number(p.finishMs) || 0) <= 0; });
+          if (remaining.length === 0) {
+            m.status = 'finished';
+            if (m.winnerKey) settleVersusAuraForMatch_(m, m.winnerKey, getVersusMatchStake_(m));
+          }
+        }
+        m.updatedAt = nowTs;
+        sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
+        cacheVersusMatch_(m);
+
+        try {
+          pushOtherNotification_(
+            targetKey,
+            'versus_kicked',
+            '👢 Kicked from Multiplayer Room',
+            (selfUser || selfKey) + ' kicked you out of "' + (m.roomName || m.levelTitle) + '".',
+            selfKey,
+            selfUser || selfKey,
+            { matchId: matchId, roomName: m.roomName || m.levelTitle },
+            'vkick_' + matchId + '_' + targetKey
+          );
+        } catch (_) {}
+
+        return jsonOut_({ ok: true, kickedKey: targetKey, match: m, serverTime: nowTs });
+      } finally {
+        try { lock.releaseLock(); } catch (_) {}
+      }
+    }
+
+    if (body.action === 'adminCloseVersusRoom') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
+      if (!auth.ok) return jsonOut_(auth);
+      const matchId = String(body.matchId || '').trim();
+      if (!matchId) return jsonOut_({ ok: false, error: 'missing_match_id' });
+
+      const lock = LockService.getScriptLock();
+      lock.waitLock(6000);
+      try {
+        const sh = getVersusMatchesSheet_();
+        const nowTs = Date.now();
+        const rows = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [];
+        let rowIdx = -1;
+        let m = null;
+        for (let i = rows.length - 1; i >= 1; i--) {
+          if (String(rows[i][0] || '').trim() === matchId) {
+            rowIdx = i + 1;
+            m = parseVersusRow_(rows[i]);
+            break;
+          }
+        }
+        if (!m || rowIdx < 2) return jsonOut_({ ok: false, error: 'room_not_found' });
+        m.status = 'cancelled';
+        m.updatedAt = nowTs;
+        sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
+        cacheVersusMatch_(m);
+
+        const admName = String(body.adminUser || auth.adminKey || 'Ultimate Admin').trim();
+        (m.players || []).forEach(function (p) {
+          if (!p || !p.key) return;
+          try {
+            pushOtherNotification_(
+              p.key,
+              'versus_closed',
+              '🛡️ Versus Room Closed by Admin',
+              admName + ' closed "' + (m.roomName || m.levelTitle) + '".',
+              auth.adminKey || normalizeName_(admName),
+              admName,
+              { matchId: matchId, roomName: m.roomName || m.levelTitle },
+              'vclose_' + matchId + '_' + p.key
+            );
+          } catch (_) {}
+        });
+
+        return jsonOut_({ ok: true, closed: true, matchId: matchId, match: m, serverTime: nowTs });
       } finally {
         try { lock.releaseLock(); } catch (_) {}
       }
@@ -4754,6 +4947,7 @@ function doPost(e) {
         if (ban.banned) return jsonOut_({ ok: false, error: 'banned', reason: ban.reason });
         const locks = getAccountLocksMap_();
         if (locks[fromKey] && locks[fromKey].chatBlocked) return jsonOut_({ ok: false, error: 'chat_blocked' });
+        if (locks[fromKey] && locks[fromKey].versusBlocked) return jsonOut_({ ok: false, error: 'versus_banned' });
       }
 
       // Load match and STRICTLY verify sender is playing in this match!
@@ -5880,6 +6074,7 @@ function doPost(e) {
         rec.lockName = !rec.isOwnerAdmin && !!lk.lockName;
         rec.lockPin = !rec.isOwnerAdmin && !!lk.lockPin;
         rec.chatBlocked = !rec.isOwnerAdmin && !!lk.chatBlocked;
+        rec.versusBlocked = !rec.isOwnerAdmin && !!lk.versusBlocked;
         rec.lastSeenAt = lastSeenAt;
         rec.isOnline = lastSeenAt > 0 && (nowTs - lastSeenAt) <= ONLINE_WINDOW_MS;
         rec.deleted = false;
@@ -6779,10 +6974,11 @@ function doPost(e) {
       if (!targetKey) return jsonOut_({ ok: false, error: 'invalid_target' });
       if (targetKey === ADMIN_NAME_KEY_) return jsonOut_({ ok: false, error: 'cannot_lock_owner' });
 
-      const curLocks = getAccountLocksMap_()[targetKey] || { lockName: false, lockPin: false, chatBlocked: false };
+      const curLocks = getAccountLocksMap_()[targetKey] || { lockName: false, lockPin: false, chatBlocked: false, versusBlocked: false };
       const lockName = (typeof body.lockName === 'boolean') ? body.lockName : !!curLocks.lockName;
       const lockPin = (typeof body.lockPin === 'boolean') ? body.lockPin : !!curLocks.lockPin;
       const chatBlocked = (typeof body.chatBlocked === 'boolean') ? body.chatBlocked : !!curLocks.chatBlocked;
+      const versusBlocked = (typeof body.versusBlocked === 'boolean') ? body.versusBlocked : !!curLocks.versusBlocked;
       const lkSh = getAccountLocksSheet_();
       const rows = lkSh.getDataRange().getValues();
       for (let i = rows.length - 1; i >= 1; i--) {
@@ -6790,10 +6986,10 @@ function doPost(e) {
           lkSh.deleteRow(i + 1);
         }
       }
-      if (lockName || lockPin || chatBlocked) {
-        lkSh.appendRow([targetKey, lockName, lockPin, auth.adminKey || normalizeName_(body.adminUser), Date.now(), chatBlocked]);
+      if (lockName || lockPin || chatBlocked || versusBlocked) {
+        lkSh.appendRow([targetKey, lockName, lockPin, auth.adminKey || normalizeName_(body.adminUser), Date.now(), chatBlocked, versusBlocked]);
       }
-      return jsonOut_({ ok: true, lockName: lockName, lockPin: lockPin, chatBlocked: chatBlocked });
+      return jsonOut_({ ok: true, lockName: lockName, lockPin: lockPin, chatBlocked: chatBlocked, versusBlocked: versusBlocked });
     }
 
     // Note: searchPlayers, listConversations, getChatMessages, sendMessage, heartbeat, and dismissNotification are handled lock-free in the fast path above.

@@ -1619,6 +1619,23 @@
       <!-- Status / Error Bar -->
       <div id="vs-status-msg" class="hidden px-4 py-2 rounded bg-[#141821] border border-[#2b3240] text-xs font-bold text-[#1ee3cf]"></div>
 
+      <!-- Versus Banned Banner (Shown if banned from Versus by an Ultimate Admin) -->
+      <div id="vs-banned-banner" class="hidden p-4 rounded-md bg-rose-950/85 border-2 border-rose-500 text-xs sm:text-sm font-extrabold text-rose-200">
+        🚫 You have been banned from using Versus &amp; Multiplayer Mode by an Ultimate Admin.
+      </div>
+
+      <!-- Ultimate Admin Only: Active Races Running Right Now (Close Any Room!) -->
+      <div id="vs-admin-active-rooms-card" class="hidden p-4 rounded-md bg-[#201218] border-2 border-[#facc15] space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-[#facc15] uppercase tracking-wider">🛡️ Active Races Running Right Now (Ultimate Admin)</h2>
+            <p class="text-[11px] text-[#cbd5e1]">Only Ultimate Admins can close any open or active Versus / Multiplayer room.</p>
+          </div>
+          <span id="vs-admin-active-count" class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#facc15]/60 text-[11px] font-bold text-[#facc15]">0 active</span>
+        </div>
+        <div id="vs-admin-active-rooms-list" class="space-y-2"></div>
+      </div>
+
       <!-- Live Waiting Players & Multiplayer Rooms Card -->
       <div class="p-4 rounded-md bg-[#141821] border-2 border-[#2b3240] space-y-3" style="box-shadow: 4px 4px 0 rgba(9,14,22,0.55);">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -14636,12 +14653,14 @@
           const newLockName = !!data.lockName;
           const newLockPin = !!data.lockPin;
           const newChatBlocked = !!data.chatBlocked;
-          const metaChanged = !!accountState.isAdmin !== newIsAdmin || (accountState.adminRole || '') !== newAdminRole || !!accountState.lockName !== newLockName || !!accountState.lockPin !== newLockPin || !!accountState.chatBlocked !== newChatBlocked;
+          const newVersusBlocked = !!data.versusBlocked;
+          const metaChanged = !!accountState.isAdmin !== newIsAdmin || (accountState.adminRole || '') !== newAdminRole || !!accountState.lockName !== newLockName || !!accountState.lockPin !== newLockPin || !!accountState.chatBlocked !== newChatBlocked || !!accountState.versusBlocked !== newVersusBlocked;
           accountState.isAdmin = newIsAdmin;
           accountState.adminRole = newAdminRole;
           accountState.lockName = newLockName;
           accountState.lockPin = newLockPin;
           accountState.chatBlocked = newChatBlocked;
+          accountState.versusBlocked = newVersusBlocked;
           if (typeof data.chatEnabled === 'boolean' && typeof applyGlobalChatEnabled === 'function') {
             applyGlobalChatEnabled(data.chatEnabled);
           }
@@ -15146,12 +15165,14 @@
           const nextLockName = !!data.lockName;
           const nextLockPin = !!data.lockPin;
           const nextChatBlocked = !!data.chatBlocked;
-          if (!!accountState.isAdmin !== nextAdmin || (accountState.adminRole || '') !== nextAdminRole || !!accountState.lockName !== nextLockName || !!accountState.lockPin !== nextLockPin || !!accountState.chatBlocked !== nextChatBlocked) {
+          const nextVersusBlocked = !!data.versusBlocked;
+          if (!!accountState.isAdmin !== nextAdmin || (accountState.adminRole || '') !== nextAdminRole || !!accountState.lockName !== nextLockName || !!accountState.lockPin !== nextLockPin || !!accountState.chatBlocked !== nextChatBlocked || !!accountState.versusBlocked !== nextVersusBlocked) {
             accountState.isAdmin = nextAdmin;
             accountState.adminRole = nextAdminRole;
             accountState.lockName = nextLockName;
             accountState.lockPin = nextLockPin;
             accountState.chatBlocked = nextChatBlocked;
+            accountState.versusBlocked = nextVersusBlocked;
             changed = true;
           }
           if (data.adminSync && Number(data.adminSync.at) > (Number(accountState.lastAdminSyncAt) || 0)) {
@@ -16021,7 +16042,7 @@
         if (filter === 'deleted' && !u.deleted) return false;
         if (filter !== 'all' && filter !== 'deleted' && u.deleted) return false;
         if (filter === 'online' && !u.isOnline) return false;
-        if (filter === 'locked' && !(u.lockName || u.lockPin || u.chatBlocked)) return false;
+        if (filter === 'locked' && !(u.lockName || u.lockPin || u.chatBlocked || u.versusBlocked)) return false;
         if (filter === 'admins' && !u.isAdmin && normalizeNameKey(u.nameKey || u.username) !== ADMIN_USERNAME_KEY) return false;
         if (filter === 'banned' && !u.banned) return false;
         if (filter === 'makers' && !(u.levelsMadeCount > 0)) return false;
@@ -16033,6 +16054,7 @@
           u.lockName ? 'name locked' : '',
           u.lockPin ? 'password pin locked' : '',
           u.chatBlocked ? 'chat blocked muted' : '',
+          u.versusBlocked ? 'versus banned blocked' : '',
           (u.history && u.history.wasBannedAndUnbanned) ? 'banned & unbanned' : '',
           (u.history && u.history.wasDeletedAndRestored) ? 'deleted & restored' : '',
           ...(u.levelsMade || []).map(l => l.title)
@@ -16152,6 +16174,7 @@
         if (u.lockName) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-400/70 text-amber-300 font-extrabold text-[10px] uppercase">Name Locked</span>');
         if (u.lockPin) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-400/70 text-amber-300 font-extrabold text-[10px] uppercase">Password Locked</span>');
         if (u.chatBlocked) badges.push('<span class="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-400/70 text-rose-300 font-extrabold text-[10px] uppercase">Chat Blocked</span>');
+        if (u.versusBlocked) badges.push('<span class="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-500 text-rose-200 font-extrabold text-[10px] uppercase">Versus Banned</span>');
         if (u.banned) badges.push(`<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-extrabold text-[10px] uppercase" title="${escapeHtml(u.banReason || 'Banned')}">Banned</span>`);
         else if (hist.wasBannedAndUnbanned) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-400/70 text-amber-300 font-extrabold text-[10px] uppercase">Banned &amp; Unbanned</span>');
         if (hist.wasDeletedAndRestored) badges.push('<span class="px-1.5 py-0.5 rounded bg-sky-950 border border-sky-400/70 text-sky-300 font-extrabold text-[10px] uppercase">Deleted &amp; Restored</span>');
@@ -16256,6 +16279,16 @@
           btnBlockChat.textContent = u.chatBlocked ? 'Unblock Chat' : 'Block Chat';
           btnBlockChat.addEventListener('click', () => adminToggleAccountLock(u, 'chat'));
           actions.appendChild(btnBlockChat);
+
+          const btnBanVersus = document.createElement('button');
+          btnBanVersus.type = 'button';
+          btnBanVersus.className = u.versusBlocked
+            ? 'indie-btn px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-[#0b0e14] font-extrabold'
+            : 'indie-btn px-2.5 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-rose-400 font-bold';
+          btnBanVersus.textContent = u.versusBlocked ? 'Unban Versus' : 'Ban Versus';
+          btnBanVersus.title = 'Ultimate Admin only: ban or unban this account from Versus & Multiplayer';
+          btnBanVersus.addEventListener('click', () => adminToggleAccountLock(u, 'versus'));
+          actions.appendChild(btnBanVersus);
 
           const btnBasicAdm = document.createElement('button');
           btnBasicAdm.type = 'button';
@@ -17047,35 +17080,41 @@
       }
     });
 
-    // --- Admin Lock / Unlock Name, Password, & Chat Block ---
+    // --- Admin Lock / Unlock Name, Password, Chat Block, & Versus Ban (Ultimate Admin Only) ---
     async function adminToggleAccountLock(user, field) {
       if (!user) return;
       const nextLockName = field === 'name' ? !user.lockName : !!user.lockName;
       const nextLockPin = field === 'pin' ? !user.lockPin : !!user.lockPin;
       const nextChatBlocked = field === 'chat' ? !user.chatBlocked : !!user.chatBlocked;
+      const nextVersusBlocked = field === 'versus' ? !user.versusBlocked : !!user.versusBlocked;
       const label = field === 'name'
         ? (nextLockName ? 'Locking username' : 'Unlocking username')
         : (field === 'pin'
           ? (nextLockPin ? 'Locking password' : 'Unlocking password')
-          : (nextChatBlocked ? 'Blocking chat' : 'Unblocking chat'));
+          : (field === 'versus'
+            ? (nextVersusBlocked ? 'Banning from Versus' : 'Unbanning from Versus')
+            : (nextChatBlocked ? 'Blocking chat' : 'Unblocking chat')));
       setAdminStatus(`${label} for "${user.username}"...`, 'info');
       const res = await adminApiCall('adminSetLocks', {
         targetNameKey: user.nameKey,
         targetUsername: user.username,
         lockName: nextLockName,
         lockPin: nextLockPin,
-        chatBlocked: nextChatBlocked
+        chatBlocked: nextChatBlocked,
+        versusBlocked: nextVersusBlocked
       });
       if (res && res.ok) {
         user.lockName = !!res.lockName;
         user.lockPin = !!res.lockPin;
         user.chatBlocked = !!res.chatBlocked;
+        user.versusBlocked = !!res.versusBlocked;
         const targetKey = normalizeNameKey(user.nameKey || user.username);
         (adminState.users || []).forEach(au => {
           if (normalizeNameKey(au.nameKey || au.username) === targetKey) {
             au.lockName = user.lockName;
             au.lockPin = user.lockPin;
             au.chatBlocked = user.chatBlocked;
+            au.versusBlocked = user.versusBlocked;
           }
         });
         if (chatPanes.admin && chatPanes.admin.activePeer && normalizeNameKey(chatPanes.admin.activePeer.nameKey) === targetKey) {
@@ -17087,7 +17126,9 @@
           ? (user.lockName ? `Locked username for "${user.username}" (they can no longer change their name).` : `Unlocked username for "${user.username}".`)
           : (field === 'pin'
             ? (user.lockPin ? `Locked password for "${user.username}" (they can no longer change their PIN).` : `Unlocked password for "${user.username}".`)
-            : (user.chatBlocked ? `Blocked "${user.username}" from sending chat messages.` : `Unblocked "${user.username}" in Chat.`));
+            : (field === 'versus'
+              ? (user.versusBlocked ? `Banned "${user.username}" from using Versus & Multiplayer.` : `Unbanned "${user.username}" from Versus & Multiplayer.`)
+              : (user.chatBlocked ? `Blocked "${user.username}" from sending chat messages.` : `Unblocked "${user.username}" in Chat.`)));
         setAdminStatus(doneMsg, 'success');
       } else {
         setAdminStatus(`Could not update lock for "${user.username}" (${(res && res.error) || 'error'}).`, 'error');
@@ -23316,6 +23357,7 @@
       const m = versusState.activeMatch;
       if (!m) { wrap.innerHTML = ''; return; }
       const selfKey = normalizeNameKey(accountState.username);
+      const isHostMp = m.mode === 'multiplayer' && m.p1Key === selfKey;
       const others = getVersusMatchParticipants(m).filter(p => p && normalizeNameKey(p.key) !== selfKey);
       wrap.innerHTML = '';
       if (others.length === 0) {
@@ -23329,12 +23371,16 @@
         let badge = '';
         if (p.finishMs > 0) {
           badge = ` ${formatVersusRank(p.rank)} ${formatVersusDuration(p.finishMs)}`;
+        } else if (p.kicked) {
+          badge = ' (Kicked)';
         } else if (p.forfeited) {
-          badge = ' (Left)';
+          badge = ' (Gave Up)';
         } else if (snap) {
           const icon = snap.st === 'running' ? '▶' : (snap.st === 'failed' ? '💀' : '✏️');
           badge = ` ${icon} ${snap.pct || 0}%`;
         }
+        const holder = document.createElement('span');
+        holder.className = 'inline-flex items-center gap-1';
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = isWatching
@@ -23346,7 +23392,17 @@
           ? `👁️ Watch ${p.user}'s Screen${badge}`
           : `👁️ ${p.user}${badge}`;
         btn.addEventListener('click', () => openVersusSpectateModal(pk));
-        wrap.appendChild(btn);
+        holder.appendChild(btn);
+        if (isHostMp && !p.forfeited && !p.kicked) {
+          const kBtn = document.createElement('button');
+          kBtn.type = 'button';
+          kBtn.className = 'px-1.5 py-1 rounded bg-rose-700 hover:bg-rose-600 text-white font-extrabold text-[10px] transition';
+          kBtn.title = `Kick ${p.user} from this Multiplayer room`;
+          kBtn.textContent = '👢';
+          kBtn.addEventListener('click', () => kickMultiplayerPlayer(m.matchId, pk, p.user || pk));
+          holder.appendChild(kBtn);
+        }
+        wrap.appendChild(holder);
       });
     }
 
@@ -23680,6 +23736,7 @@
 
       combined.forEach(item => {
         const baseAura = getVersusBaseAuraForDifficulty(item.difficulty);
+        const canUltClose = typeof isUltimateAdminActive === 'function' && isUltimateAdminActive();
         const row = document.createElement('div');
 
         if (item._isRoom) {
@@ -23712,16 +23769,18 @@
                 <span class="text-emerald-300 font-bold">Stakes: ±${baseAura.toLocaleString()}–${(baseAura * 2).toLocaleString()} Aura</span>
               </div>
             </div>
-            <div class="shrink-0 flex items-center gap-1.5">
+            <div class="shrink-0 flex flex-wrap items-center gap-1.5">
               ${isHost && players.length >= 2 ? '<button type="button" class="vs-row-start indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs">🚀 Start!</button>' : ''}
               ${isJoined
                 ? '<button type="button" class="vs-row-cancel indie-btn px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">Leave</button>'
                 : `<button type="button" class="vs-row-join-room indie-btn px-3.5 py-1.5 ${isFull ? 'bg-[#2b3240] text-[#7d8898] cursor-not-allowed' : (hasFriend ? 'bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14]' : 'bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14]')} font-extrabold text-xs" ${isFull ? 'disabled' : ''}>${isFull ? 'Room Full' : '👥 Join Room!'}</button>`}
+              ${canUltClose ? '<button type="button" class="vs-row-admin-close indie-btn px-2.5 py-1.5 bg-rose-700 hover:bg-rose-600 text-white font-extrabold text-xs" title="Ultimate Admin: Close this room">🛡️ Close Room</button>' : ''}
             </div>
           `;
           row.querySelector('.vs-row-join-room')?.addEventListener('click', () => joinMultiplayerRoom(item.matchId));
           row.querySelector('.vs-row-start')?.addEventListener('click', () => startMultiplayerRoom(item.matchId));
           row.querySelector('.vs-row-cancel')?.addEventListener('click', () => cancelCurrentVersusQueue());
+          row.querySelector('.vs-row-admin-close')?.addEventListener('click', () => adminCloseVersusRoom(item.matchId));
         } else {
           const isMe = item.isMine || (selfKey && normalizeNameKey(item.p1Key) === selfKey);
           const isFriend = !isMe && isVersusFriendKey(item.p1Key);
@@ -23748,10 +23807,11 @@
                 <span class="text-emerald-300 font-bold">Stakes: ±${baseAura.toLocaleString()}–${(baseAura * 2).toLocaleString()} Aura</span>
               </div>
             </div>
-            <div class="shrink-0">
+            <div class="shrink-0 flex flex-wrap items-center gap-1.5">
               ${isMe
                 ? '<button type="button" class="vs-row-cancel indie-btn px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">Cancel</button>'
                 : `<button type="button" class="vs-row-join indie-btn px-3.5 py-1.5 ${isFriend ? 'bg-[#facc15] hover:bg-[#fde047]' : 'bg-[#1ee3cf] hover:bg-[#3bf0dd]'} text-[#0b0e14] font-extrabold text-xs">⚔️ Join Race!</button>`}
+              ${canUltClose ? '<button type="button" class="vs-row-admin-close indie-btn px-2.5 py-1.5 bg-rose-700 hover:bg-rose-600 text-white font-extrabold text-xs" title="Ultimate Admin: Close this room">🛡️ Close Room</button>' : ''}
             </div>
           `;
           row.querySelector('.vs-row-join')?.addEventListener('click', () => {
@@ -23763,7 +23823,40 @@
             }, item.matchId);
           });
           row.querySelector('.vs-row-cancel')?.addEventListener('click', () => cancelCurrentVersusQueue());
+          row.querySelector('.vs-row-admin-close')?.addEventListener('click', () => adminCloseVersusRoom(item.matchId));
         }
+        listEl.appendChild(row);
+      });
+      renderVersusAdminActiveRooms();
+    }
+
+    function renderVersusAdminActiveRooms() {
+      const card = document.getElementById('vs-admin-active-rooms-card');
+      const listEl = document.getElementById('vs-admin-active-rooms-list');
+      const cntEl = document.getElementById('vs-admin-active-count');
+      if (!card || !listEl) return;
+      const canUlt = typeof isUltimateAdminActive === 'function' && isUltimateAdminActive();
+      const actives = Array.isArray(versusState.activeRooms) ? versusState.activeRooms : [];
+      if (!canUlt || actives.length === 0) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+      if (cntEl) cntEl.textContent = `${actives.length} active`;
+      listEl.innerHTML = '';
+      actives.forEach(r => {
+        const players = Array.isArray(r.players) ? r.players : [];
+        const names = players.map(p => escapeHtml(p.user || p.key)).join(', ');
+        const row = document.createElement('div');
+        row.className = 'p-2.5 rounded bg-[#0d1016] border border-[#facc15]/50 flex flex-wrap items-center justify-between gap-2 text-xs';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="font-extrabold text-[#e6edf3]">${r.mode === 'multiplayer' ? '👥' : '⚔️'} ${escapeHtml(r.roomName || r.levelTitle)} <span class="text-[#24e5f0]">· ${escapeHtml(r.levelTitle)} (${escapeHtml(r.difficulty)})</span></div>
+            <div class="text-[11px] text-[#9aa4b2]">Players: <strong class="text-[#cbd5e1]">${names}</strong></div>
+          </div>
+          <button type="button" class="vs-adm-close-active indie-btn px-3 py-1 bg-rose-700 hover:bg-rose-600 text-white font-extrabold text-xs shrink-0">🛡️ Close Room</button>
+        `;
+        row.querySelector('.vs-adm-close-active')?.addEventListener('click', () => adminCloseVersusRoom(r.matchId));
         listEl.appendChild(row);
       });
     }
@@ -23977,13 +24070,25 @@
             rosterEl.classList.remove('hidden');
             rosterEl.innerHTML = '';
             players.forEach(p => {
+              const pk = normalizeNameKey(p.key);
+              const pHost = pk === m.p1Key;
+              const pMe = pk === selfKey;
               const chip = document.createElement('span');
-              const pHost = normalizeNameKey(p.key) === m.p1Key;
-              const pMe = normalizeNameKey(p.key) === selfKey;
               chip.className = pMe
-                ? 'px-2.5 py-1 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf] text-[#1ee3cf] font-extrabold text-[11px]'
-                : 'px-2.5 py-1 rounded bg-[#0d1016] border border-[#c084fc]/60 text-[#e6edf3] font-bold text-[11px]';
-              chip.textContent = `${pHost ? '👑 ' : ''}${p.user || p.key}${pMe ? ' (You)' : ''}`;
+                ? 'px-2.5 py-1 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf] text-[#1ee3cf] font-extrabold text-[11px] inline-flex items-center gap-1.5'
+                : 'px-2.5 py-1 rounded bg-[#0d1016] border border-[#c084fc]/60 text-[#e6edf3] font-bold text-[11px] inline-flex items-center gap-1.5';
+              const labelSpan = document.createElement('span');
+              labelSpan.textContent = `${pHost ? '👑 ' : ''}${p.user || p.key}${pMe ? ' (You)' : ''}`;
+              chip.appendChild(labelSpan);
+              if (isHost && !pMe && !pHost) {
+                const kickBtn = document.createElement('button');
+                kickBtn.type = 'button';
+                kickBtn.className = 'px-1.5 py-0.5 rounded bg-rose-700 hover:bg-rose-600 text-white font-extrabold text-[10px] transition';
+                kickBtn.textContent = '✕ Kick';
+                kickBtn.title = `Kick ${p.user || p.key} from room`;
+                kickBtn.addEventListener('click', () => kickMultiplayerPlayer(m.matchId, pk, p.user || pk));
+                chip.appendChild(kickBtn);
+              }
               rosterEl.appendChild(chip);
             });
           }
@@ -24019,7 +24124,13 @@
       if (res.serverTime) versusState.serverOffsetMs = Number(res.serverTime) - Date.now();
       versusState.waiting = Array.isArray(res.waiting) ? res.waiting : [];
       versusState.rooms = Array.isArray(res.rooms) ? res.rooms : [];
+      versusState.activeRooms = Array.isArray(res.activeRooms) ? res.activeRooms : [];
       versusState.recent = Array.isArray(res.recent) ? res.recent : [];
+      if (typeof res.versusBlocked === 'boolean') {
+        accountState.versusBlocked = res.versusBlocked;
+      }
+      const isVsBanned = !!accountState.versusBlocked && !(typeof isUltimateAdminActive === 'function' && isUltimateAdminActive());
+      document.getElementById('vs-banned-banner')?.classList.toggle('hidden', !isVsBanned);
       if (res.myStats) {
         versusState.myStats = res.myStats;
         const wEl = document.getElementById('vs-stat-wins');
@@ -24083,7 +24194,10 @@
 
       if (!res || !res.ok) {
         const err = (res && res.error) || 'error';
-        setVersusStatusMsg(err === 'match_unavailable' ? 'That race already started or was cancelled — try picking the level below!' : `Could not join Versus (${err}).`, 'error');
+        const msg = err === 'versus_banned'
+          ? '🚫 You have been banned from Versus Mode by an Ultimate Admin.'
+          : (err === 'match_unavailable' ? 'That race already started or was cancelled — try picking the level below!' : `Could not join Versus (${err}).`);
+        setVersusStatusMsg(msg, 'error');
         loadVersusLobby({ silent: true });
         return;
       }
@@ -24120,7 +24234,8 @@
         friendKeys: Array.isArray(accountState.friends) ? accountState.friends : []
       }, 'account', 3);
       if (!res || !res.ok || !res.match) {
-        setVersusStatusMsg(`Could not create Multiplayer room (${(res && res.error) || 'error'}).`, 'error');
+        const err = (res && res.error) || 'error';
+        setVersusStatusMsg(err === 'versus_banned' ? '🚫 You have been banned from Versus Mode by an Ultimate Admin.' : `Could not create Multiplayer room (${err}).`, 'error');
         return;
       }
       versusState.activeMatch = res.match;
@@ -24140,7 +24255,11 @@
       const res = await chatApiCall('versusJoinRoom', { matchId }, 'account', 3);
       if (!res || !res.ok || !res.match) {
         const err = (res && res.error) || 'error';
-        const msg = err === 'room_full' ? 'That Multiplayer room is full!' : (err === 'room_already_started' ? 'That race already started!' : `Could not join room (${err}).`);
+        const msg = err === 'versus_banned'
+          ? '🚫 You have been banned from Versus Mode by an Ultimate Admin.'
+          : (err === 'kicked_from_room'
+              ? '👢 You were kicked from this room by the host and cannot rejoin it.'
+              : (err === 'room_full' ? 'That Multiplayer room is full!' : (err === 'room_already_started' ? 'That race already started!' : `Could not join room (${err}).`)));
         setVersusStatusMsg(msg, 'error');
         loadVersusLobby({ silent: true });
         return;
@@ -24153,6 +24272,40 @@
         setVersusStatusMsg(`Joined "${res.match.roomName}" (${(res.match.players || []).length}/${res.match.maxPlayers} players)! Waiting for host to start...`, 'success');
         loadVersusLobby({ silent: true });
       }
+    }
+
+    async function kickMultiplayerPlayer(matchId, targetKey, targetUser) {
+      if (!matchId || !targetKey) return;
+      const res = await chatApiCall('versusKickPlayer', { matchId, targetKey, targetUsername: targetUser || targetKey }, 'account', 2);
+      if (!res || !res.ok) {
+        setVersusStatusMsg(`Could not kick ${targetUser || targetKey} (${(res && res.error) || 'error'}).`, 'error');
+        return;
+      }
+      if (res.match) versusState.activeMatch = res.match;
+      updateVersusWaitingBanner();
+      renderVersusWatchButtons();
+      setVersusStatusMsg(`👢 Kicked ${targetUser || targetKey} from the Multiplayer room.`, 'info');
+      if (state.view === 'versus') loadVersusLobby({ silent: true });
+    }
+
+    async function adminCloseVersusRoom(matchId) {
+      if (!matchId) return;
+      if (typeof isUltimateAdminActive !== 'function' || !isUltimateAdminActive()) {
+        setVersusStatusMsg('Only Ultimate Admins can close Versus rooms.', 'error');
+        return;
+      }
+      setVersusStatusMsg('Closing room as Ultimate Admin...', 'info');
+      const res = await adminApiCall('adminCloseVersusRoom', { matchId });
+      if (!res || !res.ok) {
+        setVersusStatusMsg(`Could not close room (${(res && res.error) || 'error'}).`, 'error');
+        return;
+      }
+      if (versusState.activeMatch && versusState.activeMatch.matchId === matchId) {
+        versusState.activeMatch = null;
+        updateVersusWaitingBanner();
+      }
+      setVersusStatusMsg('🛡️ Room closed by Ultimate Admin.', 'success');
+      loadVersusLobby({ silent: true });
     }
 
     async function startMultiplayerRoom(matchId) {
@@ -24370,6 +24523,29 @@
         // Update Watch Screen buttons + live Spectate viewer if open!
         renderVersusWatchButtons();
         renderVersusSpectateModal();
+
+        // Handle room closed by Ultimate Admin or kicked by Multiplayer host!
+        if (latest.status === 'cancelled' && versusState.finishedHandledId !== latest.matchId) {
+          versusState.finishedHandledId = latest.matchId;
+          versusState.activeMatch = null;
+          closeVersusChatModal();
+          if (state.status === 'running' && typeof stopExecution === 'function') stopExecution();
+          hideVersusRaceHud();
+          switchView('versus');
+          setVersusStatusMsg('🛡️ This room was closed by an Ultimate Admin.', 'error');
+          return;
+        }
+        const myPCheck = getVersusMatchParticipants(latest).find(p => normalizeNameKey(p.key) === selfKey);
+        if (myPCheck && myPCheck.kicked && versusState.finishedHandledId !== latest.matchId) {
+          versusState.finishedHandledId = latest.matchId;
+          versusState.activeMatch = null;
+          closeVersusChatModal();
+          if (state.status === 'running' && typeof stopExecution === 'function') stopExecution();
+          hideVersusRaceHud();
+          switchView('versus');
+          setVersusStatusMsg('👢 You were kicked from this Multiplayer room by the host.', 'error');
+          return;
+        }
 
         // Sync Aura immediately as soon as server settles it (winner or loser!)
         const myP = getVersusMatchParticipants(latest).find(p => normalizeNameKey(p.key) === selfKey);
