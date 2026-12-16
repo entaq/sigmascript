@@ -655,24 +655,88 @@ function getOtherNotificationsSheet_() {
 
 const VERSUS_WAIT_TTL_MS_ = 15 * 60 * 1000;
 const VERSUS_ACTIVE_TTL_MS_ = 30 * 60 * 1000;
+const VERSUS_POST_WIN_GRACE_MS_ = 90 * 1000;
+const VERSUS_COLS_ = 23;
 
 function getVersusMatchesSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName('VersusMatches');
+  const headers = [
+    'matchId', 'levelKey', 'levelType', 'levelTitle', 'difficulty',
+    'status', 'p1Key', 'p1User', 'p2Key', 'p2User',
+    'createdAt', 'startedAt', 'winnerKey', 'winnerUser',
+    'p1FinishMs', 'p2FinishMs', 'p1Aura', 'p2Aura', 'updatedAt',
+    'mode', 'maxPlayers', 'roomName', 'playersJson'
+  ];
   if (!sh) {
     sh = ss.insertSheet('VersusMatches');
-    sh.appendRow([
-      'matchId', 'levelKey', 'levelType', 'levelTitle', 'difficulty',
-      'status', 'p1Key', 'p1User', 'p2Key', 'p2User',
-      'createdAt', 'startedAt', 'winnerKey', 'winnerUser',
-      'p1FinishMs', 'p2FinishMs', 'p1Aura', 'p2Aura', 'updatedAt'
-    ]);
+    sh.appendRow(headers);
+  } else if (sh.getLastColumn() < VERSUS_COLS_) {
+    sh.getRange(1, 20, 1, 4).setValues([['mode', 'maxPlayers', 'roomName', 'playersJson']]);
   }
   return sh;
 }
 
+function normalizeVersusPlayers_(m) {
+  let arr = [];
+  if (Array.isArray(m.players)) {
+    arr = m.players.filter(function (p) { return p && p.key; }).map(function (p) {
+      return {
+        key: normalizeName_(p.key),
+        user: String(p.user || p.key || '').trim(),
+        joinedAt: Number(p.joinedAt) || Number(m.createdAt) || 0,
+        finishMs: Number(p.finishMs) || 0,
+        rank: Number(p.rank) || 0,
+        auraDelta: Number(p.auraDelta) || 0,
+        auraApplied: !!p.auraApplied,
+        forfeited: !!p.forfeited
+      };
+    });
+  }
+  if (arr.length === 0) {
+    if (m.p1Key) {
+      arr.push({
+        key: m.p1Key,
+        user: m.p1User || m.p1Key,
+        joinedAt: Number(m.createdAt) || 0,
+        finishMs: Number(m.p1FinishMs) || 0,
+        rank: m.winnerKey && m.winnerKey === m.p1Key ? 1 : (Number(m.p1FinishMs) > 0 ? 2 : 0),
+        auraDelta: Number(m.p1Aura) || 0,
+        auraApplied: Number(m.p1Aura) !== 0,
+        forfeited: false
+      });
+    }
+    if (m.p2Key) {
+      arr.push({
+        key: m.p2Key,
+        user: m.p2User || m.p2Key,
+        joinedAt: Number(m.startedAt || m.createdAt) || 0,
+        finishMs: Number(m.p2FinishMs) || 0,
+        rank: m.winnerKey && m.winnerKey === m.p2Key ? 1 : (Number(m.p2FinishMs) > 0 ? 2 : 0),
+        auraDelta: Number(m.p2Aura) || 0,
+        auraApplied: Number(m.p2Aura) !== 0,
+        forfeited: false
+      });
+    }
+  }
+  return arr;
+}
+
 function parseVersusRow_(row) {
-  return {
+  const modeRaw = String(row[19] || '').trim().toLowerCase();
+  const mode = modeRaw === 'multiplayer' ? 'multiplayer' : '1v1';
+  const rawMax = Number(row[20]);
+  const maxPlayers = mode === 'multiplayer'
+    ? Math.max(2, Math.min(10, isFinite(rawMax) && rawMax >= 2 ? Math.round(rawMax) : 10))
+    : 2;
+  let parsedPlayers = [];
+  if (row[22]) {
+    try {
+      const p = JSON.parse(String(row[22]));
+      if (Array.isArray(p)) parsedPlayers = p;
+    } catch (_) {}
+  }
+  const m = {
     matchId: String(row[0] || '').trim(),
     levelKey: String(row[1] || '').trim(),
     levelType: String(row[2] || 'coder').trim(),
@@ -691,11 +755,18 @@ function parseVersusRow_(row) {
     p2FinishMs: Number(row[15]) || 0,
     p1Aura: Number(row[16]) || 0,
     p2Aura: Number(row[17]) || 0,
-    updatedAt: Number(row[18]) || 0
+    updatedAt: Number(row[18]) || 0,
+    mode: mode,
+    maxPlayers: maxPlayers,
+    roomName: String(row[21] || '').trim(),
+    players: parsedPlayers
   };
+  m.players = normalizeVersusPlayers_(m);
+  return m;
 }
 
 function serializeVersusRow_(m) {
+  const players = normalizeVersusPlayers_(m);
   return [
     m.matchId, m.levelKey, m.levelType, m.levelTitle, m.difficulty,
     m.status, m.p1Key, m.p1User, m.p2Key || '', m.p2User || '',
@@ -703,8 +774,22 @@ function serializeVersusRow_(m) {
     m.winnerKey || '', m.winnerUser || '',
     Number(m.p1FinishMs) || 0, Number(m.p2FinishMs) || 0,
     Number(m.p1Aura) || 0, Number(m.p2Aura) || 0,
-    Number(m.updatedAt) || Date.now()
+    Number(m.updatedAt) || Date.now(),
+    m.mode === 'multiplayer' ? 'multiplayer' : '1v1',
+    m.mode === 'multiplayer' ? Math.max(2, Math.min(10, Number(m.maxPlayers) || 10)) : 2,
+    String(m.roomName || '').trim().slice(0, 50),
+    JSON.stringify(players)
   ];
+}
+
+function isVersusParticipant_(m, userKey) {
+  const k = normalizeName_(userKey);
+  if (!k || !m) return false;
+  if (m.p1Key === k || m.p2Key === k) return true;
+  if (Array.isArray(m.players)) {
+    return m.players.some(function (p) { return p && normalizeName_(p.key) === k; });
+  }
+  return false;
 }
 
 function cacheVersusMatch_(m) {
@@ -720,7 +805,10 @@ function getCachedVersusMatch_(matchId) {
     const raw = CacheService.getScriptCache().get('VERSUS_MATCH_' + matchId);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.matchId === matchId) return parsed;
+      if (parsed && parsed.matchId === matchId) {
+        parsed.players = normalizeVersusPlayers_(parsed);
+        return parsed;
+      }
     }
   } catch (_) {}
   return null;
@@ -738,17 +826,183 @@ function getVersusLive_(matchId) {
   return {};
 }
 
-function touchVersusLive_(matchId, slot, liveState, steps, nowTs) {
-  if (!matchId || (slot !== 'p1' && slot !== 'p2')) return {};
+function touchVersusLive_(matchId, slotOrKey, liveState, steps, nowTs) {
+  if (!matchId || !slotOrKey) return {};
   const live = getVersusLive_(matchId);
   const st = String(liveState || 'coding').trim().slice(0, 20);
-  live[slot + 'State'] = st;
-  if (typeof steps === 'number' && isFinite(steps)) live[slot + 'Steps'] = Math.max(0, Math.round(steps));
-  live[slot + 'SeenAt'] = nowTs || Date.now();
+  const ts = nowTs || Date.now();
+  if (slotOrKey === 'p1' || slotOrKey === 'p2') {
+    live[slotOrKey + 'State'] = st;
+    if (typeof steps === 'number' && isFinite(steps)) live[slotOrKey + 'Steps'] = Math.max(0, Math.round(steps));
+    live[slotOrKey + 'SeenAt'] = ts;
+  } else {
+    if (!live.byKey || typeof live.byKey !== 'object') live.byKey = {};
+    live.byKey[normalizeName_(slotOrKey)] = {
+      state: st,
+      steps: (typeof steps === 'number' && isFinite(steps)) ? Math.max(0, Math.round(steps)) : 0,
+      seenAt: ts
+    };
+  }
   try {
     CacheService.getScriptCache().put('VERSUS_LIVE_' + matchId, JSON.stringify(live), 300);
   } catch (_) {}
   return live;
+}
+
+// Live Board Snapshot for Screen Spectating — STRICTLY NO CODE EVER STORED OR RETURNED!
+function sanitizeVersusSnapshot_(raw, nowTs) {
+  if (!raw || typeof raw !== 'object') return null;
+  const facingRaw = String(raw.facing || 'right').trim().toLowerCase();
+  const facing = (facingRaw === 'left' || facingRaw === 'up' || facingRaw === 'down') ? facingRaw : 'right';
+  const stRaw = String(raw.st || 'coding').trim().toLowerCase();
+  const st = (stRaw === 'running' || stRaw === 'failed' || stRaw === 'won') ? stRaw : 'coding';
+  const keys = Array.isArray(raw.keys)
+    ? raw.keys.slice(0, 40).map(function (k) { return String(k || '').slice(0, 12); })
+    : [];
+  const dG = Array.isArray(raw.dG)
+    ? raw.dG.slice(0, 40).map(function (k) { return String(k || '').slice(0, 12); })
+    : [];
+  const dGob = Array.isArray(raw.dGob)
+    ? raw.dGob.slice(0, 40).map(function (k) { return String(k || '').slice(0, 12); })
+    : [];
+  const bosses = Array.isArray(raw.bosses)
+    ? raw.bosses.slice(0, 12).map(function (b) {
+        if (!Array.isArray(b)) return [0, 0, 0, 3];
+        return [
+          Math.max(0, Math.min(200, Math.round(Number(b[0]) || 0))),
+          Math.max(0, Math.min(200, Math.round(Number(b[1]) || 0))),
+          Math.max(0, Math.min(999, Math.round(Number(b[2]) || 0))),
+          Math.max(1, Math.min(999, Math.round(Number(b[3]) || 3)))
+        ];
+      })
+    : [];
+  return {
+    x: Math.max(0, Math.min(200, Number(raw.x) || 0)),
+    y: Math.max(0, Math.min(200, Number(raw.y) || 0)),
+    facing: facing,
+    st: st,
+    steps: Math.max(0, Math.min(9999, Math.round(Number(raw.steps) || 0))),
+    att: Math.max(0, Math.min(999, Math.round(Number(raw.att) || 0))),
+    lines: Math.max(0, Math.min(999, Math.round(Number(raw.lines) || 0))),
+    pct: Math.max(0, Math.min(100, Math.round(Number(raw.pct) || 0))),
+    keys: keys,
+    tKeys: Math.max(0, Math.min(99, Math.round(Number(raw.tKeys) || 0))),
+    dG: dG,
+    dGob: dGob,
+    bosses: bosses,
+    cp: raw.cp ? 1 : 0,
+    imm: raw.imm ? 1 : 0,
+    str: raw.str ? 1 : 0,
+    eq: String(raw.eq || 'default').trim().slice(0, 24),
+    col: String(raw.col || '#1ee3cf').trim().slice(0, 16),
+    at: nowTs || Date.now()
+  };
+}
+
+function getVersusSnaps_(matchId) {
+  if (!matchId) return {};
+  try {
+    const raw = CacheService.getScriptCache().get('VERSUS_SNAPS_' + matchId);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (_) {}
+  return {};
+}
+
+function putVersusSnap_(matchId, playerKey, rawSnap, nowTs) {
+  const k = normalizeName_(playerKey);
+  if (!matchId || !k) return getVersusSnaps_(matchId);
+  const snaps = getVersusSnaps_(matchId);
+  const clean = sanitizeVersusSnapshot_(rawSnap, nowTs);
+  if (clean) {
+    snaps[k] = clean;
+    try {
+      const str = JSON.stringify(snaps);
+      if (str.length < 90000) {
+        CacheService.getScriptCache().put('VERSUS_SNAPS_' + matchId, str, 300);
+      }
+    } catch (_) {}
+  }
+  return snaps;
+}
+
+function applyVersusAuraDeltaOnServer_(targetKey, targetUser, delta) {
+  const nKey = normalizeName_(targetKey);
+  const amt = Math.round(Number(delta) || 0);
+  if (!nKey || amt === 0) return { ok: true, prevAura: 0, newAura: 0, actualDelta: 0 };
+  try {
+    const savesSh = getSavesSheet_();
+    const saveRows = savesSh.getDataRange().getValues();
+    const idx = findSaveRowIndex_(saveRows, nKey, '');
+    if (idx < 1 && amt < 0) {
+      return { ok: true, prevAura: 0, newAura: 0, actualDelta: 0 };
+    }
+    let rUser = String(targetUser || nKey).trim() || nKey;
+    let rPin = '';
+    let rTok = 'vs_' + Date.now();
+    let sd = null;
+    if (idx >= 1) {
+      rUser = String(saveRows[idx][1] || rUser).trim();
+      rPin = String(saveRows[idx][2] || '').trim();
+      rTok = String(saveRows[idx][3] || rTok).trim();
+      try { sd = saveRows[idx][5] ? JSON.parse(saveRows[idx][5]) : null; } catch (_) { sd = null; }
+    }
+    if (!sd || typeof sd !== 'object') sd = buildStarterSaveData_(rUser, rTok, rPin);
+    if (!sd.shop || typeof sd.shop !== 'object') sd.shop = { totalAura: 0, owned: ['default'], equipped: 'default' };
+    if (!sd.progress || typeof sd.progress !== 'object') {
+      sd.progress = { maxUnlockedIdx: 0, highestFloor: 1, hasMasterKey: false, ultimateExitCompleted: false };
+    }
+    const prevAura = Math.max(0, Number(sd.shop.totalAura) || 0);
+    const nextAura = Math.max(0, Math.min(999999999, prevAura + amt));
+    const nowTs = Date.now();
+    sd.shop.totalAura = nextAura;
+    sd.adminSyncAt = nowTs;
+    sd.savedAt = nowTs;
+    const rawJson = JSON.stringify(sd);
+    if (rawJson.length <= MAX_CELL_CHARS_) {
+      if (idx >= 1) {
+        savesSh.getRange(idx + 1, 1, 1, 6).setValues([[nKey, rUser, rPin, rTok, nowTs, rawJson]]);
+      } else {
+        savesSh.appendRow([nKey, rUser, rPin, rTok, nowTs, rawJson]);
+      }
+      writeAdminSyncMeta_(nKey, sd, 'aura');
+      invalidatePublicPlayersCache_();
+    }
+    return { ok: true, prevAura: prevAura, newAura: nextAura, actualDelta: nextAura - prevAura };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message || e), prevAura: 0, newAura: 0, actualDelta: 0 };
+  }
+}
+
+function settleVersusAuraForMatch_(m, winnerKey, winAura) {
+  const wKey = normalizeName_(winnerKey);
+  const stake = Math.max(0, Math.round(Number(winAura) || 0));
+  const settledMap = {};
+  if (!m || !wKey || stake <= 0) return settledMap;
+  if (!Array.isArray(m.players) || m.players.length === 0) {
+    m.players = normalizeVersusPlayers_(m);
+  }
+  for (let i = 0; i < m.players.length; i++) {
+    const p = m.players[i];
+    if (!p || !p.key || p.auraApplied) continue;
+    const isWin = normalizeName_(p.key) === wKey;
+    const delta = isWin ? stake : -stake;
+    const res = applyVersusAuraDeltaOnServer_(p.key, p.user, delta);
+    p.auraDelta = delta;
+    p.auraApplied = true;
+    settledMap[normalizeName_(p.key)] = {
+      auraDelta: delta,
+      actualDelta: res.actualDelta,
+      newAura: res.newAura
+    };
+  }
+  const p1Obj = m.players.find(function (p) { return normalizeName_(p.key) === m.p1Key; });
+  const p2Obj = m.players.find(function (p) { return normalizeName_(p.key) === m.p2Key; });
+  if (p1Obj) m.p1Aura = p1Obj.auraDelta;
+  if (p2Obj) m.p2Aura = p2Obj.auraDelta;
+  return settledMap;
 }
 
 function computeVersusAura_(difficulty, finishMs, isWinner) {
@@ -761,10 +1015,6 @@ function computeVersusAura_(difficulty, finishMs, isWinner) {
   else if (d === 'easy') base = 300;
   else if (d === 'art' || d === 'unrated') base = 150;
 
-  if (!isWinner) {
-    const runnerAura = Math.max(50, Math.round(base * 0.25));
-    return { baseAura: base, speedMult: 1, speedBonusPct: 0, totalAura: runnerAura };
-  }
   const ms = Math.max(1000, Number(finishMs) || 60000);
   let speedMult = 1.0;
   if (ms <= 15000) speedMult = 2.0;
@@ -776,7 +1026,7 @@ function computeVersusAura_(difficulty, finishMs, isWinner) {
     baseAura: base,
     speedMult: speedMult,
     speedBonusPct: Math.round((speedMult - 1) * 100),
-    totalAura: totalAura
+    totalAura: isWinner ? totalAura : -totalAura
   };
 }
 
@@ -1887,7 +2137,8 @@ function purgeBannedUserTraces_(targetKey, optsOpt) {
       for (let i = vRows.length - 1; i >= 1; i--) {
         const p1k = normalizeName_(vRows[i][6]);
         const p2k = normalizeName_(vRows[i][8]);
-        if (p1k === nKey || p2k === nKey) {
+        const pj = String(vRows[i][22] || '').toLowerCase();
+        if (p1k === nKey || p2k === nKey || (pj && pj.indexOf('"' + nKey + '"') >= 0)) {
           vSh.deleteRow(i + 1);
         }
       }
@@ -2149,12 +2400,12 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.39',
+        version: '2.40',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'verifyAdminTabPasscode', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
           'createOrInviteCollab', 'listMyCollabs', 'getCollab', 'pollCollab', 'pushCollabEdit', 'deleteCollab', 'adminListCollabs', 'adminClaimCollab', 'dismissOtherNotification',
-          'versusLobby', 'versusQueue', 'versusPoll', 'versusFinish', 'versusCancel',
+          'versusLobby', 'versusQueue', 'versusCreateRoom', 'versusJoinRoom', 'versusStartRoom', 'versusPoll', 'versusFinish', 'versusCancel',
           'adminList', 'adminListGroups', 'adminUpdateGroupImage', 'adminGroupBan', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
           'adminRenameUser', 'adminSetLocks'
@@ -3458,13 +3709,14 @@ function doPost(e) {
       return jsonOut_({ ok: true, deleted: true, collabId: collabId });
     }
 
-    // ==================== VERSUS MODE (1v1 CODING RACES) ====================
+    // ==================== VERSUS & MULTIPLAYER MODE (1v1 + 2–10 PLAYERS) ====================
     if (body.action === 'versusLobby') {
       const selfKey = normalizeName_(body.nameKey || body.username);
       const nowTs = Date.now();
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       const sh = ss.getSheetByName('VersusMatches');
       const waiting = [];
+      const rooms = [];
       const recent = [];
       let myMatch = null;
       let wins = 0;
@@ -3476,31 +3728,55 @@ function doPost(e) {
         for (let i = rows.length - 1; i >= 1; i--) {
           const m = parseVersusRow_(rows[i]);
           if (!m.matchId) continue;
+          const inMatch = !!(selfKey && isVersusParticipant_(m, selfKey));
           if (m.status === 'waiting') {
             if ((nowTs - (m.updatedAt || m.createdAt)) > VERSUS_WAIT_TTL_MS_) continue;
-            waiting.push({
-              matchId: m.matchId,
-              levelKey: m.levelKey,
-              levelType: m.levelType,
-              levelTitle: m.levelTitle,
-              difficulty: m.difficulty,
-              p1Key: m.p1Key,
-              p1User: m.p1User,
-              createdAt: m.createdAt,
-              isMine: !!(selfKey && m.p1Key === selfKey)
-            });
-            if (selfKey && m.p1Key === selfKey && !myMatch) myMatch = m;
+            if (m.mode === 'multiplayer') {
+              rooms.push({
+                matchId: m.matchId,
+                mode: 'multiplayer',
+                roomName: m.roomName || (m.p1User + "'s Room"),
+                maxPlayers: m.maxPlayers,
+                levelKey: m.levelKey,
+                levelType: m.levelType,
+                levelTitle: m.levelTitle,
+                difficulty: m.difficulty,
+                p1Key: m.p1Key,
+                p1User: m.p1User,
+                players: m.players,
+                createdAt: m.createdAt,
+                isHost: !!(selfKey && m.p1Key === selfKey),
+                isJoined: inMatch
+              });
+            } else {
+              waiting.push({
+                matchId: m.matchId,
+                mode: '1v1',
+                levelKey: m.levelKey,
+                levelType: m.levelType,
+                levelTitle: m.levelTitle,
+                difficulty: m.difficulty,
+                p1Key: m.p1Key,
+                p1User: m.p1User,
+                createdAt: m.createdAt,
+                isMine: !!(selfKey && m.p1Key === selfKey)
+              });
+            }
+            if (inMatch && !myMatch) myMatch = m;
           } else if (m.status === 'active') {
             if ((nowTs - (m.startedAt || m.updatedAt || m.createdAt)) > VERSUS_ACTIVE_TTL_MS_) continue;
-            if (selfKey && (m.p1Key === selfKey || m.p2Key === selfKey) && !myMatch) {
+            const myEntry = inMatch ? m.players.find(function (p) { return p.key === selfKey; }) : null;
+            if (inMatch && !(myEntry && myEntry.forfeited) && !myMatch) {
               myMatch = m;
             }
           } else if (m.status === 'finished') {
             if (recent.length < 15) recent.push(m);
-            if (selfKey && (m.p1Key === selfKey || m.p2Key === selfKey)) {
+            if (inMatch) {
               if (m.winnerKey === selfKey) wins++;
               else if (m.winnerKey) losses++;
-              auraEarned += (m.p1Key === selfKey ? (m.p1Aura || 0) : (m.p2Aura || 0));
+              const meP = m.players.find(function (p) { return p.key === selfKey; });
+              if (meP) auraEarned += (Number(meP.auraDelta) || 0);
+              else auraEarned += (m.p1Key === selfKey ? (m.p1Aura || 0) : (m.p2Aura || 0));
             }
           }
         }
@@ -3508,6 +3784,7 @@ function doPost(e) {
       return jsonOut_({
         ok: true,
         waiting: waiting,
+        rooms: rooms,
         myMatch: myMatch,
         recent: recent,
         myStats: { wins: wins, losses: losses, auraEarned: auraEarned },
@@ -3521,7 +3798,7 @@ function doPost(e) {
       if (!selfKey) return jsonOut_({ ok: false, error: 'no_username' });
       const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
       if (!idCheck.ok) return jsonOut_(idCheck);
-      if (!idCheck.isAdmin && isBanned_(selfKey, String(body.ownerToken || '').trim(), bannedMap).banned) {
+      if (!idCheck.isAdmin && isBanned_(selfKey, String(body.ownerToken || '').trim()).banned) {
         return jsonOut_({ ok: false, error: 'banned' });
       }
 
@@ -3532,128 +3809,352 @@ function doPost(e) {
       const targetMatchId = String(body.targetMatchId || '').trim();
       if (!levelKey && !targetMatchId) return jsonOut_({ ok: false, error: 'missing_level' });
 
-      const sh = getVersusMatchesSheet_();
-      const nowTs = Date.now();
-      const rows = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [];
-
-      let joinRowIdx = -1;
-      let joinMatch = null;
-      const myOldWaitingRows = [];
-
-      for (let i = 1; i < rows.length; i++) {
-        const m = parseVersusRow_(rows[i]);
-        if (!m.matchId) continue;
-        if (m.status !== 'waiting') continue;
-        const fresh = (nowTs - (m.updatedAt || m.createdAt)) <= VERSUS_WAIT_TTL_MS_;
-        if (m.p1Key === selfKey) {
-          myOldWaitingRows.push({ rowIdx: i + 1, match: m });
-          continue;
-        }
-        if (!fresh) continue;
-        if (targetMatchId && m.matchId === targetMatchId) {
-          joinRowIdx = i + 1;
-          joinMatch = m;
-          break;
-        }
-        if (!targetMatchId && levelKey && m.levelKey === levelKey && joinRowIdx < 0) {
-          joinRowIdx = i + 1;
-          joinMatch = m;
-        }
-      }
-
-      // Cancel any previous waiting entries by this player so they only hold 1 slot
-      for (let k = 0; k < myOldWaitingRows.length; k++) {
-        const old = myOldWaitingRows[k];
-        old.match.status = 'cancelled';
-        old.match.updatedAt = nowTs;
-        sh.getRange(old.rowIdx, 1, 1, 19).setValues([serializeVersusRow_(old.match)]);
-        cacheVersusMatch_(old.match);
-      }
-
-      if (joinRowIdx >= 2 && joinMatch) {
-        // MATCH FOUND! Pair them atomically with a synced 3.5s countdown
-        joinMatch.status = 'active';
-        joinMatch.p2Key = selfKey;
-        joinMatch.p2User = selfUser || selfKey;
-        joinMatch.startedAt = nowTs + 3500;
-        joinMatch.updatedAt = nowTs;
-        sh.getRange(joinRowIdx, 1, 1, 19).setValues([serializeVersusRow_(joinMatch)]);
-        cacheVersusMatch_(joinMatch);
-        touchVersusLive_(joinMatch.matchId, 'p1', 'coding', 0, nowTs);
-        touchVersusLive_(joinMatch.matchId, 'p2', 'coding', 0, nowTs);
-        return jsonOut_({ ok: true, matched: true, match: joinMatch, serverTime: nowTs });
-      }
-
-      if (targetMatchId && !levelKey) {
-        return jsonOut_({ ok: false, error: 'match_unavailable' });
-      }
-
-      // No opponent waiting yet -> create a new waiting match in VersusMatches
-      const matchId = 'vs_' + nowTs.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
-      const newMatch = {
-        matchId: matchId,
-        levelKey: levelKey,
-        levelType: levelType,
-        levelTitle: levelTitle,
-        difficulty: difficulty,
-        status: 'waiting',
-        p1Key: selfKey,
-        p1User: selfUser || selfKey,
-        p2Key: '',
-        p2User: '',
-        createdAt: nowTs,
-        startedAt: 0,
-        winnerKey: '',
-        winnerUser: '',
-        p1FinishMs: 0,
-        p2FinishMs: 0,
-        p1Aura: 0,
-        p2Aura: 0,
-        updatedAt: nowTs
-      };
-      sh.appendRow(serializeVersusRow_(newMatch));
-      cacheVersusMatch_(newMatch);
-
-      // Trim very old finished/cancelled rows if sheet grows past 400 rows
+      const lock = LockService.getScriptLock();
+      lock.waitLock(6000);
       try {
-        const totalV = sh.getLastRow();
-        if (totalV > 400) {
-          sh.deleteRows(2, totalV - 250);
-        }
-      } catch (_) {}
+        const sh = getVersusMatchesSheet_();
+        const nowTs = Date.now();
+        const rows = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [];
 
-      // Notify friends immediately that this player wants to race on this level!
-      let notifiedFriends = 0;
-      try {
-        const fKeys = collectFriendKeysForUser_(selfKey, body.friendKeys);
-        fKeys.forEach(function (fk) {
-          pushOtherNotification_(
-            fk,
-            'versus_waiting',
-            (selfUser || selfKey) + ' wants to race in Versus!',
-            'Level: ' + levelTitle + ' (' + difficulty + ') — Click Join Race to race them!',
-            selfKey,
-            selfUser || selfKey,
-            {
-              matchId: matchId,
-              levelKey: levelKey,
-              levelType: levelType,
-              levelTitle: levelTitle,
-              difficulty: difficulty
-            },
-            'versus_' + selfKey
-          );
-          notifiedFriends++;
+        let joinRowIdx = -1;
+        let joinMatch = null;
+        const myOldWaitingRows = [];
+
+        for (let i = 1; i < rows.length; i++) {
+          const m = parseVersusRow_(rows[i]);
+          if (!m.matchId || m.status !== 'waiting') continue;
+          if (m.mode === 'multiplayer') continue;
+          const fresh = (nowTs - (m.updatedAt || m.createdAt)) <= VERSUS_WAIT_TTL_MS_;
+          if (m.p1Key === selfKey) {
+            myOldWaitingRows.push({ rowIdx: i + 1, match: m });
+            continue;
+          }
+          if (!fresh) continue;
+          if (targetMatchId && m.matchId === targetMatchId) {
+            joinRowIdx = i + 1;
+            joinMatch = m;
+            break;
+          }
+          if (!targetMatchId && levelKey && m.levelKey === levelKey && joinRowIdx < 0) {
+            joinRowIdx = i + 1;
+            joinMatch = m;
+          }
+        }
+
+        // Cancel any previous waiting 1v1 entries by this player
+        for (let k = 0; k < myOldWaitingRows.length; k++) {
+          const old = myOldWaitingRows[k];
+          old.match.status = 'cancelled';
+          old.match.updatedAt = nowTs;
+          sh.getRange(old.rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(old.match)]);
+          cacheVersusMatch_(old.match);
+        }
+
+        if (joinRowIdx >= 2 && joinMatch) {
+          // MATCH FOUND! Pair them atomically with a synced 3.5s countdown
+          joinMatch.status = 'active';
+          joinMatch.p2Key = selfKey;
+          joinMatch.p2User = selfUser || selfKey;
+          joinMatch.startedAt = nowTs + 3500;
+          joinMatch.updatedAt = nowTs;
+          joinMatch.players = [
+            { key: joinMatch.p1Key, user: joinMatch.p1User, joinedAt: joinMatch.createdAt, finishMs: 0, rank: 0, auraDelta: 0, auraApplied: false, forfeited: false },
+            { key: selfKey, user: selfUser || selfKey, joinedAt: nowTs, finishMs: 0, rank: 0, auraDelta: 0, auraApplied: false, forfeited: false }
+          ];
+          sh.getRange(joinRowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(joinMatch)]);
+          cacheVersusMatch_(joinMatch);
+          touchVersusLive_(joinMatch.matchId, 'p1', 'coding', 0, nowTs);
+          touchVersusLive_(joinMatch.matchId, 'p2', 'coding', 0, nowTs);
+          touchVersusLive_(joinMatch.matchId, joinMatch.p1Key, 'coding', 0, nowTs);
+          touchVersusLive_(joinMatch.matchId, selfKey, 'coding', 0, nowTs);
+          return jsonOut_({ ok: true, matched: true, match: joinMatch, serverTime: nowTs });
+        }
+
+        if (targetMatchId && !levelKey) {
+          return jsonOut_({ ok: false, error: 'match_unavailable' });
+        }
+
+        // No opponent waiting yet -> create a new waiting 1v1 match in VersusMatches
+        const matchId = 'vs_' + nowTs.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+        const newMatch = {
+          matchId: matchId,
+          mode: '1v1',
+          maxPlayers: 2,
+          roomName: '',
+          levelKey: levelKey,
+          levelType: levelType,
+          levelTitle: levelTitle,
+          difficulty: difficulty,
+          status: 'waiting',
+          p1Key: selfKey,
+          p1User: selfUser || selfKey,
+          p2Key: '',
+          p2User: '',
+          createdAt: nowTs,
+          startedAt: 0,
+          winnerKey: '',
+          winnerUser: '',
+          p1FinishMs: 0,
+          p2FinishMs: 0,
+          p1Aura: 0,
+          p2Aura: 0,
+          updatedAt: nowTs,
+          players: [{ key: selfKey, user: selfUser || selfKey, joinedAt: nowTs, finishMs: 0, rank: 0, auraDelta: 0, auraApplied: false, forfeited: false }]
+        };
+        sh.appendRow(serializeVersusRow_(newMatch));
+        cacheVersusMatch_(newMatch);
+
+        try {
+          const totalV = sh.getLastRow();
+          if (totalV > 400) sh.deleteRows(2, totalV - 250);
+        } catch (_) {}
+
+        let notifiedFriends = 0;
+        try {
+          const fKeys = collectFriendKeysForUser_(selfKey, body.friendKeys);
+          fKeys.forEach(function (fk) {
+            pushOtherNotification_(
+              fk,
+              'versus_waiting',
+              (selfUser || selfKey) + ' wants to race in Versus!',
+              'Level: ' + levelTitle + ' (' + difficulty + ') — Click Join Race to race them!',
+              selfKey,
+              selfUser || selfKey,
+              {
+                matchId: matchId,
+                mode: '1v1',
+                levelKey: levelKey,
+                levelType: levelType,
+                levelTitle: levelTitle,
+                difficulty: difficulty
+              },
+              'versus_' + selfKey
+            );
+            notifiedFriends++;
+          });
+        } catch (_) {}
+
+        return jsonOut_({
+          ok: true,
+          matched: false,
+          match: newMatch,
+          notifiedFriends: notifiedFriends,
+          serverTime: nowTs
         });
-      } catch (_) {}
+      } finally {
+        try { lock.releaseLock(); } catch (_) {}
+      }
+    }
 
-      return jsonOut_({
-        ok: true,
-        matched: false,
-        match: newMatch,
-        notifiedFriends: notifiedFriends,
-        serverTime: nowTs
-      });
+    if (body.action === 'versusCreateRoom') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const selfUser = String(body.username || body.nameKey || '').trim();
+      if (!selfKey) return jsonOut_({ ok: false, error: 'no_username' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+      if (!idCheck.isAdmin && isBanned_(selfKey, String(body.ownerToken || '').trim()).banned) {
+        return jsonOut_({ ok: false, error: 'banned' });
+      }
+
+      const levelKey = String(body.levelKey || '').trim().slice(0, 80);
+      const levelType = String(body.levelType || 'coder').trim().toLowerCase() === 'community' ? 'community' : 'coder';
+      const levelTitle = String(body.levelTitle || 'Level').trim().slice(0, 80);
+      const difficulty = String(body.difficulty || 'Medium').trim().slice(0, 30);
+      const maxPlayers = Math.max(2, Math.min(10, Math.round(Number(body.maxPlayers) || 10)));
+      const roomName = String(body.roomName || '').trim().slice(0, 50) || ((selfUser || selfKey) + "'s Group Race");
+      if (!levelKey) return jsonOut_({ ok: false, error: 'missing_level' });
+
+      const lock = LockService.getScriptLock();
+      lock.waitLock(6000);
+      try {
+        const sh = getVersusMatchesSheet_();
+        const nowTs = Date.now();
+        const rows = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [];
+
+        // Remove caller from any old waiting match/room they hosted or joined
+        for (let i = 1; i < rows.length; i++) {
+          const old = parseVersusRow_(rows[i]);
+          if (!old.matchId || old.status !== 'waiting') continue;
+          if (!isVersusParticipant_(old, selfKey)) continue;
+          old.players = old.players.filter(function (p) { return p.key !== selfKey; });
+          if (old.players.length === 0) {
+            old.status = 'cancelled';
+          } else if (old.p1Key === selfKey) {
+            old.p1Key = old.players[0].key;
+            old.p1User = old.players[0].user;
+          }
+          old.updatedAt = nowTs;
+          sh.getRange(i + 1, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(old)]);
+          cacheVersusMatch_(old);
+        }
+
+        const matchId = 'mp_' + nowTs.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+        const newRoom = {
+          matchId: matchId,
+          mode: 'multiplayer',
+          maxPlayers: maxPlayers,
+          roomName: roomName,
+          levelKey: levelKey,
+          levelType: levelType,
+          levelTitle: levelTitle,
+          difficulty: difficulty,
+          status: 'waiting',
+          p1Key: selfKey,
+          p1User: selfUser || selfKey,
+          p2Key: '',
+          p2User: '',
+          createdAt: nowTs,
+          startedAt: 0,
+          winnerKey: '',
+          winnerUser: '',
+          p1FinishMs: 0,
+          p2FinishMs: 0,
+          p1Aura: 0,
+          p2Aura: 0,
+          updatedAt: nowTs,
+          players: [{ key: selfKey, user: selfUser || selfKey, joinedAt: nowTs, finishMs: 0, rank: 0, auraDelta: 0, auraApplied: false, forfeited: false }]
+        };
+        sh.appendRow(serializeVersusRow_(newRoom));
+        cacheVersusMatch_(newRoom);
+
+        let notifiedFriends = 0;
+        try {
+          const fKeys = collectFriendKeysForUser_(selfKey, body.friendKeys);
+          fKeys.forEach(function (fk) {
+            pushOtherNotification_(
+              fk,
+              'versus_waiting',
+              '👥 ' + (selfUser || selfKey) + ' opened a Multiplayer Race (' + maxPlayers + 'P)!',
+              roomName + ' · ' + levelTitle + ' (' + difficulty + ') — Click Join Room!',
+              selfKey,
+              selfUser || selfKey,
+              {
+                matchId: matchId,
+                mode: 'multiplayer',
+                roomName: roomName,
+                maxPlayers: maxPlayers,
+                levelKey: levelKey,
+                levelType: levelType,
+                levelTitle: levelTitle,
+                difficulty: difficulty
+              },
+              'versus_mp_' + selfKey
+            );
+            notifiedFriends++;
+          });
+        } catch (_) {}
+
+        return jsonOut_({ ok: true, match: newRoom, notifiedFriends: notifiedFriends, serverTime: nowTs });
+      } finally {
+        try { lock.releaseLock(); } catch (_) {}
+      }
+    }
+
+    if (body.action === 'versusJoinRoom') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const selfUser = String(body.username || body.nameKey || '').trim();
+      const matchId = String(body.matchId || body.targetMatchId || '').trim();
+      if (!selfKey || !matchId) return jsonOut_({ ok: false, error: 'invalid_request' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+      if (!idCheck.isAdmin && isBanned_(selfKey, String(body.ownerToken || '').trim()).banned) {
+        return jsonOut_({ ok: false, error: 'banned' });
+      }
+
+      const lock = LockService.getScriptLock();
+      lock.waitLock(6000);
+      try {
+        const sh = getVersusMatchesSheet_();
+        const nowTs = Date.now();
+        const rows = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [];
+        let rowIdx = -1;
+        let m = null;
+        for (let i = rows.length - 1; i >= 1; i--) {
+          if (String(rows[i][0] || '').trim() === matchId) {
+            rowIdx = i + 1;
+            m = parseVersusRow_(rows[i]);
+            break;
+          }
+        }
+        if (!m || rowIdx < 2 || m.mode !== 'multiplayer') return jsonOut_({ ok: false, error: 'room_not_found' });
+        if (m.status !== 'waiting') return jsonOut_({ ok: false, error: 'room_already_started' });
+        if ((nowTs - (m.updatedAt || m.createdAt)) > VERSUS_WAIT_TTL_MS_) {
+          return jsonOut_({ ok: false, error: 'room_expired' });
+        }
+
+        const alreadyIn = m.players.some(function (p) { return p.key === selfKey; });
+        if (!alreadyIn) {
+          if (m.players.length >= m.maxPlayers) {
+            return jsonOut_({ ok: false, error: 'room_full' });
+          }
+          m.players.push({
+            key: selfKey,
+            user: selfUser || selfKey,
+            joinedAt: nowTs,
+            finishMs: 0,
+            rank: 0,
+            auraDelta: 0,
+            auraApplied: false,
+            forfeited: false
+          });
+          if (!m.p2Key && m.players.length >= 2) {
+            m.p2Key = m.players[1].key;
+            m.p2User = m.players[1].user;
+          }
+        }
+        let autoStarted = false;
+        if (m.players.length >= m.maxPlayers) {
+          m.status = 'active';
+          m.startedAt = nowTs + 3500;
+          autoStarted = true;
+          m.players.forEach(function (p) { touchVersusLive_(m.matchId, p.key, 'coding', 0, nowTs); });
+        }
+        m.updatedAt = nowTs;
+        sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
+        cacheVersusMatch_(m);
+        return jsonOut_({ ok: true, match: m, started: autoStarted, serverTime: nowTs });
+      } finally {
+        try { lock.releaseLock(); } catch (_) {}
+      }
+    }
+
+    if (body.action === 'versusStartRoom') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const matchId = String(body.matchId || '').trim();
+      if (!selfKey || !matchId) return jsonOut_({ ok: false, error: 'invalid_request' });
+      const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+
+      const lock = LockService.getScriptLock();
+      lock.waitLock(6000);
+      try {
+        const sh = getVersusMatchesSheet_();
+        const nowTs = Date.now();
+        const rows = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [];
+        let rowIdx = -1;
+        let m = null;
+        for (let i = rows.length - 1; i >= 1; i--) {
+          if (String(rows[i][0] || '').trim() === matchId) {
+            rowIdx = i + 1;
+            m = parseVersusRow_(rows[i]);
+            break;
+          }
+        }
+        if (!m || rowIdx < 2 || m.mode !== 'multiplayer') return jsonOut_({ ok: false, error: 'room_not_found' });
+        if (m.p1Key !== selfKey) return jsonOut_({ ok: false, error: 'host_only' });
+        if (m.status !== 'waiting') return jsonOut_({ ok: true, match: m, started: m.status === 'active', serverTime: nowTs });
+        if (m.players.length < 2) return jsonOut_({ ok: false, error: 'need_more_players' });
+
+        m.status = 'active';
+        m.startedAt = nowTs + 3500;
+        m.updatedAt = nowTs;
+        sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
+        cacheVersusMatch_(m);
+        m.players.forEach(function (p) { touchVersusLive_(m.matchId, p.key, 'coding', 0, nowTs); });
+        return jsonOut_({ ok: true, match: m, started: true, serverTime: nowTs });
+      } finally {
+        try { lock.releaseLock(); } catch (_) {}
+      }
     }
 
     if (body.action === 'versusPoll') {
@@ -3662,6 +4163,7 @@ function doPost(e) {
       if (!matchId) return jsonOut_({ ok: false, error: 'missing_match_id' });
       const nowTs = Date.now();
       let m = getCachedVersusMatch_(matchId);
+      let rowIdx = -1;
       if (!m) {
         const ss = SpreadsheetApp.getActiveSpreadsheet();
         const sh = ss.getSheetByName('VersusMatches');
@@ -3669,6 +4171,7 @@ function doPost(e) {
           const rows = sh.getDataRange().getValues();
           for (let i = rows.length - 1; i >= 1; i--) {
             if (String(rows[i][0] || '').trim() === matchId) {
+              rowIdx = i + 1;
               m = parseVersusRow_(rows[i]);
               cacheVersusMatch_(m);
               break;
@@ -3677,14 +4180,48 @@ function doPost(e) {
         }
       }
       if (!m) return jsonOut_({ ok: false, error: 'not_found' });
+
+      // Auto-finalize multiplayer match if winner finished > 90s ago
+      if (m.mode === 'multiplayer' && m.status === 'active' && m.winnerKey && m.updatedAt > 0 && (nowTs - m.updatedAt) > VERSUS_POST_WIN_GRACE_MS_) {
+        try {
+          const sh = getVersusMatchesSheet_();
+          if (rowIdx < 2) {
+            const rows = sh.getDataRange().getValues();
+            for (let i = rows.length - 1; i >= 1; i--) {
+              if (String(rows[i][0] || '').trim() === matchId) { rowIdx = i + 1; break; }
+            }
+          }
+          if (rowIdx >= 2) {
+            m.status = 'finished';
+            m.updatedAt = nowTs;
+            sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
+            cacheVersusMatch_(m);
+          }
+        } catch (_) {}
+      }
+
       let live = getVersusLive_(matchId);
-      if (selfKey && m.status === 'active') {
+      let snaps = getVersusSnaps_(matchId);
+      if (selfKey && m.status === 'active' && isVersusParticipant_(m, selfKey)) {
         const slot = m.p1Key === selfKey ? 'p1' : (m.p2Key === selfKey ? 'p2' : '');
         if (slot) {
           live = touchVersusLive_(matchId, slot, body.liveState || 'coding', Number(body.steps) || 0, nowTs);
         }
+        live = touchVersusLive_(matchId, selfKey, body.liveState || 'coding', Number(body.steps) || 0, nowTs);
+        if (body.snapshot && typeof body.snapshot === 'object') {
+          snaps = putVersusSnap_(matchId, selfKey, body.snapshot, nowTs);
+        }
       }
-      return jsonOut_({ ok: true, match: m, live: live, serverTime: nowTs });
+      const myPlayer = selfKey ? m.players.find(function (p) { return p.key === selfKey; }) : null;
+      return jsonOut_({
+        ok: true,
+        match: m,
+        live: live,
+        snaps: snaps,
+        myAuraDelta: myPlayer ? (Number(myPlayer.auraDelta) || 0) : 0,
+        auraApplied: !!(myPlayer && myPlayer.auraApplied),
+        serverTime: nowTs
+      });
     }
 
     if (body.action === 'versusFinish') {
@@ -3695,74 +4232,109 @@ function doPost(e) {
       const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
       if (!idCheck.ok) return jsonOut_(idCheck);
 
-      const sh = getVersusMatchesSheet_();
-      const rows = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [];
-      let rowIdx = -1;
-      let m = null;
-      for (let i = rows.length - 1; i >= 1; i--) {
-        if (String(rows[i][0] || '').trim() === matchId) {
-          rowIdx = i + 1;
-          m = parseVersusRow_(rows[i]);
-          break;
+      const lock = LockService.getScriptLock();
+      lock.waitLock(6000);
+      try {
+        const sh = getVersusMatchesSheet_();
+        const rows = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [];
+        let rowIdx = -1;
+        let m = null;
+        for (let i = rows.length - 1; i >= 1; i--) {
+          if (String(rows[i][0] || '').trim() === matchId) {
+            rowIdx = i + 1;
+            m = parseVersusRow_(rows[i]);
+            break;
+          }
         }
-      }
-      if (!m || rowIdx < 2) return jsonOut_({ ok: false, error: 'not_found' });
-      const slot = m.p1Key === selfKey ? 'p1' : (m.p2Key === selfKey ? 'p2' : '');
-      if (!slot) return jsonOut_({ ok: false, error: 'not_participant' });
+        if (!m || rowIdx < 2) return jsonOut_({ ok: false, error: 'not_found' });
+        if (!isVersusParticipant_(m, selfKey)) return jsonOut_({ ok: false, error: 'not_participant' });
 
-      const nowTs = Date.now();
-      const prevFinish = slot === 'p1' ? m.p1FinishMs : m.p2FinishMs;
-      const prevAura = slot === 'p1' ? m.p1Aura : m.p2Aura;
-      if (prevFinish > 0 && prevAura > 0) {
-        const isWinPrev = m.winnerKey === selfKey;
-        const rPrev = computeVersusAura_(m.difficulty, prevFinish, isWinPrev);
+        const nowTs = Date.now();
+        let meP = m.players.find(function (p) { return p.key === selfKey; });
+        if (!meP) {
+          meP = { key: selfKey, user: selfUser || selfKey, joinedAt: m.createdAt, finishMs: 0, rank: 0, auraDelta: 0, auraApplied: false, forfeited: false };
+          m.players.push(meP);
+        }
+
+        if (meP.finishMs > 0) {
+          const isWinPrev = m.winnerKey === selfKey;
+          const rPrev = computeVersusAura_(m.difficulty, meP.finishMs, true);
+          return jsonOut_({
+            ok: true,
+            match: m,
+            isWinner: isWinPrev,
+            rank: meP.rank || (isWinPrev ? 1 : 2),
+            alreadyAwarded: true,
+            auraDelta: meP.auraDelta,
+            auraAwarded: meP.auraDelta,
+            baseAura: rPrev.baseAura,
+            speedBonusPct: isWinPrev ? rPrev.speedBonusPct : 0,
+            finishMs: meP.finishMs,
+            serverTime: nowTs
+          });
+        }
+
+        const rawMs = Number(body.finishMs);
+        const fallbackMs = m.startedAt > 0 ? Math.max(500, nowTs - m.startedAt) : 10000;
+        const elapsedMs = (isFinite(rawMs) && rawMs >= 500 && rawMs <= 3600000) ? Math.round(rawMs) : fallbackMs;
+
+        const finishedCount = m.players.filter(function (p) { return p.finishMs > 0; }).length;
+        const myRank = finishedCount + 1;
+        const isWinner = !m.winnerKey;
+
+        meP.finishMs = elapsedMs;
+        meP.rank = myRank;
+        if (m.p1Key === selfKey) m.p1FinishMs = elapsedMs;
+        else if (m.p2Key === selfKey) m.p2FinishMs = elapsedMs;
+
+        let winReward = computeVersusAura_(m.difficulty, elapsedMs, true);
+        let settledMap = {};
+
+        if (isWinner) {
+          m.winnerKey = selfKey;
+          m.winnerUser = selfUser || selfKey;
+          settledMap = settleVersusAuraForMatch_(m, selfKey, winReward.totalAura);
+          if (m.mode !== 'multiplayer') {
+            m.status = 'finished';
+          }
+        }
+
+        if (m.mode === 'multiplayer') {
+          const stillRacing = m.players.filter(function (p) { return !p.forfeited && p.finishMs <= 0; });
+          if (stillRacing.length === 0) {
+            m.status = 'finished';
+          }
+        }
+
+        m.updatedAt = nowTs;
+        sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
+        cacheVersusMatch_(m);
+
+        const slot = m.p1Key === selfKey ? 'p1' : (m.p2Key === selfKey ? 'p2' : '');
+        if (slot) touchVersusLive_(matchId, slot, 'finished', Number(body.steps) || 0, nowTs);
+        touchVersusLive_(matchId, selfKey, 'finished', Number(body.steps) || 0, nowTs);
+        if (body.snapshot && typeof body.snapshot === 'object') {
+          putVersusSnap_(matchId, selfKey, body.snapshot, nowTs);
+        }
+
+        const mySettled = settledMap[selfKey] || null;
         return jsonOut_({
           ok: true,
           match: m,
-          isWinner: isWinPrev,
-          alreadyAwarded: true,
-          auraAwarded: prevAura,
-          baseAura: rPrev.baseAura,
-          speedBonusPct: rPrev.speedBonusPct,
-          finishMs: prevFinish,
+          isWinner: isWinner,
+          rank: myRank,
+          alreadyAwarded: false,
+          auraDelta: meP.auraDelta,
+          auraAwarded: meP.auraDelta,
+          myNewAura: mySettled ? mySettled.newAura : null,
+          baseAura: winReward.baseAura,
+          speedBonusPct: isWinner ? winReward.speedBonusPct : 0,
+          finishMs: elapsedMs,
           serverTime: nowTs
         });
+      } finally {
+        try { lock.releaseLock(); } catch (_) {}
       }
-
-      const rawMs = Number(body.finishMs);
-      const fallbackMs = m.startedAt > 0 ? Math.max(500, nowTs - m.startedAt) : 10000;
-      const elapsedMs = (isFinite(rawMs) && rawMs >= 500 && rawMs <= 3600000) ? Math.round(rawMs) : fallbackMs;
-
-      const isWinner = !m.winnerKey;
-      const reward = computeVersusAura_(m.difficulty, elapsedMs, isWinner);
-      if (isWinner) {
-        m.winnerKey = selfKey;
-        m.winnerUser = selfUser || selfKey;
-        m.status = 'finished';
-      }
-      if (slot === 'p1') {
-        m.p1FinishMs = elapsedMs;
-        m.p1Aura = reward.totalAura;
-      } else {
-        m.p2FinishMs = elapsedMs;
-        m.p2Aura = reward.totalAura;
-      }
-      m.updatedAt = nowTs;
-      sh.getRange(rowIdx, 1, 1, 19).setValues([serializeVersusRow_(m)]);
-      cacheVersusMatch_(m);
-      touchVersusLive_(matchId, slot, 'finished', Number(body.steps) || 0, nowTs);
-
-      return jsonOut_({
-        ok: true,
-        match: m,
-        isWinner: isWinner,
-        alreadyAwarded: false,
-        auraAwarded: reward.totalAura,
-        baseAura: reward.baseAura,
-        speedBonusPct: reward.speedBonusPct,
-        finishMs: elapsedMs,
-        serverTime: nowTs
-      });
     }
 
     if (body.action === 'versusCancel') {
@@ -3772,40 +4344,96 @@ function doPost(e) {
       const idCheck = verifyChatSender_(selfKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
       if (!idCheck.ok) return jsonOut_(idCheck);
 
-      const sh = getVersusMatchesSheet_();
-      const rows = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [];
-      let rowIdx = -1;
-      let m = null;
-      for (let i = rows.length - 1; i >= 1; i--) {
-        if (String(rows[i][0] || '').trim() === matchId) {
-          rowIdx = i + 1;
-          m = parseVersusRow_(rows[i]);
-          break;
+      const lock = LockService.getScriptLock();
+      lock.waitLock(6000);
+      try {
+        const sh = getVersusMatchesSheet_();
+        const rows = sh.getLastRow() >= 2 ? sh.getDataRange().getValues() : [];
+        let rowIdx = -1;
+        let m = null;
+        for (let i = rows.length - 1; i >= 1; i--) {
+          if (String(rows[i][0] || '').trim() === matchId) {
+            rowIdx = i + 1;
+            m = parseVersusRow_(rows[i]);
+            break;
+          }
         }
+        if (!m || rowIdx < 2) return jsonOut_({ ok: true, cancelled: true });
+        const nowTs = Date.now();
+
+        if (m.status === 'waiting') {
+          if (m.mode === 'multiplayer') {
+            m.players = m.players.filter(function (p) { return p.key !== selfKey; });
+            if (m.players.length === 0) {
+              m.status = 'cancelled';
+            } else if (m.p1Key === selfKey) {
+              m.p1Key = m.players[0].key;
+              m.p1User = m.players[0].user;
+            }
+            m.updatedAt = nowTs;
+            sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
+            cacheVersusMatch_(m);
+            return jsonOut_({ ok: true, cancelled: true, match: m });
+          }
+          if (m.p1Key === selfKey) {
+            m.status = 'cancelled';
+            m.updatedAt = nowTs;
+            sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
+            cacheVersusMatch_(m);
+            return jsonOut_({ ok: true, cancelled: true, match: m });
+          }
+        }
+
+        if (m.status === 'active' && isVersusParticipant_(m, selfKey)) {
+          const meP = m.players.find(function (p) { return p.key === selfKey; });
+          if (meP) meP.forfeited = true;
+
+          if (m.mode === 'multiplayer') {
+            const activeRemaining = m.players.filter(function (p) { return !p.forfeited; });
+            const racingRemaining = activeRemaining.filter(function (p) { return p.finishMs <= 0; });
+            if (!m.winnerKey && activeRemaining.length === 1) {
+              const lastStanding = activeRemaining[0];
+              m.winnerKey = lastStanding.key;
+              m.winnerUser = lastStanding.user;
+              lastStanding.rank = 1;
+              const winReward = computeVersusAura_(m.difficulty, 60000, true).totalAura;
+              settleVersusAuraForMatch_(m, lastStanding.key, winReward);
+              m.status = 'finished';
+            } else if (activeRemaining.length === 0 || (m.winnerKey && racingRemaining.length === 0)) {
+              m.status = 'finished';
+            }
+            m.updatedAt = nowTs;
+            sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
+            cacheVersusMatch_(m);
+            const updatedMe = m.players.find(function (p) { return p.key === selfKey; });
+            return jsonOut_({ ok: true, forfeited: true, auraDelta: updatedMe ? updatedMe.auraDelta : 0, match: m });
+          } else {
+            // 1v1 Forfeit: opponent wins +winReward, quitter loses -winReward!
+            const oppIsP1 = m.p2Key === selfKey;
+            const winKey = oppIsP1 ? m.p1Key : m.p2Key;
+            const winUser = oppIsP1 ? m.p1User : m.p2User;
+            m.status = 'finished';
+            m.winnerKey = winKey;
+            m.winnerUser = winUser;
+            const winReward = computeVersusAura_(m.difficulty, 60000, true).totalAura;
+            const settled = settleVersusAuraForMatch_(m, winKey, winReward);
+            m.updatedAt = nowTs;
+            sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
+            cacheVersusMatch_(m);
+            const mySettled = settled[selfKey] || null;
+            return jsonOut_({
+              ok: true,
+              forfeited: true,
+              auraDelta: -winReward,
+              myNewAura: mySettled ? mySettled.newAura : null,
+              match: m
+            });
+          }
+        }
+        return jsonOut_({ ok: true, match: m });
+      } finally {
+        try { lock.releaseLock(); } catch (_) {}
       }
-      if (!m || rowIdx < 2) return jsonOut_({ ok: true, cancelled: true });
-      const nowTs = Date.now();
-      if (m.status === 'waiting' && m.p1Key === selfKey) {
-        m.status = 'cancelled';
-        m.updatedAt = nowTs;
-        sh.getRange(rowIdx, 1, 1, 19).setValues([serializeVersusRow_(m)]);
-        cacheVersusMatch_(m);
-        return jsonOut_({ ok: true, cancelled: true, match: m });
-      }
-      if (m.status === 'active' && (m.p1Key === selfKey || m.p2Key === selfKey)) {
-        const oppIsP1 = m.p2Key === selfKey;
-        m.status = 'finished';
-        m.winnerKey = oppIsP1 ? m.p1Key : m.p2Key;
-        m.winnerUser = oppIsP1 ? m.p1User : m.p2User;
-        const winReward = computeVersusAura_(m.difficulty, 60000, true).totalAura;
-        if (oppIsP1) m.p1Aura = winReward;
-        else m.p2Aura = winReward;
-        m.updatedAt = nowTs;
-        sh.getRange(rowIdx, 1, 1, 19).setValues([serializeVersusRow_(m)]);
-        cacheVersusMatch_(m);
-        return jsonOut_({ ok: true, forfeited: true, match: m });
-      }
-      return jsonOut_({ ok: true, match: m });
     }
 
     if (body.action === 'adminListCollabs') {

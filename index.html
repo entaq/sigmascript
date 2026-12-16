@@ -576,27 +576,39 @@
   <!-- ===================================================================== -->
   <section id="view-coder" class="view-section flex-1 sigma-gradient py-4 sm:py-6 px-3 sm:px-6 hidden">
     <div class="max-w-7xl mx-auto">
-      <!-- VERSUS RACE LIVE HUD BAR (Shown only during an active 1v1 Versus Race) -->
-      <div id="versus-race-hud" class="hidden mb-3 p-3 rounded-md bg-[#141821] border-2 border-[#facc15] font-mono-code flex flex-wrap items-center justify-between gap-3" style="box-shadow: 4px 4px 0 rgba(9,14,22,0.65);">
-        <div class="flex flex-wrap items-center gap-2 min-w-0">
-          <span class="px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[11px] uppercase tracking-wider shrink-0">⚔️ VERSUS RACE</span>
-          <span id="vs-hud-level" class="text-xs sm:text-sm font-extrabold text-[#24e5f0] truncate">Level</span>
-          <span id="vs-hud-diff" class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] text-[10px] font-bold text-[#cbd5e1] shrink-0">Medium</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-2.5 text-xs">
-          <div class="px-2.5 py-1 rounded bg-[#0d1016] border border-[#1ee3cf]/60 flex items-center gap-1.5">
-            <span id="vs-hud-me-name" class="font-extrabold text-[#1ee3cf]">You</span>
-            <span id="vs-hud-me-state" class="text-[10px] text-[#9aa4b2]">Coding...</span>
+      <!-- VERSUS / MULTIPLAYER RACE LIVE HUD BAR (Shown during active 1v1 or 2-10P Multiplayer Race) -->
+      <div id="versus-race-hud" class="hidden mb-3 p-3 rounded-md bg-[#141821] border-2 border-[#facc15] font-mono-code space-y-2.5" style="box-shadow: 4px 4px 0 rgba(9,14,22,0.65);">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span id="vs-hud-mode-badge" class="px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[11px] uppercase tracking-wider shrink-0">⚔️ VERSUS RACE</span>
+            <span id="vs-hud-level" class="text-xs sm:text-sm font-extrabold text-[#24e5f0] truncate">Level</span>
+            <span id="vs-hud-diff" class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] text-[10px] font-bold text-[#cbd5e1] shrink-0">Medium</span>
           </div>
-          <span class="text-[#facc15] font-extrabold">VS</span>
-          <div class="px-2.5 py-1 rounded bg-[#0d1016] border border-[#c084fc]/60 flex items-center gap-1.5">
-            <span id="vs-hud-opp-name" class="font-extrabold text-[#c084fc]">Opponent</span>
-            <span id="vs-hud-opp-state" class="text-[10px] text-[#9aa4b2]">Coding...</span>
+          <div id="vs-hud-1v1-strip" class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="px-2.5 py-1 rounded bg-[#0d1016] border border-[#1ee3cf]/60 flex items-center gap-1.5">
+              <span id="vs-hud-me-name" class="font-extrabold text-[#1ee3cf]">You</span>
+              <span id="vs-hud-me-state" class="text-[10px] text-[#9aa4b2]">Coding...</span>
+            </div>
+            <span class="text-[#facc15] font-extrabold">VS</span>
+            <div class="px-2.5 py-1 rounded bg-[#0d1016] border border-[#c084fc]/60 flex items-center gap-1.5">
+              <span id="vs-hud-opp-name" class="font-extrabold text-[#c084fc]">Opponent</span>
+              <span id="vs-hud-opp-state" class="text-[10px] text-[#9aa4b2]">Coding...</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div id="vs-hud-timer" class="px-3 py-1 rounded bg-[#0b0e14] border border-[#facc15]/70 text-[#fde047] font-extrabold text-sm tabular-nums min-w-[76px] text-center">0:00.0</div>
+            <button id="btn-vs-forfeit" type="button" class="indie-btn px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">Leave Race</button>
           </div>
         </div>
-        <div class="flex items-center gap-2.5 shrink-0">
-          <div id="vs-hud-timer" class="px-3 py-1 rounded bg-[#0b0e14] border border-[#facc15]/70 text-[#fde047] font-extrabold text-sm tabular-nums min-w-[76px] text-center">0:00.0</div>
-          <button id="btn-vs-forfeit" type="button" class="indie-btn px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">Leave Race</button>
+        <!-- Live Winner Banner (Multiplayer: shown when 1st finishes while others race for 2nd/3rd) -->
+        <div id="vs-hud-winner-banner" class="hidden px-3 py-1.5 rounded bg-[#211b0b] border border-[#facc15]/80 text-[11px] font-bold text-[#fde047] flex flex-wrap items-center justify-between gap-2">
+          <span id="vs-hud-winner-text">🏆 Winner finished! Keep going to lock in your rank!</span>
+          <button id="btn-vs-hud-standings" type="button" class="px-2.5 py-0.5 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px]">View Standings</button>
+        </div>
+        <!-- Watch Other Players' Screens Row (1 button in 1v1; 1 button per opponent in 2–10P Multiplayer! Code is ALWAYS hidden) -->
+        <div id="vs-hud-watch-row" class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-[#2b3240]/80">
+          <span class="text-[10px] uppercase tracking-wider text-[#9aa4b2] font-bold shrink-0">👁️ Watch Screens (No Code):</span>
+          <div id="vs-hud-watch-buttons" class="flex flex-wrap items-center gap-1.5"></div>
         </div>
       </div>
 
@@ -1421,44 +1433,74 @@
       <div class="p-4 sm:p-5 rounded-md bg-[#141821] border-2 border-[#facc15] flex flex-wrap items-center justify-between gap-4" style="box-shadow: 5px 5px 0 rgba(9,14,22,0.65);">
         <div class="space-y-1">
           <div class="flex items-center gap-2.5 flex-wrap">
-            <span class="px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[11px] uppercase tracking-wider">⚔️ 1v1 Racing</span>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-[#24e5f0] tracking-wide">VERSUS MODE</h1>
+            <span class="px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[11px] uppercase tracking-wider">⚔️ 1v1 &amp; 2–10P Races</span>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-[#24e5f0] tracking-wide">VERSUS &amp; MULTIPLAYER</h1>
           </div>
-          <p class="text-xs text-[#9aa4b2]">Pick any Coder or Player Level. When another player picks the same level, you race to code and beat it first for Difficulty + Speed Bonus Aura!</p>
+          <p class="text-xs text-[#9aa4b2]">Race 1v1 or host a <strong>2 to 10 Player Multiplayer</strong> room for your friend group! Watch opponents' live screens (no code!) — winners take Difficulty + Speed Aura, and losers lose that exact amount!</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] text-xs flex items-center gap-3">
             <span class="text-emerald-300 font-extrabold">W: <span id="vs-stat-wins">0</span></span>
             <span class="text-rose-300 font-extrabold">L: <span id="vs-stat-losses">0</span></span>
-            <span class="text-[#facc15] font-extrabold">+<span id="vs-stat-aura">0</span> Aura</span>
+            <span id="vs-stat-aura-wrap" class="text-[#facc15] font-extrabold"><span id="vs-stat-aura">0</span> Aura</span>
           </div>
           <button id="btn-vs-refresh" type="button" class="indie-btn px-3 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs">Refresh</button>
         </div>
       </div>
 
-      <!-- Active Queue / Waiting Status Banner -->
-      <div id="vs-waiting-banner" class="hidden p-4 rounded-md bg-[#121f2e] border-2 border-[#1ee3cf] flex flex-wrap items-center justify-between gap-3" style="box-shadow: 4px 4px 0 rgba(9,14,22,0.55);">
-        <div class="space-y-1 min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#1ee3cf] animate-pulse inline-block"></span>
-            <span id="vs-waiting-title" class="text-sm font-extrabold text-[#24e5f0]">Waiting for an opponent...</span>
-          </div>
-          <div id="vs-waiting-sub" class="text-xs text-[#cbd5e1]">Registered in the Versus database! Tell your friend (or wait for them to click Join Race) — as soon as they pick this level, the race starts automatically!</div>
+      <!-- Mode Switcher: 1v1 Versus vs Multiplayer (2-10 Players) -->
+      <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-md bg-[#141821] border-2 border-[#2b3240]">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="vs-mode-1v1" type="button" class="indie-btn px-4 py-2 bg-[#facc15] text-[#0b0e14] font-extrabold text-xs sm:text-sm">⚔️ 1v1 Versus</button>
+          <button id="vs-mode-mp" type="button" class="indie-btn px-4 py-2 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-bold text-xs sm:text-sm">👥 Multiplayer (2–10 Players)</button>
         </div>
-        <button id="btn-vs-cancel-queue" type="button" class="indie-btn px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shrink-0">Cancel Search</button>
+        <div id="vs-mp-create-bar" class="hidden flex flex-wrap items-center gap-2">
+          <input id="vs-mp-room-name" type="text" maxlength="40" placeholder="Room name (e.g. Squad Race)..." class="px-3 py-1.5 rounded bg-[#0d1016] border border-[#c084fc]/70 focus:border-[#1ee3cf] text-[#e6edf3] placeholder-[#7d8898] text-xs w-48 sm:w-56 focus:outline-none" />
+          <label class="flex items-center gap-1.5 text-xs text-[#cbd5e1] bg-[#0d1016] border border-[#2b3240] rounded px-2.5 py-1.5">
+            <span class="text-[#c084fc] font-bold">Max:</span>
+            <select id="vs-mp-max-players" class="bg-transparent text-[#fde047] font-extrabold focus:outline-none">
+              <option value="2" class="bg-[#0d1016]">2 Players</option>
+              <option value="3" class="bg-[#0d1016]">3 Players</option>
+              <option value="4" class="bg-[#0d1016]">4 Players</option>
+              <option value="5" class="bg-[#0d1016]">5 Players</option>
+              <option value="6" class="bg-[#0d1016]">6 Players</option>
+              <option value="8" class="bg-[#0d1016]">8 Players</option>
+              <option value="10" selected class="bg-[#0d1016]">10 Players</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Active Queue / Multiplayer Waiting Room Banner -->
+      <div id="vs-waiting-banner" class="hidden p-4 rounded-md bg-[#121f2e] border-2 border-[#1ee3cf] space-y-3" style="box-shadow: 4px 4px 0 rgba(9,14,22,0.55);">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#1ee3cf] animate-pulse inline-block"></span>
+              <span id="vs-waiting-title" class="text-sm font-extrabold text-[#24e5f0]">Waiting for an opponent...</span>
+            </div>
+            <div id="vs-waiting-sub" class="text-xs text-[#cbd5e1]">Registered in the Versus database! Tell your friend (or wait for them to click Join Race) — as soon as they pick this level, the race starts automatically!</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="btn-vs-start-room" type="button" class="hidden indie-btn px-4 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs">🚀 Start Race!</button>
+            <button id="btn-vs-cancel-queue" type="button" class="indie-btn px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">Cancel Search</button>
+          </div>
+        </div>
+        <!-- Multiplayer Joined Players Roster Chips -->
+        <div id="vs-waiting-roster" class="hidden flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#1ee3cf]/30"></div>
       </div>
 
       <!-- Status / Error Bar -->
       <div id="vs-status-msg" class="hidden px-4 py-2 rounded bg-[#141821] border border-[#2b3240] text-xs font-bold text-[#1ee3cf]"></div>
 
-      <!-- Live Waiting Players & Friends Card -->
+      <!-- Live Waiting Players & Multiplayer Rooms Card -->
       <div class="p-4 rounded-md bg-[#141821] border-2 border-[#2b3240] space-y-3" style="box-shadow: 4px 4px 0 rgba(9,14,22,0.55);">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-extrabold text-[#facc15] uppercase tracking-wider">Players Waiting to Race Right Now</h2>
-            <p class="text-[11px] text-[#9aa4b2]">Friends waiting to race appear first — click <strong>Join Race</strong> or pick the same level below to pair up instantly!</p>
+            <h2 class="text-sm font-extrabold text-[#facc15] uppercase tracking-wider">Open Races &amp; Multiplayer Rooms Right Now</h2>
+            <p class="text-[11px] text-[#9aa4b2]">Friends appear at the top — join a 1v1 race or hop into a <strong>2–10 player Multiplayer room</strong> with 1 click!</p>
           </div>
-          <span id="vs-open-count" class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] text-[11px] font-bold text-[#1ee3cf]">0 waiting</span>
+          <span id="vs-open-count" class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] text-[11px] font-bold text-[#1ee3cf]">0 open</span>
         </div>
         <div id="vs-open-races-list" class="space-y-2"></div>
       </div>
@@ -1485,10 +1527,11 @@
           </div>
         </div>
 
-        <!-- Aura Payout Guide -->
+        <!-- Aura Stakes Guide -->
         <div class="px-3 py-2 rounded bg-[#0d1016] border border-[#2b3240] text-[10px] sm:text-[11px] text-[#9aa4b2] flex flex-wrap items-center justify-between gap-2">
           <span><strong class="text-[#facc15]">Win Aura:</strong> Easy 300 · Medium 600 · Hard 1,200 · Extreme 2,500 · Sigma Impossible 5,000</span>
           <span><strong class="text-[#1ee3cf]">Speed Bonus:</strong> &lt;15s = 2x · &lt;30s = 1.6x · &lt;60s = 1.3x · &lt;2m = 1.15x</span>
+          <span><strong class="text-rose-400">High Stakes:</strong> Losers lose as much Aura as the winner wins!</span>
         </div>
 
         <div id="vs-levels-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[420px] overflow-y-auto custom-scroll pr-1"></div>
@@ -1881,12 +1924,12 @@
 
   <!-- VERSUS RESULT MODAL -->
   <div id="versus-result-modal" class="hidden fixed inset-0 z-[85] bg-black/80 flex items-center justify-center p-4 font-mono-code">
-    <div class="w-full max-w-md bg-[#141821] border-2 border-[#facc15] rounded-lg overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.8);">
+    <div class="w-full max-w-lg bg-[#141821] border-2 border-[#facc15] rounded-lg overflow-hidden" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.8);">
       <div class="px-5 py-3.5 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between">
         <h2 id="vs-res-heading" class="text-base sm:text-lg font-extrabold text-[#facc15] tracking-wide">🏆 YOU WON THE RACE!</h2>
         <button id="btn-vs-res-close" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] text-xs font-bold">✕</button>
       </div>
-      <div class="p-5 space-y-4 text-xs">
+      <div class="p-5 space-y-4 text-xs max-h-[80vh] overflow-y-auto custom-scroll">
         <div id="vs-res-summary" class="text-sm text-[#e6edf3] font-bold"></div>
         <div id="vs-res-times" class="p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-1.5 text-[#cbd5e1]"></div>
         <div id="vs-res-aura-box" class="p-3.5 rounded bg-[#102421] border-2 border-[#1ee3cf] text-center space-y-1">
@@ -1894,8 +1937,45 @@
           <div id="vs-res-aura-detail" class="text-[11px] text-[#cbd5e1]"></div>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <button id="btn-vs-res-watch-others" type="button" class="hidden indie-btn px-3 py-2 bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14] font-extrabold text-xs">👁️ Watch Others Finish</button>
           <button id="btn-vs-res-lobby" type="button" class="indie-btn px-3.5 py-2 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-bold text-xs">Back to Versus</button>
           <button id="btn-vs-res-rematch" type="button" class="indie-btn px-4 py-2 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs">⚔️ Rematch</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERSUS / MULTIPLAYER LIVE SCREEN VIEWER MODAL (Shows Live Game Board & Progress — NEVER Shows Code!) -->
+  <div id="versus-spectate-modal" class="hidden fixed inset-0 z-[88] bg-black/75 flex items-center justify-center p-3 sm:p-4 font-mono-code">
+    <div class="w-full max-w-2xl bg-[#141821] border-2 border-[#c084fc] rounded-lg overflow-hidden flex flex-col max-h-[92vh]" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.85);">
+      <div class="px-4 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-extrabold text-[10px] uppercase tracking-wider shrink-0">👁️ LIVE SCREEN</span>
+          <h3 id="vs-spec-title" class="text-sm sm:text-base font-extrabold text-[#e6edf3] truncate">Opponent's Screen</h3>
+          <span class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#facc15]/60 text-[#fde047] font-bold text-[10px] shrink-0">🔒 Code Hidden</span>
+        </div>
+        <button id="btn-vs-spec-close" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] text-xs font-bold shrink-0">Back to My Code ✕</button>
+      </div>
+      <!-- Player Switcher Strip (Multiplayer: click any player to watch their live screen!) -->
+      <div id="vs-spec-players-bar" class="hidden px-4 py-2 bg-[#0d1016] border-b border-[#2b3240] flex flex-wrap items-center gap-1.5"></div>
+      <!-- Live Board Canvas -->
+      <div class="p-3 sm:p-4 bg-[#0b0e14] flex flex-col items-center justify-center overflow-auto">
+        <canvas id="vs-spectate-canvas" class="rounded border-2 border-[#2b3240] bg-[#0d1016] max-w-full"></canvas>
+      </div>
+      <!-- Live Progress & Activity Footer (NO CODE EVER SHOWN) -->
+      <div class="px-4 py-3 bg-[#1a1f29] border-t border-[#2b3240] space-y-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="vs-spec-status-badge" class="px-2.5 py-0.5 rounded bg-[#0d1016] border border-[#1ee3cf]/60 text-[#1ee3cf] font-extrabold text-[11px]">✏️ Writing Code</span>
+          <span id="vs-spec-stats-line" class="text-[11px] text-[#cbd5e1]">Keys: 0/0 · Steps: 0 · Attempts: 0 · Code: 0 lines (Hidden)</span>
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[10px] text-[#9aa4b2]">
+            <span>Level Progress</span>
+            <span id="vs-spec-pct-label" class="font-extrabold text-[#facc15]">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-[#0b0e14] border border-[#2b3240] overflow-hidden">
+            <div id="vs-spec-pct-bar" class="h-full bg-gradient-to-r from-[#1ee3cf] via-[#38bdf8] to-[#facc15] transition-all duration-300" style="width: 0%;"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -8393,7 +8473,12 @@
         });
       });
 
-      document.getElementById('btn-run').addEventListener('click', () => runAllCode());
+      document.getElementById('btn-run').addEventListener('click', () => {
+      if (typeof isVersusRaceActive === 'function' && isVersusRaceActive()) {
+        versusState.attempts = (versusState.attempts || 0) + 1;
+      }
+      runAllCode();
+    });
     const shopModalEl = document.getElementById('shop-modal');
     document.getElementById('btn-shop')?.addEventListener('click', () => {
       renderShop();
@@ -21518,7 +21603,7 @@
             ${bodyHtml}
           </div>
           ${collabId ? `<div class="mt-2.5 flex items-center gap-2"><button type="button" class="onotif-open-collab px-3 py-1 rounded-full bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">🤝 Open Collab</button></div>` : ''}
-          ${versusMatchId ? `<div class="mt-2.5 flex items-center gap-2"><button type="button" class="onotif-join-versus px-3 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">⚔️ Join Race!</button></div>` : ''}
+          ${versusMatchId ? `<div class="mt-2.5 flex items-center gap-2"><button type="button" class="onotif-join-versus px-3 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">${on.meta && on.meta.mode === 'multiplayer' ? '👥 Join Room!' : '⚔️ Join Race!'}</button></div>` : ''}
           ${isChatMonitor ? `<div class="mt-2 flex items-center gap-2"><button type="button" class="onotif-open-admin px-3 py-1 rounded-full bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">🛡️ Inspect ${escapeHtml(monFrom)} in Admin</button></div>` : ''}
         `;
         card.querySelector('.onotif-close-btn')?.addEventListener('click', (e) => {
@@ -22778,14 +22863,21 @@
     });
 
     // =========================================================================
-    // 14. VERSUS MODE (1v1 CODING RACES — DATABASE-BACKED MATCHMAKING & AURA)
+    // 14. VERSUS & MULTIPLAYER MODE (1v1 + 2–10P RACES, LIVE SCREEN WATCH, AURA)
     // =========================================================================
     const versusState = {
+      mode: '1v1',         // '1v1' | 'multiplayer'
       tab: 'coder',
       waiting: [],
+      rooms: [],
       recent: [],
       myStats: { wins: 0, losses: 0, auraEarned: 0 },
       activeMatch: null,
+      liveMap: {},
+      snaps: {},
+      spectateTargetKey: '',
+      attempts: 0,
+      appliedAuraMatches: {},
       serverOffsetMs: 0,
       raceStartedLocalMs: 0,
       inCountdown: false,
@@ -22807,6 +22899,31 @@
       const mins = Math.floor(totalSec / 60);
       const secs = (totalSec % 60).toFixed(1).padStart(4, '0');
       return `${mins}:${secs}`;
+    }
+
+    function formatVersusRank(rank) {
+      const r = Number(rank) || 0;
+      if (r === 1) return '🥇 1st';
+      if (r === 2) return '🥈 2nd';
+      if (r === 3) return '🥉 3rd';
+      if (r > 0) return `#${r}`;
+      return '—';
+    }
+
+    function applyVersusAuraDelta(matchId, delta, serverNewAura) {
+      const mid = String(matchId || '').trim();
+      const d = Math.round(Number(delta) || 0);
+      if (mid && versusState.appliedAuraMatches[mid]) return;
+      if (mid) versusState.appliedAuraMatches[mid] = true;
+      if (typeof serverNewAura === 'number' && isFinite(serverNewAura) && serverNewAura >= 0) {
+        shopState.totalAura = Math.round(serverNewAura);
+      } else if (d !== 0) {
+        shopState.totalAura = Math.max(0, (Number(shopState.totalAura) || 0) + d);
+      }
+      saveShopState();
+      updateShopBadges();
+      if (typeof updateHUD === 'function') updateHUD();
+      scheduleAutoCloudSave(250);
     }
 
     function getCoderLevelDifficultyForVersus(lvl, idx) {
@@ -22858,9 +22975,16 @@
       if (versusState.countdownTimer) { clearInterval(versusState.countdownTimer); versusState.countdownTimer = null; }
     }
 
+    function closeVersusSpectateModal() {
+      versusState.spectateTargetKey = '';
+      document.getElementById('versus-spectate-modal')?.classList.add('hidden');
+    }
+
     function hideVersusRaceHud() {
       document.getElementById('versus-race-hud')?.classList.add('hidden');
       document.getElementById('versus-countdown-overlay')?.classList.add('hidden');
+      document.getElementById('vs-hud-winner-banner')?.classList.add('hidden');
+      closeVersusSpectateModal();
       const pills = document.getElementById('level-pills');
       if (pills) pills.classList.remove('opacity-40', 'pointer-events-none');
       if (editorEl) editorEl.readOnly = false;
@@ -22872,67 +22996,533 @@
       if (versusState.racePollTimer) { clearInterval(versusState.racePollTimer); versusState.racePollTimer = null; }
     }
 
+    // Build compact Live Board Snapshot — STRICTLY NEVER includes any code text!
+    function buildMyVersusSnapshot() {
+      const lvl = typeof getCurrentLevel === 'function' ? getCurrentLevel() : null;
+      const px = state && state.player ? (Number(state.player.x) || 0) : 0;
+      const py = state && state.player ? (Number(state.player.y) || 0) : 0;
+      const facing = (state && state.player && state.player.facing) ? String(state.player.facing) : 'right';
+      const keysArr = state && state.collectedKeys instanceof Set ? Array.from(state.collectedKeys).slice(0, 40) : [];
+      const tKeys = Math.max(0, Number(state && state.totalKeys) || 0);
+      const dGArr = state && state.defeatedGuards instanceof Set ? Array.from(state.defeatedGuards).slice(0, 40) : [];
+      const dGobArr = state && state.defeatedGoblins instanceof Set ? Array.from(state.defeatedGoblins).slice(0, 40) : [];
+      const bossesArr = Array.isArray(state && state.bosses)
+        ? state.bosses.slice(0, 12).map(b => [Math.round(Number(b.x) || 0), Math.round(Number(b.y) || 0), Math.max(0, Math.round(Number(b.hp) || 0)), Math.max(1, Math.round(Number(b.maxHp) || 3))])
+        : [];
+      const codeLines = editorEl && typeof editorEl.value === 'string'
+        ? editorEl.value.split('\n').filter(l => l.trim().length > 0).length
+        : 0;
+
+      // Estimate progress % from keys collected + distance toward exit tile ('E' or 'T')
+      let pct = 0;
+      if (state.status === 'won') {
+        pct = 100;
+      } else if (lvl && Array.isArray(lvl.grid)) {
+        let sx = 1, sy = 1, ex = -1, ey = -1;
+        for (let y = 0; y < lvl.grid.length; y++) {
+          for (let x = 0; x < lvl.grid[y].length; x++) {
+            const ch = lvl.grid[y][x];
+            if (ch === 'P') { sx = x; sy = y; }
+            if (ch === 'E' || ch === 'T') { ex = x; ey = y; }
+          }
+        }
+        let distPct = 0;
+        if (ex >= 0 && ey >= 0) {
+          const totalD = Math.max(1, Math.abs(ex - sx) + Math.abs(ey - sy));
+          const curD = Math.abs(ex - px) + Math.abs(ey - py);
+          distPct = Math.max(0, Math.min(1, 1 - (curD / totalD)));
+        }
+        const keyPct = tKeys > 0 ? Math.min(1, keysArr.length / tKeys) : 1;
+        pct = Math.round((tKeys > 0 ? (keyPct * 0.55 + distPct * 0.45) : distPct) * 95);
+        if (codeLines > 0 && pct < 5) pct = 5;
+      }
+
+      const st = state.status === 'running' ? 'running' : (state.status === 'failed' ? 'failed' : (state.status === 'won' ? 'won' : 'coding'));
+      return {
+        x: px,
+        y: py,
+        facing,
+        st,
+        steps: Number(state.steps) || 0,
+        att: Number(versusState.attempts) || 0,
+        lines: codeLines,
+        pct,
+        keys: keysArr,
+        tKeys,
+        dG: dGArr,
+        dGob: dGobArr,
+        bosses: bossesArr,
+        cp: state.checkpointActive ? 1 : 0,
+        imm: state.hasImmunity ? 1 : 0,
+        str: state.hasStrongPotion ? 1 : 0,
+        eq: String((shopState && shopState.equipped) || 'default'),
+        col: String((shopState && shopState.solidColor) || '#1ee3cf')
+      };
+    }
+
+    function getVersusMatchParticipants(match) {
+      if (!match) return [];
+      if (Array.isArray(match.players) && match.players.length > 0) return match.players;
+      const list = [];
+      if (match.p1Key) list.push({ key: match.p1Key, user: match.p1User || match.p1Key, finishMs: match.p1FinishMs || 0, rank: match.winnerKey === match.p1Key ? 1 : 0, auraDelta: match.p1Aura || 0, forfeited: false });
+      if (match.p2Key) list.push({ key: match.p2Key, user: match.p2User || match.p2Key, finishMs: match.p2FinishMs || 0, rank: match.winnerKey === match.p2Key ? 1 : 0, auraDelta: match.p2Aura || 0, forfeited: false });
+      return list;
+    }
+
+    function renderVersusWatchButtons() {
+      const wrap = document.getElementById('vs-hud-watch-buttons');
+      if (!wrap) return;
+      const m = versusState.activeMatch;
+      if (!m) { wrap.innerHTML = ''; return; }
+      const selfKey = normalizeNameKey(accountState.username);
+      const others = getVersusMatchParticipants(m).filter(p => p && normalizeNameKey(p.key) !== selfKey);
+      wrap.innerHTML = '';
+      if (others.length === 0) {
+        wrap.innerHTML = '<span class="text-[11px] text-[#7d8898]">Waiting for opponents...</span>';
+        return;
+      }
+      others.forEach(p => {
+        const pk = normalizeNameKey(p.key);
+        const snap = versusState.snaps && versusState.snaps[pk];
+        const isWatching = versusState.spectateTargetKey === pk;
+        let badge = '';
+        if (p.finishMs > 0) {
+          badge = ` ${formatVersusRank(p.rank)} ${formatVersusDuration(p.finishMs)}`;
+        } else if (p.forfeited) {
+          badge = ' (Left)';
+        } else if (snap) {
+          const icon = snap.st === 'running' ? '▶' : (snap.st === 'failed' ? '💀' : '✏️');
+          badge = ` ${icon} ${snap.pct || 0}%`;
+        }
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isWatching
+          ? 'px-2.5 py-1 rounded bg-[#c084fc] text-[#0b0e14] font-extrabold text-[11px] border border-[#f5d0fe] transition'
+          : (p.finishMs > 0
+              ? 'px-2.5 py-1 rounded bg-[#211b0b] hover:bg-[#33290e] text-[#fde047] font-bold text-[11px] border border-[#facc15]/70 transition'
+              : 'px-2.5 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-bold text-[11px] border border-[#c084fc]/60 transition');
+        btn.textContent = others.length === 1
+          ? `👁️ Watch ${p.user}'s Screen${badge}`
+          : `👁️ ${p.user}${badge}`;
+        btn.addEventListener('click', () => openVersusSpectateModal(pk));
+        wrap.appendChild(btn);
+      });
+    }
+
+    function openVersusSpectateModal(targetKey) {
+      const m = versusState.activeMatch;
+      if (!m) return;
+      const selfKey = normalizeNameKey(accountState.username);
+      const others = getVersusMatchParticipants(m).filter(p => p && normalizeNameKey(p.key) !== selfKey);
+      if (others.length === 0) return;
+      const tk = normalizeNameKey(targetKey) || normalizeNameKey(others[0].key);
+      versusState.spectateTargetKey = tk;
+      document.getElementById('versus-spectate-modal')?.classList.remove('hidden');
+      renderVersusWatchButtons();
+      renderVersusSpectateModal();
+    }
+
+    function renderVersusSpectateModal() {
+      const modal = document.getElementById('versus-spectate-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      const m = versusState.activeMatch;
+      if (!m) return;
+      const selfKey = normalizeNameKey(accountState.username);
+      const others = getVersusMatchParticipants(m).filter(p => p && normalizeNameKey(p.key) !== selfKey);
+      const target = others.find(p => normalizeNameKey(p.key) === versusState.spectateTargetKey) || others[0];
+      if (!target) return;
+      const tk = normalizeNameKey(target.key);
+      versusState.spectateTargetKey = tk;
+      const snap = (versusState.snaps && versusState.snaps[tk]) || null;
+
+      const titleEl = document.getElementById('vs-spec-title');
+      if (titleEl) titleEl.textContent = `${target.user}'s Screen`;
+
+      // Switcher bar when 2+ opponents (Multiplayer!)
+      const bar = document.getElementById('vs-spec-players-bar');
+      if (bar) {
+        if (others.length > 1) {
+          bar.classList.remove('hidden');
+          bar.innerHTML = '<span class="text-[10px] text-[#9aa4b2] font-bold uppercase mr-1">Switch Player:</span>';
+          others.forEach(p => {
+            const pk = normalizeNameKey(p.key);
+            const pSnap = versusState.snaps && versusState.snaps[pk];
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = pk === tk
+              ? 'px-2.5 py-1 rounded bg-[#c084fc] text-[#0b0e14] font-extrabold text-[11px]'
+              : 'px-2.5 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] text-[#cbd5e1] font-bold text-[11px] border border-[#2b3240]';
+            const tag = p.finishMs > 0 ? ` ${formatVersusRank(p.rank)}` : (pSnap ? ` ${pSnap.pct || 0}%` : '');
+            b.textContent = `👁️ ${p.user}${tag}`;
+            b.addEventListener('click', () => {
+              versusState.spectateTargetKey = pk;
+              renderVersusWatchButtons();
+              renderVersusSpectateModal();
+            });
+            bar.appendChild(b);
+          });
+        } else {
+          bar.classList.add('hidden');
+        }
+      }
+
+      // Status & Progress Footer (NO CODE!)
+      const stBadge = document.getElementById('vs-spec-status-badge');
+      const statsEl = document.getElementById('vs-spec-stats-line');
+      const pctLbl = document.getElementById('vs-spec-pct-label');
+      const pctBar = document.getElementById('vs-spec-pct-bar');
+
+      const pct = target.finishMs > 0 ? 100 : (snap ? Math.max(0, Math.min(100, Number(snap.pct) || 0)) : 0);
+      if (pctLbl) pctLbl.textContent = `${pct}%`;
+      if (pctBar) pctBar.style.width = `${pct}%`;
+
+      if (stBadge) {
+        if (target.finishMs > 0) {
+          stBadge.textContent = `🏆 Finished ${formatVersusRank(target.rank)} in ${formatVersusDuration(target.finishMs)}!`;
+          stBadge.className = 'px-2.5 py-0.5 rounded bg-[#211b0b] border border-[#facc15] text-[#fde047] font-extrabold text-[11px]';
+        } else if (target.forfeited) {
+          stBadge.textContent = '🏳️ Left Race';
+          stBadge.className = 'px-2.5 py-0.5 rounded bg-rose-950/70 border border-rose-500 text-rose-300 font-extrabold text-[11px]';
+        } else if (snap && snap.st === 'running') {
+          stBadge.textContent = '▶ Running Code Live!';
+          stBadge.className = 'px-2.5 py-0.5 rounded bg-emerald-950/70 border border-emerald-400 text-emerald-300 font-extrabold text-[11px]';
+        } else if (snap && snap.st === 'failed') {
+          stBadge.textContent = '💀 Crashed — Fixing Code';
+          stBadge.className = 'px-2.5 py-0.5 rounded bg-rose-950/70 border border-rose-400 text-rose-300 font-extrabold text-[11px]';
+        } else {
+          stBadge.textContent = '✏️ Writing Code...';
+          stBadge.className = 'px-2.5 py-0.5 rounded bg-[#0d1016] border border-[#1ee3cf]/60 text-[#1ee3cf] font-extrabold text-[11px]';
+        }
+      }
+
+      if (statsEl) {
+        const kHave = snap && Array.isArray(snap.keys) ? snap.keys.length : 0;
+        const kTot = snap ? (Number(snap.tKeys) || 0) : (Number(state.totalKeys) || 0);
+        const steps = snap ? (Number(snap.steps) || 0) : 0;
+        const att = snap ? (Number(snap.att) || 0) : 0;
+        const lines = snap ? (Number(snap.lines) || 0) : 0;
+        statsEl.textContent = `Keys: ${kHave}/${kTot} · Steps: ${steps} · Attempts: ${att} · Code: ${lines} lines (Hidden)`;
+      }
+
+      drawVersusSpectateCanvas(target, snap);
+    }
+
+    function drawVersusSpectateCanvas(target, snap) {
+      const sCanvas = document.getElementById('vs-spectate-canvas');
+      if (!sCanvas) return;
+      const sctx = sCanvas.getContext('2d');
+      const lvl = typeof getCurrentLevel === 'function' ? getCurrentLevel() : null;
+      if (!lvl || !Array.isArray(lvl.grid) || lvl.grid.length === 0) return;
+
+      const rows = lvl.grid.length;
+      const cols = lvl.grid[0].length;
+      const maxW = Math.min(600, Math.max(280, window.innerWidth - 72));
+      const maxH = Math.min(390, Math.max(220, window.innerHeight - 280));
+      const ts = Math.max(14, Math.min(44, Math.floor(Math.min(maxW / cols, maxH / rows))));
+      const w = cols * ts;
+      const h = rows * ts;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      sCanvas.style.width = `${w}px`;
+      sCanvas.style.height = `${h}px`;
+      sCanvas.width = Math.round(w * dpr);
+      sCanvas.height = Math.round(h * dpr);
+      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sctx.clearRect(0, 0, w, h);
+
+      // Level background
+      const activeBgId = (lvl && lvl.bgId) ? lvl.bgId : 'bg_01';
+      const activeBgCol = (lvl && lvl.bgCustomColor) ? lvl.bgCustomColor : '';
+      const useCustomBg = typeof hasCustomCanvasBackground === 'function' && hasCustomCanvasBackground(activeBgId, activeBgCol);
+      if (useCustomBg && typeof drawLevelBackground === 'function') {
+        drawLevelBackground(sctx, w, h, activeBgId, activeBgCol, 0, 0, 0);
+      } else {
+        sctx.fillStyle = '#0d1016';
+        sctx.fillRect(0, 0, w, h);
+      }
+
+      const collectedSet = new Set(snap && Array.isArray(snap.keys) ? snap.keys : []);
+      const defGuards = new Set(snap && Array.isArray(snap.dG) ? snap.dG : []);
+      const defGobs = new Set(snap && Array.isArray(snap.dGob) ? snap.dGob : []);
+      let startX = 1, startY = 1;
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const ch = lvl.grid[y][x];
+          if (ch === 'P') { startX = x; startY = y; }
+          const px = x * ts;
+          const py = y * ts;
+          const hash = ((x * 73856093) ^ (y * 19349663)) & 255;
+
+          if (ch === '#') {
+            const customBlk = lvl.blockStyles && lvl.blockStyles[`${x},${y}`];
+            if (customBlk && customBlk !== 'stone' && typeof drawStyledWallBlock === 'function') {
+              drawStyledWallBlock(sctx, px, py, ts, customBlk, hash);
+            } else {
+              sctx.fillStyle = '#1b1e26';
+              sctx.fillRect(px, py, ts, ts);
+              sctx.fillStyle = (hash % 2 === 0) ? '#2b303c' : '#262b36';
+              sctx.fillRect(px + 1, py + 1, ts - 2, ts - 2);
+            }
+          } else {
+            sctx.fillStyle = useCustomBg ? 'rgba(13,16,22,0.14)' : (((x + y) % 2 === 0) ? '#151921' : '#181c26');
+            sctx.fillRect(px, py, ts, ts);
+            sctx.strokeStyle = 'rgba(255,255,255,0.06)';
+            sctx.lineWidth = 1;
+            sctx.strokeRect(px + 0.5, py + 0.5, ts - 1, ts - 1);
+
+            if (ch === 'S') {
+              sctx.fillStyle = '#cbd5e1';
+              sctx.beginPath();
+              sctx.moveTo(px + ts * 0.5, py + ts * 0.2);
+              sctx.lineTo(px + ts * 0.22, py + ts * 0.78);
+              sctx.lineTo(px + ts * 0.78, py + ts * 0.78);
+              sctx.closePath();
+              sctx.fill();
+            } else if (ch === 'H') {
+              sctx.fillStyle = '#030407';
+              sctx.fillRect(px + ts * 0.14, py + ts * 0.14, ts * 0.72, ts * 0.72);
+            } else if (ch === 'K' && !collectedSet.has(`${x},${y}`)) {
+              sctx.fillStyle = '#facc15';
+              sctx.beginPath();
+              sctx.arc(px + ts * 0.5, py + ts * 0.5, ts * 0.24, 0, Math.PI * 2);
+              sctx.fill();
+            } else if (ch === 'C') {
+              sctx.strokeStyle = (snap && snap.cp) ? '#34d399' : '#f59e0b';
+              sctx.lineWidth = 2;
+              sctx.beginPath();
+              sctx.arc(px + ts * 0.5, py + ts * 0.5, ts * 0.3, 0, Math.PI * 2);
+              sctx.stroke();
+            } else if (ch === 'E' || ch === 'T') {
+              const allKeys = !snap || !snap.tKeys || collectedSet.size >= snap.tKeys;
+              sctx.fillStyle = allKeys ? '#10b981' : '#78350f';
+              sctx.fillRect(px + ts * 0.14, py + ts * 0.14, ts * 0.72, ts * 0.72);
+              sctx.fillStyle = '#ffffff';
+              sctx.font = `800 ${Math.max(9, Math.round(ts * 0.38))}px "JetBrains Mono", monospace`;
+              sctx.textAlign = 'center';
+              sctx.textBaseline = 'middle';
+              sctx.fillText(ch === 'T' ? 'T' : 'E', px + ts * 0.5, py + ts * 0.52);
+            } else if (ch === 'M' && !defGobs.has(`${x},${y}`)) {
+              sctx.fillStyle = '#4ade80';
+              sctx.beginPath();
+              sctx.arc(px + ts * 0.5, py + ts * 0.5, ts * 0.3, 0, Math.PI * 2);
+              sctx.fill();
+            }
+          }
+        }
+      }
+
+      // Living Guards
+      (lvl.guards || []).forEach((g, idx) => {
+        if (defGuards.has(`g${idx}`)) return;
+        const gx = g.x * ts + ts * 0.5;
+        const gy = g.y * ts + ts * 0.5;
+        sctx.fillStyle = '#ef4444';
+        sctx.beginPath();
+        sctx.arc(gx, gy, ts * 0.32, 0, Math.PI * 2);
+        sctx.fill();
+      });
+
+      // Living Bosses
+      const bossList = (snap && Array.isArray(snap.bosses) && snap.bosses.length > 0)
+        ? snap.bosses
+        : ((Array.isArray(lvl.bosses) && lvl.bosses.length > 0) ? lvl.bosses : (lvl.boss ? [lvl.boss] : [])).map(b => [b.x, b.y, b.maxHp || 3, b.maxHp || 3]);
+      bossList.forEach(b => {
+        const bx = b[0], by = b[1], hp = b[2], maxHp = b[3] || 3;
+        if (hp <= 0) return;
+        const cx = bx * ts + ts * 0.5;
+        const cy = by * ts + ts * 0.5;
+        sctx.fillStyle = '#dc2626';
+        sctx.beginPath();
+        sctx.arc(cx, cy, ts * 0.4, 0, Math.PI * 2);
+        sctx.fill();
+        sctx.strokeStyle = '#fde047';
+        sctx.lineWidth = 2;
+        sctx.stroke();
+        // Mini HP bar
+        const bw = ts * 0.8;
+        sctx.fillStyle = '#0b0e14';
+        sctx.fillRect(bx * ts + ts * 0.1, by * ts - 4, bw, 4);
+        sctx.fillStyle = '#ef4444';
+        sctx.fillRect(bx * ts + ts * 0.1, by * ts - 4, bw * Math.max(0, Math.min(1, hp / maxHp)), 4);
+      });
+
+      // Opponent's Live Runner
+      const rx = snap ? Number(snap.x) : startX;
+      const ry = snap ? Number(snap.y) : startY;
+      const rCol = (snap && snap.col && /^#[0-9a-f]{3,8}$/i.test(snap.col)) ? snap.col : '#c084fc';
+      const rcx = rx * ts + ts * 0.5;
+      const rcy = ry * ts + ts * 0.5;
+
+      // Glowing ring around runner
+      sctx.save();
+      sctx.fillStyle = 'rgba(192, 132, 252, 0.28)';
+      sctx.beginPath();
+      sctx.arc(rcx, rcy, ts * 0.48, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.fillStyle = rCol;
+      sctx.beginPath();
+      sctx.arc(rcx, rcy, ts * 0.34, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.strokeStyle = '#ffffff';
+      sctx.lineWidth = 2;
+      sctx.stroke();
+
+      // Facing direction arrow
+      const f = snap ? snap.facing : 'right';
+      const dx = f === 'right' ? 1 : (f === 'left' ? -1 : 0);
+      const dy = f === 'down' ? 1 : (f === 'up' ? -1 : 0);
+      sctx.fillStyle = '#fde047';
+      sctx.beginPath();
+      sctx.arc(rcx + dx * ts * 0.2, rcy + dy * ts * 0.2, Math.max(2.5, ts * 0.1), 0, Math.PI * 2);
+      sctx.fill();
+
+      // Username tag above runner
+      const label = String(target.user || 'Player').slice(0, 16);
+      sctx.font = `800 ${Math.max(10, Math.round(ts * 0.32))}px "JetBrains Mono", monospace`;
+      const tw = sctx.measureText(label).width + 10;
+      const tx = Math.max(4, Math.min(w - tw - 4, rcx - tw / 2));
+      const ty = Math.max(4, rcy - ts * 0.85);
+      sctx.fillStyle = 'rgba(11, 14, 20, 0.9)';
+      sctx.fillRect(tx, ty, tw, 16);
+      sctx.strokeStyle = '#c084fc';
+      sctx.lineWidth = 1;
+      sctx.strokeRect(tx, ty, tw, 16);
+      sctx.fillStyle = '#fde047';
+      sctx.textAlign = 'center';
+      sctx.textBaseline = 'middle';
+      sctx.fillText(label, tx + tw / 2, ty + 8.5);
+      sctx.restore();
+    }
+
+    function setVersusModeUI(mode) {
+      versusState.mode = mode === 'multiplayer' ? 'multiplayer' : '1v1';
+      const b1 = document.getElementById('vs-mode-1v1');
+      const b2 = document.getElementById('vs-mode-mp');
+      const mpBar = document.getElementById('vs-mp-create-bar');
+      if (versusState.mode === 'multiplayer') {
+        if (b2) b2.className = 'indie-btn px-4 py-2 bg-[#c084fc] text-[#0b0e14] font-extrabold text-xs sm:text-sm';
+        if (b1) b1.className = 'indie-btn px-4 py-2 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-bold text-xs sm:text-sm';
+        if (mpBar) mpBar.classList.remove('hidden');
+      } else {
+        if (b1) b1.className = 'indie-btn px-4 py-2 bg-[#facc15] text-[#0b0e14] font-extrabold text-xs sm:text-sm';
+        if (b2) b2.className = 'indie-btn px-4 py-2 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-bold text-xs sm:text-sm';
+        if (mpBar) mpBar.classList.add('hidden');
+      }
+      renderVersusLevelsGrid();
+    }
+
     function renderVersusOpenRaces() {
       const listEl = document.getElementById('vs-open-races-list');
       const cntEl = document.getElementById('vs-open-count');
       if (!listEl) return;
       const selfKey = normalizeNameKey(accountState.username);
-      const waiting = (versusState.waiting || []).slice().sort((a, b) => {
-        const aFriend = !a.isMine && isVersusFriendKey(a.p1Key) ? 1 : 0;
-        const bFriend = !b.isMine && isVersusFriendKey(b.p1Key) ? 1 : 0;
+
+      const combined = [];
+      (versusState.rooms || []).forEach(r => combined.push({ ...r, _isRoom: true }));
+      (versusState.waiting || []).forEach(w => combined.push({ ...w, _isRoom: false }));
+
+      combined.sort((a, b) => {
+        const aFriend = !a.isMine && !a.isHost && isVersusFriendKey(a.p1Key) ? 1 : 0;
+        const bFriend = !b.isMine && !b.isHost && isVersusFriendKey(b.p1Key) ? 1 : 0;
         if (aFriend !== bFriend) return bFriend - aFriend;
+        if (a._isRoom !== b._isRoom) return a._isRoom ? -1 : 1;
         return (b.createdAt || 0) - (a.createdAt || 0);
       });
-      if (cntEl) cntEl.textContent = `${waiting.length} waiting`;
+
+      if (cntEl) cntEl.textContent = `${combined.length} open`;
       listEl.innerHTML = '';
 
-      if (waiting.length === 0) {
-        listEl.innerHTML = '<div class="px-3 py-4 rounded bg-[#0d1016] border border-[#2b3240] text-xs text-[#9aa4b2] text-center">Nobody is waiting yet — pick any level below to start a race and notify your friends!</div>';
+      if (combined.length === 0) {
+        listEl.innerHTML = '<div class="px-3 py-4 rounded bg-[#0d1016] border border-[#2b3240] text-xs text-[#9aa4b2] text-center">No open races or Multiplayer rooms yet — pick any level below to start a 1v1 race or open a 2–10 player room!</div>';
         return;
       }
 
-      waiting.forEach(w => {
-        const isMe = w.isMine || (selfKey && normalizeNameKey(w.p1Key) === selfKey);
-        const isFriend = !isMe && isVersusFriendKey(w.p1Key);
+      combined.forEach(item => {
+        const baseAura = getVersusBaseAuraForDifficulty(item.difficulty);
         const row = document.createElement('div');
-        row.className = isFriend
-          ? 'p-3 rounded bg-[#1d190e] border-2 border-[#facc15] flex flex-wrap items-center justify-between gap-2.5'
-          : (isMe
-              ? 'p-3 rounded bg-[#10212b] border-2 border-[#1ee3cf] flex flex-wrap items-center justify-between gap-2.5'
-              : 'p-3 rounded bg-[#0d1016] border border-[#2b3240] flex flex-wrap items-center justify-between gap-2.5');
-        const baseAura = getVersusBaseAuraForDifficulty(w.difficulty);
-        row.innerHTML = `
-          <div class="min-w-0 space-y-0.5">
-            <div class="flex flex-wrap items-center gap-2">
-              ${isFriend ? '<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase">★ Your Friend Wants to Play!</span>' : ''}
-              ${isMe ? '<span class="px-1.5 py-0.5 rounded bg-[#1ee3cf] text-[#0b0e14] font-extrabold text-[10px] uppercase">You (Waiting)</span>' : ''}
-              <span class="text-xs sm:text-sm font-extrabold text-[#e6edf3]">${escapeHtml(w.p1User)}</span>
-              <span class="text-[11px] text-[#9aa4b2]">wants to race on</span>
-              <span class="text-xs sm:text-sm font-extrabold text-[#24e5f0]">${escapeHtml(w.levelTitle)}</span>
+
+        if (item._isRoom) {
+          const players = Array.isArray(item.players) ? item.players : [];
+          const isJoined = item.isJoined || players.some(p => normalizeNameKey(p.key) === selfKey);
+          const isHost = item.isHost || (selfKey && normalizeNameKey(item.p1Key) === selfKey);
+          const hasFriend = !isJoined && players.some(p => isVersusFriendKey(p.key));
+          const isFull = players.length >= (item.maxPlayers || 10);
+          row.className = hasFriend
+            ? 'p-3 rounded bg-[#1d190e] border-2 border-[#facc15] flex flex-wrap items-center justify-between gap-2.5'
+            : (isJoined
+                ? 'p-3 rounded bg-[#1b122b] border-2 border-[#c084fc] flex flex-wrap items-center justify-between gap-2.5'
+                : 'p-3 rounded bg-[#141322] border border-[#c084fc]/60 flex flex-wrap items-center justify-between gap-2.5');
+          const namesStr = players.map(p => escapeHtml(p.user || p.key)).join(', ');
+          row.innerHTML = `
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-extrabold text-[10px] uppercase">👥 Multiplayer ${players.length}/${item.maxPlayers || 10}</span>
+                ${hasFriend ? '<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase">★ Friend Inside!</span>' : ''}
+                ${isJoined ? '<span class="px-1.5 py-0.5 rounded bg-[#1ee3cf] text-[#0b0e14] font-extrabold text-[10px] uppercase">' + (isHost ? '👑 Your Room' : 'Joined') + '</span>' : ''}
+                <span class="text-xs sm:text-sm font-extrabold text-[#e6edf3]">${escapeHtml(item.roomName || (item.p1User + "'s Room"))}</span>
+                <span class="text-[11px] text-[#9aa4b2]">on</span>
+                <span class="text-xs sm:text-sm font-extrabold text-[#24e5f0]">${escapeHtml(item.levelTitle)}</span>
+              </div>
+              <div class="text-[11px] text-[#9aa4b2] flex flex-wrap items-center gap-2">
+                <span>Players: <strong class="text-[#cbd5e1]">${namesStr}</strong></span>
+                <span>·</span>
+                <span class="text-[#facc15] font-bold">${escapeHtml(item.difficulty)}</span>
+                <span>·</span>
+                <span class="text-emerald-300 font-bold">Stakes: ±${baseAura.toLocaleString()}–${(baseAura * 2).toLocaleString()} Aura</span>
+              </div>
             </div>
-            <div class="text-[11px] text-[#9aa4b2] flex flex-wrap items-center gap-2">
-              <span>${w.levelType === 'community' ? 'Player Level' : 'Coder Level'}</span>
-              <span>·</span>
-              <span class="text-[#facc15] font-bold">${escapeHtml(w.difficulty)}</span>
-              <span>·</span>
-              <span class="text-emerald-300 font-bold">Win: ${baseAura.toLocaleString()}–${(baseAura * 2).toLocaleString()} Aura</span>
+            <div class="shrink-0 flex items-center gap-1.5">
+              ${isHost && players.length >= 2 ? '<button type="button" class="vs-row-start indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs">🚀 Start!</button>' : ''}
+              ${isJoined
+                ? '<button type="button" class="vs-row-cancel indie-btn px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">Leave</button>'
+                : `<button type="button" class="vs-row-join-room indie-btn px-3.5 py-1.5 ${isFull ? 'bg-[#2b3240] text-[#7d8898] cursor-not-allowed' : (hasFriend ? 'bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14]' : 'bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14]')} font-extrabold text-xs" ${isFull ? 'disabled' : ''}>${isFull ? 'Room Full' : '👥 Join Room!'}</button>`}
             </div>
-          </div>
-          <div class="shrink-0">
-            ${isMe
-              ? '<button type="button" class="vs-row-cancel indie-btn px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">Cancel</button>'
-              : `<button type="button" class="vs-row-join indie-btn px-3.5 py-1.5 ${isFriend ? 'bg-[#facc15] hover:bg-[#fde047]' : 'bg-[#1ee3cf] hover:bg-[#3bf0dd]'} text-[#0b0e14] font-extrabold text-xs">⚔️ Join Race!</button>`}
-          </div>
-        `;
-        row.querySelector('.vs-row-join')?.addEventListener('click', () => {
-          queueOrJoinVersusLevel({
-            levelKey: w.levelKey,
-            levelType: w.levelType,
-            levelTitle: w.levelTitle,
-            difficulty: w.difficulty
-          }, w.matchId);
-        });
-        row.querySelector('.vs-row-cancel')?.addEventListener('click', () => cancelCurrentVersusQueue());
+          `;
+          row.querySelector('.vs-row-join-room')?.addEventListener('click', () => joinMultiplayerRoom(item.matchId));
+          row.querySelector('.vs-row-start')?.addEventListener('click', () => startMultiplayerRoom(item.matchId));
+          row.querySelector('.vs-row-cancel')?.addEventListener('click', () => cancelCurrentVersusQueue());
+        } else {
+          const isMe = item.isMine || (selfKey && normalizeNameKey(item.p1Key) === selfKey);
+          const isFriend = !isMe && isVersusFriendKey(item.p1Key);
+          row.className = isFriend
+            ? 'p-3 rounded bg-[#1d190e] border-2 border-[#facc15] flex flex-wrap items-center justify-between gap-2.5'
+            : (isMe
+                ? 'p-3 rounded bg-[#10212b] border-2 border-[#1ee3cf] flex flex-wrap items-center justify-between gap-2.5'
+                : 'p-3 rounded bg-[#0d1016] border border-[#2b3240] flex flex-wrap items-center justify-between gap-2.5');
+          row.innerHTML = `
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded bg-[#1f242e] border border-[#2b3240] text-[#1ee3cf] font-extrabold text-[10px] uppercase">⚔️ 1v1</span>
+                ${isFriend ? '<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase">★ Your Friend Wants to Play!</span>' : ''}
+                ${isMe ? '<span class="px-1.5 py-0.5 rounded bg-[#1ee3cf] text-[#0b0e14] font-extrabold text-[10px] uppercase">You (Waiting)</span>' : ''}
+                <span class="text-xs sm:text-sm font-extrabold text-[#e6edf3]">${escapeHtml(item.p1User)}</span>
+                <span class="text-[11px] text-[#9aa4b2]">wants to race on</span>
+                <span class="text-xs sm:text-sm font-extrabold text-[#24e5f0]">${escapeHtml(item.levelTitle)}</span>
+              </div>
+              <div class="text-[11px] text-[#9aa4b2] flex flex-wrap items-center gap-2">
+                <span>${item.levelType === 'community' ? 'Player Level' : 'Coder Level'}</span>
+                <span>·</span>
+                <span class="text-[#facc15] font-bold">${escapeHtml(item.difficulty)}</span>
+                <span>·</span>
+                <span class="text-emerald-300 font-bold">Stakes: ±${baseAura.toLocaleString()}–${(baseAura * 2).toLocaleString()} Aura</span>
+              </div>
+            </div>
+            <div class="shrink-0">
+              ${isMe
+                ? '<button type="button" class="vs-row-cancel indie-btn px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">Cancel</button>'
+                : `<button type="button" class="vs-row-join indie-btn px-3.5 py-1.5 ${isFriend ? 'bg-[#facc15] hover:bg-[#fde047]' : 'bg-[#1ee3cf] hover:bg-[#3bf0dd]'} text-[#0b0e14] font-extrabold text-xs">⚔️ Join Race!</button>`}
+            </div>
+          `;
+          row.querySelector('.vs-row-join')?.addEventListener('click', () => {
+            queueOrJoinVersusLevel({
+              levelKey: item.levelKey,
+              levelType: item.levelType,
+              levelTitle: item.levelTitle,
+              difficulty: item.difficulty
+            }, item.matchId);
+          });
+          row.querySelector('.vs-row-cancel')?.addEventListener('click', () => cancelCurrentVersusQueue());
+        }
         listEl.appendChild(row);
       });
     }
@@ -22943,6 +23533,7 @@
       const q = (document.getElementById('vs-level-search')?.value || '').trim().toLowerCase();
       const diffFilter = document.getElementById('vs-diff-filter')?.value || 'all';
       const selfKey = normalizeNameKey(accountState.username);
+      const isMpMode = versusState.mode === 'multiplayer';
 
       const waitingByKey = {};
       (versusState.waiting || []).forEach(w => {
@@ -22989,14 +23580,15 @@
         return true;
       });
 
-      // Float levels with waiting friends/players to the top!
-      filtered.sort((a, b) => {
-        const wa = (waitingByKey[a.levelKey] || []).filter(w => normalizeNameKey(w.p1Key) !== selfKey);
-        const wb = (waitingByKey[b.levelKey] || []).filter(w => normalizeNameKey(w.p1Key) !== selfKey);
-        const fa = wa.some(w => isVersusFriendKey(w.p1Key)) ? 2 : (wa.length ? 1 : 0);
-        const fb = wb.some(w => isVersusFriendKey(w.p1Key)) ? 2 : (wb.length ? 1 : 0);
-        return fb - fa;
-      });
+      if (!isMpMode) {
+        filtered.sort((a, b) => {
+          const wa = (waitingByKey[a.levelKey] || []).filter(w => normalizeNameKey(w.p1Key) !== selfKey);
+          const wb = (waitingByKey[b.levelKey] || []).filter(w => normalizeNameKey(w.p1Key) !== selfKey);
+          const fa = wa.some(w => isVersusFriendKey(w.p1Key)) ? 2 : (wa.length ? 1 : 0);
+          const fb = wb.some(w => isVersusFriendKey(w.p1Key)) ? 2 : (wb.length ? 1 : 0);
+          return fb - fa;
+        });
+      }
 
       grid.innerHTML = '';
       if (filtered.length === 0) {
@@ -23006,27 +23598,38 @@
 
       const frag = document.createDocumentFragment();
       filtered.forEach(it => {
-        const waiters = (waitingByKey[it.levelKey] || []).filter(w => normalizeNameKey(w.p1Key) !== selfKey);
+        const waiters = !isMpMode ? (waitingByKey[it.levelKey] || []).filter(w => normalizeNameKey(w.p1Key) !== selfKey) : [];
         const friendWaiter = waiters.find(w => isVersusFriendKey(w.p1Key));
-        const myWait = (waitingByKey[it.levelKey] || []).find(w => normalizeNameKey(w.p1Key) === selfKey);
+        const myWait = !isMpMode ? (waitingByKey[it.levelKey] || []).find(w => normalizeNameKey(w.p1Key) === selfKey) : null;
         const baseAura = getVersusBaseAuraForDifficulty(it.difficulty);
 
         const card = document.createElement('div');
-        card.className = friendWaiter
-          ? 'p-3 rounded bg-[#1d190e] border-2 border-[#facc15] flex flex-col justify-between gap-2'
-          : (myWait
-              ? 'p-3 rounded bg-[#10212b] border-2 border-[#1ee3cf] flex flex-col justify-between gap-2'
-              : (waiters.length
-                  ? 'p-3 rounded bg-[#131d2b] border-2 border-[#38bdf8] flex flex-col justify-between gap-2'
-                  : 'p-3 rounded bg-[#0d1016] border border-[#2b3240] hover:border-[#1ee3cf]/70 flex flex-col justify-between gap-2 transition'));
+        card.className = isMpMode
+          ? 'p-3 rounded bg-[#141322] border border-[#c084fc]/50 hover:border-[#c084fc] flex flex-col justify-between gap-2 transition'
+          : (friendWaiter
+              ? 'p-3 rounded bg-[#1d190e] border-2 border-[#facc15] flex flex-col justify-between gap-2'
+              : (myWait
+                  ? 'p-3 rounded bg-[#10212b] border-2 border-[#1ee3cf] flex flex-col justify-between gap-2'
+                  : (waiters.length
+                      ? 'p-3 rounded bg-[#131d2b] border-2 border-[#38bdf8] flex flex-col justify-between gap-2'
+                      : 'p-3 rounded bg-[#0d1016] border border-[#2b3240] hover:border-[#1ee3cf]/70 flex flex-col justify-between gap-2 transition')));
 
-        const badgeHtml = friendWaiter
-          ? `<div class="text-[10px] font-extrabold text-[#facc15]">★ Friend ${escapeHtml(friendWaiter.p1User)} wants to play this!</div>`
-          : (myWait
-              ? '<div class="text-[10px] font-extrabold text-[#1ee3cf]">⏳ You are waiting on this level</div>'
-              : (waiters.length
-                  ? `<div class="text-[10px] font-extrabold text-[#38bdf8]">⚡ ${escapeHtml(waiters[0].p1User)} is waiting — Match Now!</div>`
-                  : ''));
+        const badgeHtml = isMpMode
+          ? ''
+          : (friendWaiter
+              ? `<div class="text-[10px] font-extrabold text-[#facc15]">★ Friend ${escapeHtml(friendWaiter.p1User)} wants to play this!</div>`
+              : (myWait
+                  ? '<div class="text-[10px] font-extrabold text-[#1ee3cf]">⏳ You are waiting on this level</div>'
+                  : (waiters.length
+                      ? `<div class="text-[10px] font-extrabold text-[#38bdf8]">⚡ ${escapeHtml(waiters[0].p1User)} is waiting — Match Now!</div>`
+                      : '')));
+
+        const btnLabel = isMpMode
+          ? '👥 Create Multiplayer Room'
+          : (friendWaiter ? '⚔️ Race Friend Now!' : (waiters.length ? '⚔️ Match Now!' : (myWait ? 'Waiting...' : 'Pick & Find 1v1 Match')));
+        const btnCls = isMpMode
+          ? 'bg-[#c084fc] hover:bg-[#d8b4fe] text-[#0b0e14]'
+          : (friendWaiter ? 'bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14]' : (waiters.length ? 'bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14]' : (myWait ? 'bg-[#1f242e] text-[#1ee3cf] border border-[#1ee3cf]' : 'bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14]')));
 
         card.innerHTML = `
           <div class="space-y-1 min-w-0">
@@ -23034,15 +23637,19 @@
             <div class="text-[10px] text-[#9aa4b2] truncate">${escapeHtml(it.sub)}</div>
             <div class="flex items-center justify-between gap-1 text-[10px] pt-0.5">
               <span class="px-1.5 py-0.5 rounded bg-[#1a1f29] border border-[#2b3240] text-[#facc15] font-bold">${escapeHtml(it.difficulty)}</span>
-              <span class="text-emerald-300 font-bold">${baseAura.toLocaleString()}–${(baseAura * 2).toLocaleString()} Aura</span>
+              <span class="text-emerald-300 font-bold">±${baseAura.toLocaleString()}–${(baseAura * 2).toLocaleString()} Aura</span>
             </div>
             ${badgeHtml}
           </div>
-          <button type="button" class="vs-pick-btn w-full py-1.5 rounded font-extrabold text-[11px] transition ${friendWaiter ? 'bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14]' : (waiters.length ? 'bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14]' : (myWait ? 'bg-[#1f242e] text-[#1ee3cf] border border-[#1ee3cf]' : 'bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14]'))}">
-            ${friendWaiter ? '⚔️ Race Friend Now!' : (waiters.length ? '⚔️ Match Now!' : (myWait ? 'Waiting...' : 'Pick & Find Match'))}
+          <button type="button" class="vs-pick-btn w-full py-1.5 rounded font-extrabold text-[11px] transition ${btnCls}">
+            ${btnLabel}
           </button>
         `;
         card.querySelector('.vs-pick-btn')?.addEventListener('click', () => {
+          if (isMpMode) {
+            createMultiplayerRoom(it);
+            return;
+          }
           if (myWait) return;
           const targetId = friendWaiter ? friendWaiter.matchId : (waiters[0] ? waiters[0].matchId : '');
           queueOrJoinVersusLevel(it, targetId);
@@ -23057,28 +23664,31 @@
       if (!listEl) return;
       const rec = versusState.recent || [];
       if (!rec.length) {
-        listEl.innerHTML = '<div class="text-[#7d8898]">No finished Versus races yet — be the first to win one!</div>';
+        listEl.innerHTML = '<div class="text-[#7d8898]">No finished races yet — be the first to win one!</div>';
         return;
       }
       listEl.innerHTML = '';
       rec.slice(0, 10).forEach(m => {
-        const winIsP1 = m.winnerKey && m.winnerKey === m.p1Key;
-        const winTime = winIsP1 ? m.p1FinishMs : m.p2FinishMs;
-        const winAura = winIsP1 ? m.p1Aura : m.p2Aura;
-        const oppName = winIsP1 ? (m.p2User || 'Opponent') : (m.p1User || 'Opponent');
+        const players = getVersusMatchParticipants(m);
+        const winP = players.find(p => p.key === m.winnerKey);
+        const winTime = winP ? winP.finishMs : (m.winnerKey === m.p1Key ? m.p1FinishMs : m.p2FinishMs);
+        const winAura = winP ? Math.abs(winP.auraDelta || 0) : Math.max(Math.abs(m.p1Aura || 0), Math.abs(m.p2Aura || 0));
+        const isMp = m.mode === 'multiplayer' || players.length > 2;
+        const oppDesc = isMp
+          ? `${players.length}P Multiplayer (${escapeHtml(m.roomName || 'Room')})`
+          : `beat <span class="text-[#e6edf3] font-bold">${escapeHtml(m.winnerKey === m.p1Key ? (m.p2User || 'Opponent') : (m.p1User || 'Opponent'))}</span>`;
         const row = document.createElement('div');
         row.className = 'px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] flex flex-wrap items-center justify-between gap-2';
         row.innerHTML = `
           <div class="truncate">
             <span class="text-[#facc15] font-extrabold">🏆 ${escapeHtml(m.winnerUser || m.winnerKey || 'Winner')}</span>
-            <span class="text-[#9aa4b2]"> beat </span>
-            <span class="text-[#e6edf3] font-bold">${escapeHtml(oppName)}</span>
+            <span class="text-[#9aa4b2]"> ${isMp ? 'won ' : ''}</span>${oppDesc}
             <span class="text-[#9aa4b2]"> on </span>
             <span class="text-[#24e5f0] font-bold">${escapeHtml(m.levelTitle)}</span>
           </div>
           <div class="shrink-0 flex items-center gap-2 text-[11px]">
             ${winTime > 0 ? `<span class="text-[#cbd5e1] tabular-nums">${formatVersusDuration(winTime)}</span>` : ''}
-            ${winAura > 0 ? `<span class="text-emerald-300 font-extrabold">+${winAura.toLocaleString()} Aura</span>` : ''}
+            ${winAura > 0 ? `<span class="text-emerald-300 font-extrabold">+${winAura.toLocaleString()}</span><span class="text-rose-400 font-bold">/-${winAura.toLocaleString()} Aura</span>` : ''}
           </div>
         `;
         listEl.appendChild(row);
@@ -23088,11 +23698,62 @@
     function updateVersusWaitingBanner() {
       const banner = document.getElementById('vs-waiting-banner');
       const titleEl = document.getElementById('vs-waiting-title');
+      const subEl = document.getElementById('vs-waiting-sub');
+      const startBtn = document.getElementById('btn-vs-start-room');
+      const cancelBtn = document.getElementById('btn-vs-cancel-queue');
+      const rosterEl = document.getElementById('vs-waiting-roster');
       if (!banner) return;
       const m = versusState.activeMatch;
+      const selfKey = normalizeNameKey(accountState.username);
+
       if (m && m.status === 'waiting') {
         banner.classList.remove('hidden');
-        if (titleEl) titleEl.textContent = `Waiting for an opponent on "${m.levelTitle}" (${m.difficulty})...`;
+        if (m.mode === 'multiplayer') {
+          const players = getVersusMatchParticipants(m);
+          const isHost = m.p1Key === selfKey;
+          banner.className = 'p-4 rounded-md bg-[#1a1329] border-2 border-[#c084fc] space-y-3';
+          if (titleEl) titleEl.textContent = `👥 Multiplayer Room: "${m.roomName || 'Group Race'}" (${players.length}/${m.maxPlayers || 10} Players) — ${m.levelTitle} (${m.difficulty})`;
+          if (subEl) {
+            subEl.textContent = isHost
+              ? (players.length >= 2
+                  ? 'Ready to race! Wait for more friends (up to ' + (m.maxPlayers || 10) + ') or click "Start Race!" now!'
+                  : 'Waiting for at least 1 more player to join (2–' + (m.maxPlayers || 10) + ' players)... Friends were notified!')
+              : `Waiting for host ${m.p1User} to start the race (${players.length}/${m.maxPlayers || 10} joined)...`;
+          }
+          if (startBtn) {
+            if (isHost) {
+              startBtn.classList.remove('hidden');
+              startBtn.disabled = players.length < 2;
+              startBtn.className = players.length >= 2
+                ? 'indie-btn px-4 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs'
+                : 'indie-btn px-4 py-1.5 bg-[#2b3240] text-[#7d8898] font-bold text-xs cursor-not-allowed';
+            } else {
+              startBtn.classList.add('hidden');
+            }
+          }
+          if (cancelBtn) cancelBtn.textContent = 'Leave Room';
+          if (rosterEl) {
+            rosterEl.classList.remove('hidden');
+            rosterEl.innerHTML = '';
+            players.forEach(p => {
+              const chip = document.createElement('span');
+              const pHost = normalizeNameKey(p.key) === m.p1Key;
+              const pMe = normalizeNameKey(p.key) === selfKey;
+              chip.className = pMe
+                ? 'px-2.5 py-1 rounded bg-[#1ee3cf]/20 border border-[#1ee3cf] text-[#1ee3cf] font-extrabold text-[11px]'
+                : 'px-2.5 py-1 rounded bg-[#0d1016] border border-[#c084fc]/60 text-[#e6edf3] font-bold text-[11px]';
+              chip.textContent = `${pHost ? '👑 ' : ''}${p.user || p.key}${pMe ? ' (You)' : ''}`;
+              rosterEl.appendChild(chip);
+            });
+          }
+        } else {
+          banner.className = 'p-4 rounded-md bg-[#121f2e] border-2 border-[#1ee3cf] space-y-3';
+          if (titleEl) titleEl.textContent = `Waiting for a 1v1 opponent on "${m.levelTitle}" (${m.difficulty})...`;
+          if (subEl) subEl.textContent = 'Registered in the Versus database! Tell your friend (or wait for them to click Join Race) — as soon as they pick this level, the race starts automatically!';
+          if (startBtn) startBtn.classList.add('hidden');
+          if (cancelBtn) cancelBtn.textContent = 'Cancel Search';
+          if (rosterEl) rosterEl.classList.add('hidden');
+        }
       } else {
         banner.classList.add('hidden');
       }
@@ -23101,7 +23762,7 @@
     async function loadVersusLobby(opts = {}) {
       if (!CLOUD_API_URL) return;
       const silent = !!opts.silent;
-      if (!silent) setVersusStatusMsg('Syncing Versus lobby...', 'info');
+      if (!silent) setVersusStatusMsg('Syncing Versus & Multiplayer lobby...', 'info');
       const res = await chatApiCall('versusLobby', {}, 'account', 2);
       if (!res || !res.ok) {
         if (!silent) setVersusStatusMsg('Could not reach Versus server. Check your internet connection.', 'error');
@@ -23110,15 +23771,19 @@
       if (!silent) setVersusStatusMsg('');
       if (res.serverTime) versusState.serverOffsetMs = Number(res.serverTime) - Date.now();
       versusState.waiting = Array.isArray(res.waiting) ? res.waiting : [];
+      versusState.rooms = Array.isArray(res.rooms) ? res.rooms : [];
       versusState.recent = Array.isArray(res.recent) ? res.recent : [];
       if (res.myStats) {
         versusState.myStats = res.myStats;
         const wEl = document.getElementById('vs-stat-wins');
         const lEl = document.getElementById('vs-stat-losses');
         const aEl = document.getElementById('vs-stat-aura');
+        const aWrap = document.getElementById('vs-stat-aura-wrap');
+        const net = Number(res.myStats.auraEarned) || 0;
         if (wEl) wEl.textContent = String(res.myStats.wins || 0);
         if (lEl) lEl.textContent = String(res.myStats.losses || 0);
-        if (aEl) aEl.textContent = (Number(res.myStats.auraEarned) || 0).toLocaleString();
+        if (aEl) aEl.textContent = `${net >= 0 ? '+' : ''}${net.toLocaleString()}`;
+        if (aWrap) aWrap.className = net >= 0 ? 'text-[#facc15] font-extrabold' : 'text-rose-400 font-extrabold';
       }
       if (res.myMatch) {
         if (res.myMatch.status === 'active' && versusState.finishedHandledId !== res.myMatch.matchId && !isVersusRaceActive()) {
@@ -23151,7 +23816,7 @@
       versusState.lobbyPollTimer = setInterval(() => {
         if (state.view !== 'versus' || document.visibilityState !== 'visible') return;
         loadVersusLobby({ silent: true });
-      }, 3000);
+      }, 2500);
     }
 
     async function queueOrJoinVersusLevel(levelInfo, targetMatchId = '') {
@@ -23190,9 +23855,79 @@
       }
     }
 
+    async function createMultiplayerRoom(levelInfo) {
+      if (!hasSignedInAccount()) {
+        openAccountModal(true);
+        return;
+      }
+      const roomName = (document.getElementById('vs-mp-room-name')?.value || '').trim();
+      const maxPlayers = Math.max(2, Math.min(10, parseInt(document.getElementById('vs-mp-max-players')?.value || '10', 10) || 10));
+      setVersusStatusMsg(`Creating ${maxPlayers}-Player Multiplayer Room on "${levelInfo.levelTitle}"...`, 'info');
+      const res = await chatApiCall('versusCreateRoom', {
+        levelKey: levelInfo.levelKey,
+        levelType: levelInfo.levelType,
+        levelTitle: levelInfo.levelTitle,
+        difficulty: levelInfo.difficulty,
+        maxPlayers,
+        roomName,
+        friendKeys: Array.isArray(accountState.friends) ? accountState.friends : []
+      }, 'account', 3);
+      if (!res || !res.ok || !res.match) {
+        setVersusStatusMsg(`Could not create Multiplayer room (${(res && res.error) || 'error'}).`, 'error');
+        return;
+      }
+      versusState.activeMatch = res.match;
+      updateVersusWaitingBanner();
+      const fNote = res.notifiedFriends > 0 ? ` Notified ${res.notifiedFriends} friend${res.notifiedFriends === 1 ? '' : 's'}!` : '';
+      setVersusStatusMsg(`Multiplayer room "${res.match.roomName}" created!${fNote} Waiting for friends to join (2–${maxPlayers} players)...`, 'success');
+      loadVersusLobby({ silent: true });
+    }
+
+    async function joinMultiplayerRoom(matchId) {
+      if (!hasSignedInAccount()) {
+        openAccountModal(true);
+        return;
+      }
+      if (!matchId) return;
+      setVersusStatusMsg('Joining Multiplayer room...', 'info');
+      const res = await chatApiCall('versusJoinRoom', { matchId }, 'account', 3);
+      if (!res || !res.ok || !res.match) {
+        const err = (res && res.error) || 'error';
+        const msg = err === 'room_full' ? 'That Multiplayer room is full!' : (err === 'room_already_started' ? 'That race already started!' : `Could not join room (${err}).`);
+        setVersusStatusMsg(msg, 'error');
+        loadVersusLobby({ silent: true });
+        return;
+      }
+      if (res.started || res.match.status === 'active') {
+        launchVersusRace(res.match, res.serverTime);
+      } else {
+        versusState.activeMatch = res.match;
+        updateVersusWaitingBanner();
+        setVersusStatusMsg(`Joined "${res.match.roomName}" (${(res.match.players || []).length}/${res.match.maxPlayers} players)! Waiting for host to start...`, 'success');
+        loadVersusLobby({ silent: true });
+      }
+    }
+
+    async function startMultiplayerRoom(matchId) {
+      const mid = matchId || (versusState.activeMatch && versusState.activeMatch.matchId);
+      if (!mid) return;
+      setVersusStatusMsg('Starting Multiplayer race for all players...', 'info');
+      const res = await chatApiCall('versusStartRoom', { matchId: mid }, 'account', 3);
+      if (!res || !res.ok || !res.match) {
+        const err = (res && res.error) || 'error';
+        setVersusStatusMsg(err === 'need_more_players' ? 'Need at least 2 players in the room to start!' : `Could not start room (${err}).`, 'error');
+        return;
+      }
+      launchVersusRace(res.match, res.serverTime);
+    }
+
     async function joinVersusFromNotification(meta) {
       if (!meta || (!meta.matchId && !meta.levelKey)) return;
       if (state.view !== 'versus') switchView('versus');
+      if (meta.mode === 'multiplayer' && meta.matchId) {
+        await joinMultiplayerRoom(String(meta.matchId));
+        return;
+      }
       await queueOrJoinVersusLevel({
         levelKey: String(meta.levelKey || ''),
         levelType: String(meta.levelType || 'coder'),
@@ -23208,7 +23943,7 @@
       versusState.activeMatch = null;
       updateVersusWaitingBanner();
       await chatApiCall('versusCancel', { matchId: mid }, 'account', 2);
-      setVersusStatusMsg('Cancelled Versus search.', 'info');
+      setVersusStatusMsg(m.mode === 'multiplayer' ? 'Left Multiplayer room.' : 'Cancelled Versus search.', 'info');
       loadVersusLobby({ silent: true });
     }
 
@@ -23241,7 +23976,12 @@
       if (!match || !match.matchId) return;
       stopVersusTimers();
       versusState.activeMatch = { ...match, status: 'active' };
+      versusState.snaps = {};
+      versusState.liveMap = {};
+      versusState.attempts = 0;
+      versusState.spectateTargetKey = '';
       versusState.lastMatchMeta = {
+        mode: match.mode || '1v1',
         levelKey: match.levelKey,
         levelType: match.levelType,
         levelTitle: match.levelTitle,
@@ -23271,24 +24011,48 @@
       if (pills) pills.classList.add('opacity-40', 'pointer-events-none');
 
       const selfKey = normalizeNameKey(accountState.username);
+      const participants = getVersusMatchParticipants(match);
+      const isMp = match.mode === 'multiplayer' || participants.length > 2;
       const isP1 = match.p1Key === selfKey;
       const myName = isP1 ? (match.p1User || accountState.username) : (match.p2User || accountState.username);
       const oppName = isP1 ? (match.p2User || 'Opponent') : (match.p1User || 'Opponent');
 
+      const badgeEl = document.getElementById('vs-hud-mode-badge');
+      if (badgeEl) {
+        badgeEl.textContent = isMp ? `👥 MULTIPLAYER (${participants.length}P)` : '⚔️ 1v1 VERSUS';
+        badgeEl.className = isMp
+          ? 'px-2 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-extrabold text-[11px] uppercase tracking-wider shrink-0'
+          : 'px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[11px] uppercase tracking-wider shrink-0';
+      }
       document.getElementById('vs-hud-level').textContent = match.levelTitle || 'Level';
       document.getElementById('vs-hud-diff').textContent = match.difficulty || 'Medium';
-      document.getElementById('vs-hud-me-name').textContent = myName;
-      document.getElementById('vs-hud-me-state').textContent = 'Get ready...';
-      document.getElementById('vs-hud-opp-name').textContent = oppName;
-      document.getElementById('vs-hud-opp-state').textContent = 'Get ready...';
+
+      const strip1v1 = document.getElementById('vs-hud-1v1-strip');
+      if (strip1v1) {
+        if (isMp) {
+          strip1v1.classList.add('hidden');
+        } else {
+          strip1v1.classList.remove('hidden');
+          document.getElementById('vs-hud-me-name').textContent = myName;
+          document.getElementById('vs-hud-me-state').textContent = 'Get ready...';
+          document.getElementById('vs-hud-opp-name').textContent = oppName;
+          document.getElementById('vs-hud-opp-state').textContent = 'Get ready...';
+        }
+      }
+      document.getElementById('vs-hud-winner-banner')?.classList.add('hidden');
       document.getElementById('vs-hud-timer').textContent = '0:00.0';
       document.getElementById('versus-race-hud')?.classList.remove('hidden');
+      renderVersusWatchButtons();
 
       const cdOverlay = document.getElementById('versus-countdown-overlay');
       const cdMatchup = document.getElementById('vs-cd-matchup');
       const cdLevel = document.getElementById('vs-cd-level');
       const cdNum = document.getElementById('vs-cd-number');
-      if (cdMatchup) cdMatchup.textContent = `${myName} vs ${oppName}`;
+      if (cdMatchup) {
+        cdMatchup.textContent = isMp
+          ? `${match.roomName || 'Multiplayer Race'} (${participants.length} Players)`
+          : `${myName} vs ${oppName}`;
+      }
       if (cdLevel) cdLevel.textContent = `${match.levelTitle} (${match.difficulty})`;
       if (cdOverlay) cdOverlay.classList.remove('hidden');
       versusState.inCountdown = true;
@@ -23327,143 +24091,287 @@
         const tEl = document.getElementById('vs-hud-timer');
         if (tEl) tEl.textContent = formatVersusDuration(elapsed);
         const meSt = document.getElementById('vs-hud-me-state');
-        if (meSt) meSt.textContent = state.status === 'running' ? '▶ Running!' : 'Coding...';
+        if (meSt) meSt.textContent = state.status === 'running' ? '▶ Running!' : (state.status === 'failed' ? '💀 Retrying' : 'Coding...');
       }, 100);
 
       if (versusState.racePollTimer) clearInterval(versusState.racePollTimer);
       versusState.racePollTimer = setInterval(async () => {
         const m = versusState.activeMatch;
-        if (!m || m.status !== 'active' || state.view !== 'coder') return;
-        const liveState = state.status === 'running' ? 'running' : 'coding';
+        if (!m || state.view !== 'coder') return;
+        const liveState = state.status === 'running' ? 'running' : (state.status === 'failed' ? 'failed' : (state.status === 'won' ? 'finished' : 'coding'));
         const res = await chatApiCall('versusPoll', {
           matchId: m.matchId,
           liveState,
-          steps: state.steps || 0
+          steps: state.steps || 0,
+          snapshot: buildMyVersusSnapshot()
         }, 'account', 1);
         if (!res || !res.ok || !res.match) return;
         const latest = res.match;
+        versusState.activeMatch = latest;
+        versusState.liveMap = res.live || {};
+        versusState.snaps = res.snaps || {};
+
         const selfKey = normalizeNameKey(accountState.username);
+        const isMp = latest.mode === 'multiplayer';
         const oppSlot = latest.p1Key === selfKey ? 'p2' : 'p1';
         const oppLive = res.live && res.live[oppSlot + 'State'] ? res.live[oppSlot + 'State'] : 'coding';
         const oppEl = document.getElementById('vs-hud-opp-state');
-        if (oppEl) {
+        if (oppEl && !isMp) {
           oppEl.textContent = oppLive === 'running' ? '▶ Running Code!' : (oppLive === 'finished' ? '🏆 Finished!' : 'Coding...');
         }
+
+        // Update Watch Screen buttons + live Spectate viewer if open!
+        renderVersusWatchButtons();
+        renderVersusSpectateModal();
+
+        // Sync Aura immediately as soon as server settles it (winner or loser!)
+        const myP = getVersusMatchParticipants(latest).find(p => normalizeNameKey(p.key) === selfKey);
+        if (myP && myP.auraApplied && myP.auraDelta !== 0) {
+          applyVersusAuraDelta(latest.matchId, myP.auraDelta, null);
+        }
+
+        // Multiplayer: show winner banner while still letting remaining players finish for 2nd/3rd!
+        if (isMp && latest.status === 'active' && latest.winnerKey && latest.winnerKey !== selfKey && !(myP && myP.finishMs > 0)) {
+          const wBan = document.getElementById('vs-hud-winner-banner');
+          const wTxt = document.getElementById('vs-hud-winner-text');
+          const lostAmt = Math.abs(myP ? (myP.auraDelta || 0) : 0);
+          if (wBan) wBan.classList.remove('hidden');
+          if (wTxt) wTxt.textContent = `🏆 ${latest.winnerUser || latest.winnerKey} finished 1st!${lostAmt > 0 ? ` (-${lostAmt.toLocaleString()} Aura)` : ''} Keep coding to claim 2nd / 3rd!`;
+        }
+
+        // Refresh result modal live if already open (so Multiplayer standings update as others finish!)
+        const resModal = document.getElementById('versus-result-modal');
+        if (resModal && !resModal.classList.contains('hidden')) {
+          renderVersusStandingsInResultModal(latest);
+        }
+
         if (latest.status === 'finished' && versusState.finishedHandledId !== latest.matchId) {
           versusState.finishedHandledId = latest.matchId;
-          versusState.activeMatch = latest;
           if (state.status === 'running' && typeof stopExecution === 'function') stopExecution();
           hideVersusRaceHud();
           const iWon = latest.winnerKey === selfKey;
           const oppTime = oppSlot === 'p1' ? latest.p1FinishMs : latest.p2FinishMs;
-          const myAward = iWon
-            ? (latest.p1Key === selfKey ? latest.p1Aura : latest.p2Aura)
-            : 50;
-          if (myAward > 0) {
-            addAura(myAward);
-            saveShopState();
-            scheduleAutoCloudSave(150);
+          const myDelta = myP ? (Number(myP.auraDelta) || 0) : (latest.p1Key === selfKey ? (latest.p1Aura || 0) : (latest.p2Aura || 0));
+          if (myDelta !== 0) {
+            applyVersusAuraDelta(latest.matchId, myDelta, null);
           }
           showVersusResultModal({
             isWinner: iWon,
-            forfeitWin: iWon && oppTime === 0,
+            rank: myP && myP.rank ? myP.rank : (iWon ? 1 : 0),
+            forfeitWin: iWon && oppTime === 0 && !isMp,
             match: latest,
-            myTimeMs: 0,
+            myTimeMs: myP ? (myP.finishMs || 0) : 0,
             oppTimeMs: oppTime,
-            auraAwarded: myAward,
+            auraDelta: myDelta,
             baseAura: getVersusBaseAuraForDifficulty(latest.difficulty),
             speedBonusPct: 0
           });
         }
-      }, 2000);
+      }, 1500);
     }
 
     async function handleVersusRaceVictory(lvl) {
       const m = versusState.activeMatch;
       if (!m || !m.matchId) return;
       const finishMs = Math.max(500, Math.round(Date.now() - (versusState.raceStartedLocalMs || Date.now())));
-      versusState.finishedHandledId = m.matchId;
-      hideVersusRaceHud();
+      const isMp = m.mode === 'multiplayer';
+      if (!isMp) {
+        versusState.finishedHandledId = m.matchId;
+        hideVersusRaceHud();
+      } else {
+        versusState.finishedHandledId = m.matchId;
+      }
 
       const res = await chatApiCall('versusFinish', {
         matchId: m.matchId,
         finishMs,
-        steps: state.steps || 0
+        steps: state.steps || 0,
+        snapshot: buildMyVersusSnapshot()
       }, 'account', 3);
 
       const finalMatch = (res && res.match) ? res.match : m;
       versusState.activeMatch = finalMatch;
       const selfKey = normalizeNameKey(accountState.username);
       const isWinner = res && res.ok ? !!res.isWinner : true;
-      const auraAwarded = (res && res.ok) ? (Number(res.auraAwarded) || 0) : getVersusBaseAuraForDifficulty(m.difficulty);
-      if (auraAwarded > 0 && !(res && res.alreadyAwarded)) {
-        addAura(auraAwarded);
-        saveShopState();
-        scheduleAutoCloudSave(150);
+      const myRank = (res && res.rank) || (isWinner ? 1 : 2);
+      const auraDelta = (res && res.ok)
+        ? (typeof res.auraDelta === 'number' ? res.auraDelta : (Number(res.auraAwarded) || 0))
+        : getVersusBaseAuraForDifficulty(m.difficulty);
+
+      applyVersusAuraDelta(finalMatch.matchId, auraDelta, (res && typeof res.myNewAura === 'number') ? res.myNewAura : null);
+
+      if (!isMp || finalMatch.status === 'finished') {
+        hideVersusRaceHud();
       }
       const oppSlot = finalMatch.p1Key === selfKey ? 'p2' : 'p1';
       const oppTimeMs = oppSlot === 'p1' ? (finalMatch.p1FinishMs || 0) : (finalMatch.p2FinishMs || 0);
       showVersusResultModal({
         isWinner,
+        rank: myRank,
         forfeitWin: false,
         match: finalMatch,
         myTimeMs: finishMs,
         oppTimeMs,
-        auraAwarded,
+        auraDelta,
         baseAura: (res && res.baseAura) || getVersusBaseAuraForDifficulty(finalMatch.difficulty),
         speedBonusPct: (res && res.speedBonusPct) || 0
       });
+    }
+
+    function renderVersusStandingsInResultModal(match) {
+      const timesEl = document.getElementById('vs-res-times');
+      if (!timesEl || !match) return;
+      const selfKey = normalizeNameKey(accountState.username);
+      const players = getVersusMatchParticipants(match).slice();
+      const isMp = match.mode === 'multiplayer' || players.length > 2;
+
+      if (!isMp) {
+        const oppName = match.p1Key === selfKey ? (match.p2User || 'Opponent') : (match.p1User || 'Opponent');
+        const myTime = match.p1Key === selfKey ? (match.p1FinishMs || 0) : (match.p2FinishMs || 0);
+        const oppTime = match.p1Key === selfKey ? (match.p2FinishMs || 0) : (match.p1FinishMs || 0);
+        timesEl.innerHTML = `
+          <div class="flex justify-between"><span>Level:</span><strong class="text-[#24e5f0]">${escapeHtml(match.levelTitle || 'Level')} (${escapeHtml(match.difficulty || 'Medium')})</strong></div>
+          <div class="flex justify-between"><span>Your Time:</span><strong class="text-[#1ee3cf]">${myTime > 0 ? formatVersusDuration(myTime) : 'Did not finish'}</strong></div>
+          <div class="flex justify-between"><span>${escapeHtml(oppName)}'s Time:</span><strong class="text-[#c084fc]">${oppTime > 0 ? formatVersusDuration(oppTime) : 'Did not finish'}</strong></div>
+        `;
+        return;
+      }
+
+      players.sort((a, b) => {
+        const ra = a.rank > 0 ? a.rank : 999;
+        const rb = b.rank > 0 ? b.rank : 999;
+        if (ra !== rb) return ra - rb;
+        if (a.forfeited !== b.forfeited) return a.forfeited ? 1 : -1;
+        return 0;
+      });
+
+      const rowsHtml = players.map(p => {
+        const isMe = normalizeNameKey(p.key) === selfKey;
+        const statusStr = p.finishMs > 0
+          ? formatVersusDuration(p.finishMs)
+          : (p.forfeited ? 'Forfeited' : 'Still racing...');
+        const deltaStr = p.auraDelta > 0
+          ? `<span class="text-emerald-300 font-extrabold">+${p.auraDelta.toLocaleString()}</span>`
+          : (p.auraDelta < 0 ? `<span class="text-rose-400 font-extrabold">${p.auraDelta.toLocaleString()}</span>` : '');
+        return `
+          <div class="flex items-center justify-between gap-2 px-2 py-1 rounded ${isMe ? 'bg-[#1ee3cf]/15 border border-[#1ee3cf]/50' : 'bg-[#141821]'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-extrabold text-[#facc15] w-14 shrink-0">${formatVersusRank(p.rank)}</span>
+              <span class="font-bold truncate ${isMe ? 'text-[#1ee3cf]' : 'text-[#e6edf3]'}">${escapeHtml(p.user || p.key)}${isMe ? ' (You)' : ''}</span>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0 tabular-nums">
+              <span class="text-[#cbd5e1]">${statusStr}</span>
+              ${deltaStr}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      timesEl.innerHTML = `
+        <div class="flex justify-between pb-1 border-b border-[#2b3240]"><span>Room / Level:</span><strong class="text-[#24e5f0]">${escapeHtml(match.levelTitle || 'Level')} (${escapeHtml(match.difficulty || 'Medium')})</strong></div>
+        <div class="space-y-1 pt-1">${rowsHtml}</div>
+      `;
     }
 
     function showVersusResultModal(info) {
       const modal = document.getElementById('versus-result-modal');
       const headEl = document.getElementById('vs-res-heading');
       const sumEl = document.getElementById('vs-res-summary');
-      const timesEl = document.getElementById('vs-res-times');
+      const auraBox = document.getElementById('vs-res-aura-box');
       const auraTotEl = document.getElementById('vs-res-aura-total');
       const auraDetEl = document.getElementById('vs-res-aura-detail');
+      const watchOthersBtn = document.getElementById('btn-vs-res-watch-others');
       if (!modal) return;
       const m = info.match || {};
       const selfKey = normalizeNameKey(accountState.username);
+      const players = getVersusMatchParticipants(m);
+      const isMp = m.mode === 'multiplayer' || players.length > 2;
       const oppName = m.p1Key === selfKey ? (m.p2User || 'Opponent') : (m.p1User || 'Opponent');
+      const delta = typeof info.auraDelta === 'number' ? info.auraDelta : (Number(info.auraAwarded) || 0);
+
       if (headEl) {
-        headEl.textContent = info.isWinner ? '🏆 YOU WON THE RACE!' : '🏁 RACE OVER!';
-        headEl.className = info.isWinner
-          ? 'text-base sm:text-lg font-extrabold text-[#facc15] tracking-wide'
-          : 'text-base sm:text-lg font-extrabold text-[#c084fc] tracking-wide';
+        if (info.isWinner) {
+          headEl.textContent = isMp ? '🏆 1ST PLACE — YOU WON!' : '🏆 YOU WON THE RACE!';
+          headEl.className = 'text-base sm:text-lg font-extrabold text-[#facc15] tracking-wide';
+        } else {
+          headEl.textContent = (isMp && info.rank > 1) ? `🏁 FINISHED ${formatVersusRank(info.rank).toUpperCase()}` : '💀 YOU LOST THE RACE';
+          headEl.className = 'text-base sm:text-lg font-extrabold text-rose-400 tracking-wide';
+        }
       }
       if (sumEl) {
         if (info.forfeitWin) {
           sumEl.textContent = `${oppName} left the race — you win by forfeit on "${m.levelTitle}"!`;
         } else if (info.isWinner) {
-          sumEl.textContent = `You beat ${oppName} on "${m.levelTitle}" (${m.difficulty})!`;
+          sumEl.textContent = isMp
+            ? `You beat ${players.length - 1} other player${players.length - 1 === 1 ? '' : 's'} on "${m.levelTitle}" (${m.difficulty})!`
+            : `You beat ${oppName} on "${m.levelTitle}" (${m.difficulty})!`;
         } else {
           sumEl.textContent = `${m.winnerUser || oppName} finished "${m.levelTitle}" first!`;
         }
       }
-      if (timesEl) {
-        timesEl.innerHTML = `
-          <div class="flex justify-between"><span>Level:</span><strong class="text-[#24e5f0]">${escapeHtml(m.levelTitle || 'Level')} (${escapeHtml(m.difficulty || 'Medium')})</strong></div>
-          <div class="flex justify-between"><span>Your Time:</span><strong class="text-[#1ee3cf]">${info.myTimeMs > 0 ? formatVersusDuration(info.myTimeMs) : 'Did not finish'}</strong></div>
-          <div class="flex justify-between"><span>${escapeHtml(oppName)}'s Time:</span><strong class="text-[#c084fc]">${info.oppTimeMs > 0 ? formatVersusDuration(info.oppTimeMs) : (info.forfeitWin ? 'Forfeited' : 'Still coding')}</strong></div>
-        `;
-      }
-      if (auraTotEl) auraTotEl.textContent = `+${(Number(info.auraAwarded) || 0).toLocaleString()} Aura`;
-      if (auraDetEl) {
-        if (info.isWinner) {
+
+      renderVersusStandingsInResultModal(m);
+
+      if (auraBox && auraTotEl && auraDetEl) {
+        if (delta >= 0) {
+          auraBox.className = 'p-3.5 rounded bg-[#102421] border-2 border-[#1ee3cf] text-center space-y-1';
+          auraTotEl.className = 'text-xl font-extrabold text-[#1ee3cf]';
+          auraTotEl.textContent = `+${delta.toLocaleString()} Aura`;
           auraDetEl.textContent = info.speedBonusPct > 0
             ? `${(info.baseAura || 0).toLocaleString()} Base (${m.difficulty}) + ${info.speedBonusPct}% Speed Bonus!`
             : `${(info.baseAura || 0).toLocaleString()} Base Win Reward (${m.difficulty})`;
         } else {
-          auraDetEl.textContent = 'Participation Aura added to your account!';
+          auraBox.className = 'p-3.5 rounded bg-rose-950/60 border-2 border-rose-500 text-center space-y-1';
+          auraTotEl.className = 'text-xl font-extrabold text-rose-400';
+          auraTotEl.textContent = `${delta.toLocaleString()} Aura`;
+          auraDetEl.textContent = `You lost as much Aura as ${m.winnerUser || oppName} won!`;
         }
       }
+
+      // Show "Watch Others Finish" button if Multiplayer race is still active
+      if (watchOthersBtn) {
+        const othersStillGoing = isMp && m.status === 'active' && players.some(p => normalizeNameKey(p.key) !== selfKey && !p.forfeited && p.finishMs <= 0);
+        if (othersStillGoing) watchOthersBtn.classList.remove('hidden');
+        else watchOthersBtn.classList.add('hidden');
+      }
+
       modal.classList.remove('hidden');
     }
 
-    // --- Versus Event Listeners ---
+    // --- Versus & Multiplayer Event Listeners ---
     document.getElementById('btn-vs-refresh')?.addEventListener('click', () => loadVersusLobby({ silent: false }));
     document.getElementById('btn-vs-cancel-queue')?.addEventListener('click', cancelCurrentVersusQueue);
+    document.getElementById('btn-vs-start-room')?.addEventListener('click', () => startMultiplayerRoom());
+    document.getElementById('vs-mode-1v1')?.addEventListener('click', () => setVersusModeUI('1v1'));
+    document.getElementById('vs-mode-mp')?.addEventListener('click', () => setVersusModeUI('multiplayer'));
+    document.getElementById('btn-vs-spec-close')?.addEventListener('click', closeVersusSpectateModal);
+    document.getElementById('btn-vs-hud-standings')?.addEventListener('click', () => {
+      const m = versusState.activeMatch;
+      if (!m) return;
+      const selfKey = normalizeNameKey(accountState.username);
+      const myP = getVersusMatchParticipants(m).find(p => normalizeNameKey(p.key) === selfKey);
+      showVersusResultModal({
+        isWinner: m.winnerKey === selfKey,
+        rank: myP ? (myP.rank || 0) : 0,
+        forfeitWin: false,
+        match: m,
+        myTimeMs: myP ? (myP.finishMs || 0) : 0,
+        oppTimeMs: 0,
+        auraDelta: myP ? (myP.auraDelta || 0) : 0,
+        baseAura: getVersusBaseAuraForDifficulty(m.difficulty),
+        speedBonusPct: 0
+      });
+    });
+    document.getElementById('btn-vs-res-watch-others')?.addEventListener('click', () => {
+      document.getElementById('versus-result-modal')?.classList.add('hidden');
+      openVersusSpectateModal('');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const sp = document.getElementById('versus-spectate-modal');
+        if (sp && !sp.classList.contains('hidden')) closeVersusSpectateModal();
+      }
+    });
     document.getElementById('vs-tab-coder')?.addEventListener('click', () => {
       versusState.tab = 'coder';
       document.getElementById('vs-tab-coder').className = 'indie-btn px-3.5 py-1.5 bg-[#1ee3cf] text-[#0b0e14] font-extrabold text-xs';
@@ -23488,12 +24396,20 @@
       versusState.activeMatch = null;
       if (state.status === 'running' && typeof stopExecution === 'function') stopExecution();
       hideVersusRaceHud();
-      await chatApiCall('versusCancel', { matchId: mid }, 'account', 2);
+      const res = await chatApiCall('versusCancel', { matchId: mid }, 'account', 2);
+      if (res && res.ok && typeof res.auraDelta === 'number' && res.auraDelta !== 0) {
+        applyVersusAuraDelta(mid, res.auraDelta, (typeof res.myNewAura === 'number') ? res.myNewAura : null);
+      }
       switchView('versus');
     });
     ['btn-vs-res-close', 'btn-vs-res-lobby'].forEach(id => {
       document.getElementById(id)?.addEventListener('click', () => {
         document.getElementById('versus-result-modal')?.classList.add('hidden');
+        const m = versusState.activeMatch;
+        if (m && m.mode === 'multiplayer' && m.status === 'active') {
+          // If closing modal while multiplayer is still going, go back to Versus and stop race timers
+          hideVersusRaceHud();
+        }
         versusState.activeMatch = null;
         switchView('versus');
       });
@@ -23501,10 +24417,17 @@
     document.getElementById('btn-vs-res-rematch')?.addEventListener('click', async () => {
       document.getElementById('versus-result-modal')?.classList.add('hidden');
       const meta = versusState.lastMatchMeta;
+      hideVersusRaceHud();
       versusState.activeMatch = null;
       switchView('versus');
       if (meta && meta.levelKey) {
-        await queueOrJoinVersusLevel(meta, '');
+        if (meta.mode === 'multiplayer') {
+          setVersusModeUI('multiplayer');
+          await createMultiplayerRoom(meta);
+        } else {
+          setVersusModeUI('1v1');
+          await queueOrJoinVersusLevel(meta, '');
+        }
       }
     });
 
