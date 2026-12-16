@@ -119,16 +119,52 @@
 
     .sigma-title-glow {
       color: #24e5f0;
-      text-shadow: 3px 3px 0 #0b0e14;
+      text-shadow: 4px 4px 0 #0b0e14, 0 0 28px rgba(36, 229, 240, 0.28);
     }
 
-    .home-top-link {
-      color: #24e5f0;
-      text-shadow: 2px 2px 0 #0b0e14;
-      transition: color 0.12s ease;
+    .home-mode-card {
+      background: rgba(14, 18, 26, 0.86);
+      backdrop-filter: blur(8px);
+      border: 2px solid #0b0e14;
+      border-radius: 10px;
+      box-shadow: 4px 4px 0 #0b0e14;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
     }
-    .home-top-link:hover {
-      color: #ffffff;
+    .home-mode-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 #0b0e14;
+      background: rgba(20, 26, 38, 0.94);
+    }
+    .home-mode-card:active {
+      transform: translate(1px, 1px);
+      box-shadow: 2px 2px 0 #0b0e14;
+    }
+    .home-mode-card-primary {
+      background: rgba(30, 227, 207, 0.95);
+      color: #0b0e14;
+    }
+    .home-mode-card-primary:hover {
+      background: #3bf0dd;
+    }
+
+    .home-pill-btn {
+      background: rgba(14, 18, 26, 0.84);
+      backdrop-filter: blur(8px);
+      border: 2px solid #0b0e14;
+      border-radius: 8px;
+      box-shadow: 3px 3px 0 #0b0e14;
+      color: #e6edf3;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease, color 0.12s ease;
+    }
+    .home-pill-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 #0b0e14;
+      background: rgba(24, 31, 45, 0.95);
+      color: #24e5f0;
+    }
+    .home-pill-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 #0b0e14;
     }
 
     .nav-link-glow {
@@ -527,47 +563,93 @@
     <div id="code-wall" class="code-wall-text" aria-hidden="true"></div>
     <div class="code-wall-overlay" aria-hidden="true"></div>
 
-<!-- Top Centered Navigation Links directly over code wall -->
-    <nav class="relative z-30 pt-8 sm:pt-12 pb-4 px-3 flex flex-wrap items-center justify-center gap-3 sm:gap-5 font-mono-code text-lg sm:text-2xl md:text-3xl font-bold tracking-wide">
-      <button data-goto="backstory" type="button" class="home-top-link cursor-pointer whitespace-nowrap px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">Backstory</button>
-      <span class="text-[#24e5f0]/75 select-none">|</span>
-      <button data-goto="coder" type="button" class="home-top-link cursor-pointer whitespace-nowrap px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">Coder</button>
-      <span class="text-[#24e5f0]/75 select-none">|</span>
-      <button data-goto="editor" type="button" class="home-top-link cursor-pointer whitespace-nowrap px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">The Editor</button>
-      <span class="text-[#24e5f0]/75 select-none">|</span>
-      <button data-goto="versus" type="button" class="home-top-link cursor-pointer whitespace-nowrap px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">Versus</button>
-      <span class="text-[#24e5f0]/75 select-none">|</span>
-      <button data-goto="howto" type="button" class="home-top-link cursor-pointer whitespace-nowrap px-3 py-1.5 rounded hover:underline underline-offset-8 focus:outline-none">How to code</button>
-    </nav>
+    <!-- Clean Top Bar (No lines — Brand/Version left, Account & Utilities right) -->
+    <div class="relative z-30 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="assets/images/sigmascript-logo.png" alt="SigmaScript" class="w-9 h-9 rounded-lg object-cover border-2 border-[#0b0e14]" style="box-shadow: 2px 2px 0 #0b0e14;">
+        <span class="px-2.5 py-1 rounded-md bg-[#0e121a]/90 border-2 border-[#0b0e14] font-mono-code text-xs font-extrabold text-[#24e5f0] tracking-wider select-none" style="box-shadow: 2px 2px 0 #0b0e14;">
+          Version 2.2
+        </span>
+      </div>
 
-    <!-- Giant Centered Non-Clickable SigmaScript Title -->
-    <div class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 text-center pb-6">
-      <h1 class="font-mono-code text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-bold tracking-[0.06em] sigma-title-glow select-none">
-        SigmaScript
-      </h1>
-    </div>
-
-    <!-- Centered Bottom Save & Account Buttons -->
-    <div class="relative z-30 pt-6 pb-2 sm:pb-3 flex flex-col items-center justify-center gap-1.5 px-4">
-      <span id="home-save-status" class="font-mono-code text-[11px] font-bold text-[#1ee3cf] min-h-[14px]" style="text-shadow: 1px 1px 0 #0b0e14;"></span>
-      <div class="flex flex-wrap items-center justify-center gap-2">
-        <button id="btn-home-save" type="button" class="indie-btn px-3 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-[11px] sm:text-xs tracking-wide">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-home-save" type="button" class="home-pill-btn px-3 py-1.5 font-mono-code font-bold text-xs tracking-wide text-[#1ee3cf]">
           Save Progress
         </button>
-        <button id="btn-home-account" type="button" class="indie-btn px-3 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-[11px] sm:text-xs tracking-wide inline-flex items-center gap-1.5">
+        <button id="btn-home-account" type="button" class="indie-btn px-3.5 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-xs tracking-wide inline-flex items-center gap-1.5">
           <span>Account</span>
           <span id="home-account-unread-badge" class="hidden px-1.5 py-0 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-tight">0</span>
         </button>
-        <button id="btn-home-admin" type="button" class="hidden indie-btn px-3 py-1 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-bold text-[11px] sm:text-xs tracking-wide">
+        <button id="btn-home-admin" type="button" class="hidden indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-xs tracking-wide">
           Admin
         </button>
+        <button id="btn-credits" type="button" class="home-pill-btn px-3 py-1.5 font-mono-code font-bold text-xs tracking-wide text-[#cbd5e1]">
+          Credits
+        </button>
       </div>
-      <button id="btn-credits" type="button" class="indie-btn px-2.5 py-0.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-bold text-[10px] sm:text-[11px] tracking-wide">
-        Credits
-      </button>
-      <div class="font-mono-code text-lg sm:text-xl font-extrabold text-[#24e5f0] tracking-wider select-none mt-0.5" style="text-shadow: 2px 2px 0 #0b0e14;">
-        Version 2.2
+    </div>
+
+    <!-- Centered Hero Title + Organized Game Menu -->
+    <div class="relative z-20 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-8 text-center">
+      <div class="w-full max-w-3xl flex flex-col items-center gap-7 sm:gap-9">
+        <!-- Title Block -->
+        <div class="space-y-2.5">
+          <h1 class="font-mono-code text-5xl sm:text-7xl md:text-8xl font-bold tracking-[0.05em] sigma-title-glow select-none leading-none">
+            SigmaScript
+          </h1>
+          <p class="font-mono-code text-xs sm:text-sm font-semibold text-[#e6edf3] tracking-wide" style="text-shadow: 2px 2px 0 #0b0e14;">
+            Code your way through The Sigma Citadel
+          </p>
+        </div>
+
+        <!-- Primary Play Modes (3 Clean Organized Cards — No Lines) -->
+        <div class="w-full grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+          <button data-goto="coder" type="button" class="home-mode-card home-mode-card-primary group p-5 text-left flex flex-col justify-between gap-3 cursor-pointer focus:outline-none">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-code text-xl sm:text-2xl font-extrabold tracking-wide">Coder</span>
+              <span class="font-mono-code text-lg font-extrabold transition-transform group-hover:translate-x-0.5">▶</span>
+            </div>
+            <p class="font-mono-code text-[11px] font-bold opacity-85 leading-snug">
+              Play 67 levels, collect Aura &amp; defeat bosses
+            </p>
+          </button>
+
+          <button data-goto="editor" type="button" class="home-mode-card group p-5 text-left flex flex-col justify-between gap-3 cursor-pointer focus:outline-none">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-code text-xl sm:text-2xl font-extrabold text-[#24e5f0] tracking-wide">The Editor</span>
+              <span class="font-mono-code text-sm font-extrabold text-[#24e5f0] transition-transform group-hover:translate-x-0.5">→</span>
+            </div>
+            <p class="font-mono-code text-[11px] font-medium text-[#cbd5e1] leading-snug">
+              Build custom levels &amp; play player creations
+            </p>
+          </button>
+
+          <button data-goto="versus" type="button" class="home-mode-card group p-5 text-left flex flex-col justify-between gap-3 cursor-pointer focus:outline-none">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-code text-xl sm:text-2xl font-extrabold text-[#facc15] tracking-wide">Versus</span>
+              <span class="font-mono-code text-sm font-extrabold text-[#facc15] transition-transform group-hover:translate-x-0.5">⚔️</span>
+            </div>
+            <p class="font-mono-code text-[11px] font-medium text-[#cbd5e1] leading-snug">
+              1v1 &amp; 2–10 player live coding races for Aura
+            </p>
+          </button>
+        </div>
+
+        <!-- Secondary Guides Row (Clean Pill Buttons — No Lines) -->
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button data-goto="howto" type="button" class="home-pill-btn px-5 py-2.5 font-mono-code text-xs sm:text-sm font-bold tracking-wide cursor-pointer focus:outline-none">
+            How to code
+          </button>
+          <button data-goto="backstory" type="button" class="home-pill-btn px-5 py-2.5 font-mono-code text-xs sm:text-sm font-bold tracking-wide cursor-pointer focus:outline-none">
+            Backstory
+          </button>
+        </div>
       </div>
+    </div>
+
+    <!-- Bottom Status Toast (Preserves Save Progress Feedback cleanly) -->
+    <div class="relative z-30 pb-5 px-4 flex flex-col items-center justify-center min-h-[34px]">
+      <span id="home-save-status" class="font-mono-code text-xs font-bold text-[#1ee3cf]" style="text-shadow: 1px 1px 0 #0b0e14;"></span>
     </div>
   </main>
 
