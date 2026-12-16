@@ -701,7 +701,11 @@
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <div id="vs-hud-timer" class="px-3 py-1 rounded bg-[#0b0e14] border border-[#facc15]/70 text-[#fde047] font-extrabold text-sm tabular-nums min-w-[76px] text-center">0:00.0</div>
-            <button id="btn-vs-forfeit" type="button" class="indie-btn px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">Leave Race</button>
+            <button id="btn-vs-open-chat" type="button" class="indie-btn px-2.5 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs inline-flex items-center gap-1.5">
+              <span>💬 Versus Chat</span>
+              <span id="vs-chat-unread-badge" class="hidden px-1.5 py-0 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-tight">0</span>
+            </button>
+            <button id="btn-vs-forfeit" type="button" class="indie-btn px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">🏳️ Give Up</button>
           </div>
         </div>
         <!-- Live Winner Banner (Multiplayer: shown when 1st finishes while others race for 2nd/3rd) -->
@@ -1603,6 +1607,7 @@
             <div id="vs-waiting-sub" class="text-xs text-[#cbd5e1]">Registered in the Versus database! Tell your friend (or wait for them to click Join Race) — as soon as they pick this level, the race starts automatically!</div>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="btn-vs-waiting-chat" type="button" class="hidden indie-btn px-3 py-1.5 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-xs">💬 Room Chat</button>
             <button id="btn-vs-start-room" type="button" class="hidden indie-btn px-4 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs">🚀 Start Race!</button>
             <button id="btn-vs-cancel-queue" type="button" class="indie-btn px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">Cancel Search</button>
           </div>
@@ -1652,7 +1657,7 @@
         <div class="px-3 py-2 rounded bg-[#0d1016] border border-[#2b3240] text-[10px] sm:text-[11px] text-[#9aa4b2] flex flex-wrap items-center justify-between gap-2">
           <span><strong class="text-[#facc15]">Win Aura:</strong> Easy 300 · Medium 600 · Hard 1,200 · Extreme 2,500 · Sigma Impossible 5,000</span>
           <span><strong class="text-[#1ee3cf]">Speed Bonus:</strong> &lt;15s = 2x · &lt;30s = 1.6x · &lt;60s = 1.3x · &lt;2m = 1.15x</span>
-          <span><strong class="text-rose-400">High Stakes:</strong> Losers lose as much Aura as the winner wins!</span>
+          <span><strong class="text-rose-400">Stakes:</strong> 1v1 loser loses Winner's Aura · Multiplayer: ONLY last place (or Give Up / Leave) loses Aura — middle finishers get 0 &amp; lose 0!</span>
         </div>
 
         <div id="vs-levels-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[420px] overflow-y-auto custom-scroll pr-1"></div>
@@ -2097,6 +2102,62 @@
           <div class="w-full h-2.5 rounded-full bg-[#0b0e14] border border-[#2b3240] overflow-hidden">
             <div id="vs-spec-pct-bar" class="h-full bg-gradient-to-r from-[#1ee3cf] via-[#38bdf8] to-[#facc15] transition-all duration-300" style="width: 0%;"></div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERSUS CHAT MODAL (Match-Only Group Chat + Individual Opponent DMs — All Normal Chat Features!) -->
+  <div id="versus-chat-modal" class="hidden fixed inset-0 z-[89] bg-black/75 flex items-center justify-center p-2 sm:p-4 font-mono-code">
+    <div class="w-full max-w-2xl h-[82vh] max-h-[640px] imsg-shell border-2 border-[#facc15] rounded-xl overflow-hidden flex flex-col" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.85);">
+      <!-- Header -->
+      <div class="imsg-header px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase tracking-wider shrink-0">⚔️ VERSUS CHAT</span>
+          <h3 id="vs-chat-header-title" class="text-sm font-extrabold text-[#e6edf3] truncate">Match Group</h3>
+        </div>
+        <button id="btn-vs-chat-close" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] text-xs font-bold shrink-0">Back to Race ✕</button>
+      </div>
+
+      <!-- Channel Strip: Match Group + Individual Players in THIS Match ONLY -->
+      <div class="px-3 py-2 bg-[#141821] border-b border-[#2b3240] flex flex-wrap items-center gap-1.5 shrink-0">
+        <span class="text-[10px] uppercase tracking-wider text-[#9aa4b2] font-bold mr-1">Chat With:</span>
+        <div id="vs-chat-channels" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+
+      <!-- Error / Upload Status Bar -->
+      <div id="vs-chat-error" class="hidden px-4 py-1.5 bg-rose-950/75 border-b border-rose-500/50 text-xs font-bold text-rose-300 shrink-0"></div>
+
+      <!-- Messages Thread (Supports Drag & Drop Images!) -->
+      <div id="vs-chat-thread" class="flex-1 overflow-y-auto custom-scroll p-3 sm:p-4 space-y-2.5 bg-[#0d1016]"></div>
+
+      <!-- Voice Recording Active Bar -->
+      <div id="vs-chat-voice-bar" class="hidden px-4 py-2 bg-rose-950/85 border-t border-rose-500/60 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 text-xs font-bold text-rose-200">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse inline-block"></span>
+          <span id="vs-chat-voice-timer">Recording voice 0:00</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="vs-chat-voice-cancel" type="button" class="px-2.5 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] text-xs font-bold">Cancel</button>
+          <button id="vs-chat-voice-send" type="button" class="px-3 py-1 rounded bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] text-xs font-extrabold">Send Voice</button>
+        </div>
+      </div>
+
+      <!-- Categorized Apple Emoji Picker Popover -->
+      <div id="vs-chat-emoji-popover" class="hidden mx-3 mb-2 rounded-xl bg-[#141821] border border-[#2b3240] shadow-2xl overflow-hidden shrink-0">
+        <div id="vs-chat-emoji-cats" class="flex items-center gap-1 px-2 py-1.5 bg-[#1a1f29] border-b border-[#2b3240] overflow-x-auto custom-scroll"></div>
+        <div id="vs-chat-emoji-grid" class="grid grid-cols-8 sm:grid-cols-10 gap-1 p-2 max-h-40 overflow-y-auto custom-scroll text-xl text-center"></div>
+      </div>
+
+      <!-- Composer Bar (Image Upload, Emoji, Voice Message, Text Input + Paste, Send) -->
+      <div class="px-3 py-2.5 bg-[#141821] border-t border-[#2b3240] flex items-center gap-2 shrink-0">
+        <input id="vs-chat-photo-input" type="file" accept="image/*" class="hidden" />
+        <button id="vs-chat-photo-btn" type="button" class="imsg-circle-btn" title="Upload or Paste Image">📷</button>
+        <button id="vs-chat-emoji-btn" type="button" class="imsg-circle-btn" title="Apple Emojis">😀</button>
+        <button id="vs-chat-voice-btn" type="button" class="imsg-circle-btn" title="Record Voice Message">🎤</button>
+        <div class="flex-1 imsg-composer-pill flex items-center gap-2 px-3 py-1.5 min-w-0">
+          <input id="vs-chat-input" type="text" maxlength="1000" autocomplete="off" placeholder="Message match players (or paste an image)..." class="flex-1 bg-transparent text-xs sm:text-sm text-[#e6edf3] placeholder-[#7d8898] focus:outline-none min-w-0" />
+          <button id="vs-chat-send-btn" type="button" class="imsg-send-btn shrink-0" title="Send">↑</button>
         </div>
       </div>
     </div>
@@ -8512,6 +8573,11 @@
       }
       if (viewName !== 'admin' && typeof lockAdminTab === 'function') {
         lockAdminTab();
+      }
+      if (viewName !== 'coder' && typeof isVersusRaceActive === 'function' && isVersusRaceActive()) {
+        if (typeof forfeitActiveVersusRace === 'function') {
+          forfeitActiveVersusRace({ silentReturn: true });
+        }
       }
       if (viewName !== 'coder' && typeof hideVersusRaceHud === 'function') {
         hideVersusRaceHud();
@@ -21729,21 +21795,23 @@
         stack.appendChild(bar);
       }
 
-      // Render Other & Ultimate Admin Chat Monitor notifications
+      // Render Other, Versus Chat & Ultimate Admin Chat Monitor notifications
       otherItems.forEach(on => {
         const card = document.createElement('div');
         const isChatMonitor = on.category === 'admin_chat_monitor';
         const isVersusNotif = on.category === 'versus_waiting';
+        const isVersusChatNotif = on.category === 'versus_chat';
         const isCollab = String(on.category || '').startsWith('collab');
-        card.className = `pointer-events-auto imsg-shell rounded-2xl border-2 px-3.5 py-3 shadow-2xl ${isChatMonitor ? 'border-[#facc15]/90' : (isVersusNotif ? 'border-[#facc15]/95' : (isCollab ? 'border-[#38bdf8]/85' : 'border-[#c084fc]/85'))}`;
+        card.className = `pointer-events-auto imsg-shell rounded-2xl border-2 px-3.5 py-3 shadow-2xl ${isChatMonitor ? 'border-[#facc15]/90' : (isVersusChatNotif ? 'border-[#1ee3cf]/95' : (isVersusNotif ? 'border-[#facc15]/95' : (isCollab ? 'border-[#38bdf8]/85' : 'border-[#c084fc]/85')))}`;
         card.style.background = isChatMonitor
           ? 'rgba(32, 22, 10, 0.97)'
-          : (isVersusNotif ? 'rgba(28, 22, 10, 0.97)' : (isCollab ? 'rgba(13, 24, 38, 0.96)' : 'rgba(24, 18, 36, 0.96)'));
+          : (isVersusChatNotif ? 'rgba(10, 26, 32, 0.97)' : (isVersusNotif ? 'rgba(28, 22, 10, 0.97)' : (isCollab ? 'rgba(13, 24, 38, 0.96)' : 'rgba(24, 18, 36, 0.96)')));
         card.style.backdropFilter = 'blur(16px)';
         card.setAttribute('data-other-notif', on.notifId);
         const timeLabel = formatChatDividerTime(on.createdAt, otherNotifState.serverTime || notifState.serverTime || Date.now());
         const collabId = on.meta && on.meta.collabId ? String(on.meta.collabId) : '';
         const versusMatchId = (isVersusNotif && on.meta && on.meta.matchId) ? String(on.meta.matchId) : '';
+        const versusChatMatchId = (isVersusChatNotif && on.meta && on.meta.matchId) ? String(on.meta.matchId) : '';
         const editCount = on.meta && Number(on.meta.editCount) > 1 ? Number(on.meta.editCount) : 0;
         const monFrom = on.meta && on.meta.fromUser ? String(on.meta.fromUser) : (on.actorUser || 'Player');
         const monTo = on.meta && on.meta.toUser ? String(on.meta.toUser) : '';
@@ -21757,7 +21825,7 @@
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[10px] font-bold uppercase tracking-wider shrink-0 ${isChatMonitor ? 'text-[#facc15]' : (isVersusNotif ? 'text-[#facc15]' : (isCollab ? 'text-[#38bdf8]' : 'text-[#c084fc]'))}">${isChatMonitor ? '🛡️ Chat Monitor' : (isVersusNotif ? '⚔️ Versus Race' : (isCollab ? '🤝 Collab · Other' : '🔔 Other'))}</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider shrink-0 ${isChatMonitor ? 'text-[#facc15]' : (isVersusChatNotif ? 'text-[#facc15]' : (isVersusNotif ? 'text-[#facc15]' : (isCollab ? 'text-[#38bdf8]' : 'text-[#c084fc]')))}">${isChatMonitor ? '🛡️ Chat Monitor' : (isVersusChatNotif ? '⚔️ Versus Chat' : (isVersusNotif ? '⚔️ Versus Race' : (isCollab ? '🤝 Collab · Other' : '🔔 Other')))}</span>
               <span class="text-[11px] text-[#9aa4b2] truncate">· ${escapeHtml(timeLabel)}</span>
             </div>
             <button type="button" class="onotif-close-btn w-6 h-6 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] text-xs font-bold inline-flex items-center justify-center shrink-0" aria-label="Close notification">✕</button>
@@ -21768,6 +21836,7 @@
           </div>
           ${collabId ? `<div class="mt-2.5 flex items-center gap-2"><button type="button" class="onotif-open-collab px-3 py-1 rounded-full bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">🤝 Open Collab</button></div>` : ''}
           ${versusMatchId ? `<div class="mt-2.5 flex items-center gap-2"><button type="button" class="onotif-join-versus px-3 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">${on.meta && on.meta.mode === 'multiplayer' ? '👥 Join Room!' : '⚔️ Join Race!'}</button></div>` : ''}
+          ${versusChatMatchId ? `<div class="mt-2.5 flex items-center gap-2"><button type="button" class="onotif-open-vchat px-3 py-1 rounded-full bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">💬 Open Versus Chat</button></div>` : ''}
           ${isChatMonitor ? `<div class="mt-2 flex items-center gap-2"><button type="button" class="onotif-open-admin px-3 py-1 rounded-full bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">🛡️ Inspect ${escapeHtml(monFrom)} in Admin</button></div>` : ''}
         `;
         card.querySelector('.onotif-close-btn')?.addEventListener('click', (e) => {
@@ -21780,6 +21849,14 @@
           e.stopPropagation();
           if (collabId && typeof openCollabInEditor === 'function') {
             openCollabInEditor(collabId);
+          }
+        });
+        card.querySelector('.onotif-open-vchat')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          clearNotifAutoClose('other:' + on.notifId);
+          dismissOtherNotification(on.notifId);
+          if (typeof openVersusChatFromNotification === 'function') {
+            openVersusChatFromNotification(on.meta || {});
           }
         });
         card.querySelector('.onotif-join-versus')?.addEventListener('click', (e) => {
@@ -23910,6 +23987,11 @@
               rosterEl.appendChild(chip);
             });
           }
+          const waitChatBtn = document.getElementById('btn-vs-waiting-chat');
+          if (waitChatBtn) {
+            if (players.length >= 2) waitChatBtn.classList.remove('hidden');
+            else waitChatBtn.classList.add('hidden');
+          }
         } else {
           banner.className = 'p-4 rounded-md bg-[#121f2e] border-2 border-[#1ee3cf] space-y-3';
           if (titleEl) titleEl.textContent = `Waiting for a 1v1 opponent on "${m.levelTitle}" (${m.difficulty})...`;
@@ -23917,6 +23999,7 @@
           if (startBtn) startBtn.classList.add('hidden');
           if (cancelBtn) cancelBtn.textContent = 'Cancel Search';
           if (rosterEl) rosterEl.classList.add('hidden');
+          document.getElementById('btn-vs-waiting-chat')?.classList.add('hidden');
         }
       } else {
         banner.classList.add('hidden');
@@ -24294,13 +24377,17 @@
           applyVersusAuraDelta(latest.matchId, myP.auraDelta, null);
         }
 
-        // Multiplayer: show winner banner while still letting remaining players finish for 2nd/3rd!
+        // Multiplayer: show winner banner while still letting remaining players finish so they don't end up last!
         if (isMp && latest.status === 'active' && latest.winnerKey && latest.winnerKey !== selfKey && !(myP && myP.finishMs > 0)) {
           const wBan = document.getElementById('vs-hud-winner-banner');
           const wTxt = document.getElementById('vs-hud-winner-text');
           const lostAmt = Math.abs(myP ? (myP.auraDelta || 0) : 0);
           if (wBan) wBan.classList.remove('hidden');
-          if (wTxt) wTxt.textContent = `🏆 ${latest.winnerUser || latest.winnerKey} finished 1st!${lostAmt > 0 ? ` (-${lostAmt.toLocaleString()} Aura)` : ''} Keep coding to claim 2nd / 3rd!`;
+          if (wTxt) {
+            wTxt.textContent = lostAmt > 0
+              ? `🏆 ${latest.winnerUser || latest.winnerKey} finished 1st! You are last place (-${lostAmt.toLocaleString()} Aura).`
+              : `🏆 ${latest.winnerUser || latest.winnerKey} finished 1st! Don't finish last or you lose Aura — middle places lose nothing!`;
+          }
         }
 
         // Refresh result modal live if already open (so Multiplayer standings update as others finish!)
@@ -24454,21 +24541,31 @@
       const delta = typeof info.auraDelta === 'number' ? info.auraDelta : (Number(info.auraAwarded) || 0);
 
       if (headEl) {
-        if (info.isWinner) {
+        if (info.gaveUp) {
+          headEl.textContent = '🏳️ YOU GAVE UP — YOU LOST';
+          headEl.className = 'text-base sm:text-lg font-extrabold text-rose-400 tracking-wide';
+        } else if (info.isWinner) {
           headEl.textContent = isMp ? '🏆 1ST PLACE — YOU WON!' : '🏆 YOU WON THE RACE!';
           headEl.className = 'text-base sm:text-lg font-extrabold text-[#facc15] tracking-wide';
+        } else if (isMp && delta === 0 && info.rank > 1) {
+          headEl.textContent = `🏁 FINISHED ${formatVersusRank(info.rank).toUpperCase()} — SAFE!`;
+          headEl.className = 'text-base sm:text-lg font-extrabold text-[#38bdf8] tracking-wide';
         } else {
-          headEl.textContent = (isMp && info.rank > 1) ? `🏁 FINISHED ${formatVersusRank(info.rank).toUpperCase()}` : '💀 YOU LOST THE RACE';
+          headEl.textContent = (isMp && info.rank > 1) ? `💀 LAST PLACE (${formatVersusRank(info.rank).toUpperCase()})` : '💀 YOU LOST THE RACE';
           headEl.className = 'text-base sm:text-lg font-extrabold text-rose-400 tracking-wide';
         }
       }
       if (sumEl) {
-        if (info.forfeitWin) {
-          sumEl.textContent = `${oppName} left the race — you win by forfeit on "${m.levelTitle}"!`;
+        if (info.gaveUp) {
+          sumEl.textContent = `You gave up on "${m.levelTitle}" — leaving or giving up counts as a loss!`;
+        } else if (info.forfeitWin) {
+          sumEl.textContent = `${oppName} left / gave up — you win by forfeit on "${m.levelTitle}"!`;
         } else if (info.isWinner) {
           sumEl.textContent = isMp
             ? `You beat ${players.length - 1} other player${players.length - 1 === 1 ? '' : 's'} on "${m.levelTitle}" (${m.difficulty})!`
             : `You beat ${oppName} on "${m.levelTitle}" (${m.difficulty})!`;
+        } else if (isMp && delta === 0) {
+          sumEl.textContent = `${m.winnerUser || oppName} finished 1st, and you finished ${formatVersusRank(info.rank)} — safe from losing Aura!`;
         } else {
           sumEl.textContent = `${m.winnerUser || oppName} finished "${m.levelTitle}" first!`;
         }
@@ -24477,18 +24574,27 @@
       renderVersusStandingsInResultModal(m);
 
       if (auraBox && auraTotEl && auraDetEl) {
-        if (delta >= 0) {
+        if (delta > 0) {
           auraBox.className = 'p-3.5 rounded bg-[#102421] border-2 border-[#1ee3cf] text-center space-y-1';
           auraTotEl.className = 'text-xl font-extrabold text-[#1ee3cf]';
           auraTotEl.textContent = `+${delta.toLocaleString()} Aura`;
           auraDetEl.textContent = info.speedBonusPct > 0
             ? `${(info.baseAura || 0).toLocaleString()} Base (${m.difficulty}) + ${info.speedBonusPct}% Speed Bonus!`
             : `${(info.baseAura || 0).toLocaleString()} Base Win Reward (${m.difficulty})`;
-        } else {
+        } else if (delta < 0) {
           auraBox.className = 'p-3.5 rounded bg-rose-950/60 border-2 border-rose-500 text-center space-y-1';
           auraTotEl.className = 'text-xl font-extrabold text-rose-400';
           auraTotEl.textContent = `${delta.toLocaleString()} Aura`;
-          auraDetEl.textContent = `You lost as much Aura as ${m.winnerUser || oppName} won!`;
+          auraDetEl.textContent = info.gaveUp
+            ? 'You gave up / left the race and lost Aura!'
+            : (isMp ? `Last place — you lost as much Aura as ${m.winnerUser || '1st place'} won!` : `You lost as much Aura as ${m.winnerUser || oppName} won!`);
+        } else {
+          auraBox.className = 'p-3.5 rounded bg-[#111c2b] border-2 border-[#38bdf8]/70 text-center space-y-1';
+          auraTotEl.className = 'text-xl font-extrabold text-[#38bdf8]';
+          auraTotEl.textContent = '0 Aura';
+          auraDetEl.textContent = isMp
+            ? 'Middle place — you gain nothing and lose nothing! Only 1st wins and last place loses.'
+            : (info.gaveUp ? 'You forfeited the race (loss recorded)!' : 'No Aura change.');
         }
       }
 
@@ -24552,19 +24658,543 @@
     });
     document.getElementById('vs-level-search')?.addEventListener('input', renderVersusLevelsGrid);
     document.getElementById('vs-diff-filter')?.addEventListener('change', renderVersusLevelsGrid);
-    document.getElementById('btn-vs-forfeit')?.addEventListener('click', async () => {
+    async function forfeitActiveVersusRace(opts = {}) {
       const m = versusState.activeMatch;
-      if (!m || !m.matchId) { hideVersusRaceHud(); switchView('versus'); return; }
+      if (!m || !m.matchId) {
+        hideVersusRaceHud();
+        if (!opts.silentReturn) switchView('versus');
+        return;
+      }
+      if (versusState.finishedHandledId === m.matchId) {
+        if (!opts.silentReturn) switchView('versus');
+        return;
+      }
       const mid = m.matchId;
       versusState.finishedHandledId = mid;
       versusState.activeMatch = null;
+      closeVersusChatModal();
       if (state.status === 'running' && typeof stopExecution === 'function') stopExecution();
       hideVersusRaceHud();
       const res = await chatApiCall('versusCancel', { matchId: mid }, 'account', 2);
-      if (res && res.ok && typeof res.auraDelta === 'number' && res.auraDelta !== 0) {
-        applyVersusAuraDelta(mid, res.auraDelta, (typeof res.myNewAura === 'number') ? res.myNewAura : null);
+      const finalMatch = (res && res.match) ? res.match : m;
+      const delta = (res && typeof res.auraDelta === 'number') ? res.auraDelta : 0;
+      if (delta !== 0) {
+        applyVersusAuraDelta(mid, delta, (res && typeof res.myNewAura === 'number') ? res.myNewAura : null);
       }
-      switchView('versus');
+      if (!opts.silentReturn) {
+        showVersusResultModal({
+          isWinner: false,
+          gaveUp: true,
+          rank: 0,
+          forfeitWin: false,
+          match: finalMatch,
+          myTimeMs: 0,
+          oppTimeMs: 0,
+          auraDelta: delta,
+          baseAura: getVersusBaseAuraForDifficulty(finalMatch.difficulty),
+          speedBonusPct: 0
+        });
+      }
+    }
+
+    document.getElementById('btn-vs-forfeit')?.addEventListener('click', () => {
+      forfeitActiveVersusRace({ silentReturn: false, gaveUp: true });
+    });
+
+    window.addEventListener('pagehide', () => {
+      const m = versusState.activeMatch;
+      if (m && m.status === 'active' && m.matchId && versusState.finishedHandledId !== m.matchId && CLOUD_API_URL) {
+        try {
+          const payload = JSON.stringify({
+            action: 'versusCancel',
+            matchId: m.matchId,
+            username: accountState.username || '',
+            nameKey: normalizeNameKey(accountState.username),
+            ownerToken: accountState.ownerToken || '',
+            pin: accountState.pin || ''
+          });
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon(CLOUD_API_URL, new Blob([payload], { type: 'text/plain;charset=utf-8' }));
+          }
+        } catch (_) {}
+      }
+    });
+
+    // =========================================================================
+    // 14B. VERSUS CHAT (MATCH-ONLY GROUP + INDIVIDUAL DMS WITH ALL CHAT FEATURES)
+    // =========================================================================
+    const versusChatState = {
+      matchId: '',
+      channel: 'group',     // 'group' | 'dm'
+      dmTargetKey: '',
+      dmTargetUser: '',
+      messages: [],
+      seenIds: {},
+      unreadCount: 0,
+      pollTimer: null,
+      emojiCat: 'smileys',
+      voiceRec: { recorder: null, stream: null, chunks: [], startedAt: 0, timerId: null, discardOnStop: false }
+    };
+
+    function setVersusChatError(msg) {
+      const el = document.getElementById('vs-chat-error');
+      if (!el) return;
+      if (!msg) { el.textContent = ''; el.classList.add('hidden'); return; }
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function updateVersusChatUnreadBadge() {
+      const b = document.getElementById('vs-chat-unread-badge');
+      if (!b) return;
+      if (versusChatState.unreadCount > 0) {
+        b.textContent = String(versusChatState.unreadCount);
+        b.classList.remove('hidden');
+      } else {
+        b.classList.add('hidden');
+      }
+    }
+
+    function stopVersusChatVoiceRecording(discard = false) {
+      const vr = versusChatState.voiceRec;
+      if (vr.timerId) { clearInterval(vr.timerId); vr.timerId = null; }
+      vr.discardOnStop = !!discard;
+      if (vr.recorder && vr.recorder.state !== 'inactive') {
+        try { vr.recorder.stop(); } catch (_) {}
+      } else {
+        if (vr.stream) {
+          vr.stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+          vr.stream = null;
+        }
+        document.getElementById('vs-chat-voice-bar')?.classList.add('hidden');
+        document.getElementById('vs-chat-voice-btn')?.classList.remove('recording');
+      }
+    }
+
+    function closeVersusChatModal() {
+      stopVersusChatVoiceRecording(true);
+      document.getElementById('vs-chat-emoji-popover')?.classList.add('hidden');
+      document.getElementById('versus-chat-modal')?.classList.add('hidden');
+      if (versusChatState.pollTimer) {
+        clearInterval(versusChatState.pollTimer);
+        versusChatState.pollTimer = null;
+      }
+    }
+
+    function renderVersusChatChannels() {
+      const wrap = document.getElementById('vs-chat-channels');
+      const head = document.getElementById('vs-chat-header-title');
+      if (!wrap) return;
+      const m = versusState.activeMatch;
+      if (!m) { wrap.innerHTML = ''; return; }
+      const selfKey = normalizeNameKey(accountState.username);
+      const others = getVersusMatchParticipants(m).filter(p => p && normalizeNameKey(p.key) !== selfKey);
+
+      wrap.innerHTML = '';
+      // 1. Match Group channel button
+      const grpBtn = document.createElement('button');
+      grpBtn.type = 'button';
+      const grpActive = versusChatState.channel === 'group';
+      grpBtn.className = grpActive
+        ? 'px-2.5 py-1 rounded-full bg-[#facc15] text-[#0b0e14] font-extrabold text-[11px]'
+        : 'px-2.5 py-1 rounded-full bg-[#1a1f29] hover:bg-[#272f3d] text-[#e6edf3] font-bold text-[11px] border border-[#2b3240]';
+      grpBtn.textContent = `👥 Match Group (${others.length + 1})`;
+      grpBtn.addEventListener('click', () => {
+        versusChatState.channel = 'group';
+        versusChatState.dmTargetKey = '';
+        versusChatState.dmTargetUser = '';
+        renderVersusChatChannels();
+        renderVersusChatThread(true);
+      });
+      wrap.appendChild(grpBtn);
+
+      // 2. Individual opponent DM buttons (STRICTLY players in THIS match only!)
+      others.forEach(p => {
+        const pk = normalizeNameKey(p.key);
+        const isAct = versusChatState.channel === 'dm' && versusChatState.dmTargetKey === pk;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = isAct
+          ? 'px-2.5 py-1 rounded-full bg-[#1ee3cf] text-[#0b0e14] font-extrabold text-[11px]'
+          : 'px-2.5 py-1 rounded-full bg-[#1a1f29] hover:bg-[#272f3d] text-[#cbd5e1] font-bold text-[11px] border border-[#2b3240]';
+        b.textContent = `💬 ${p.user || p.key}`;
+        b.addEventListener('click', () => {
+          versusChatState.channel = 'dm';
+          versusChatState.dmTargetKey = pk;
+          versusChatState.dmTargetUser = p.user || p.key;
+          renderVersusChatChannels();
+          renderVersusChatThread(true);
+        });
+        wrap.appendChild(b);
+      });
+
+      if (head) {
+        head.textContent = versusChatState.channel === 'group'
+          ? `Match Group · ${m.roomName || m.levelTitle || 'Versus'}`
+          : `Private DM with ${versusChatState.dmTargetUser || versusChatState.dmTargetKey}`;
+      }
+    }
+
+    function renderVersusChatThread(scrollBottom = false) {
+      const el = document.getElementById('vs-chat-thread');
+      if (!el) return;
+      const selfKey = normalizeNameKey(accountState.username);
+      const filtered = (versusChatState.messages || []).filter(msg => {
+        if (!msg) return false;
+        if (versusChatState.channel === 'group') return msg.channel === 'group';
+        return msg.channel === 'dm' && (
+          (msg.fromKey === selfKey && msg.toKey === versusChatState.dmTargetKey) ||
+          (msg.fromKey === versusChatState.dmTargetKey && msg.toKey === selfKey)
+        );
+      });
+
+      el.innerHTML = '';
+      if (filtered.length === 0) {
+        el.innerHTML = `<div class="py-10 text-center text-xs text-[#9aa4b2]">${versusChatState.channel === 'group' ? 'No messages in Match Group yet — say hi or send an emoji, photo, or voice message!' : `No private messages with ${escapeHtml(versusChatState.dmTargetUser || 'this player')} yet.`}</div>`;
+        return;
+      }
+
+      filtered.forEach(msg => {
+        const isMe = normalizeNameKey(msg.fromKey) === selfKey;
+        const row = document.createElement('div');
+        row.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'} gap-0.5`;
+
+        const meta = document.createElement('div');
+        meta.className = 'text-[10px] text-[#9aa4b2] px-1';
+        const timeStr = typeof formatChatDividerTime === 'function' ? formatChatDividerTime(msg.createdAt, Date.now()) : '';
+        meta.textContent = `${isMe ? 'You' : (msg.fromUser || msg.fromKey)}${timeStr ? ' · ' + timeStr : ''}`;
+        row.appendChild(meta);
+
+        const bubble = document.createElement('div');
+        bubble.className = `imsg-bubble ${isMe ? 'imsg-bubble-me imsg-tail' : 'imsg-bubble-them imsg-tail'}`;
+
+        if (msg.media && msg.media.type === 'image' && msg.media.dataUrl) {
+          const imgWrap = document.createElement('div');
+          imgWrap.className = 'space-y-1.5';
+          const img = document.createElement('img');
+          img.src = msg.media.dataUrl;
+          img.alt = 'Shared image';
+          img.className = 'max-w-[240px] max-h-[220px] rounded-lg border border-black/30 cursor-pointer';
+          imgWrap.appendChild(img);
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'px-2 py-0.5 rounded bg-black/30 hover:bg-black/50 text-[10px] font-bold';
+          copyBtn.textContent = '📋 Copy Image';
+          copyBtn.addEventListener('click', () => {
+            if (typeof copyChatImageToClipboard === 'function') copyChatImageToClipboard(msg.media.dataUrl, copyBtn);
+          });
+          imgWrap.appendChild(copyBtn);
+          bubble.appendChild(imgWrap);
+        } else if (msg.media && msg.media.type === 'audio' && msg.media.voiceId) {
+          const vWrap = document.createElement('div');
+          vWrap.className = 'flex items-center gap-2';
+          const playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'px-2.5 py-1 rounded-full bg-black/25 hover:bg-black/40 text-xs font-extrabold';
+          playBtn.textContent = `▶ 🎤 Voice (${formatVoiceClock(msg.media.durationSec || 0)})`;
+          const audioEl = document.createElement('audio');
+          audioEl.controls = true;
+          audioEl.className = 'hidden h-8 max-w-[200px]';
+          playBtn.addEventListener('click', async () => {
+            const vid = msg.media.voiceId;
+            window._voiceAudioCache = window._voiceAudioCache || {};
+            if (!window._voiceAudioCache[vid]) {
+              playBtn.textContent = '⏳ Loading voice...';
+              const r = await chatApiCall('getVoiceAudio', { voiceId: vid }, 'account', 2);
+              if (r && r.ok && r.dataUrl) {
+                window._voiceAudioCache[vid] = r.dataUrl;
+              } else {
+                playBtn.textContent = '⚠️ Voice unavailable';
+                return;
+              }
+            }
+            audioEl.src = window._voiceAudioCache[vid];
+            audioEl.classList.remove('hidden');
+            playBtn.classList.add('hidden');
+            try { audioEl.play(); } catch (_) {}
+          });
+          vWrap.appendChild(playBtn);
+          vWrap.appendChild(audioEl);
+          bubble.appendChild(vWrap);
+        }
+
+        if (msg.text) {
+          const txtDiv = document.createElement('div');
+          txtDiv.textContent = msg.text;
+          bubble.appendChild(txtDiv);
+        }
+        row.appendChild(bubble);
+        el.appendChild(row);
+      });
+
+      if (scrollBottom) {
+        el.scrollTop = el.scrollHeight;
+      }
+    }
+
+    async function fetchVersusChatMessages(scrollBottom = false) {
+      const m = versusState.activeMatch;
+      if (!m || !m.matchId) return;
+      const res = await chatApiCall('versusChatList', { matchId: m.matchId }, 'account', 1);
+      if (!res || !res.ok || !Array.isArray(res.messages)) return;
+      const prevLen = versusChatState.messages.length;
+      versusChatState.messages = res.messages;
+      const isOpen = !document.getElementById('versus-chat-modal')?.classList.contains('hidden');
+      const selfKey = normalizeNameKey(accountState.username);
+      res.messages.forEach(msg => {
+        if (!msg || !msg.msgId) return;
+        if (!versusChatState.seenIds[msg.msgId]) {
+          versusChatState.seenIds[msg.msgId] = true;
+          if (!isOpen && normalizeNameKey(msg.fromKey) !== selfKey) {
+            versusChatState.unreadCount++;
+          }
+        }
+      });
+      if (isOpen) {
+        versusChatState.unreadCount = 0;
+        renderVersusChatThread(scrollBottom || res.messages.length > prevLen);
+      }
+      updateVersusChatUnreadBadge();
+    }
+
+    async function openVersusChatModal(channel = 'group', dmKey = '', dmUser = '') {
+      const m = versusState.activeMatch;
+      if (!m || !m.matchId) return;
+      if (versusChatState.matchId !== m.matchId) {
+        versusChatState.matchId = m.matchId;
+        versusChatState.messages = [];
+        versusChatState.seenIds = {};
+        versusChatState.unreadCount = 0;
+      }
+      versusChatState.channel = (channel === 'dm' && dmKey) ? 'dm' : 'group';
+      versusChatState.dmTargetKey = versusChatState.channel === 'dm' ? normalizeNameKey(dmKey) : '';
+      versusChatState.dmTargetUser = versusChatState.channel === 'dm' ? (dmUser || dmKey) : '';
+      versusChatState.unreadCount = 0;
+      updateVersusChatUnreadBadge();
+      setVersusChatError('');
+      renderVersusChatChannels();
+      renderVersusChatThread(true);
+      document.getElementById('versus-chat-modal')?.classList.remove('hidden');
+      document.getElementById('vs-chat-input')?.focus();
+      await fetchVersusChatMessages(true);
+      if (versusChatState.pollTimer) clearInterval(versusChatState.pollTimer);
+      versusChatState.pollTimer = setInterval(() => {
+        const open = !document.getElementById('versus-chat-modal')?.classList.contains('hidden');
+        if (!open || !versusState.activeMatch) return;
+        fetchVersusChatMessages(false);
+      }, 1800);
+    }
+
+    async function openVersusChatFromNotification(meta) {
+      if (!meta || !meta.matchId) return;
+      if (!versusState.activeMatch || versusState.activeMatch.matchId !== meta.matchId) {
+        setVersusStatusMsg('Open your active Versus match to chat with players in it!', 'info');
+        return;
+      }
+      if (meta.channel === 'dm' && meta.fromKey) {
+        await openVersusChatModal('dm', meta.fromKey, meta.fromUser || meta.fromKey);
+      } else {
+        await openVersusChatModal('group', '', '');
+      }
+    }
+
+    async function sendVersusChatMessage(mediaObj = null) {
+      const m = versusState.activeMatch;
+      if (!m || !m.matchId) return;
+      const inp = document.getElementById('vs-chat-input');
+      const text = inp ? inp.value.trim() : '';
+      if (!text && !mediaObj) return;
+      if (inp) inp.value = '';
+      setVersusChatError('');
+      const res = await chatApiCall('versusChatSend', {
+        matchId: m.matchId,
+        channel: versusChatState.channel,
+        toKey: versusChatState.channel === 'dm' ? versusChatState.dmTargetKey : '',
+        toUser: versusChatState.channel === 'dm' ? versusChatState.dmTargetUser : '',
+        text,
+        media: mediaObj || null
+      }, 'account', 2);
+      if (!res || !res.ok) {
+        const err = (res && res.error) || 'send_failed';
+        setVersusChatError(err === 'recipient_not_in_match' ? 'You can only chat with players in this Versus match!' : `Could not send message (${err}).`);
+        return;
+      }
+      if (res.message) {
+        versusChatState.seenIds[res.message.msgId] = true;
+        versusChatState.messages.push(res.message);
+        renderVersusChatThread(true);
+      }
+    }
+
+    function renderVersusChatEmojiPicker() {
+      const catsEl = document.getElementById('vs-chat-emoji-cats');
+      const gridEl = document.getElementById('vs-chat-emoji-grid');
+      if (!catsEl || !gridEl || typeof APPLE_EMOJI_CATEGORIES === 'undefined') return;
+      catsEl.innerHTML = '';
+      APPLE_EMOJI_CATEGORIES.forEach(cat => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = cat.id === versusChatState.emojiCat
+          ? 'px-2 py-1 rounded bg-[#1ee3cf] text-[#0b0e14] text-sm font-bold shrink-0'
+          : 'px-2 py-1 rounded bg-[#0d1016] hover:bg-[#272f3d] text-sm shrink-0';
+        b.title = cat.label || cat.id;
+        b.textContent = cat.icon || '😀';
+        b.addEventListener('click', () => {
+          versusChatState.emojiCat = cat.id;
+          renderVersusChatEmojiPicker();
+        });
+        catsEl.appendChild(b);
+      });
+      const activeCat = APPLE_EMOJI_CATEGORIES.find(c => c.id === versusChatState.emojiCat) || APPLE_EMOJI_CATEGORIES[0];
+      gridEl.innerHTML = '';
+      (activeCat && Array.isArray(activeCat.emojis) ? activeCat.emojis : []).forEach(em => {
+        const eb = document.createElement('button');
+        eb.type = 'button';
+        eb.className = 'p-1 rounded hover:bg-[#272f3d] transition';
+        eb.textContent = em;
+        eb.addEventListener('click', () => {
+          const inp = document.getElementById('vs-chat-input');
+          if (inp) { inp.value += em; inp.focus(); }
+        });
+        gridEl.appendChild(eb);
+      });
+    }
+
+    async function toggleVersusChatVoiceRecording() {
+      const vr = versusChatState.voiceRec;
+      if (vr.recorder && vr.recorder.state !== 'inactive') {
+        stopVersusChatVoiceRecording(false);
+        return;
+      }
+      document.getElementById('vs-chat-emoji-popover')?.classList.add('hidden');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        setVersusChatError('Voice messages are not supported in this browser.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        let mimeType = '';
+        ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].forEach(mt => {
+          if (!mimeType && typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(mt)) mimeType = mt;
+        });
+        const recorder = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: 12000 } : { audioBitsPerSecond: 12000 });
+        vr.recorder = recorder;
+        vr.stream = stream;
+        vr.chunks = [];
+        vr.startedAt = Date.now();
+        vr.discardOnStop = false;
+        recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) vr.chunks.push(ev.data); };
+        recorder.onstop = () => {
+          if (vr.timerId) { clearInterval(vr.timerId); vr.timerId = null; }
+          if (vr.stream) { vr.stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} }); vr.stream = null; }
+          document.getElementById('vs-chat-voice-bar')?.classList.add('hidden');
+          document.getElementById('vs-chat-voice-btn')?.classList.remove('recording');
+          const discard = vr.discardOnStop;
+          const durSec = Math.max(1, Math.round((Date.now() - vr.startedAt) / 1000));
+          const chunks = vr.chunks.slice();
+          vr.chunks = [];
+          vr.recorder = null;
+          if (discard || chunks.length === 0) return;
+          const blob = new Blob(chunks, { type: mimeType || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onload = async () => {
+            const dataUrl = String(reader.result || '');
+            if (!dataUrl) return;
+            const CHUNK_SIZE = 42000;
+            const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
+            const voiceId = 'vv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+            setVersusChatError(`Uploading voice (${formatVoiceClock(durSec)})...`);
+            for (let ci = 0; ci < totalChunks; ci++) {
+              const r = await chatApiCall('uploadVoiceChunk', {
+                voiceId, chunkIndex: ci, totalChunks,
+                data: dataUrl.slice(ci * CHUNK_SIZE, (ci + 1) * CHUNK_SIZE)
+              }, 'account', 3);
+              if (!r || !r.ok) { setVersusChatError('Could not upload voice message.'); return; }
+            }
+            window._voiceAudioCache = window._voiceAudioCache || {};
+            window._voiceAudioCache[voiceId] = dataUrl;
+            setVersusChatError('');
+            sendVersusChatMessage({ type: 'audio', voiceId, totalChunks, durationSec: durSec });
+          };
+          reader.readAsDataURL(blob);
+        };
+        recorder.start(250);
+        document.getElementById('vs-chat-voice-bar')?.classList.remove('hidden');
+        document.getElementById('vs-chat-voice-btn')?.classList.add('recording');
+        vr.timerId = setInterval(() => {
+          const tEl = document.getElementById('vs-chat-voice-timer');
+          if (tEl) tEl.textContent = `Recording voice ${formatVoiceClock((Date.now() - vr.startedAt) / 1000)}`;
+        }, 250);
+      } catch (_) {
+        setVersusChatError('Microphone permission denied.');
+      }
+    }
+
+    // Versus Chat Event Listeners
+    document.getElementById('btn-vs-open-chat')?.addEventListener('click', () => openVersusChatModal('group'));
+    document.getElementById('btn-vs-waiting-chat')?.addEventListener('click', () => openVersusChatModal('group'));
+    document.getElementById('btn-vs-chat-close')?.addEventListener('click', closeVersusChatModal);
+    document.getElementById('vs-chat-send-btn')?.addEventListener('click', () => sendVersusChatMessage(null));
+    document.getElementById('vs-chat-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendVersusChatMessage(null); }
+    });
+    document.getElementById('vs-chat-emoji-btn')?.addEventListener('click', () => {
+      const pop = document.getElementById('vs-chat-emoji-popover');
+      if (!pop) return;
+      const willOpen = pop.classList.contains('hidden');
+      pop.classList.toggle('hidden');
+      if (willOpen) renderVersusChatEmojiPicker();
+    });
+    document.getElementById('vs-chat-photo-btn')?.addEventListener('click', () => {
+      document.getElementById('vs-chat-photo-input')?.click();
+    });
+    document.getElementById('vs-chat-photo-input')?.addEventListener('change', (e) => {
+      const file = e.target && e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file || typeof compressChatImageFile !== 'function') return;
+      compressChatImageFile(file, (dataUrl) => {
+        if (dataUrl) sendVersusChatMessage({ type: 'image', dataUrl });
+      });
+    });
+    // Paste image directly into Versus Chat composer!
+    document.getElementById('vs-chat-input')?.addEventListener('paste', (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items || typeof compressChatImageFile !== 'function') return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type && items[i].type.startsWith('image/')) {
+          const f = items[i].getAsFile();
+          if (f) {
+            e.preventDefault();
+            compressChatImageFile(f, (dataUrl) => {
+              if (dataUrl) sendVersusChatMessage({ type: 'image', dataUrl });
+            });
+            return;
+          }
+        }
+      }
+    });
+    // Drag & Drop image onto Versus Chat thread!
+    const vsChatThreadEl = document.getElementById('vs-chat-thread');
+    if (vsChatThreadEl) {
+      vsChatThreadEl.addEventListener('dragover', (e) => { e.preventDefault(); });
+      vsChatThreadEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file && file.type && file.type.startsWith('image/') && typeof compressChatImageFile === 'function') {
+          compressChatImageFile(file, (dataUrl) => {
+            if (dataUrl) sendVersusChatMessage({ type: 'image', dataUrl });
+          });
+        }
+      });
+    }
+    document.getElementById('vs-chat-voice-btn')?.addEventListener('click', toggleVersusChatVoiceRecording);
+    document.getElementById('vs-chat-voice-send')?.addEventListener('click', () => stopVersusChatVoiceRecording(false));
+    document.getElementById('vs-chat-voice-cancel')?.addEventListener('click', () => stopVersusChatVoiceRecording(true));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const vc = document.getElementById('versus-chat-modal');
+        if (vc && !vc.classList.contains('hidden')) closeVersusChatModal();
+      }
     });
     ['btn-vs-res-close', 'btn-vs-res-lobby'].forEach(id => {
       document.getElementById(id)?.addEventListener('click', () => {

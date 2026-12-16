@@ -976,32 +976,234 @@ function applyVersusAuraDeltaOnServer_(targetKey, targetUser, delta) {
   }
 }
 
+function getVersusChatSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('VersusChat');
+  if (!sh) {
+    sh = ss.insertSheet('VersusChat');
+    sh.appendRow(['msgId', 'matchId', 'channel', 'fromKey', 'fromUser', 'toKey', 'toUser', 'text', 'createdAt', 'mediaJson']);
+  }
+  return sh;
+}
+
+function getCachedVersusChat_(matchId) {
+  if (!matchId) return null;
+  try {
+    const raw = CacheService.getScriptCache().get('VERSUS_CHAT_' + matchId);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function cacheVersusChat_(matchId, msgs) {
+  if (!matchId || !Array.isArray(msgs)) return;
+  try {
+    const trimmed = msgs.slice(-80);
+    const str = JSON.stringify(trimmed);
+    if (str.length < 90000) {
+      CacheService.getScriptCache().put('VERSUS_CHAT_' + matchId, str, 300);
+    }
+  } catch (_) {}
+}
+
+function loadVersusChatMessages_(matchId) {
+  const cached = getCachedVersusChat_(matchId);
+  if (cached) return cached;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('VersusChat');
+  const out = [];
+  if (sh && sh.getLastRow() >= 2) {
+    const rows = sh.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][1] || '').trim() !== matchId) continue;
+      let mediaObj = null;
+      if (rows[i][9]) {
+        try { mediaObj = JSON.parse(String(rows[i][9])); } catch (_) { mediaObj = null; }
+      }
+      out.push({
+        msgId: String(rows[i][0] || '').trim(),
+        matchId: matchId,
+        channel: String(rows[i][2] || 'group').trim().toLowerCase() === 'dm' ? 'dm' : 'group',
+        fromKey: normalizeName_(rows[i][3]),
+        fromUser: String(rows[i][4] || rows[i][3] || '').trim(),
+        toKey: normalizeName_(rows[i][5]),
+        toUser: String(rows[i][6] || '').trim(),
+        text: String(rows[i][7] || ''),
+        createdAt: Number(rows[i][8]) || 0,
+        media: mediaObj
+      });
+    }
+  }
+  cacheVersusChat_(matchId, out);
+  return out;
+}
+
+function getVersusMatchStake_(m) {
+  if (!m) return 0;
+  const players = Array.isArray(m.players) ? m.players : [];
+  for (let i = 0; i < players.length; i++) {
+    if (Number(players[i].auraDelta) > 0) return Math.round(Number(players[i].auraDelta));
+  }
+  if (Number(m.p1Aura) > 0) return Math.round(Number(m.p1Aura));
+  if (Number(m.p2Aura) > 0) return Math.round(Number(m.p2Aura));
+  return 0;
+}
+
+function syncVersusLegacyAuraCols_(m) {
+  if (!m || !Array.isArray(m.players)) return;
+  const p1Obj = m.players.find(function (p) { return normalizeName_(p.key) === m.p1Key; });
+  const p2Obj = m.players.find(function (p) { return normalizeName_(p.key) === m.p2Key; });
+  if (p1Obj) m.p1Aura = Number(p1Obj.auraDelta) || 0;
+  if (p2Obj) m.p2Aura = Number(p2Obj.auraDelta) || 0;
+}
+
+// Award 1st place winner immediately; settle losers according to mode:
+// - 1v1 (2 players): loser immediately loses -winAura.
+// - Multiplayer (3-10 players): ONLY 1st wins +winAura, ONLY last place (or anyone who gave up/left) loses -winAura,
+//   and everyone in between gets 0 and loses 0!
 function settleVersusAuraForMatch_(m, winnerKey, winAura) {
-  const wKey = normalizeName_(winnerKey);
-  const stake = Math.max(0, Math.round(Number(winAura) || 0));
+  const wKey = normalizeName_(winnerKey || (m && m.winnerKey));
+  const stake = Math.max(0, Math.round(Number(winAura) || getVersusMatchStake_(m)));
   const settledMap = {};
   if (!m || !wKey || stake <= 0) return settledMap;
   if (!Array.isArray(m.players) || m.players.length === 0) {
     m.players = normalizeVersusPlayers_(m);
   }
-  for (let i = 0; i < m.players.length; i++) {
-    const p = m.players[i];
-    if (!p || !p.key || p.auraApplied) continue;
-    const isWin = normalizeName_(p.key) === wKey;
-    const delta = isWin ? stake : -stake;
-    const res = applyVersusAuraDeltaOnServer_(p.key, p.user, delta);
-    p.auraDelta = delta;
-    p.auraApplied = true;
-    settledMap[normalizeName_(p.key)] = {
-      auraDelta: delta,
-      actualDelta: res.actualDelta,
-      newAura: res.newAura
-    };
+
+  // 1. Always award +stake to 1st place winner once
+  const winP = m.players.find(function (p) { return p && normalizeName_(p.key) === wKey; });
+  if (winP && !winP.auraApplied) {
+    const wRes = applyVersusAuraDeltaOnServer_(winP.key, winP.user, stake);
+    winP.auraDelta = stake;
+    winP.auraApplied = true;
+    settledMap[normalizeName_(winP.key)] = { auraDelta: stake, actualDelta: wRes.actualDelta, newAura: wRes.newAura };
   }
-  const p1Obj = m.players.find(function (p) { return normalizeName_(p.key) === m.p1Key; });
-  const p2Obj = m.players.find(function (p) { return normalizeName_(p.key) === m.p2Key; });
-  if (p1Obj) m.p1Aura = p1Obj.auraDelta;
-  if (p2Obj) m.p2Aura = p2Obj.auraDelta;
+
+  const isMulti3Plus = (m.mode === 'multiplayer' && m.players.length >= 3);
+  if (!isMulti3Plus) {
+    // 1v1 (or 2-player Multiplayer): the other player IS last place -> deduct -stake immediately
+    for (let i = 0; i < m.players.length; i++) {
+      const p = m.players[i];
+      if (!p || !p.key || p.auraApplied || normalizeName_(p.key) === wKey) continue;
+      const lRes = applyVersusAuraDeltaOnServer_(p.key, p.user, -stake);
+      p.auraDelta = -stake;
+      p.auraApplied = true;
+      settledMap[normalizeName_(p.key)] = { auraDelta: -stake, actualDelta: lRes.actualDelta, newAura: lRes.newAura };
+    }
+    syncVersusLegacyAuraCols_(m);
+    return settledMap;
+  }
+
+  // 2. Multiplayer (3-10 players):
+  // Any player who gave up / left (forfeited) immediately loses -stake!
+  const forfeitedList = m.players.filter(function (p) { return p && p.forfeited && normalizeName_(p.key) !== wKey; });
+  forfeitedList.forEach(function (p) {
+    if (!p.auraApplied) {
+      const fRes = applyVersusAuraDeltaOnServer_(p.key, p.user, -stake);
+      p.auraDelta = -stake;
+      p.auraApplied = true;
+      settledMap[normalizeName_(p.key)] = { auraDelta: -stake, actualDelta: fRes.actualDelta, newAura: fRes.newAura };
+    }
+  });
+
+  const nonForfeited = m.players.filter(function (p) { return p && !p.forfeited; });
+  const unfinished = nonForfeited.filter(function (p) { return (Number(p.finishMs) || 0) <= 0; });
+  const finishedNonWin = nonForfeited.filter(function (p) { return (Number(p.finishMs) || 0) > 0 && normalizeName_(p.key) !== wKey; });
+
+  if (forfeitedList.length > 0) {
+    // Someone already forfeited (lost at the bottom!) -> every non-forfeited finisher after 1st is in between: 0 Aura!
+    finishedNonWin.forEach(function (p) {
+      if (!p.auraApplied) {
+        p.auraDelta = 0;
+        p.auraApplied = true;
+        settledMap[normalizeName_(p.key)] = { auraDelta: 0, actualDelta: 0, newAura: null };
+      }
+    });
+    if (m.status === 'finished') {
+      unfinished.forEach(function (p) {
+        if (!p.auraApplied) {
+          p.auraDelta = 0;
+          p.auraApplied = true;
+          settledMap[normalizeName_(p.key)] = { auraDelta: 0, actualDelta: 0, newAura: null };
+        }
+      });
+    }
+  } else {
+    // Nobody forfeited -> ONLY the single last person loses -stake; everyone between 1st and last gets 0 & loses 0!
+    if (unfinished.length >= 2 && m.status !== 'finished') {
+      // Every non-winner who already finished is guaranteed NOT last -> 0 Aura!
+      finishedNonWin.forEach(function (p) {
+        if (!p.auraApplied) {
+          p.auraDelta = 0;
+          p.auraApplied = true;
+          settledMap[normalizeName_(p.key)] = { auraDelta: 0, actualDelta: 0, newAura: null };
+        }
+      });
+    } else if (unfinished.length === 1) {
+      // N-1 players finished -> every finished non-winner gets 0; the 1 remaining player IS LAST -> -stake!
+      finishedNonWin.forEach(function (p) {
+        if (!p.auraApplied) {
+          p.auraDelta = 0;
+          p.auraApplied = true;
+          settledMap[normalizeName_(p.key)] = { auraDelta: 0, actualDelta: 0, newAura: null };
+        }
+      });
+      const lastP = unfinished[0];
+      if (lastP && !lastP.auraApplied) {
+        const lRes = applyVersusAuraDeltaOnServer_(lastP.key, lastP.user, -stake);
+        lastP.auraDelta = -stake;
+        lastP.auraApplied = true;
+        settledMap[normalizeName_(lastP.key)] = { auraDelta: -stake, actualDelta: lRes.actualDelta, newAura: lRes.newAura };
+      }
+    } else if (unfinished.length === 0) {
+      // All N players completed -> highest rank is LAST (-stake), all others 2..(N-1) get 0!
+      let lastP = null;
+      finishedNonWin.forEach(function (p) {
+        if (!lastP || (Number(p.rank) || 0) > (Number(lastP.rank) || 0)) lastP = p;
+      });
+      finishedNonWin.forEach(function (p) {
+        if (p.auraApplied) return;
+        if (lastP && p === lastP) {
+          const lRes = applyVersusAuraDeltaOnServer_(p.key, p.user, -stake);
+          p.auraDelta = -stake;
+          p.auraApplied = true;
+          settledMap[normalizeName_(p.key)] = { auraDelta: -stake, actualDelta: lRes.actualDelta, newAura: lRes.newAura };
+        } else {
+          p.auraDelta = 0;
+          p.auraApplied = true;
+          settledMap[normalizeName_(p.key)] = { auraDelta: 0, actualDelta: 0, newAura: null };
+        }
+      });
+    } else if (m.status === 'finished' && unfinished.length >= 2) {
+      // Post-win timeout with multiple unfinished: finished non-winners get 0; pick the last unfinished player to lose -stake
+      finishedNonWin.forEach(function (p) {
+        if (!p.auraApplied) {
+          p.auraDelta = 0;
+          p.auraApplied = true;
+          settledMap[normalizeName_(p.key)] = { auraDelta: 0, actualDelta: 0, newAura: null };
+        }
+      });
+      const lastP = unfinished[unfinished.length - 1];
+      unfinished.forEach(function (p) {
+        if (p.auraApplied) return;
+        if (p === lastP) {
+          const lRes = applyVersusAuraDeltaOnServer_(p.key, p.user, -stake);
+          p.auraDelta = -stake;
+          p.auraApplied = true;
+          settledMap[normalizeName_(p.key)] = { auraDelta: -stake, actualDelta: lRes.actualDelta, newAura: lRes.newAura };
+        } else {
+          p.auraDelta = 0;
+          p.auraApplied = true;
+          settledMap[normalizeName_(p.key)] = { auraDelta: 0, actualDelta: 0, newAura: null };
+        }
+      });
+    }
+  }
+
+  syncVersusLegacyAuraCols_(m);
   return settledMap;
 }
 
@@ -2203,7 +2405,7 @@ function purgeBannedUserTraces_(targetKey, optsOpt) {
     }
   } catch (_) {}
 
-  // 7b. VersusMatches: cancel any waiting/active matches for banned/deleted user
+  // 7b. VersusMatches & VersusChat: cancel any waiting/active matches & scrub VersusChat for banned/deleted user
   try {
     const vSh = ss.getSheetByName('VersusMatches');
     if (vSh && vSh.getLastRow() >= 2) {
@@ -2214,6 +2416,15 @@ function purgeBannedUserTraces_(targetKey, optsOpt) {
         const pj = String(vRows[i][22] || '').toLowerCase();
         if (p1k === nKey || p2k === nKey || (pj && pj.indexOf('"' + nKey + '"') >= 0)) {
           vSh.deleteRow(i + 1);
+        }
+      }
+    }
+    const vcSh = ss.getSheetByName('VersusChat');
+    if (vcSh && vcSh.getLastRow() >= 2) {
+      const vcRows = vcSh.getDataRange().getValues();
+      for (let i = vcRows.length - 1; i >= 1; i--) {
+        if (normalizeName_(vcRows[i][3]) === nKey || normalizeName_(vcRows[i][5]) === nKey) {
+          vcSh.deleteRow(i + 1);
         }
       }
     }
@@ -2474,12 +2685,12 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.41',
+        version: '2.42',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'verifyAdminTabPasscode', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
           'createOrInviteCollab', 'listMyCollabs', 'getCollab', 'pollCollab', 'pushCollabEdit', 'deleteCollab', 'adminListCollabs', 'adminClaimCollab', 'dismissOtherNotification',
-          'versusLobby', 'versusQueue', 'versusCreateRoom', 'versusJoinRoom', 'versusStartRoom', 'versusPoll', 'versusFinish', 'versusCancel',
+          'versusLobby', 'versusQueue', 'versusCreateRoom', 'versusJoinRoom', 'versusStartRoom', 'versusPoll', 'versusFinish', 'versusCancel', 'versusChatSend', 'versusChatList',
           'globeSync', 'globeInspect',
           'adminList', 'adminListGroups', 'adminUpdateGroupImage', 'adminGroupBan', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
@@ -4268,6 +4479,7 @@ function doPost(e) {
           }
           if (rowIdx >= 2) {
             m.status = 'finished';
+            settleVersusAuraForMatch_(m, m.winnerKey, getVersusMatchStake_(m));
             m.updatedAt = nowTs;
             sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
             cacheVersusMatch_(m);
@@ -4368,7 +4580,6 @@ function doPost(e) {
         if (isWinner) {
           m.winnerKey = selfKey;
           m.winnerUser = selfUser || selfKey;
-          settledMap = settleVersusAuraForMatch_(m, selfKey, winReward.totalAura);
           if (m.mode !== 'multiplayer') {
             m.status = 'finished';
           }
@@ -4379,6 +4590,12 @@ function doPost(e) {
           if (stillRacing.length === 0) {
             m.status = 'finished';
           }
+        }
+
+        // Always run incremental settlement so 1st gets +winAura, middle finishers get 0, and ONLY last place loses -winAura!
+        const stakeToUse = isWinner ? winReward.totalAura : getVersusMatchStake_(m);
+        if (m.winnerKey && stakeToUse > 0) {
+          settledMap = settleVersusAuraForMatch_(m, m.winnerKey, stakeToUse);
         }
 
         m.updatedAt = nowTs;
@@ -4466,22 +4683,34 @@ function doPost(e) {
           if (m.mode === 'multiplayer') {
             const activeRemaining = m.players.filter(function (p) { return !p.forfeited; });
             const racingRemaining = activeRemaining.filter(function (p) { return p.finishMs <= 0; });
+            let settledMp = {};
             if (!m.winnerKey && activeRemaining.length === 1) {
               const lastStanding = activeRemaining[0];
               m.winnerKey = lastStanding.key;
               m.winnerUser = lastStanding.user;
               lastStanding.rank = 1;
               const winReward = computeVersusAura_(m.difficulty, 60000, true).totalAura;
-              settleVersusAuraForMatch_(m, lastStanding.key, winReward);
               m.status = 'finished';
+              settledMp = settleVersusAuraForMatch_(m, lastStanding.key, winReward);
             } else if (activeRemaining.length === 0 || (m.winnerKey && racingRemaining.length === 0)) {
               m.status = 'finished';
+              if (m.winnerKey) settledMp = settleVersusAuraForMatch_(m, m.winnerKey, getVersusMatchStake_(m));
+            } else if (m.winnerKey) {
+              // Forfeiting after 1st already finished immediately applies loser penalty to quitter!
+              settledMp = settleVersusAuraForMatch_(m, m.winnerKey, getVersusMatchStake_(m));
             }
             m.updatedAt = nowTs;
             sh.getRange(rowIdx, 1, 1, VERSUS_COLS_).setValues([serializeVersusRow_(m)]);
             cacheVersusMatch_(m);
             const updatedMe = m.players.find(function (p) { return p.key === selfKey; });
-            return jsonOut_({ ok: true, forfeited: true, auraDelta: updatedMe ? updatedMe.auraDelta : 0, match: m });
+            const mySet = settledMp[selfKey] || null;
+            return jsonOut_({
+              ok: true,
+              forfeited: true,
+              auraDelta: updatedMe ? (Number(updatedMe.auraDelta) || 0) : 0,
+              myNewAura: mySet ? mySet.newAura : null,
+              match: m
+            });
           } else {
             // 1v1 Forfeit: opponent wins +winReward, quitter loses -winReward!
             const oppIsP1 = m.p2Key === selfKey;
@@ -4509,6 +4738,185 @@ function doPost(e) {
       } finally {
         try { lock.releaseLock(); } catch (_) {}
       }
+    }
+
+    // ==================== VERSUS CHAT (MATCH GROUP + MATCH-ONLY DMS) ====================
+    if (body.action === 'versusChatSend') {
+      const fromKey = normalizeName_(body.nameKey || body.username);
+      const fromUser = String(body.username || body.nameKey || '').trim().replace(/\s+/g, ' ');
+      const matchId = String(body.matchId || '').trim();
+      if (!fromKey || !matchId) return jsonOut_({ ok: false, error: 'invalid_request' });
+      const idCheck = verifyChatSender_(fromKey, body.ownerToken, body.pin, body.adminUser, body.adminPin);
+      if (!idCheck.ok) return jsonOut_(idCheck);
+      if (!idCheck.isAdmin) {
+        if (!isGlobalChatEnabled_()) return jsonOut_({ ok: false, error: 'chat_disabled' });
+        const ban = isBanned_(fromKey, String(body.ownerToken || '').trim());
+        if (ban.banned) return jsonOut_({ ok: false, error: 'banned', reason: ban.reason });
+        const locks = getAccountLocksMap_();
+        if (locks[fromKey] && locks[fromKey].chatBlocked) return jsonOut_({ ok: false, error: 'chat_blocked' });
+      }
+
+      // Load match and STRICTLY verify sender is playing in this match!
+      let m = getCachedVersusMatch_(matchId);
+      if (!m) {
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
+        const vSh = ss.getSheetByName('VersusMatches');
+        if (vSh && vSh.getLastRow() >= 2) {
+          const vRows = vSh.getDataRange().getValues();
+          for (let i = vRows.length - 1; i >= 1; i--) {
+            if (String(vRows[i][0] || '').trim() === matchId) {
+              m = parseVersusRow_(vRows[i]);
+              cacheVersusMatch_(m);
+              break;
+            }
+          }
+        }
+      }
+      if (!m) return jsonOut_({ ok: false, error: 'match_not_found' });
+      if (!isVersusParticipant_(m, fromKey)) return jsonOut_({ ok: false, error: 'not_in_match' });
+
+      const channel = String(body.channel || 'group').trim().toLowerCase() === 'dm' ? 'dm' : 'group';
+      let toKey = '';
+      let toUser = 'Match Group';
+      if (channel === 'dm') {
+        toKey = normalizeName_(body.toKey || body.toUser);
+        if (!toKey || toKey === fromKey) return jsonOut_({ ok: false, error: 'invalid_recipient' });
+        const targetP = (m.players || []).find(function (p) { return p && normalizeName_(p.key) === toKey; });
+        if (!targetP) return jsonOut_({ ok: false, error: 'recipient_not_in_match' });
+        toUser = targetP.user || toKey;
+      }
+
+      const text = String(body.text || '').trim().slice(0, 1000);
+      let mediaObj = null;
+      let mediaJson = '';
+      if (body.media && typeof body.media === 'object') {
+        const mt = String(body.media.type || '').trim().toLowerCase();
+        if (mt === 'image' && typeof body.media.dataUrl === 'string' && body.media.dataUrl.indexOf('data:image/') === 0) {
+          if (body.media.dataUrl.length <= MAX_CELL_CHARS_ - 200) {
+            mediaObj = { type: 'image', dataUrl: body.media.dataUrl };
+            mediaJson = JSON.stringify(mediaObj);
+          }
+        } else if (mt === 'audio' && body.media.voiceId) {
+          mediaObj = {
+            type: 'audio',
+            voiceId: String(body.media.voiceId).trim().slice(0, 64),
+            totalChunks: Math.max(1, Math.min(200, Math.round(Number(body.media.totalChunks) || 1))),
+            durationSec: Math.max(0, Math.min(3600, Math.round(Number(body.media.durationSec) || 0)))
+          };
+          mediaJson = JSON.stringify(mediaObj);
+        }
+      }
+      if (!text && !mediaObj) return jsonOut_({ ok: false, error: 'empty_message' });
+
+      const nowTs = Date.now();
+      const msgId = 'vcm_' + nowTs.toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      const vcSh = getVersusChatSheet_();
+      vcSh.appendRow([msgId, matchId, channel, fromKey, fromUser || fromKey, toKey, toUser, text, nowTs, mediaJson]);
+      try {
+        const totalVc = vcSh.getLastRow();
+        if (totalVc > 600) vcSh.deleteRows(2, totalVc - 400);
+      } catch (_) {}
+
+      const msgObj = {
+        msgId: msgId,
+        matchId: matchId,
+        channel: channel,
+        fromKey: fromKey,
+        fromUser: fromUser || fromKey,
+        toKey: toKey,
+        toUser: toUser,
+        text: text,
+        createdAt: nowTs,
+        media: mediaObj
+      };
+      const existing = loadVersusChatMessages_(matchId);
+      if (!existing.some(function (x) { return x && x.msgId === msgId; })) {
+        existing.push(msgObj);
+      }
+      cacheVersusChat_(matchId, existing);
+
+      // Push explicit "Versus Chat" notification to recipient(s) in the match!
+      const previewText = text || (mediaObj && mediaObj.type === 'image' ? '📷 Sent a photo' : (mediaObj && mediaObj.type === 'audio' ? ('🎤 Voice message (' + formatVoiceDurationText_(mediaObj.durationSec) + ')') : 'Sent a message'));
+      const recipients = channel === 'dm'
+        ? [toKey]
+        : (m.players || []).map(function (p) { return normalizeName_(p.key); }).filter(function (k) { return k && k !== fromKey; });
+      recipients.forEach(function (rk) {
+        try {
+          pushOtherNotification_(
+            rk,
+            'versus_chat',
+            channel === 'group' ? (fromUser + ' in Versus Chat (Group)') : (fromUser + ' in Versus Chat (Private)'),
+            previewText,
+            fromKey,
+            fromUser || fromKey,
+            {
+              matchId: matchId,
+              channel: channel,
+              fromKey: fromKey,
+              fromUser: fromUser || fromKey,
+              toKey: toKey,
+              toUser: toUser,
+              levelTitle: m.levelTitle || 'Versus Race',
+              roomName: m.roomName || ''
+            },
+            'vchat_' + matchId + '_' + msgId
+          );
+        } catch (_) {}
+      });
+
+      // Notify Ultimate Admins for safety monitoring
+      try {
+        const adminsMapV = getAdminsMap_();
+        Object.keys(adminsMapV).forEach(function (admKey) {
+          const adm = adminsMapV[admKey];
+          if (!adm || !isUltimateAdminRole_(adm.role)) return;
+          if (admKey === fromKey || recipients.indexOf(admKey) >= 0) return;
+          addOtherNotification_(
+            admKey,
+            'admin_chat_monitor',
+            fromUser + ' texted ' + (channel === 'group' ? ('Versus Match "' + (m.roomName || m.levelTitle) + '"') : toUser) + ' (Versus Chat)',
+            previewText,
+            fromKey,
+            fromUser || fromKey,
+            { msgId: msgId, fromKey: fromKey, fromUser: fromUser || fromKey, toKey: toKey || matchId, toUser: channel === 'group' ? ('Versus: ' + (m.roomName || m.levelTitle)) : toUser, isGroup: channel === 'group' }
+          );
+        });
+      } catch (_) {}
+
+      return jsonOut_({ ok: true, message: msgObj, serverTime: nowTs });
+    }
+
+    if (body.action === 'versusChatList') {
+      const selfKey = normalizeName_(body.nameKey || body.username);
+      const matchId = String(body.matchId || '').trim();
+      if (!selfKey || !matchId) return jsonOut_({ ok: false, error: 'invalid_request' });
+
+      let m = getCachedVersusMatch_(matchId);
+      if (!m) {
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
+        const vSh = ss.getSheetByName('VersusMatches');
+        if (vSh && vSh.getLastRow() >= 2) {
+          const vRows = vSh.getDataRange().getValues();
+          for (let i = vRows.length - 1; i >= 1; i--) {
+            if (String(vRows[i][0] || '').trim() === matchId) {
+              m = parseVersusRow_(vRows[i]);
+              cacheVersusMatch_(m);
+              break;
+            }
+          }
+        }
+      }
+      if (!m) return jsonOut_({ ok: false, error: 'match_not_found' });
+      const isAdm = isAdminUserKey_(selfKey);
+      if (!isAdm && !isVersusParticipant_(m, selfKey)) return jsonOut_({ ok: false, error: 'not_in_match' });
+
+      const all = loadVersusChatMessages_(matchId);
+      const visible = all.filter(function (msg) {
+        if (!msg) return false;
+        if (msg.channel === 'group') return true;
+        return msg.fromKey === selfKey || msg.toKey === selfKey;
+      });
+      return jsonOut_({ ok: true, messages: visible, serverTime: Date.now() });
     }
 
     // ==================== GLOBE MODE (LIVE TRANSPARENT GHOSTS PER LEVEL) ====================
