@@ -3364,6 +3364,10 @@
     const SHOP_IMG_4 = loadStaticImg("assets/images/shop-rage-face.jpg");
 
     const SHOP_STORAGE_KEY = 'sigmascript_shop_v1';
+    const MAX_AURA_CAP = 100000000;
+    function clampAura(v) {
+      return Math.max(0, Math.min(MAX_AURA_CAP, Math.round(Number(v) || 0)));
+    }
     function loadShopState() {
       const fallback = {
         totalAura: 0,
@@ -3391,7 +3395,7 @@
         if (!raw) return fallback;
         const parsed = JSON.parse(raw);
         return {
-          totalAura: Number(parsed.totalAura) || 0,
+          totalAura: clampAura(parsed.totalAura),
           owned: Array.isArray(parsed.owned) ? Array.from(new Set(['default', ...parsed.owned])) : ['default'],
           equipped: parsed.equipped || 'default',
           solidColor: parsed.solidColor || '#22d3ee',
@@ -3773,7 +3777,7 @@
       } catch (_) {}
       state.aura += amount;
       if (amount > 0) {
-        shopState.totalAura += amount;
+        shopState.totalAura = clampAura(shopState.totalAura + amount);
         saveShopState(true);
         if (typeof edStatsState !== 'undefined') edStatsState.loadedAt = 0;
         const statAura = document.getElementById('acc-stat-aura');
@@ -10670,7 +10674,7 @@
       if (!inp || !statusEl) return;
       const val = inp.value.trim();
       if (val === '343604can=leondevan') {
-        shopState.totalAura += 300000;
+        shopState.totalAura = clampAura(shopState.totalAura + 300000);
         saveShopState();
         const coreCount = (typeof CORE_LEVEL_COUNT === 'number') ? CORE_LEVEL_COUNT : 67;
         progressState.maxUnlockedIdx = progressState.ultimateExitCompleted ? Math.max(0, coreCount - 2) : (coreCount - 1);
@@ -14019,7 +14023,7 @@
           const st = typeof getAccountSettings === 'function' ? getAccountSettings() : { shareStats: true };
           return {
             shareStats: st.shareStats !== false,
-            aura: Number(shopState && shopState.totalAura) || 0,
+            aura: clampAura(shopState && shopState.totalAura),
             currentLevel: Math.min(68, (Number(progressState && progressState.maxUnlockedIdx) || 0) + 1),
             joinedAt: Number(accountState.joinedAt) || Date.now()
           };
@@ -16282,7 +16286,7 @@
         progressState.ultimateExitCompleted = !!p.ultimateExitCompleted;
 
         const sh = sd.shop || {};
-        shopState.totalAura = Math.max(0, Number(sh.totalAura) || 0);
+        shopState.totalAura = clampAura(sh.totalAura);
         shopState.owned = Array.isArray(sh.owned) && sh.owned.length > 0 ? [...new Set(sh.owned)] : ['default'];
         if (!shopState.owned.includes('default')) shopState.owned.unshift('default');
         shopState.equipped = sh.equipped || 'default';
@@ -16358,7 +16362,7 @@
             changed = true;
           }
           if (sd.shop && typeof sd.shop.totalAura === 'number' && incomingAdminSyncAt > localShopAt) {
-            shopState.totalAura = Math.max(0, Number(sd.shop.totalAura) || 0);
+            shopState.totalAura = clampAura(sd.shop.totalAura);
             shopState.updatedAt = incomingAdminSyncAt;
             changed = true;
           }
@@ -16380,7 +16384,7 @@
           }
         }
         if (sd.shop) {
-          const ta = Number(sd.shop.totalAura) || 0;
+          const ta = clampAura(sd.shop.totalAura);
           if (!hasNewerAdminSync) {
             if (cloudShopNewer && localShopAt === 0 && ta !== shopState.totalAura) {
               shopState.totalAura = ta;
@@ -17290,7 +17294,7 @@
             const achAt = Number(sync.achAt) || (sync.kind === 'achievements' || sync.kind === 'all' ? Number(sync.at) : 0);
             accountState.lastAdminSyncAt = Number(sync.at);
             if (typeof sync.aura === 'number' && auraAt > prevSyncAt && auraAt > localShopAt) {
-              shopState.totalAura = Math.max(0, sync.aura);
+              shopState.totalAura = clampAura(sync.aura);
               shopState.updatedAt = auraAt;
             }
             if (typeof sync.maxUnlockedIdx === 'number' && levelAt > prevSyncAt && levelAt > localProgAt) {
@@ -19299,7 +19303,7 @@
       if (res && res.ok) {
         const tKey = normalizeNameKey(user.nameKey || user.username);
         const liveUser = (adminState.users || []).find(x => normalizeNameKey(x.nameKey || x.username) === tKey) || user;
-        liveUser.aura = Number(res.aura) || 0;
+        liveUser.aura = clampAura(res.aura);
         liveUser.hasCloudSave = true;
         user.aura = liveUser.aura;
         user.hasCloudSave = true;
@@ -24271,6 +24275,7 @@
       const otherItems = (otherNotifState.items || []).filter(o => {
         if (!o) return false;
         if (o.category === 'admin_chat_monitor') return isUltAdmNow && stPrefs.notifChat !== false;
+        if (o.category === 'admin_aura_alert') return isUltAdmNow;
         return stPrefs.notifOther;
       });
       const sig = JSON.stringify(items.map(n => [n.msgId, n.fromUser, n.text, n.createdAt]))
@@ -24304,17 +24309,20 @@
         stack.appendChild(bar);
       }
 
-      // Render Other, Versus Chat & Ultimate Admin Chat Monitor notifications
+      // Render Other, Versus Chat, Ultimate Admin Chat Monitor & Anti-Cheat Aura Alert notifications
       otherItems.forEach(on => {
         const card = document.createElement('div');
         const isChatMonitor = on.category === 'admin_chat_monitor';
+        const isAuraAlert = on.category === 'admin_aura_alert';
         const isVersusNotif = on.category === 'versus_waiting';
         const isVersusChatNotif = on.category === 'versus_chat';
         const isCollab = String(on.category || '').startsWith('collab');
-        card.className = `pointer-events-auto imsg-shell rounded-2xl border-2 px-3.5 py-3 shadow-2xl ${isChatMonitor ? 'border-[#facc15]/90' : (isVersusChatNotif ? 'border-[#1ee3cf]/95' : (isVersusNotif ? 'border-[#facc15]/95' : (isCollab ? 'border-[#38bdf8]/85' : 'border-[#c084fc]/85')))}`;
-        card.style.background = isChatMonitor
-          ? 'rgba(32, 22, 10, 0.97)'
-          : (isVersusChatNotif ? 'rgba(10, 26, 32, 0.97)' : (isVersusNotif ? 'rgba(28, 22, 10, 0.97)' : (isCollab ? 'rgba(13, 24, 38, 0.96)' : 'rgba(24, 18, 36, 0.96)')));
+        card.className = `pointer-events-auto imsg-shell rounded-2xl border-2 px-3.5 py-3 shadow-2xl ${isAuraAlert ? 'border-rose-500' : (isChatMonitor ? 'border-[#facc15]/90' : (isVersusChatNotif ? 'border-[#1ee3cf]/95' : (isVersusNotif ? 'border-[#facc15]/95' : (isCollab ? 'border-[#38bdf8]/85' : 'border-[#c084fc]/85'))))}`;
+        card.style.background = isAuraAlert
+          ? 'rgba(42, 10, 18, 0.98)'
+          : (isChatMonitor
+            ? 'rgba(32, 22, 10, 0.97)'
+            : (isVersusChatNotif ? 'rgba(10, 26, 32, 0.97)' : (isVersusNotif ? 'rgba(28, 22, 10, 0.97)' : (isCollab ? 'rgba(13, 24, 38, 0.96)' : 'rgba(24, 18, 36, 0.96)'))));
         card.style.backdropFilter = 'blur(16px)';
         card.setAttribute('data-other-notif', on.notifId);
         const timeLabel = formatChatDividerTime(on.createdAt, otherNotifState.serverTime || notifState.serverTime || Date.now());
@@ -24322,19 +24330,23 @@
         const versusMatchId = (isVersusNotif && on.meta && on.meta.matchId) ? String(on.meta.matchId) : '';
         const versusChatMatchId = (isVersusChatNotif && on.meta && on.meta.matchId) ? String(on.meta.matchId) : '';
         const editCount = on.meta && Number(on.meta.editCount) > 1 ? Number(on.meta.editCount) : 0;
-        const monFrom = on.meta && on.meta.fromUser ? String(on.meta.fromUser) : (on.actorUser || 'Player');
+        const monFrom = on.meta && (on.meta.targetUser || on.meta.fromUser) ? String(on.meta.targetUser || on.meta.fromUser) : (on.actorUser || 'Player');
         const monTo = on.meta && on.meta.toUser ? String(on.meta.toUser) : '';
         const monIsGrp = !!(on.meta && on.meta.isGroup);
         const titleHtml = isChatMonitor && monTo
           ? `<span class="text-[#fde047]">${escapeHtml(monFrom)}</span> <span class="text-[#9aa4b2] font-normal">texted${monIsGrp ? ' group' : ''}</span> <span class="text-[#1ee3cf]">${escapeHtml(monTo)}</span>`
-          : escapeHtml(on.title || 'Notification');
+          : (isAuraAlert
+            ? `<span class="text-rose-300">⚠️ ${escapeHtml(on.title || 'Large Aura Spike Detected')}</span>`
+            : escapeHtml(on.title || 'Notification'));
         const bodyHtml = isChatMonitor
           ? `<div class="mt-1 px-2.5 py-1.5 rounded-lg bg-[#0d1016]/85 border border-[#facc15]/30 text-[13px] text-[#f8fafc] leading-snug break-words whitespace-pre-wrap">"${escapeHtml(on.body || '')}"</div>`
-          : `<div class="text-xs text-[#cbd5e1] leading-snug break-words">${escapeHtml(on.body || '')}${editCount > 1 ? ` <span class="text-[#38bdf8] font-mono-code font-bold">(${editCount} edits)</span>` : ''}</div>`;
+          : (isAuraAlert
+            ? `<div class="mt-1 px-2.5 py-1.5 rounded-lg bg-[#0d1016]/85 border border-rose-500/45 text-xs text-rose-100 leading-snug break-words">${escapeHtml(on.body || '')}</div>`
+            : `<div class="text-xs text-[#cbd5e1] leading-snug break-words">${escapeHtml(on.body || '')}${editCount > 1 ? ` <span class="text-[#38bdf8] font-mono-code font-bold">(${editCount} edits)</span>` : ''}</div>`);
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[10px] font-bold uppercase tracking-wider shrink-0 ${isChatMonitor ? 'text-[#facc15]' : (isVersusChatNotif ? 'text-[#facc15]' : (isVersusNotif ? 'text-[#facc15]' : (isCollab ? 'text-[#38bdf8]' : 'text-[#c084fc]')))}">${isChatMonitor ? '🛡️ Chat Monitor' : (isVersusChatNotif ? '⚔️ Versus Chat' : (isVersusNotif ? '⚔️ Versus Race' : (isCollab ? '🤝 Collab · Other' : '🔔 Other')))}</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider shrink-0 ${isAuraAlert ? 'text-rose-400' : (isChatMonitor ? 'text-[#facc15]' : (isVersusChatNotif ? 'text-[#facc15]' : (isVersusNotif ? 'text-[#facc15]' : (isCollab ? 'text-[#38bdf8]' : 'text-[#c084fc]'))))}">${isAuraAlert ? '🚨 Aura Alert' : (isChatMonitor ? '🛡️ Chat Monitor' : (isVersusChatNotif ? '⚔️ Versus Chat' : (isVersusNotif ? '⚔️ Versus Race' : (isCollab ? '🤝 Collab · Other' : '🔔 Other'))))}</span>
               <span class="text-[11px] text-[#9aa4b2] truncate">· ${escapeHtml(timeLabel)}</span>
             </div>
             <button type="button" class="onotif-close-btn w-6 h-6 rounded-full bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] text-xs font-bold inline-flex items-center justify-center shrink-0" aria-label="Close notification">✕</button>
@@ -24346,7 +24358,7 @@
           ${collabId ? `<div class="mt-2.5 flex items-center gap-2"><button type="button" class="onotif-open-collab px-3 py-1 rounded-full bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">🤝 Open Collab</button></div>` : ''}
           ${versusMatchId ? `<div class="mt-2.5 flex items-center gap-2"><button type="button" class="onotif-join-versus px-3 py-1 rounded-full bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">${on.meta && on.meta.mode === 'multiplayer' ? '👥 Join Room!' : '⚔️ Join Race!'}</button></div>` : ''}
           ${versusChatMatchId ? `<div class="mt-2.5 flex items-center gap-2"><button type="button" class="onotif-open-vchat px-3 py-1 rounded-full bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">💬 Open Versus Chat</button></div>` : ''}
-          ${isChatMonitor ? `<div class="mt-2 flex items-center gap-2"><button type="button" class="onotif-open-admin px-3 py-1 rounded-full bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-[11px]">🛡️ Inspect ${escapeHtml(monFrom)} in Admin</button></div>` : ''}
+          ${(isChatMonitor || isAuraAlert) ? `<div class="mt-2 flex items-center gap-2"><button type="button" class="onotif-open-admin px-3 py-1 rounded-full ${isAuraAlert ? 'bg-rose-500 hover:bg-rose-400 text-white' : 'bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14]'} font-mono-code font-extrabold text-[11px]">🛡️ Inspect ${escapeHtml(monFrom)} in Admin</button></div>` : ''}
         `;
         card.querySelector('.onotif-close-btn')?.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -25245,7 +25257,7 @@
         isOwnerAdmin: selfKey === 'therealdevan',
         isAdmin: typeof isAdminActive === 'function' ? isAdminActive() : false,
         adminRole: accountState.adminRole || '',
-        aura: Math.max(0, Number(shopState.totalAura) || 0),
+        aura: clampAura(shopState.totalAura),
         levelsBeaten: Math.max(coderTotal + commBeaten, diffSum),
         achievements: achCount,
         coderLevelsBeaten: coderBeaten,
@@ -25285,7 +25297,7 @@
       (edStatsState.players || []).forEach(p => {
         if (!p || !p.nameKey) return;
         if (p.banned || p.deleted || String(p.username || '').trim().toLowerCase() === 'deleted account') return;
-        mergedMap.set(p.nameKey, { ...p });
+        mergedMap.set(p.nameKey, { ...p, aura: clampAura(p.aura) });
       });
       const selfLocal = getLocalSelfStatsEntry();
       if (selfLocal) {
@@ -25678,9 +25690,9 @@
       if (mid && versusState.appliedAuraMatches[mid]) return;
       if (mid) versusState.appliedAuraMatches[mid] = true;
       if (typeof serverNewAura === 'number' && isFinite(serverNewAura) && serverNewAura >= 0) {
-        shopState.totalAura = Math.round(serverNewAura);
+        shopState.totalAura = clampAura(serverNewAura);
       } else if (d !== 0) {
-        shopState.totalAura = Math.max(0, (Number(shopState.totalAura) || 0) + d);
+        shopState.totalAura = clampAura((Number(shopState.totalAura) || 0) + d);
       }
       saveShopState(true);
       updateShopBadges();
@@ -28032,7 +28044,7 @@
         bossSkin: String((shopState && shopState.selectedBossSkin) || 'boss_kid'),
         memeId: String((shopState && shopState.selectedMemeId) || 'm1'),
         shareStats,
-        aura: shareStats ? Math.max(0, Number(shopState && shopState.totalAura) || 0) : null,
+        aura: shareStats ? clampAura(shopState && shopState.totalAura) : null,
         level: shareStats ? Math.min(68, (Number(progressState && progressState.maxUnlockedIdx) || 0) + 1) : null
       };
 

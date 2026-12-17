@@ -16,6 +16,8 @@
  */
 
 const MAX_CELL_CHARS_ = 49000;
+const MAX_AURA_CAP_ = 100000000;
+const AURA_ALERT_THRESHOLD_ = 50000;
 const ADMIN_NAME_KEY_ = 'therealdevan';
 const OWNER_ADMIN_TAB_PASSCODE_ = '343604can=admintab';
 const VALID_RATED_DIFFS_ = ['Art', 'Easy', 'Medium', 'Hard', 'Extreme', 'Sigma Impossible'];
@@ -995,8 +997,8 @@ function applyVersusAuraDeltaOnServer_(targetKey, targetUser, delta) {
     if (!sd.progress || typeof sd.progress !== 'object') {
       sd.progress = { maxUnlockedIdx: 0, highestFloor: 1, hasMasterKey: false, ultimateExitCompleted: false };
     }
-    const prevAura = Math.max(0, Number(sd.shop.totalAura) || 0);
-    const nextAura = Math.max(0, Math.min(999999999, prevAura + amt));
+    const prevAura = Math.max(0, Math.min(MAX_AURA_CAP_, Math.round(Number(sd.shop.totalAura) || 0)));
+    const nextAura = Math.max(0, Math.min(MAX_AURA_CAP_, prevAura + amt));
     const nowTs = Date.now();
     sd.shop.totalAura = nextAura;
     sd.adminSyncAt = nowTs;
@@ -1010,6 +1012,9 @@ function applyVersusAuraDeltaOnServer_(targetKey, targetUser, delta) {
       }
       writeAdminSyncMeta_(nKey, sd, 'aura');
       invalidatePublicPlayersCache_();
+      if (nextAura - prevAura > AURA_ALERT_THRESHOLD_) {
+        notifyUltimateAdminsAuraSpike_(nKey, rUser, prevAura, nextAura, nextAura - prevAura, 'versus');
+      }
     }
     return { ok: true, prevAura: prevAura, newAura: nextAura, actualDelta: nextAura - prevAura };
   } catch (e) {
@@ -1560,6 +1565,39 @@ function pushOtherNotification_(targetKey, category, title, bodyText, actorKey, 
   return notifId;
 }
 
+function notifyUltimateAdminsAuraSpike_(targetKey, targetUser, prevAura, nextAura, deltaAura, sourceLabel) {
+  const tKey = normalizeName_(targetKey);
+  const delta = Math.round(Number(deltaAura) || 0);
+  if (!tKey || delta <= AURA_ALERT_THRESHOLD_) return;
+  try {
+    const adminsMap = getAdminsMap_();
+    // Ultimate Admins (including Owner) are exempt — no alert when an Ultimate Admin gains >50,000 Aura!
+    if (isUltimateAdminRole_(getAdminRole_(tKey, adminsMap))) return;
+    const dispUser = String(targetUser || tKey).trim() || tKey;
+    const fmt = function (n) { return Math.max(0, Math.round(Number(n) || 0)).toLocaleString(); };
+    const title = dispUser + ' gained +' + fmt(delta) + ' Aura at once!';
+    const bodyText = 'Possible cheat check: ' + dispUser + ' jumped from ' + fmt(prevAura) + ' to ' + fmt(nextAura) + ' Aura (+' + fmt(delta) + ' Aura in one jump).';
+    const meta = {
+      targetKey: tKey,
+      targetUser: dispUser,
+      fromUser: dispUser,
+      prevAura: Math.max(0, Math.round(Number(prevAura) || 0)),
+      nextAura: Math.max(0, Math.round(Number(nextAura) || 0)),
+      deltaAura: delta,
+      source: String(sourceLabel || 'save')
+    };
+    const cKey = 'aura_spike_' + tKey + '_' + Math.floor(Date.now() / 60000);
+    const recipients = new Set([ADMIN_NAME_KEY_]);
+    Object.keys(adminsMap).forEach(function (ak) {
+      const adm = adminsMap[ak];
+      if (adm && isUltimateAdminRole_(adm.role)) recipients.add(ak);
+    });
+    recipients.forEach(function (admKey) {
+      pushOtherNotification_(admKey, 'admin_aura_alert', title, bodyText, tKey, dispUser, meta, cKey);
+    });
+  } catch (_) {}
+}
+
 function getPendingOtherNotificationsForUser_(nameKey) {
   const nKey = normalizeName_(nameKey);
   if (!nKey) return [];
@@ -1579,7 +1617,7 @@ function getPendingOtherNotificationsForUser_(nameKey) {
     const dism = String(r[9] || '').trim();
     if (dism === '1' || dism === 'true') continue;
     const cat = String(r[2] || 'other').trim();
-    if (cat === 'admin_chat_monitor' && !callerIsUltimate) continue;
+    if ((cat === 'admin_chat_monitor' || cat === 'admin_aura_alert') && !callerIsUltimate) continue;
     let meta = {};
     try { meta = r[7] ? JSON.parse(String(r[7])) : {}; } catch (_) {}
     out.push({
@@ -1766,7 +1804,7 @@ function buildLeaderboardStats_() {
           Object.keys(unlockedObj).forEach(function (ak) {
             if (unlockedObj[ak]) achCount++;
           });
-          rec.aura = Math.max(0, Number(shop.totalAura) || 0);
+          rec.aura = Math.max(0, Math.min(MAX_AURA_CAP_, Math.round(Number(shop.totalAura) || 0)));
           rec.coderLevelsBeaten = coderBeaten;
           rec.levelsBeaten = Math.max(coderTotal + commBeaten, diffSum);
           rec.achievements = achCount;
@@ -1882,7 +1920,7 @@ function writeAdminSyncMeta_(targetKey, sd, kindOpt) {
     payload.at = nowAt;
     payload.kind = kindOpt || 'all';
     if (!kindOpt || kindOpt === 'all' || kindOpt === 'aura') {
-      payload.aura = Math.max(0, Number(shop.totalAura) || 0);
+      payload.aura = Math.max(0, Math.min(MAX_AURA_CAP_, Math.round(Number(shop.totalAura) || 0)));
       payload.auraAt = nowAt;
     }
     if (!kindOpt || kindOpt === 'all' || kindOpt === 'level') {
@@ -2021,7 +2059,7 @@ function buildPublicPlayersMap_() {
           const mu = Math.max(0, Number(prog.maxUnlockedIdx) || 0);
           const lvlNum = Math.min(68, mu + 1);
           const flr = Math.min(7, Math.max(1, Number(prog.highestFloor) || (Math.floor((lvlNum - 1) / 10) + 1)));
-          rec.aura = Math.max(0, Number(shop.totalAura) || 0);
+          rec.aura = Math.max(0, Math.min(MAX_AURA_CAP_, Math.round(Number(shop.totalAura) || 0)));
           rec.currentLevel = lvlNum;
           rec.currentFloor = flr;
           rec.shop = {
@@ -6033,7 +6071,7 @@ function doPost(e) {
                 });
               }
 
-              rec.aura = Math.max(0, Number(shop.totalAura) || 0);
+              rec.aura = Math.max(0, Math.min(MAX_AURA_CAP_, Math.round(Number(shop.totalAura) || 0)));
               rec.currentLevel = lvlNum;
               rec.currentFloor = flr;
               rec.citadelBeaten = citadelBeaten;
@@ -6429,8 +6467,8 @@ function doPost(e) {
         sd.progress = { maxUnlockedIdx: 0, highestFloor: 1, hasMasterKey: false, ultimateExitCompleted: false };
       }
 
-      const prevAura = Math.max(0, Number(sd.shop.totalAura) || 0);
-      const nextAura = Math.max(0, Math.min(999999999, prevAura + addAmount));
+      const prevAura = Math.max(0, Math.min(MAX_AURA_CAP_, Math.round(Number(sd.shop.totalAura) || 0)));
+      const nextAura = Math.max(0, Math.min(MAX_AURA_CAP_, prevAura + addAmount));
       const nowTs = Date.now();
       sd.shop.totalAura = nextAura;
       sd.adminSyncAt = nowTs;
@@ -7354,6 +7392,22 @@ function doPost(e) {
         } catch (_) {}
       }
 
+      // Enforce 100,000,000 max Aura cap on incoming saves & detect >50,000 Aura jumps in one shot
+      if (finalSaveData && finalSaveData.shop && typeof finalSaveData.shop === 'object') {
+        finalSaveData.shop.totalAura = Math.max(0, Math.min(MAX_AURA_CAP_, Math.round(Number(finalSaveData.shop.totalAura) || 0)));
+      }
+      let prevSavedAuraForAlert = 0;
+      const prevRowIdxForAlert = rowByName >= 1 ? rowByName : (rowByToken >= 1 ? rowByToken : -1);
+      if (prevRowIdxForAlert >= 1 && rows[prevRowIdxForAlert][5]) {
+        try {
+          const prevObjA = JSON.parse(rows[prevRowIdxForAlert][5]);
+          if (prevObjA && prevObjA.shop) {
+            prevSavedAuraForAlert = Math.max(0, Math.min(MAX_AURA_CAP_, Math.round(Number(prevObjA.shop.totalAura) || 0)));
+          }
+        } catch (_) {}
+      }
+      const nextSavedAuraForAlert = (finalSaveData && finalSaveData.shop) ? Math.max(0, Math.round(Number(finalSaveData.shop.totalAura) || 0)) : 0;
+
       const rawJson = JSON.stringify(finalSaveData);
       if (rawJson.length > MAX_CELL_CHARS_) {
         return jsonOut_({ ok: false, error: 'payload_too_large' });
@@ -7385,6 +7439,9 @@ function doPost(e) {
             try { sh.deleteRow(di + 1); } catch (_) {}
           }
         }
+        if (!adminOverride && nextSavedAuraForAlert - prevSavedAuraForAlert > AURA_ALERT_THRESHOLD_) {
+          notifyUltimateAdminsAuraSpike_(nKey, uname || rows[rowByName][1], prevSavedAuraForAlert, nextSavedAuraForAlert, nextSavedAuraForAlert - prevSavedAuraForAlert, 'save');
+        }
         if (nKey && !adminOverride) touchPresence_(nKey, uname || rows[rowByName][1], keepTok);
         invalidatePublicPlayersCache_();
         const outGrants = (body.saveData && body.saveData.achievements && body.saveData.achievements.unlocked) ? body.saveData.achievements.unlocked : null;
@@ -7409,6 +7466,9 @@ function doPost(e) {
         const keepPin = pin || extractJsonPin_(existingJsonT) || existingPin;
         sh.getRange(rowByToken + 1, 3).setNumberFormat('@');
         sh.getRange(rowByToken + 1, 1, 1, 6).setValues([[nKey || existingKey, uname || rows[rowByToken][1], keepPin, tok, Date.now(), rawJson]]);
+        if (!adminOverride && nextSavedAuraForAlert - prevSavedAuraForAlert > AURA_ALERT_THRESHOLD_) {
+          notifyUltimateAdminsAuraSpike_(nKey || existingKey, uname || rows[rowByToken][1], prevSavedAuraForAlert, nextSavedAuraForAlert, nextSavedAuraForAlert - prevSavedAuraForAlert, 'save');
+        }
         if ((nKey || existingKey) && !adminOverride) touchPresence_(nKey || existingKey, uname || rows[rowByToken][1], tok);
         invalidatePublicPlayersCache_();
         return jsonOut_({ ok: true });
@@ -7419,6 +7479,9 @@ function doPost(e) {
       sh.getRange(nextRowNum, 1, 1, 6).setValues([[nKey, uname, pin, tok, Date.now(), rawJson]]);
       if (nKey) {
         removeDeletedAccountRecord_(nKey);
+        if (!adminOverride && nextSavedAuraForAlert > AURA_ALERT_THRESHOLD_) {
+          notifyUltimateAdminsAuraSpike_(nKey, uname || nKey, 0, nextSavedAuraForAlert, nextSavedAuraForAlert, 'new_save');
+        }
         if (!adminOverride) touchPresence_(nKey, uname || nKey, tok);
       }
       invalidatePublicPlayersCache_();
