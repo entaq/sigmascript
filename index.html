@@ -1126,9 +1126,13 @@
               <button id="ed-bg-next" type="button" class="px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] font-bold">›</button>
             </div>
             <input id="ed-bg-slider" type="range" min="1" max="115" value="1" class="w-full h-2.5 rounded-lg accent-[#1ee3cf] cursor-pointer" />
-            <div class="pt-1.5 border-t border-[#2b3240] space-y-1">
-              <div class="text-[10px] font-mono-code text-[#facc15] font-bold">★ Character Backgrounds:</div>
+            <div class="pt-1.5 border-t border-[#2b3240] space-y-1.5">
+              <div class="flex items-center justify-between gap-1 text-[10px] font-mono-code text-[#facc15] font-bold">
+                <span>★ Characters &amp; Memes:</span>
+                <button id="ed-bg-pick-meme-btn" type="button" class="px-1.5 py-0.5 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[9px]">Pick Meme (120)</button>
+              </div>
               <div id="ed-bg-char-strip" class="grid grid-cols-5 gap-1"></div>
+              <div id="ed-bg-meme-label" class="hidden text-[9px] text-[#1ee3cf] font-bold"></div>
             </div>
             <div class="pt-1.5 border-t border-[#2b3240] space-y-1.5">
               <div class="flex items-center justify-between gap-2">
@@ -2942,7 +2946,7 @@
         <div class="flex items-center gap-3 min-w-0">
           <canvas id="meme-modal-preview" width="56" height="56" class="w-14 h-14 rounded-full border-2 border-[#1ee3cf] shrink-0 bg-black"></canvas>
           <div class="min-w-0">
-            <h2 class="font-mono-code text-base sm:text-lg font-bold text-[#facc15] tracking-wide">PERIODIC TABLE OF MEMES</h2>
+            <h2 id="meme-modal-title" class="font-mono-code text-base sm:text-lg font-bold text-[#facc15] tracking-wide">PERIODIC TABLE OF MEMES</h2>
             <div class="font-mono-code text-xs text-[#9aa4b2]">
               Selected Box: <span id="meme-modal-label" class="text-[#1ee3cf] font-bold">Rickroll</span>
               <span id="meme-modal-status" class="ml-2 text-emerald-400 font-bold"></span>
@@ -2962,7 +2966,7 @@
       <div class="overflow-y-auto p-4 space-y-4 custom-scroll">
         <div class="p-2.5 rounded-md bg-[#0d1016] border border-[#2b3240]">
           <div class="font-mono-code text-[11px] text-[#9aa4b2] mb-2 flex flex-wrap items-center justify-between gap-2">
-            <span>Click ANY box directly on the Periodic Table below to equip it as your character:</span>
+            <span id="meme-modal-instructions">Click ANY box directly on the Periodic Table below to equip it as your character:</span>
             <span id="meme-modal-hover-hint" class="text-[#facc15] font-bold">Hover a box to preview</span>
           </div>
           <canvas id="meme-table-picker-canvas" width="535" height="325" class="w-full h-auto rounded border border-[#2b3240] bg-white cursor-pointer block"></canvas>
@@ -3316,11 +3320,11 @@
         if (shopEl && !shopEl.classList.contains('hidden')) {
           const sp = document.getElementById('shop-bg-preview');
           if (sp && typeof drawLevelBackground === 'function' && typeof shopState !== 'undefined') {
-            drawLevelBackground(sp.getContext('2d'), sp.width, sp.height, shopState.bgId || 'bg_02', shopState.bgMode === 'color' ? shopState.bgColor : '', 0, 0, 0);
+            drawLevelBackground(sp.getContext('2d'), sp.width, sp.height, shopState.bgId || 'bg_02', shopState.bgMode === 'color' ? shopState.bgColor : '', 0, 0, 0, shopState.bgMemeId || 'm1');
           }
           if (typeof renderShopTrailPreview === 'function' && typeof shopState !== 'undefined') {
             document.querySelectorAll('canvas[data-trail-preview="trail_characters"], canvas[data-trail-preview="trail_ghost"]').forEach(cv => {
-              renderShopTrailPreview(cv, cv.getAttribute('data-trail-preview'), shopState.selectedTrailChar);
+              renderShopTrailPreview(cv, cv.getAttribute('data-trail-preview'), shopState.selectedTrailChar, shopState.trailMemeId || 'm1');
             });
           }
         }
@@ -3364,9 +3368,11 @@
         bgId: 'bg_01',
         bgHue: 188,
         bgColor: '#0e293d',
+        bgMemeId: 'm1',
         ownedTrails: [],
         equippedTrail: 'none',
         selectedTrailChar: 'equipped',
+        trailMemeId: 'm1',
         updatedAt: 0
       };
       try {
@@ -3387,9 +3393,11 @@
           bgId: parsed.bgId || 'bg_01',
           bgHue: typeof parsed.bgHue === 'number' ? parsed.bgHue : 188,
           bgColor: parsed.bgColor || '#0e293d',
+          bgMemeId: parsed.bgMemeId || 'm1',
           ownedTrails: Array.isArray(parsed.ownedTrails) ? Array.from(new Set(parsed.ownedTrails)) : [],
           equippedTrail: typeof parsed.equippedTrail === 'string' && parsed.equippedTrail ? parsed.equippedTrail : 'none',
           selectedTrailChar: typeof parsed.selectedTrailChar === 'string' && parsed.selectedTrailChar ? parsed.selectedTrailChar : 'equipped',
+          trailMemeId: parsed.trailMemeId || 'm1',
           updatedAt: Number(parsed.updatedAt) || 0
         };
       } catch (e) {
@@ -3909,7 +3917,8 @@
       { id: 'bg_char_boss_tung', name: '★ Character: Tung Tung Sahur', c1: '#26180a', c2: '#78350f', acc: '#fbbf24', acc2: '#fb923c', pat: 'character', charKey: 'boss_tung', isCharBg: true, shortLabel: 'Tung Tung' },
       { id: 'bg_char_boss_verity', name: '★ Character: Verity (Happy)', c1: '#2b0d24', c2: '#831843', acc: '#f472b6', acc2: '#fde047', pat: 'character', charKey: 'boss_verity_happy', isCharBg: true, shortLabel: 'Verity' },
       { id: 'bg_char_boss_verity_creepy', name: '★ Character: Creepy Verity', c1: '#0f0514', c2: '#450a1a', acc: '#fb7185', acc2: '#a855f7', pat: 'character', charKey: 'boss_verity_creepy', isCharBg: true, shortLabel: 'Creepy V.' },
-      { id: 'bg_char_boss_huss', name: '★ Character: THE HUSS MASTER', c1: '#1f1404', c2: '#713f12', acc: '#facc15', acc2: '#1ee3cf', pat: 'character', charKey: 'boss_huss', isCharBg: true, shortLabel: 'Huss' }
+      { id: 'bg_char_boss_huss', name: '★ Character: THE HUSS MASTER', c1: '#1f1404', c2: '#713f12', acc: '#facc15', acc2: '#1ee3cf', pat: 'character', charKey: 'boss_huss', isCharBg: true, shortLabel: 'Huss' },
+      { id: 'bg_char_meme', name: '★ Periodic Table of Memes (120 Memes)', c1: '#140c29', c2: '#311254', acc: '#facc15', acc2: '#1ee3cf', pat: 'character', charKey: 'meme_table', isCharBg: true, shortLabel: 'Memes' }
     ];
 
     function buildBackgroundOptionsHtml(selectedId) {
@@ -3938,6 +3947,8 @@
             : `<div class="w-7 h-7 rounded bg-[#0c192c] border border-[#1ee3cf] flex items-center justify-center font-mono-code font-black text-[10px] text-[#facc15]">YOU</div>`;
         } else if (b.charKey === 'classic67') {
           thumbHtml = `<div class="w-7 h-7 rounded bg-[#0c192c] border border-[#1ee3cf] flex items-center justify-center font-mono-code font-black text-[11px] text-[#fde047]">67</div>`;
+        } else if (b.charKey === 'meme_table') {
+          thumbHtml = `<div class="w-7 h-7 rounded bg-[#22113d] border border-[#facc15] flex items-center justify-center font-mono-code font-black text-[9px] text-[#facc15]">120</div>`;
         } else {
           thumbHtml = `<img src="${thumbUrl}" alt="${escapeHtml(b.shortLabel)}" class="w-7 h-7 rounded object-cover bg-black" />`;
         }
@@ -3948,7 +3959,15 @@
       }).join('');
     }
 
-    function getCharacterBgSource(charKey) {
+    function getCharacterBgSource(charKey, memeIdOpt) {
+      if (charKey === 'meme_table') {
+        const wantId = memeIdOpt || (typeof shopState !== 'undefined' && shopState.bgMemeId) || 'm1';
+        const cell = MEME_TABLE_CELLS.find(c => c.id === wantId) || MEME_TABLE_CELLS[0];
+        if (cell && SHOP_MEME_TABLE_IMG && SHOP_MEME_TABLE_IMG.complete && SHOP_MEME_TABLE_IMG.naturalWidth > 0) {
+          return { type: 'meme', img: SHOP_MEME_TABLE_IMG, cell };
+        }
+        return { type: 'classic67' };
+      }
       if (charKey === 'equipped') {
         if (typeof shopState !== 'undefined') {
           if (shopState.equipped === 'meme_table') {
@@ -4096,7 +4115,7 @@
       return !!(bgId && bgId !== 'bg_01');
     }
 
-    function drawLevelBackground(tctx, w, h, bgId, customColor, camX = 0, camY = 0, tick = 0) {
+    function drawLevelBackground(tctx, w, h, bgId, customColor, camX = 0, camY = 0, tick = 0, memeIdOpt = '') {
       if (!tctx || w <= 0 || h <= 0) return;
       tctx.save();
       const ox = -((camX * 0.25) % 64);
@@ -4153,7 +4172,7 @@
       tctx.fillStyle = acc;
 
       if (pat === 'character') {
-        const src = getCharacterBgSource(bg.charKey || 'classic67');
+        const src = getCharacterBgSource(bg.charKey || 'classic67', memeIdOpt || (typeof shopState !== 'undefined' ? shopState.bgMemeId : 'm1'));
         const isMiniPreview = (w <= 260 && h <= 80);
         if (isMiniPreview) {
           // Crisp portrait showcase in small Shop / Editor preview boxes
@@ -5394,33 +5413,25 @@
 
     const TRAIL_CATALOG = [
       // --- 7 Classic Geometry Dash–Style Trails ---
-      { id: 'trail_classic', name: 'Classic Glow Trail', price: 5000, tier: 'Classic', desc: 'Clean tapered cyan-white neon ribbon streaming smoothly behind you.' },
-      { id: 'trail_dotted', name: 'Dotted Pulse Trail', price: 8000, tier: 'Classic', desc: 'Crisp glowing neon orbs trailing behind every step.' },
-      { id: 'trail_dashed', name: 'Dashed Laser Trail', price: 12000, tier: 'Classic', desc: 'Sleek segmented neon laser dashes streaking through the dungeon.' },
-      { id: 'trail_bubbles', name: 'Ocean Bubble Stream', price: 14000, tier: 'Classic', desc: 'Glossy floating iridescent bubbles drifting behind your runner.' },
-      { id: 'trail_ghost', name: 'Ghost Afterimage Trail', price: 18000, tier: 'Rare', desc: 'Translucent holographic afterimages of your runner fading in your wake.' },
-      { id: 'trail_sakura', name: 'Sakura Blossom Petals', price: 20000, tier: 'Rare', desc: 'Spinning pink cherry blossom petals fluttering behind every move.' },
-      { id: 'trail_sparkle', name: 'Starlight Sparkle Trail', price: 22000, tier: 'Rare', desc: 'Glittering 4-point stars and bright diamond dust twinkling behind you.' },
-      { id: 'trail_ice', name: 'Arctic Frost Crystals', price: 25000, tier: 'Rare', desc: 'Shimmering cyan snowflakes and icy crystal shards.' },
-      { id: 'trail_toxic', name: 'Toxic Acid Drip', price: 28000, tier: 'Epic', desc: 'Radioactive lime slime stream with bubbling neon acid droplets.' },
-      { id: 'trail_fire', name: 'Blazing Fire Trail', price: 30000, tier: 'Epic', desc: 'Roaring orange-gold flame ribbon throwing hot sparks behind you.' },
-      { id: 'trail_matrix', name: 'Matrix Code Stream', price: 35000, tier: 'Epic', desc: 'Glowing green 0 1 6 7 hacker code cascading in your path.' },
-      { id: 'trail_rainbow', name: 'Rainbow Spectrum Trail', price: 40000, tier: 'Epic', desc: 'Iconic glowing full-spectrum rainbow ribbon flowing behind you.' },
-      { id: 'trail_glitch', name: 'Cyber Glitch Static', price: 45000, tier: 'Epic', desc: 'RGB-split neon chromatic glitch bars distorting your wake.' },
-      { id: 'trail_lightning', name: 'Zeus Plasma Lightning', price: 55000, tier: 'Legendary', desc: 'Crackling white-hot cyan electric bolts arcing across the floor!' },
-      { id: 'trail_magma', name: 'Molten Magma Core', price: 60000, tier: 'Legendary', desc: 'Cracked obsidian stones and blazing molten lava embers.' },
-      { id: 'trail_galaxy', name: 'Cosmic Galaxy Nebula', price: 75000, tier: 'Legendary', desc: 'Swirling violet-cyan nebula clouds packed with sparkling stardust!' },
-      { id: 'trail_characters', name: 'Character Trails (All 15 Characters)', price: 85000, tier: 'Mythic', desc: 'Turn ANY SigmaScript character or boss (or your equipped skin!) into your live glowing trail!', isCharTrail: true },
-      { id: 'trail_sigma67', name: 'Ultimate Sigma 67 Aura', price: 120000, tier: 'Mythic', desc: 'Prismatic gold & cyan diamond energy beam radiating glowing 67 emblems!' }
+      { id: 'trail_classic', name: 'Classic Glow Trail', price: 5000, desc: 'Clean tapered cyan-white neon ribbon streaming smoothly behind you.' },
+      { id: 'trail_dotted', name: 'Dotted Pulse Trail', price: 8000, desc: 'Crisp glowing neon orbs trailing behind every step.' },
+      { id: 'trail_dashed', name: 'Dashed Laser Trail', price: 12000, desc: 'Sleek segmented neon laser dashes streaking through the dungeon.' },
+      { id: 'trail_bubbles', name: 'Ocean Bubble Stream', price: 14000, desc: 'Glossy floating iridescent bubbles drifting behind your runner.' },
+      { id: 'trail_ghost', name: 'Ghost Afterimage Trail', price: 18000, desc: 'Translucent holographic afterimages of your runner fading in your wake.' },
+      { id: 'trail_sakura', name: 'Sakura Blossom Petals', price: 20000, desc: 'Spinning pink cherry blossom petals fluttering behind every move.' },
+      { id: 'trail_sparkle', name: 'Starlight Sparkle Trail', price: 22000, desc: 'Glittering 4-point stars and bright diamond dust twinkling behind you.' },
+      { id: 'trail_ice', name: 'Arctic Frost Crystals', price: 25000, desc: 'Shimmering cyan snowflakes and icy crystal shards.' },
+      { id: 'trail_toxic', name: 'Toxic Acid Drip', price: 28000, desc: 'Radioactive lime slime stream with bubbling neon acid droplets.' },
+      { id: 'trail_fire', name: 'Blazing Fire Trail', price: 30000, desc: 'Roaring orange-gold flame ribbon throwing hot sparks behind you.' },
+      { id: 'trail_matrix', name: 'Matrix Code Stream', price: 35000, desc: 'Glowing green 0 1 6 7 hacker code cascading in your path.' },
+      { id: 'trail_rainbow', name: 'Rainbow Spectrum Trail', price: 40000, desc: 'Iconic glowing full-spectrum rainbow ribbon flowing behind you.' },
+      { id: 'trail_glitch', name: 'Cyber Glitch Static', price: 45000, desc: 'RGB-split neon chromatic glitch bars distorting your wake.' },
+      { id: 'trail_lightning', name: 'Zeus Plasma Lightning', price: 55000, desc: 'Crackling white-hot cyan electric bolts arcing across the floor!' },
+      { id: 'trail_magma', name: 'Molten Magma Core', price: 60000, desc: 'Cracked obsidian stones and blazing molten lava embers.' },
+      { id: 'trail_galaxy', name: 'Cosmic Galaxy Nebula', price: 75000, desc: 'Swirling violet-cyan nebula clouds packed with sparkling stardust!' },
+      { id: 'trail_characters', name: 'Character & Meme Trails (All Characters + 120 Memes)', price: 85000, desc: 'Turn ANY SigmaScript character, boss, or any of the 120 Periodic Table of Memes into your live trail!', isCharTrail: true },
+      { id: 'trail_sigma67', name: 'Ultimate Sigma 67 Aura', price: 120000, desc: 'Prismatic gold & cyan diamond energy beam radiating glowing 67 emblems!' }
     ];
-
-    const TRAIL_TIER_COLORS = {
-      Classic: 'bg-sky-950 border-sky-500/70 text-sky-300',
-      Rare: 'bg-emerald-950 border-emerald-500/70 text-emerald-300',
-      Epic: 'bg-purple-950 border-purple-500/70 text-purple-300',
-      Legendary: 'bg-amber-950 border-amber-400/80 text-amber-300',
-      Mythic: 'bg-rose-950 border-pink-400/90 text-pink-300'
-    };
 
     let shopActiveTab = 'all';
 
@@ -5472,7 +5483,7 @@
       tctx.restore();
     }
 
-    function drawRunnerTrail(tctx, pts, trailId, unitSz, tick = 0, charKey = 'equipped') {
+    function drawRunnerTrail(tctx, pts, trailId, unitSz, tick = 0, charKey = 'equipped', memeIdOpt = '') {
       if (!tctx || !Array.isArray(pts) || pts.length < 2 || !trailId || trailId === 'none') return;
       tctx.save();
       tctx.lineCap = 'round';
@@ -5772,7 +5783,7 @@
       } else if (trailId === 'trail_characters') {
         const list = getTrailCharacterList();
         const meta = list.find(c => c.charKey === charKey) || list[0];
-        const src = getCharacterBgSource(meta.charKey);
+        const src = getCharacterBgSource(meta.charKey, memeIdOpt || (typeof shopState !== 'undefined' ? shopState.trailMemeId : 'm1'));
         // Subtle glowing ribbon linking the trailing character portraits
         for (let i = 1; i < n; i++) {
           const p0 = pts[i - 1], p1 = pts[i];
@@ -5819,7 +5830,7 @@
       tctx.restore();
     }
 
-    function renderShopTrailPreview(canvas, trailId, charKey) {
+    function renderShopTrailPreview(canvas, trailId, charKey, memeIdOpt) {
       if (!canvas) return;
       const bctx = canvas.getContext('2d');
       const w = canvas.width, h = canvas.height;
@@ -5837,7 +5848,7 @@
         const y = h * 0.5 + Math.sin(f * Math.PI * 2.2) * (h * 0.22);
         pts.push({ x, y, life: 0.08 + f * 0.92 });
       }
-      drawRunnerTrail(bctx, pts, trailId, 28, 12, charKey || shopState.selectedTrailChar || 'equipped');
+      drawRunnerTrail(bctx, pts, trailId, 28, 12, charKey || shopState.selectedTrailChar || 'equipped', memeIdOpt || shopState.trailMemeId || 'm1');
       // Mini runner dot at leading end of preview
       const head = pts[pts.length - 1];
       bctx.save();
@@ -5863,6 +5874,8 @@
             : `<div class="w-7 h-7 rounded-full bg-[#0c192c] border border-[#1ee3cf] flex items-center justify-center font-mono-code font-black text-[9px] text-[#facc15]">YOU</div>`;
         } else if (c.charKey === 'classic67') {
           thumbHtml = `<div class="w-7 h-7 rounded-full bg-[#0c192c] border border-[#1ee3cf] flex items-center justify-center font-mono-code font-black text-[10px] text-[#fde047]">67</div>`;
+        } else if (c.charKey === 'meme_table') {
+          thumbHtml = `<div class="w-7 h-7 rounded-full bg-[#22113d] border border-[#facc15] flex items-center justify-center font-mono-code font-black text-[9px] text-[#facc15]">120</div>`;
         } else {
           thumbHtml = `<img src="${thumbUrl}" alt="${escapeHtml(c.label)}" class="w-7 h-7 rounded-full object-cover bg-black" />`;
         }
@@ -5881,7 +5894,7 @@
       { id: 'boss_pack', name: 'Boss Skins Pack', price: 30000, desc: 'Play as ANY Sigma Citadel boss image (67 Kid, Kim Jong Un, Mateo, Tung Tung, or Verity)!' },
       { id: 'img3', name: 'Suspicious SpongeBob', price: 35000, desc: 'Side-eye every guard and goblin in the Citadel.', img: SHOP_IMG_3 },
       { id: 'img4', name: '3D Rage Face', price: 45000, desc: 'Ultimate high-Aura boss energy.', img: SHOP_IMG_4 },
-      { id: 'custom_bg', name: 'Game Background (100 Styles + Characters + Dragger)', price: 50000, desc: 'Unlock 100 upgraded backgrounds, 15 character backgrounds, and the rainbow color dragger for your stone blocks!', isBackgroundItem: true },
+      { id: 'custom_bg', name: 'Game Background (100 Styles + Characters + 120 Memes + Dragger)', price: 50000, desc: 'Unlock 100 upgraded backgrounds, all characters, all 120 Periodic Table memes, and the rainbow color dragger for your stone blocks!', isBackgroundItem: true },
       { id: 'meme_table', name: 'Periodic Table of Memes (120 Skins)', price: 65000, desc: 'Unlock all 120 separate memes from the Periodic Table of Memes and pick any one as your character!' },
       { id: 'the_leon', name: 'The Leon', price: 90000, desc: 'Legendary Sigma Citadel unlock — play as The Leon!', img: SHOP_IMG_LEON },
       { id: 'custom_draw', name: 'Draw Your Own Icon', price: 110000, desc: 'Draw anything you want on a canvas and play as your own custom icon!' },
@@ -5906,9 +5919,15 @@
       const unequipTrailBtn = document.getElementById('btn-shop-unequip-trail');
       if (activeTrailNameEl) {
         if (activeTrailDef && shopState.ownedTrails.includes(activeTrailDef.id)) {
-          const extra = activeTrailDef.isCharTrail
-            ? ` (${(getTrailCharacterList().find(c => c.charKey === shopState.selectedTrailChar) || { label: 'My Skin' }).label})`
-            : '';
+          let extra = '';
+          if (activeTrailDef.isCharTrail) {
+            if (shopState.selectedTrailChar === 'meme_table') {
+              const tm = MEME_TABLE_CELLS.find(c => c.id === shopState.trailMemeId) || MEME_TABLE_CELLS[0];
+              extra = ` (Meme: ${tm.label})`;
+            } else {
+              extra = ` (${(getTrailCharacterList().find(c => c.charKey === shopState.selectedTrailChar) || { label: 'My Skin' }).label})`;
+            }
+          }
           activeTrailNameEl.textContent = activeTrailDef.name + extra;
         } else {
           activeTrailNameEl.textContent = 'None';
@@ -5961,20 +5980,26 @@
           const bgOpts = buildBackgroundOptionsHtml(shopState.bgId);
           const curIdx = Math.max(1, LEVEL_BACKGROUNDS.findIndex(b => b.id === shopState.bgId) + 1);
           const activeBg = shopState.bgMode === 'preset' ? getLevelBackgroundDef(shopState.bgId) : null;
+          const curBgMeme = MEME_TABLE_CELLS.find(c => c.id === shopState.bgMemeId) || MEME_TABLE_CELLS[0];
+          const activeBgLabel = shopState.bgMode === 'color'
+            ? 'Custom Color Active'
+            : (activeBg ? (activeBg.id === 'bg_char_meme' ? `★ Meme: ${curBgMeme.label}` : activeBg.name) : 'Default Dungeon');
           extraHtml = `
             <div class="mt-2 p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code text-[#9aa4b2]">
-                <span>100 Styles + 15 Character Backgrounds:</span>
-                <span id="shop-bg-active-label" class="text-[#1ee3cf] font-bold">${shopState.bgMode === 'color' ? 'Custom Color Active' : (activeBg ? activeBg.name : 'Default Dungeon')}</span>
+                <span>100 Styles + Characters + 120 Memes:</span>
+                <span id="shop-bg-active-label" class="text-[#1ee3cf] font-bold">${escapeHtml(activeBgLabel)}</span>
               </div>
               <div class="flex items-center gap-2">
                 <select id="shop-bg-select" class="flex-1 px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] font-mono-code text-xs" ${owned ? '' : 'disabled'}>${bgOpts}</select>
                 <input id="shop-bg-preset-slider" type="range" min="1" max="${LEVEL_BACKGROUNDS.length}" value="${curIdx}" class="w-28 h-2.5 rounded-lg accent-[#1ee3cf] cursor-pointer" ${owned ? '' : 'disabled'} />
               </div>
               <div class="pt-1.5 border-t border-[#2b3240] space-y-1.5">
-                <div class="flex items-center justify-between text-[11px] font-mono-code text-[#facc15] font-bold">
-                  <span>★ Pick a Character Background:</span>
-                  <span class="text-[10px] text-[#9aa4b2] font-normal">1-click stone block wallpaper</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code text-[#facc15] font-bold">
+                  <span>★ Pick a Character or Periodic Table Meme:</span>
+                  <button id="shop-bg-pick-meme-btn" type="button" class="px-2.5 py-0.5 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px] ${owned ? '' : 'opacity-60'}">
+                    Pick from Periodic Table (${escapeHtml(curBgMeme.label)})
+                  </button>
                 </div>
                 <div id="shop-bg-char-grid" class="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
                   ${buildCharacterBgButtonsHtml(shopState.bgMode === 'preset' ? shopState.bgId : '', 'data-shop-char-bg', !owned)}
@@ -6104,7 +6129,6 @@
           const owned = shopState.ownedTrails.includes(trail.id);
           const equipped = owned && shopState.equippedTrail === trail.id;
           const canAfford = shopState.totalAura >= trail.price;
-          const tierCls = TRAIL_TIER_COLORS[trail.tier] || TRAIL_TIER_COLORS.Classic;
 
           const card = document.createElement('div');
           card.className = `p-4 rounded-md border-2 ${equipped ? 'border-[#1ee3cf] bg-[#1a2230]' : 'border-[#2b3240] bg-[#1a1f29]'} ${trail.isCharTrail ? 'sm:col-span-2' : ''} flex flex-col justify-between gap-3`;
@@ -6112,11 +6136,20 @@
           let extraHtml = '';
           if (trail.isCharTrail) {
             const activeCharObj = getTrailCharacterList().find(c => c.charKey === shopState.selectedTrailChar) || getTrailCharacterList()[0];
+            const curTrMeme = MEME_TABLE_CELLS.find(c => c.id === shopState.trailMemeId) || MEME_TABLE_CELLS[0];
+            const activeTrailCharLabel = shopState.selectedTrailChar === 'meme_table'
+              ? `Periodic Table Meme: ${curTrMeme.label}`
+              : activeCharObj.fullName;
             extraHtml = `
               <div class="mt-2 p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-1.5">
                 <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code">
-                  <span class="text-[#facc15] font-bold">★ Pick Any Character as Your Trail (15 Characters):</span>
-                  <span class="text-[#1ee3cf] font-bold">${escapeHtml(activeCharObj.fullName)}</span>
+                  <span class="text-[#facc15] font-bold">★ Pick Any Character or Periodic Table Meme:</span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[#1ee3cf] font-bold">${escapeHtml(activeTrailCharLabel)}</span>
+                    <button id="shop-trail-pick-meme-btn" type="button" class="px-2.5 py-0.5 rounded bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px] ${owned ? '' : 'opacity-60'}">
+                      Pick from Periodic Table (${escapeHtml(curTrMeme.label)})
+                    </button>
+                  </div>
                 </div>
                 <div class="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
                   ${buildCharacterTrailButtonsHtml(shopState.selectedTrailChar, !owned)}
@@ -6144,10 +6177,7 @@
               <div class="flex items-center gap-3">
                 <canvas data-trail-preview="${trail.id}" width="112" height="44" class="w-28 h-11 rounded border border-[#2b3240] shrink-0 bg-[#0a0e17]"></canvas>
                 <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="font-mono-code font-bold text-sm text-[#e6edf3]">${escapeHtml(trail.name)}</span>
-                    <span class="px-1.5 py-0 rounded border text-[9px] font-mono-code font-extrabold uppercase ${tierCls}">${escapeHtml(trail.tier)}</span>
-                  </div>
+                  <div class="font-mono-code font-bold text-sm text-[#e6edf3]">${escapeHtml(trail.name)}</div>
                   <div class="font-mono-code text-xs font-bold text-[#facc15] mt-0.5">${trail.price.toLocaleString()} Aura</div>
                   <p class="text-[11px] text-[#9aa4b2] mt-0.5">${escapeHtml(trail.desc)}</p>
                 </div>
@@ -6165,7 +6195,7 @@
       // Paint crisp trail preview canvases & bind trail buy/equip/char buttons
       gridEl.querySelectorAll('canvas[data-trail-preview]').forEach(cv => {
         const tid = cv.getAttribute('data-trail-preview');
-        renderShopTrailPreview(cv, tid, shopState.selectedTrailChar);
+        renderShopTrailPreview(cv, tid, shopState.selectedTrailChar, shopState.trailMemeId);
       });
       gridEl.querySelectorAll('[data-trail-action]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -6195,6 +6225,14 @@
           if (!shopState.ownedTrails.includes('trail_characters')) return;
           const ck = btn.getAttribute('data-shop-char-trail');
           if (!ck) return;
+          if (ck === 'meme_table') {
+            shopState.selectedTrailChar = 'meme_table';
+            shopState.equippedTrail = 'trail_characters';
+            saveShopState(true);
+            renderShop();
+            if (typeof openMemePickerModal === 'function') openMemePickerModal('shop_trail');
+            return;
+          }
           shopState.selectedTrailChar = ck;
           shopState.equippedTrail = 'trail_characters';
           if (typeof state !== 'undefined') state.playerTrail = [];
@@ -6203,6 +6241,9 @@
           if (typeof drawDungeon === 'function') drawDungeon();
           scheduleAutoCloudSave(250);
         });
+      });
+      document.getElementById('shop-trail-pick-meme-btn')?.addEventListener('click', () => {
+        if (typeof openMemePickerModal === 'function') openMemePickerModal('shop_trail');
       });
 
       gridEl.querySelectorAll('[data-shop-action]').forEach(btn => {
@@ -6239,7 +6280,7 @@
       const refreshShopBgPrev = () => {
         if (!shopBgPrev) return;
         const bctx = shopBgPrev.getContext('2d');
-        drawLevelBackground(bctx, shopBgPrev.width, shopBgPrev.height, shopState.bgId || 'bg_02', shopState.bgMode === 'color' ? shopState.bgColor : '', 0, 0, 0);
+        drawLevelBackground(bctx, shopBgPrev.width, shopBgPrev.height, shopState.bgId || 'bg_02', shopState.bgMode === 'color' ? shopState.bgColor : '', 0, 0, 0, shopState.bgMemeId || 'm1');
       };
       refreshShopBgPrev();
       const shopBgSel = document.getElementById('shop-bg-select');
@@ -6282,7 +6323,13 @@
           if (!charBgId) return;
           applyShopBgPreset(charBgId);
           renderShop();
+          if (charBgId === 'bg_char_meme' && typeof openMemePickerModal === 'function') {
+            openMemePickerModal('shop_bg');
+          }
         });
+      });
+      document.getElementById('shop-bg-pick-meme-btn')?.addEventListener('click', () => {
+        if (typeof openMemePickerModal === 'function') openMemePickerModal('shop_bg');
       });
       if (shopBgHue) {
         shopBgHue.addEventListener('input', () => {
@@ -6710,6 +6757,22 @@
       return null;
     }
 
+    let memePickerMode = 'skin'; // 'skin' | 'shop_bg' | 'ed_bg' | 'shop_trail'
+
+    function getActiveMemeIdForPickerMode() {
+      if (memePickerMode === 'shop_bg') return (typeof shopState !== 'undefined' && shopState.bgMemeId) || 'm1';
+      if (memePickerMode === 'ed_bg') return (typeof edState !== 'undefined' && edState.bgMemeId) || 'm1';
+      if (memePickerMode === 'shop_trail') return (typeof shopState !== 'undefined' && shopState.trailMemeId) || 'm1';
+      return (typeof shopState !== 'undefined' && shopState.selectedMemeId) || 'm1';
+    }
+
+    function isMemePickerModeUnlocked() {
+      if (memePickerMode === 'ed_bg') return true;
+      if (memePickerMode === 'shop_bg') return shopState.owned.includes('custom_bg');
+      if (memePickerMode === 'shop_trail') return Array.isArray(shopState.ownedTrails) && shopState.ownedTrails.includes('trail_characters');
+      return shopState.owned.includes('meme_table');
+    }
+
     function drawMemePickerCanvas() {
       const cv = document.getElementById('meme-table-picker-canvas');
       if (!cv || !SHOP_MEME_TABLE_IMG.complete || SHOP_MEME_TABLE_IMG.naturalWidth <= 0) return;
@@ -6717,7 +6780,8 @@
       pctx.clearRect(0, 0, cv.width, cv.height);
       pctx.drawImage(SHOP_MEME_TABLE_IMG, 0, 0, cv.width, cv.height);
 
-      const selCell = MEME_TABLE_CELLS.find(c => c.id === shopState.selectedMemeId) || MEME_TABLE_CELLS[0];
+      const curId = getActiveMemeIdForPickerMode();
+      const selCell = MEME_TABLE_CELLS.find(c => c.id === curId) || MEME_TABLE_CELLS[0];
       if (selCell) {
         pctx.save();
         pctx.fillStyle = 'rgba(30, 227, 207, 0.25)';
@@ -6745,7 +6809,8 @@
     function updateMemeModalPreview(cell) {
       const prev = document.getElementById('meme-modal-preview');
       const lbl = document.getElementById('meme-modal-label');
-      const target = cell || MEME_TABLE_CELLS.find(c => c.id === shopState.selectedMemeId) || MEME_TABLE_CELLS[0];
+      const curId = getActiveMemeIdForPickerMode();
+      const target = cell || MEME_TABLE_CELLS.find(c => c.id === curId) || MEME_TABLE_CELLS[0];
       if (lbl && target) lbl.textContent = target.label;
       if (prev && target && SHOP_MEME_TABLE_IMG.complete && SHOP_MEME_TABLE_IMG.naturalWidth > 0) {
         const pctx = prev.getContext('2d');
@@ -6757,28 +6822,69 @@
     function selectMemeFromPicker(cell) {
       if (!cell) return;
       const st = document.getElementById('meme-modal-status');
-      const owned = shopState.owned.includes('meme_table');
-      if (!owned) {
+      const unlocked = isMemePickerModeUnlocked();
+      if (!unlocked) {
         updateMemeModalPreview(cell);
         if (st) {
-          st.textContent = `Previewing "${cell.label}" — buy in Shop (65,000 Aura) to equip!`;
+          const buyHint = memePickerMode === 'shop_bg'
+            ? 'buy Game Background (50,000 Aura) in Shop to equip!'
+            : (memePickerMode === 'shop_trail'
+              ? 'buy Character & Meme Trails (85,000 Aura) in Shop to equip!'
+              : 'buy Periodic Table of Memes (65,000 Aura) in Shop to equip!');
+          st.textContent = `Previewing "${cell.label}" — ${buyHint}`;
           st.className = 'ml-2 text-amber-300 font-bold';
         }
         return;
       }
-      shopState.selectedMemeId = cell.id;
-      shopState.equipped = 'meme_table';
-      saveShopState();
-      window.trackEvent('meme_box_select', { meme_id: cell.id, meme_label: cell.label });
+      if (memePickerMode === 'shop_bg') {
+        shopState.bgMemeId = cell.id;
+        shopState.bgId = 'bg_char_meme';
+        shopState.bgMode = 'preset';
+        saveShopState(true);
+        if (typeof renderShop === 'function') renderShop();
+        if (typeof drawDungeon === 'function') drawDungeon();
+        if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
+        scheduleAutoCloudSave(300);
+      } else if (memePickerMode === 'ed_bg') {
+        edState.bgMemeId = cell.id;
+        edState.bgId = 'bg_char_meme';
+        edState.bgCustomColor = '';
+        if (typeof syncEditorBgControls === 'function') syncEditorBgControls();
+        if (typeof drawEditorCanvas === 'function') drawEditorCanvas();
+        if (typeof saveEditorDraft === 'function') saveEditorDraft();
+        if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('background', 2, 4);
+      } else if (memePickerMode === 'shop_trail') {
+        shopState.trailMemeId = cell.id;
+        shopState.selectedTrailChar = 'meme_table';
+        shopState.equippedTrail = 'trail_characters';
+        if (typeof state !== 'undefined') state.playerTrail = [];
+        saveShopState(true);
+        if (typeof renderShop === 'function') renderShop();
+        if (typeof drawDungeon === 'function') drawDungeon();
+        scheduleAutoCloudSave(300);
+      } else {
+        shopState.selectedMemeId = cell.id;
+        shopState.equipped = 'meme_table';
+        saveShopState(true);
+        if (typeof renderShop === 'function') renderShop();
+        if (typeof drawDungeon === 'function') drawDungeon();
+        scheduleAutoCloudSave(300);
+      }
+      window.trackEvent('meme_box_select', { meme_id: cell.id, meme_label: cell.label, mode: memePickerMode });
       const hint = document.getElementById('meme-modal-hover-hint');
       if (hint) hint.textContent = cell.label;
       updateMemeModalPreview(cell);
       drawMemePickerCanvas();
       renderMemeModalGrid();
-      renderShop();
-      if (typeof drawDungeon === 'function') drawDungeon();
       if (st) {
-        st.textContent = `Equipped "${cell.label}"!`;
+        const doneLbl = memePickerMode === 'shop_bg'
+          ? `Set Stone Block Background to "${cell.label}"!`
+          : (memePickerMode === 'ed_bg'
+            ? `Set Level Background to "${cell.label}"!`
+            : (memePickerMode === 'shop_trail'
+              ? `Equipped "${cell.label}" as your Runner Trail!`
+              : `Equipped "${cell.label}"!`));
+        st.textContent = doneLbl;
         st.className = 'ml-2 text-emerald-400 font-bold';
       }
     }
@@ -6786,13 +6892,13 @@
     function renderMemeModalGrid() {
       const grid = document.getElementById('meme-modal-grid');
       if (!grid || !SHOP_MEME_TABLE_IMG.complete || SHOP_MEME_TABLE_IMG.naturalWidth <= 0) return;
-      const owned = shopState.owned.includes('meme_table');
+      const curId = getActiveMemeIdForPickerMode();
       grid.innerHTML = '';
       MEME_TABLE_CELLS.forEach(cell => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.title = cell.label;
-        const isSel = shopState.selectedMemeId === cell.id;
+        const isSel = curId === cell.id;
         btn.className = `p-1 rounded border-2 ${isSel ? 'border-[#1ee3cf] bg-[#1a2230]' : 'border-[#2b3240] bg-[#141821] hover:border-[#facc15]'} cursor-pointer flex flex-col items-center justify-center gap-0.5`;
         const c = document.createElement('canvas');
         c.width = 40;
@@ -6813,16 +6919,38 @@
       });
     }
 
-    function openMemePickerModal() {
+    function openMemePickerModal(mode = 'skin') {
+      memePickerMode = (mode === 'shop_bg' || mode === 'ed_bg' || mode === 'shop_trail') ? mode : 'skin';
       const modal = document.getElementById('meme-picker-modal');
       if (!modal) return;
+      const titleEl = document.getElementById('meme-modal-title');
+      const instrEl = document.getElementById('meme-modal-instructions');
+      if (titleEl) {
+        titleEl.textContent = memePickerMode === 'shop_bg'
+          ? 'PERIODIC TABLE OF MEMES — BACKGROUND'
+          : (memePickerMode === 'ed_bg'
+            ? 'PERIODIC TABLE OF MEMES — LEVEL BACKGROUND'
+            : (memePickerMode === 'shop_trail'
+              ? 'PERIODIC TABLE OF MEMES — RUNNER TRAIL'
+              : 'PERIODIC TABLE OF MEMES'));
+      }
+      if (instrEl) {
+        instrEl.textContent = memePickerMode === 'shop_bg'
+          ? 'Click ANY box directly on the Periodic Table below to use it as your stone block background:'
+          : (memePickerMode === 'ed_bg'
+            ? 'Click ANY box directly on the Periodic Table below to use it as your level background:'
+            : (memePickerMode === 'shop_trail'
+              ? 'Click ANY box directly on the Periodic Table below to use it as your runner trail:'
+              : 'Click ANY box directly on the Periodic Table below to equip it as your character:'));
+      }
       const st = document.getElementById('meme-modal-status');
+      const unlocked = isMemePickerModeUnlocked();
       if (st) {
-        st.textContent = shopState.owned.includes('meme_table') ? '' : '(Preview mode — buy in Shop to equip)';
+        st.textContent = unlocked ? '' : '(Preview mode — buy in Shop to equip)';
         st.className = 'ml-2 text-amber-300 font-bold';
       }
       modal.classList.remove('hidden');
-      window.trackEvent('meme_picker_open', { owned: shopState.owned.includes('meme_table') });
+      window.trackEvent('meme_picker_open', { owned: unlocked, mode: memePickerMode });
 
       const initVisuals = () => {
         updateMemeModalPreview();
@@ -9249,6 +9377,7 @@
       // - Player's Shop custom background (custom_bg) changes the STONE WALL BLOCKS ('#') and NOT the path!
       let activeBgId = (lvl && lvl.bgId) ? lvl.bgId : 'bg_01';
       let activeBgCol = (lvl && lvl.bgCustomColor) ? lvl.bgCustomColor : '';
+      let activeBgMemeId = (lvl && lvl.bgMemeId) ? lvl.bgMemeId : 'm1';
       const hasLevelCustomBg = hasCustomCanvasBackground(activeBgId, activeBgCol);
       let useShopWallBg = false;
       if (!hasLevelCustomBg && typeof shopState !== 'undefined' && shopState.owned && shopState.owned.includes('custom_bg')) {
@@ -9257,12 +9386,13 @@
           useShopWallBg = true;
         } else if (shopState.bgMode === 'preset' && shopState.bgId && shopState.bgId !== 'bg_01') {
           activeBgId = shopState.bgId;
+          activeBgMemeId = shopState.bgMemeId || 'm1';
           useShopWallBg = true;
         }
       }
       const useCustomBg = hasLevelCustomBg;
       if (hasLevelCustomBg || useShopWallBg) {
-        drawLevelBackground(ctx, state.viewW, state.viewH, activeBgId, activeBgCol, state.camX || 0, state.camY || 0, state.pulseTick || 0);
+        drawLevelBackground(ctx, state.viewW, state.viewH, activeBgId, activeBgCol, state.camX || 0, state.camY || 0, state.pulseTick || 0, activeBgMemeId);
       }
 
       ctx.save();
@@ -10104,7 +10234,7 @@
             life: Math.max(0, 1 - (nowTr - pt.born) / maxAgeMs)
           }));
           screenPts.push({ x: px, y: py - lift, life: 1 });
-          drawRunnerTrail(ctx, screenPts, shopState.equippedTrail, ts, state.pulseTick || 0, shopState.selectedTrailChar || 'equipped');
+          drawRunnerTrail(ctx, screenPts, shopState.equippedTrail, ts, state.pulseTick || 0, shopState.selectedTrailChar || 'equipped', shopState.trailMemeId || 'm1');
         }
       } else if (state.playerTrail && state.playerTrail.length > 0) {
         state.playerTrail = [];
@@ -12906,6 +13036,7 @@
       bgId: 'bg_01',
       bgCustomColor: '',
       bgHue: 188,
+      bgMemeId: 'm1',
       decoType: 'd_001',
       decoColor: '#ffffff',
       decoSize: 'md',
@@ -12948,6 +13079,7 @@
       edState.bgId = 'bg_01';
       edState.bgCustomColor = '';
       edState.bgHue = 188;
+      edState.bgMemeId = 'm1';
       if (typeof syncEditorBgControls === 'function') syncEditorBgControls();
       edState.verifiedSig = '';
       edState.verifiedBy = '';
@@ -13221,6 +13353,7 @@
 
       let activeEdBgId = edState.bgId || 'bg_01';
       let activeEdBgCol = edState.bgCustomColor || '';
+      let activeEdBgMemeId = edState.bgMemeId || 'm1';
       const hasEdLevelBg = hasCustomCanvasBackground(activeEdBgId, activeEdBgCol);
       let useEdShopWallBg = false;
       if (!hasEdLevelBg && typeof shopState !== 'undefined' && shopState.owned && shopState.owned.includes('custom_bg')) {
@@ -13229,12 +13362,13 @@
           useEdShopWallBg = true;
         } else if (shopState.bgMode === 'preset' && shopState.bgId && shopState.bgId !== 'bg_01') {
           activeEdBgId = shopState.bgId;
+          activeEdBgMemeId = shopState.bgMemeId || 'm1';
           useEdShopWallBg = true;
         }
       }
       const useEdCustomBg = hasEdLevelBg;
       if (hasEdLevelBg || useEdShopWallBg) {
-        drawLevelBackground(ectx, cw, ch, activeEdBgId, activeEdBgCol, edState.camX * ts, edState.camY * ts, 0);
+        drawLevelBackground(ectx, cw, ch, activeEdBgId, activeEdBgCol, edState.camX * ts, edState.camY * ts, 0, activeEdBgMemeId);
       }
 
       for (let vy = 0; vy < vRows; vy++) {
@@ -13657,6 +13791,7 @@
         ...(edState.customDecals.length > 0 ? { customDecals: edState.customDecals.map(shiftPt) } : {}),
         ...(edState.decorations.length > 0 ? { decorations: edState.decorations.map(shiftPt) } : {}),
         ...(edState.bgId && edState.bgId !== 'bg_01' ? { bgId: edState.bgId } : {}),
+        ...(edState.bgId === 'bg_char_meme' && edState.bgMemeId ? { bgMemeId: edState.bgMemeId } : {}),
         ...(edState.bgCustomColor ? { bgCustomColor: edState.bgCustomColor } : {}),
         ...(edState.sigmaTexts.length > 0 ? { sigmaTexts: edState.sigmaTexts.map(shiftPt) } : {}),
         ...(edState.killerKeys.length > 0 ? { killerKeys: edState.killerKeys.map(shiftPt) } : {}),
@@ -15089,6 +15224,7 @@
         : [];
       edState.decorations = Array.isArray(levelObj.decorations) ? levelObj.decorations.map(unshiftPt) : [];
       edState.bgId = (typeof levelObj.bgId === 'string' && LEVEL_BACKGROUNDS.some(b => b.id === levelObj.bgId)) ? levelObj.bgId : 'bg_01';
+      edState.bgMemeId = typeof levelObj.bgMemeId === 'string' && levelObj.bgMemeId ? levelObj.bgMemeId : 'm1';
       edState.bgCustomColor = typeof levelObj.bgCustomColor === 'string' ? levelObj.bgCustomColor : '';
       if (typeof syncEditorBgControls === 'function') syncEditorBgControls();
       edState.sigmaTexts = Array.isArray(levelObj.sigmaTexts) ? levelObj.sigmaTexts.map(unshiftPt) : [];
@@ -15294,6 +15430,7 @@
         blockColor: edState.blockColor || '',
         blockStyles: edState.blockStyles || {},
         bgId: edState.bgId || 'bg_01',
+        bgMemeId: edState.bgMemeId || 'm1',
         bgCustomColor: edState.bgCustomColor || '',
         bgHue: Number(edState.bgHue) || 188,
         sigmaTexts: edState.sigmaTexts,
@@ -15339,6 +15476,7 @@
       edState.blockColor = (typeof d.blockColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(d.blockColor.trim())) ? d.blockColor.trim() : '';
       edState.blockStyles = (d.blockStyles && typeof d.blockStyles === 'object') ? { ...d.blockStyles } : {};
       edState.bgId = (typeof d.bgId === 'string' && LEVEL_BACKGROUNDS.some(b => b.id === d.bgId)) ? d.bgId : 'bg_01';
+      edState.bgMemeId = typeof d.bgMemeId === 'string' && d.bgMemeId ? d.bgMemeId : 'm1';
       edState.bgCustomColor = typeof d.bgCustomColor === 'string' ? d.bgCustomColor : '';
       edState.bgHue = typeof d.bgHue === 'number' ? d.bgHue : 188;
       if (typeof syncEditorBgControls === 'function') syncEditorBgControls();
@@ -15421,9 +15559,18 @@
           btn.classList.toggle('text-[#cbd5e1]', !isAct);
         });
       }
+      const memeLbl = document.getElementById('ed-bg-meme-label');
+      if (memeLbl) {
+        const showMemeLbl = !edState.bgCustomColor && edState.bgId === 'bg_char_meme';
+        memeLbl.classList.toggle('hidden', !showMemeLbl);
+        if (showMemeLbl) {
+          const mc = MEME_TABLE_CELLS.find(c => c.id === (edState.bgMemeId || 'm1')) || MEME_TABLE_CELLS[0];
+          memeLbl.textContent = `Active Meme: ${mc.label}`;
+        }
+      }
       if (prev) {
         const pctx = prev.getContext('2d');
-        drawLevelBackground(pctx, prev.width, prev.height, edState.bgId || 'bg_01', edState.bgCustomColor || '', 0, 0, 0);
+        drawLevelBackground(pctx, prev.width, prev.height, edState.bgId || 'bg_01', edState.bgCustomColor || '', 0, 0, 0, edState.bgMemeId || 'm1');
       }
     }
 
@@ -15447,9 +15594,15 @@
             drawEditorCanvas();
             saveEditorDraft();
             if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('background', 2, 4);
+            if (cid === 'bg_char_meme' && typeof openMemePickerModal === 'function') {
+              openMemePickerModal('ed_bg');
+            }
           });
         });
       }
+      document.getElementById('ed-bg-pick-meme-btn')?.addEventListener('click', () => {
+        if (typeof openMemePickerModal === 'function') openMemePickerModal('ed_bg');
+      });
       const setPresetBgByIndex = (idx1) => {
         const clamped = ((idx1 - 1 + LEVEL_BACKGROUNDS.length) % LEVEL_BACKGROUNDS.length);
         edState.bgId = LEVEL_BACKGROUNDS[clamped].id;
@@ -16067,9 +16220,11 @@
         shopState.bgId = sh.bgId || 'bg_01';
         shopState.bgHue = typeof sh.bgHue === 'number' ? sh.bgHue : 188;
         shopState.bgColor = sh.bgColor || '#0e293d';
+        shopState.bgMemeId = sh.bgMemeId || 'm1';
         shopState.ownedTrails = Array.isArray(sh.ownedTrails) ? [...new Set(sh.ownedTrails)] : [];
         shopState.equippedTrail = (typeof sh.equippedTrail === 'string' && sh.equippedTrail) ? sh.equippedTrail : 'none';
         shopState.selectedTrailChar = (typeof sh.selectedTrailChar === 'string' && sh.selectedTrailChar) ? sh.selectedTrailChar : 'equipped';
+        shopState.trailMemeId = sh.trailMemeId || 'm1';
         shopState.customUploadDataUrl = sh.customUploadDataUrl || '';
         if (typeof SHOP_CUSTOM_IMG !== 'undefined') SHOP_CUSTOM_IMG.src = shopState.customUploadDataUrl || '';
         shopState.customDrawDataUrl = sh.customDrawDataUrl || '';
@@ -16181,6 +16336,12 @@
           }
           if (sd.shop.selectedTrailChar && (cloudShopNewer || localShopAt === 0)) {
             shopState.selectedTrailChar = sd.shop.selectedTrailChar;
+          }
+          if (sd.shop.bgMemeId && (cloudShopNewer || localShopAt === 0)) {
+            shopState.bgMemeId = sd.shop.bgMemeId;
+          }
+          if (sd.shop.trailMemeId && (cloudShopNewer || localShopAt === 0)) {
+            shopState.trailMemeId = sd.shop.trailMemeId;
           }
           // Preserve the player's equipped runner skin instead of letting stale data revert it to 'default'!
           const incomingEq = sd.shop.equipped || '';
@@ -25598,9 +25759,10 @@
       // Level background
       const activeBgId = (lvl && lvl.bgId) ? lvl.bgId : 'bg_01';
       const activeBgCol = (lvl && lvl.bgCustomColor) ? lvl.bgCustomColor : '';
+      const activeBgMemeId = (lvl && lvl.bgMemeId) ? lvl.bgMemeId : 'm1';
       const useCustomBg = typeof hasCustomCanvasBackground === 'function' && hasCustomCanvasBackground(activeBgId, activeBgCol);
       if (useCustomBg && typeof drawLevelBackground === 'function') {
-        drawLevelBackground(sctx, w, h, activeBgId, activeBgCol, 0, 0, 0);
+        drawLevelBackground(sctx, w, h, activeBgId, activeBgCol, 0, 0, 0, activeBgMemeId);
       } else {
         sctx.fillStyle = '#0d1016';
         sctx.fillRect(0, 0, w, h);
