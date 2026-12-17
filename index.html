@@ -1106,10 +1106,10 @@
             <div id="ed-block-design-grid" class="grid grid-cols-4 gap-1.5 max-h-[220px] overflow-y-auto custom-scroll pr-0.5"></div>
           </div>
 
-          <!-- Level Background Picker (50 Backgrounds + Rainbow Color Dragger) -->
+          <!-- Level Background Picker (100+ Backgrounds, Characters + Rainbow Color Dragger) -->
           <div id="ed-bg-panel" class="p-3 rounded bg-[#0d1016] border border-[#2b3240] space-y-2 font-mono-code text-[11px]">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[#1ee3cf] font-extrabold uppercase tracking-wider">Background (50 + Dragger)</span>
+              <span class="text-[#1ee3cf] font-extrabold uppercase tracking-wider">Background (100+ &amp; Chars)</span>
               <button id="ed-bg-random" type="button" class="px-2 py-0.5 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#facc15] font-bold text-[10px]">Random</button>
             </div>
             <canvas id="ed-bg-preview" width="240" height="48" class="w-full h-12 rounded border border-[#2b3240] block bg-[#0d1016]"></canvas>
@@ -1118,7 +1118,11 @@
               <select id="ed-bg-select" class="flex-1 min-w-0 px-2 py-1 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] text-[11px] font-bold"></select>
               <button id="ed-bg-next" type="button" class="px-2 py-1 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-[#e6edf3] font-bold">›</button>
             </div>
-            <input id="ed-bg-slider" type="range" min="1" max="50" value="1" class="w-full h-2.5 rounded-lg accent-[#1ee3cf] cursor-pointer" />
+            <input id="ed-bg-slider" type="range" min="1" max="115" value="1" class="w-full h-2.5 rounded-lg accent-[#1ee3cf] cursor-pointer" />
+            <div class="pt-1.5 border-t border-[#2b3240] space-y-1">
+              <div class="text-[10px] font-mono-code text-[#facc15] font-bold">★ Character Backgrounds:</div>
+              <div id="ed-bg-char-strip" class="grid grid-cols-5 gap-1"></div>
+            </div>
             <div class="pt-1.5 border-t border-[#2b3240] space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[#9aa4b2]">Custom Color Dragger:</span>
@@ -3256,6 +3260,13 @@
       const im = new Image();
       im.addEventListener('load', () => {
         if (typeof state !== 'undefined' && state.view === 'editor' && typeof drawEditor === 'function') drawEditor();
+        if (typeof state !== 'undefined' && state.view === 'coder' && typeof drawDungeon === 'function') drawDungeon();
+        if (typeof state !== 'undefined' && state.view === 'shop' && typeof drawLevelBackground === 'function') {
+          const sp = document.getElementById('shop-bg-preview');
+          if (sp && typeof shopState !== 'undefined') {
+            drawLevelBackground(sp.getContext('2d'), sp.width, sp.height, shopState.bgId || 'bg_02', shopState.bgMode === 'color' ? shopState.bgColor : '', 0, 0, 0);
+          }
+        }
       });
       im.src = src;
       return im;
@@ -3681,60 +3692,305 @@
     }
 
     // =========================================================================
-    // 50 PROCEDURAL LEVEL BACKGROUNDS + 28 GEOMETRY DASH DECORATIONS
+    // 100 UPGRADED PROCEDURAL LEVEL BACKGROUNDS + 15 CHARACTER BACKGROUNDS
     // =========================================================================
     const LEVEL_BACKGROUNDS = [
-      { id: 'bg_01', name: '1. Classic Dungeon', c1: '#0d1016', c2: '#151b26', acc: '#1ee3cf', pat: 'default' },
-      { id: 'bg_02', name: '2. Neon Synthwave', c1: '#1a0533', c2: '#5b0e57', acc: '#ff2e97', pat: 'synthgrid' },
-      { id: 'bg_03', name: '3. Deep Space Nebula', c1: '#060714', c2: '#1d1247', acc: '#a855f7', pat: 'nebula' },
-      { id: 'bg_04', name: '4. Matrix Cyber Rain', c1: '#031209', c2: '#072a15', acc: '#22c55e', pat: 'matrix' },
-      { id: 'bg_05', name: '5. Emerald Circuit', c1: '#06201f', c2: '#0c3b38', acc: '#1ee3cf', pat: 'circuit' },
-      { id: 'bg_06', name: '6. Lava Magma Core', c1: '#2b0606', c2: '#7c1908', acc: '#f97316', pat: 'waves' },
-      { id: 'bg_07', name: '7. Arctic Aurora', c1: '#041426', c2: '#0a3345', acc: '#34d399', pat: 'aurora' },
-      { id: 'bg_08', name: '8. Golden Temple', c1: '#261a05', c2: '#573c0a', acc: '#facc15', pat: 'bricks' },
-      { id: 'bg_09', name: '9. Midnight Starfield', c1: '#030612', c2: '#0f172a', acc: '#e2e8f0', pat: 'stars' },
-      { id: 'bg_10', name: '10. Vaporwave Sunset', c1: '#230a3d', c2: '#be185d', acc: '#22d3ee', pat: 'sungrid' },
-      { id: 'bg_11', name: '11. Crimson Blood Moon', c1: '#1c030a', c2: '#5c0918', acc: '#fb7185', pat: 'rings' },
-      { id: 'bg_12', name: '12. Electric Storm', c1: '#0b1026', c2: '#1e2959', acc: '#38bdf8', pat: 'zig' },
-      { id: 'bg_13', name: '13. Cotton Candy Sky', c1: '#4c1d57', c2: '#0284c7', acc: '#f9a8d4', pat: 'clouds' },
-      { id: 'bg_14', name: '14. Ocean Coral Reef', c1: '#042f3e', c2: '#0e7490', acc: '#67e8f9', pat: 'bubbles' },
-      { id: 'bg_15', name: '15. Toxic Acid Lab', c1: '#0e1f05', c2: '#2d4f0a', acc: '#a3e635', pat: 'hex' },
-      { id: 'bg_16', name: '16. Royal Violet Galaxy', c1: '#190633', c2: '#4c1d95', acc: '#e879f9', pat: 'stars' },
-      { id: 'bg_17', name: '17. Desert Pyramid Dunes', c1: '#451a03', c2: '#b45309', acc: '#fde047', pat: 'peaks' },
-      { id: 'bg_18', name: '18. Cherry Blossom Dusk', c1: '#2e1026', c2: '#831843', acc: '#fbcfe8', pat: 'dots' },
-      { id: 'bg_19', name: '19. Laser Prism Tunnel', c1: '#09090b', c2: '#1e1b4b', acc: '#06b6d4', pat: 'tunnel' },
-      { id: 'bg_20', name: '20. Retro 8-Bit Arcade', c1: '#110d2b', c2: '#312e81', acc: '#facc15', pat: 'checker' },
-      { id: 'bg_21', name: '21. Honeycomb Gold Hive', c1: '#271704', c2: '#78350f', acc: '#fbbf24', pat: 'hex' },
-      { id: 'bg_22', name: '22. Ice Crystal Cavern', c1: '#082032', c2: '#164e63', acc: '#bae6fd', pat: 'diamonds' },
-      { id: 'bg_23', name: '23. Volcanic Ash Sky', c1: '#1c1917', c2: '#44403c', acc: '#fb923c', pat: 'dots' },
-      { id: 'bg_24', name: '24. Deep Abyss Trench', c1: '#020617', c2: '#0f172a', acc: '#0ea5e9', pat: 'waves' },
-      { id: 'bg_25', name: '25. Cyberpunk Skyline', c1: '#0c0a24', c2: '#3b0764', acc: '#f43f5e', pat: 'city' },
-      { id: 'bg_26', name: '26. Jungle Canopy', c1: '#052e16', c2: '#14532d', acc: '#4ade80', pat: 'leaves' },
-      { id: 'bg_27', name: '27. Cosmic Black Hole', c1: '#020208', c2: '#1e1038', acc: '#c084fc', pat: 'vortex' },
-      { id: 'bg_28', name: '28. Pastel Rainbow Stripes', c1: '#1e1b4b', c2: '#312e81', acc: '#f472b6', pat: 'rainbow' },
-      { id: 'bg_29', name: '29. Haunted Mist', c1: '#111827', c2: '#312e47', acc: '#a78bfa', pat: 'clouds' },
-      { id: 'bg_30', name: '30. Solar Flare Corona', c1: '#450a0a', c2: '#c2410c', acc: '#fef08a', pat: 'rays' },
-      { id: 'bg_31', name: '31. Tech Blueprint', c1: '#0a1f44', c2: '#1d4ed8', acc: '#93c5fd', pat: 'grid' },
-      { id: 'bg_32', name: '32. Sunset Beach', c1: '#7c2d12', c2: '#be123c', acc: '#fde68a', pat: 'sungrid' },
-      { id: 'bg_33', name: '33. Neon Triangles', c1: '#090d16', c2: '#172554', acc: '#22d3ee', pat: 'triangles' },
-      { id: 'bg_34', name: '34. Emerald Vortex', c1: '#022c22', c2: '#065f46', acc: '#5eead4', pat: 'vortex' },
-      { id: 'bg_35', name: '35. Frosted Mosaic', c1: '#1e293b', c2: '#475569', acc: '#e0f2fe', pat: 'diamonds' },
-      { id: 'bg_36', name: '36. Plasma Energy', c1: '#2e1065', c2: '#701a75', acc: '#38bdf8', pat: 'waves' },
-      { id: 'bg_37', name: '37. Steampunk Brass', c1: '#291c0e', c2: '#5c3d1e', acc: '#f59e0b', pat: 'rings' },
-      { id: 'bg_38', name: '38. Monochrome Chess', c1: '#0f172a', c2: '#1e293b', acc: '#94a3b8', pat: 'checker' },
-      { id: 'bg_39', name: '39. Disco Neon Floor', c1: '#1f0938', c2: '#86198f', acc: '#facc15', pat: 'disco' },
-      { id: 'bg_40', name: '40. Dragon Scales', c1: '#2c0808', c2: '#7f1d1d', acc: '#facc15', pat: 'hex' },
-      { id: 'bg_41', name: '41. Bioluminescent Woods', c1: '#041c24', c2: '#0f3d47', acc: '#2dd4bf', pat: 'bubbles' },
-      { id: 'bg_42', name: '42. Candy Pop Dots', c1: '#500724', c2: '#9d174d', acc: '#fde047', pat: 'dots' },
-      { id: 'bg_43', name: '43. Starlight Matrix', c1: '#090d1f', c2: '#1e3a5f', acc: '#7dd3fc', pat: 'constellation' },
-      { id: 'bg_44', name: '44. Holographic Prism', c1: '#0f2942', c2: '#4c1d95', acc: '#5eead4', pat: 'stripes' },
-      { id: 'bg_45', name: '45. Cyber Hex Grid', c1: '#08121e', c2: '#12263a', acc: '#1ee3cf', pat: 'hex' },
-      { id: 'bg_46', name: '46. Dawn Mountain Peaks', c1: '#1e1b4b', c2: '#9f1239', acc: '#fda4af', pat: 'peaks' },
-      { id: 'bg_47', name: '47. Glitch Static', c1: '#0b0e14', c2: '#1f2937', acc: '#f43f5e', pat: 'glitch' },
-      { id: 'bg_48', name: '48. Sapphire Falls', c1: '#081d42', c2: '#0369a1', acc: '#38bdf8', pat: 'stripes' },
-      { id: 'bg_49', name: '49. Shooting Stars', c1: '#050816', c2: '#172554', acc: '#facc15', pat: 'nebula' },
-      { id: 'bg_50', name: '50. Sigma 67 Gold Aura', c1: '#0b192c', c2: '#1e3a5f', acc: '#facc15', pat: 'sigma67' }
+      // --- Classic Collection (1–50, Visually Upgraded) ---
+      { id: 'bg_01', name: '1. Classic Dungeon', c1: '#0c1018', c2: '#171f2e', acc: '#1ee3cf', acc2: '#38bdf8', pat: 'default' },
+      { id: 'bg_02', name: '2. Neon Synthwave', c1: '#14032b', c2: '#6b0f63', acc: '#ff2e97', acc2: '#22d3ee', pat: 'synthgrid' },
+      { id: 'bg_03', name: '3. Deep Space Nebula', c1: '#050614', c2: '#241259', acc: '#c084fc', acc2: '#38bdf8', pat: 'nebula' },
+      { id: 'bg_04', name: '4. Matrix Cyber Rain', c1: '#021208', c2: '#073018', acc: '#4ade80', acc2: '#10b981', pat: 'matrix' },
+      { id: 'bg_05', name: '5. Emerald Circuit', c1: '#041f1e', c2: '#0b443e', acc: '#2dd4bf', acc2: '#facc15', pat: 'circuit' },
+      { id: 'bg_06', name: '6. Lava Magma Core', c1: '#260404', c2: '#8a1b08', acc: '#fb923c', acc2: '#fde047', pat: 'waves' },
+      { id: 'bg_07', name: '7. Arctic Aurora', c1: '#031224', c2: '#0c3b4d', acc: '#34d399', acc2: '#a855f7', pat: 'aurora' },
+      { id: 'bg_08', name: '8. Golden Temple', c1: '#241704', c2: '#63430c', acc: '#facc15', acc2: '#fef08a', pat: 'bricks' },
+      { id: 'bg_09', name: '9. Midnight Starfield', c1: '#020512', c2: '#111d38', acc: '#e2e8f0', acc2: '#7dd3fc', pat: 'stars' },
+      { id: 'bg_10', name: '10. Vaporwave Sunset', c1: '#21073b', c2: '#c81d66', acc: '#22d3ee', acc2: '#fde047', pat: 'sungrid' },
+      { id: 'bg_11', name: '11. Crimson Blood Moon', c1: '#1a0209', c2: '#660a1c', acc: '#fb7185', acc2: '#fda4af', pat: 'rings' },
+      { id: 'bg_12', name: '12. Electric Storm', c1: '#090e26', c2: '#1f2d66', acc: '#38bdf8', acc2: '#e0f2fe', pat: 'zig' },
+      { id: 'bg_13', name: '13. Cotton Candy Sky', c1: '#521d63', c2: '#0284c7', acc: '#fbcfe8', acc2: '#7dd3fc', pat: 'clouds' },
+      { id: 'bg_14', name: '14. Ocean Coral Reef', c1: '#032b3b', c2: '#0e7490', acc: '#67e8f9', acc2: '#f472b6', pat: 'bubbles' },
+      { id: 'bg_15', name: '15. Toxic Acid Lab', c1: '#0c1f04', c2: '#2f590a', acc: '#a3e635', acc2: '#bef264', pat: 'hex' },
+      { id: 'bg_16', name: '16. Royal Violet Galaxy', c1: '#170533', c2: '#5521a8', acc: '#f0abfc', acc2: '#818cf8', pat: 'stars' },
+      { id: 'bg_17', name: '17. Desert Pyramid Dunes', c1: '#451a03', c2: '#c2590a', acc: '#fde047', acc2: '#fb923c', pat: 'peaks' },
+      { id: 'bg_18', name: '18. Cherry Blossom Dusk', c1: '#2e0e26', c2: '#8f1b4c', acc: '#fbcfe8', acc2: '#f472b6', pat: 'dots' },
+      { id: 'bg_19', name: '19. Laser Prism Tunnel', c1: '#070812', c2: '#231f5c', acc: '#22d3ee', acc2: '#f43f5e', pat: 'tunnel' },
+      { id: 'bg_20', name: '20. Retro 8-Bit Arcade', c1: '#100c2b', c2: '#3730a3', acc: '#facc15', acc2: '#ec4899', pat: 'checker' },
+      { id: 'bg_21', name: '21. Honeycomb Gold Hive', c1: '#261603', c2: '#853b0f', acc: '#fbbf24', acc2: '#fef08a', pat: 'hex' },
+      { id: 'bg_22', name: '22. Ice Crystal Cavern', c1: '#071f33', c2: '#155e75', acc: '#bae6fd', acc2: '#38bdf8', pat: 'diamonds' },
+      { id: 'bg_23', name: '23. Volcanic Ash Sky', c1: '#1a1715', c2: '#4a413b', acc: '#fb923c', acc2: '#f87171', pat: 'dots' },
+      { id: 'bg_24', name: '24. Deep Abyss Trench', c1: '#020617', c2: '#0c2342', acc: '#0ea5e9', acc2: '#38bdf8', pat: 'waves' },
+      { id: 'bg_25', name: '25. Cyberpunk Skyline', c1: '#0a0824', c2: '#440973', acc: '#f43f5e', acc2: '#22d3ee', pat: 'city' },
+      { id: 'bg_26', name: '26. Jungle Canopy', c1: '#042b14', c2: '#166534', acc: '#4ade80', acc2: '#a3e635', pat: 'leaves' },
+      { id: 'bg_27', name: '27. Cosmic Black Hole', c1: '#02020a', c2: '#241247', acc: '#c084fc', acc2: '#f472b6', pat: 'vortex' },
+      { id: 'bg_28', name: '28. Pastel Rainbow Stripes', c1: '#1b1847', c2: '#3730a3', acc: '#f472b6', acc2: '#38bdf8', pat: 'rainbow' },
+      { id: 'bg_29', name: '29. Haunted Mist', c1: '#0f1626', c2: '#352e52', acc: '#a78bfa', acc2: '#cbd5e1', pat: 'clouds' },
+      { id: 'bg_30', name: '30. Solar Flare Corona', c1: '#470909', c2: '#d9480f', acc: '#fef08a', acc2: '#fb923c', pat: 'rays' },
+      { id: 'bg_31', name: '31. Tech Blueprint', c1: '#091d42', c2: '#1d4ed8', acc: '#93c5fd', acc2: '#e0f2fe', pat: 'grid' },
+      { id: 'bg_32', name: '32. Sunset Beach', c1: '#7c2d12', c2: '#be123c', acc: '#fde68a', acc2: '#fb7185', pat: 'sungrid' },
+      { id: 'bg_33', name: '33. Neon Triangles', c1: '#080c17', c2: '#1e3a8a', acc: '#22d3ee', acc2: '#a855f7', pat: 'triangles' },
+      { id: 'bg_34', name: '34. Emerald Vortex', c1: '#022c22', c2: '#047857', acc: '#5eead4', acc2: '#a7f3d0', pat: 'vortex' },
+      { id: 'bg_35', name: '35. Frosted Mosaic', c1: '#1a2538', c2: '#475569', acc: '#e0f2fe', acc2: '#7dd3fc', pat: 'diamonds' },
+      { id: 'bg_36', name: '36. Plasma Energy', c1: '#2b0d63', c2: '#7a1980', acc: '#38bdf8', acc2: '#f472b6', pat: 'waves' },
+      { id: 'bg_37', name: '37. Steampunk Brass', c1: '#26180b', c2: '#63411f', acc: '#f59e0b', acc2: '#fde68a', pat: 'rings' },
+      { id: 'bg_38', name: '38. Monochrome Chess', c1: '#0d1424', c2: '#233045', acc: '#cbd5e1', acc2: '#64748b', pat: 'checker' },
+      { id: 'bg_39', name: '39. Disco Neon Floor', c1: '#1d0838', c2: '#8e1b96', acc: '#facc15', acc2: '#22d3ee', pat: 'disco' },
+      { id: 'bg_40', name: '40. Dragon Scales', c1: '#2b0606', c2: '#8a1c1c', acc: '#facc15', acc2: '#fb923c', pat: 'hex' },
+      { id: 'bg_41', name: '41. Bioluminescent Woods', c1: '#031b24', c2: '#0f4752', acc: '#2dd4bf', acc2: '#67e8f9', pat: 'bubbles' },
+      { id: 'bg_42', name: '42. Candy Pop Dots', c1: '#520726', c2: '#ad1855', acc: '#fde047', acc2: '#f9a8d4', pat: 'dots' },
+      { id: 'bg_43', name: '43. Starlight Matrix', c1: '#080c1f', c2: '#1e3f66', acc: '#7dd3fc', acc2: '#c084fc', pat: 'constellation' },
+      { id: 'bg_44', name: '44. Holographic Prism', c1: '#0d2945', c2: '#5521a8', acc: '#5eead4', acc2: '#f472b6', pat: 'stripes' },
+      { id: 'bg_45', name: '45. Cyber Hex Grid', c1: '#071221', c2: '#132c45', acc: '#1ee3cf', acc2: '#38bdf8', pat: 'hex' },
+      { id: 'bg_46', name: '46. Dawn Mountain Peaks', c1: '#1e1b4b', c2: '#a8143e', acc: '#fda4af', acc2: '#fde68a', pat: 'peaks' },
+      { id: 'bg_47', name: '47. Glitch Static', c1: '#090c14', c2: '#1e293b', acc: '#f43f5e', acc2: '#22d3ee', pat: 'glitch' },
+      { id: 'bg_48', name: '48. Sapphire Falls', c1: '#071c45', c2: '#0284c7', acc: '#38bdf8', acc2: '#bae6fd', pat: 'stripes' },
+      { id: 'bg_49', name: '49. Shooting Stars', c1: '#040717', c2: '#17285c', acc: '#facc15', acc2: '#93c5fd', pat: 'nebula' },
+      { id: 'bg_50', name: '50. Sigma 67 Gold Aura', c1: '#09182e', c2: '#1e3f66', acc: '#facc15', acc2: '#1ee3cf', pat: 'sigma67' },
+
+      // --- New Masterpiece Collection (51–100) ---
+      { id: 'bg_51', name: '51. Cathedral Stained Glass', c1: '#150a2e', c2: '#3b1059', acc: '#facc15', acc2: '#22d3ee', pat: 'stainedglass' },
+      { id: 'bg_52', name: '52. Amethyst Crystal Geode', c1: '#130529', c2: '#4c1d95', acc: '#e879f9', acc2: '#a855f7', pat: 'geode' },
+      { id: 'bg_53', name: '53. Molten Obsidian Veins', c1: '#120808', c2: '#2e0d09', acc: '#ff5722', acc2: '#fde047', pat: 'magma' },
+      { id: 'bg_54', name: '54. Moonlit Sakura Petals', c1: '#160d29', c2: '#591c4a', acc: '#fbcfe8', acc2: '#f472b6', pat: 'sakura' },
+      { id: 'bg_55', name: '55. Zeus Plasma Lightning', c1: '#060c21', c2: '#172554', acc: '#38bdf8', acc2: '#e0f2fe', pat: 'lightning' },
+      { id: 'bg_56', name: '56. Andromeda Spiral Galaxy', c1: '#030414', c2: '#1b1145', acc: '#a78bfa', acc2: '#38bdf8', pat: 'galaxy' },
+      { id: 'bg_57', name: '57. Midnight Ocean Surf', c1: '#04122b', c2: '#0c4a6e', acc: '#38bdf8', acc2: '#e0f2fe', pat: 'ocean' },
+      { id: 'bg_58', name: '58. Pharaoh Sunset Pyramids', c1: '#290d38', c2: '#c2410c', acc: '#facc15', acc2: '#fb923c', pat: 'pyramids' },
+      { id: 'bg_59', name: '59. Sacred Neon Kaleidoscope', c1: '#0d0626', c2: '#31105c', acc: '#22d3ee', acc2: '#f472b6', pat: 'kaleidoscope' },
+      { id: 'bg_60', name: '60. 3D Isometric Cyber Cubes', c1: '#081221', c2: '#162c4a', acc: '#1ee3cf', acc2: '#818cf8', pat: 'neonmesh' },
+      { id: 'bg_61', name: '61. Retro Pixel Sunset', c1: '#1f0b3d', c2: '#d946ef', acc: '#fde047', acc2: '#fb7185', pat: 'pixelsunset' },
+      { id: 'bg_62', name: '62. Art Deco Royal Gold', c1: '#0f131f', c2: '#241c0d', acc: '#facc15', acc2: '#fbbf24', pat: 'goldfiligree' },
+      { id: 'bg_63', name: '63. Hyper Comet Shower', c1: '#030717', c2: '#0f2347', acc: '#38bdf8', acc2: '#fde047', pat: 'comet' },
+      { id: 'bg_64', name: '64. Misty Zen Bamboo', c1: '#051f18', c2: '#134e3a', acc: '#6ee7b7', acc2: '#fef08a', pat: 'bamboo' },
+      { id: 'bg_65', name: '65. Diamond Prism Shards', c1: '#0c1b33', c2: '#3b1c69', acc: '#67e8f9', acc2: '#f0abfc', pat: 'prism' },
+      { id: 'bg_66', name: '66. Hyperspace Star Warp', c1: '#020412', c2: '#11183d', acc: '#22d3ee', acc2: '#ffffff', pat: 'warp' },
+      { id: 'bg_67', name: '67. Armored Magma Hex', c1: '#140c0c', c2: '#2b1210', acc: '#f97316', acc2: '#facc15', pat: 'lavahex' },
+      { id: 'bg_68', name: '68. Winter Frost Snowflakes', c1: '#071d36', c2: '#164e73', acc: '#e0f2fe', acc2: '#7dd3fc', pat: 'frost' },
+      { id: 'bg_69', name: '69. Neon Bass Equalizer', c1: '#0a071f', c2: '#2e1065', acc: '#22d3ee', acc2: '#ec4899', pat: 'cyberwave' },
+      { id: 'bg_70', name: '70. Phoenix Dragon Fire', c1: '#1f0404', c2: '#7f1d1d', acc: '#fb923c', acc2: '#fef08a', pat: 'dragonfire' },
+      { id: 'bg_71', name: '71. Emerald Cathedral Glass', c1: '#041f1c', c2: '#065f46', acc: '#34d399', acc2: '#facc15', pat: 'stainedglass' },
+      { id: 'bg_72', name: '72. Ruby Quartz Geode', c1: '#240410', c2: '#7a0c2e', acc: '#fb7185', acc2: '#fde047', pat: 'geode' },
+      { id: 'bg_73', name: '73. Cyber Teal Core Veins', c1: '#04141c', c2: '#0a2d3d', acc: '#1ee3cf', acc2: '#38bdf8', pat: 'magma' },
+      { id: 'bg_74', name: '74. Golden Autumn Petals', c1: '#261106', c2: '#7c2d12', acc: '#fbbf24', acc2: '#fb923c', pat: 'sakura' },
+      { id: 'bg_75', name: '75. Crimson Thunder Rift', c1: '#1c040c', c2: '#5c0a24', acc: '#f43f5e', acc2: '#fde047', pat: 'lightning' },
+      { id: 'bg_76', name: '76. Golden Milky Way', c1: '#0a0817', c2: '#2b1b42', acc: '#facc15', acc2: '#f472b6', pat: 'galaxy' },
+      { id: 'bg_77', name: '77. Tropical Turquoise Surf', c1: '#042f2e', c2: '#0284c7', acc: '#5eead4', acc2: '#fef08a', pat: 'ocean' },
+      { id: 'bg_78', name: '78. Midnight Neon Pyramids', c1: '#09061f', c2: '#3b0764', acc: '#22d3ee', acc2: '#f43f5e', pat: 'pyramids' },
+      { id: 'bg_79', name: '79. Golden Mandala Lotus', c1: '#1c0c04', c2: '#59250a', acc: '#facc15', acc2: '#fb923c', pat: 'kaleidoscope' },
+      { id: 'bg_80', name: '80. Obsidian Gold Cubes', c1: '#0f1014', c2: '#262118', acc: '#facc15', acc2: '#94a3b8', pat: 'neonmesh' },
+      { id: 'bg_81', name: '81. Vapor Pixel Dusk', c1: '#0b102e', c2: '#0369a1', acc: '#f472b6', acc2: '#22d3ee', pat: 'pixelsunset' },
+      { id: 'bg_82', name: '82. Emerald Art Deco', c1: '#041c17', c2: '#064e3b', acc: '#fbbf24', acc2: '#34d399', pat: 'goldfiligree' },
+      { id: 'bg_83', name: '83. Rose Meteor Rain', c1: '#1c061f', c2: '#6b1246', acc: '#f9a8d4', acc2: '#fde047', pat: 'comet' },
+      { id: 'bg_84', name: '84. Moonlight Jade Bamboo', c1: '#051524', c2: '#0c3b4a', acc: '#5eead4', acc2: '#bae6fd', pat: 'bamboo' },
+      { id: 'bg_85', name: '85. Crimson Ruby Prism', c1: '#260612', c2: '#881337', acc: '#fda4af', acc2: '#facc15', pat: 'prism' },
+      { id: 'bg_86', name: '86. Hyperdrive Crimson Warp', c1: '#1a030a', c2: '#4c0519', acc: '#fb7185', acc2: '#fde047', pat: 'warp' },
+      { id: 'bg_87', name: '87. Toxic Reactor Hex', c1: '#091407', c2: '#1a380d', acc: '#a3e635', acc2: '#22d3ee', pat: 'lavahex' },
+      { id: 'bg_88', name: '88. Aurora Borealis Frost', c1: '#05142b', c2: '#134e4a', acc: '#5eead4', acc2: '#c084fc', pat: 'frost' },
+      { id: 'bg_89', name: '89. Gold VIP Equalizer', c1: '#141008', c2: '#3d280b', acc: '#facc15', acc2: '#fb923c', pat: 'cyberwave' },
+      { id: 'bg_90', name: '90. Blue Soul Flame', c1: '#040d24', c2: '#0c356a', acc: '#38bdf8', acc2: '#a5f3fc', pat: 'dragonfire' },
+      { id: 'bg_91', name: '91. Tokyo Neon Night', c1: '#08061a', c2: '#3b0764', acc: '#22d3ee', acc2: '#facc15', pat: 'city' },
+      { id: 'bg_92', name: '92. Northern Lights Valley', c1: '#041226', c2: '#1e1b4b', acc: '#4ade80', acc2: '#c084fc', pat: 'aurora' },
+      { id: 'bg_93', name: '93. Sapphire Crystal Geode', c1: '#051333', c2: '#1d4ed8', acc: '#7dd3fc', acc2: '#c7d2fe', pat: 'geode' },
+      { id: 'bg_94', name: '94. Phantom Purple Veins', c1: '#10061f', c2: '#2b0d4f', acc: '#c084fc', acc2: '#f472b6', pat: 'magma' },
+      { id: 'bg_95', name: '95. Cyber Rainbow Cubes', c1: '#120829', c2: '#1e3a8a', acc: '#f472b6', acc2: '#22d3ee', pat: 'neonmesh' },
+      { id: 'bg_96', name: '96. Sunset Stained Glass', c1: '#2e0a1a', c2: '#9a3412', acc: '#fde047', acc2: '#fb7185', pat: 'stainedglass' },
+      { id: 'bg_97', name: '97. Galaxy Vortex Portal', c1: '#050317', c2: '#311066', acc: '#38bdf8', acc2: '#f472b6', pat: 'vortex' },
+      { id: 'bg_98', name: '98. Cyber Matrix Gold', c1: '#140f04', c2: '#3b2806', acc: '#facc15', acc2: '#fef08a', pat: 'matrix' },
+      { id: 'bg_99', name: '99. Prismatic Diamond Core', c1: '#071c2e', c2: '#0f766e', acc: '#5eead4', acc2: '#fde047', pat: 'prism' },
+      { id: 'bg_100', name: '100. Ultimate Sigma Aura', c1: '#070b1f', c2: '#2b0f54', acc: '#facc15', acc2: '#1ee3cf', pat: 'kaleidoscope' },
+
+      // --- Character Backgrounds (15 Characters!) ---
+      { id: 'bg_char_equipped', name: '★ Character: Your Equipped Character', c1: '#0b1628', c2: '#1e293b', acc: '#1ee3cf', acc2: '#facc15', pat: 'character', charKey: 'equipped', isCharBg: true, shortLabel: 'My Skin' },
+      { id: 'bg_char_67', name: '★ Character: Classic 67 Runner', c1: '#091526', c2: '#163254', acc: '#1ee3cf', acc2: '#facc15', pat: 'character', charKey: 'classic67', isCharBg: true, shortLabel: '67 Runner' },
+      { id: 'bg_char_img1', name: '★ Character: Annoying Orange', c1: '#2e1404', c2: '#7c2d12', acc: '#fb923c', acc2: '#fde047', pat: 'character', charKey: 'img1', isCharBg: true, shortLabel: 'Orange' },
+      { id: 'bg_char_img2', name: '★ Character: Trollface', c1: '#111827', c2: '#374151', acc: '#e2e8f0', acc2: '#38bdf8', pat: 'character', charKey: 'img2', isCharBg: true, shortLabel: 'Trollface' },
+      { id: 'bg_char_img3', name: '★ Character: Suspicious SpongeBob', c1: '#2b2205', c2: '#713f12', acc: '#facc15', acc2: '#38bdf8', pat: 'character', charKey: 'img3', isCharBg: true, shortLabel: 'SpongeBob' },
+      { id: 'bg_char_img4', name: '★ Character: 3D Rage Face', c1: '#26060b', c2: '#7f1d1d', acc: '#f43f5e', acc2: '#fde047', pat: 'character', charKey: 'img4', isCharBg: true, shortLabel: 'Rage Face' },
+      { id: 'bg_char_leon', name: '★ Character: The Leon', c1: '#0b1c2c', c2: '#1e3a8a', acc: '#38bdf8', acc2: '#facc15', pat: 'character', charKey: 'the_leon', isCharBg: true, shortLabel: 'The Leon' },
+      { id: 'bg_char_boss_kid', name: '★ Character: The 67 Kid', c1: '#1a0b2e', c2: '#4c1d95', acc: '#c084fc', acc2: '#facc15', pat: 'character', charKey: 'boss_kid', isCharBg: true, shortLabel: '67 Kid' },
+      { id: 'bg_char_boss_lvl20', name: '★ Character: Kim Jong Un', c1: '#240808', c2: '#6b1212', acc: '#f87171', acc2: '#facc15', pat: 'character', charKey: 'boss_lvl20', isCharBg: true, shortLabel: 'Kim Boss' },
+      { id: 'bg_char_boss_mateo_corrupt', name: '★ Character: Corrupted Mateo', c1: '#1c0524', c2: '#581c87', acc: '#e879f9', acc2: '#f43f5e', pat: 'character', charKey: 'boss_mateo_corrupt', isCharBg: true, shortLabel: 'Mateo (C)' },
+      { id: 'bg_char_boss_mateo_saved', name: '★ Character: Saved Mateo', c1: '#062620', c2: '#0f766e', acc: '#2dd4bf', acc2: '#fde047', pat: 'character', charKey: 'boss_mateo_saved', isCharBg: true, shortLabel: 'Mateo' },
+      { id: 'bg_char_boss_tung', name: '★ Character: Tung Tung Sahur', c1: '#26180a', c2: '#78350f', acc: '#fbbf24', acc2: '#fb923c', pat: 'character', charKey: 'boss_tung', isCharBg: true, shortLabel: 'Tung Tung' },
+      { id: 'bg_char_boss_verity', name: '★ Character: Verity (Happy)', c1: '#2b0d24', c2: '#831843', acc: '#f472b6', acc2: '#fde047', pat: 'character', charKey: 'boss_verity_happy', isCharBg: true, shortLabel: 'Verity' },
+      { id: 'bg_char_boss_verity_creepy', name: '★ Character: Creepy Verity', c1: '#0f0514', c2: '#450a1a', acc: '#fb7185', acc2: '#a855f7', pat: 'character', charKey: 'boss_verity_creepy', isCharBg: true, shortLabel: 'Creepy V.' },
+      { id: 'bg_char_boss_huss', name: '★ Character: THE HUSS MASTER', c1: '#1f1404', c2: '#713f12', acc: '#facc15', acc2: '#1ee3cf', pat: 'character', charKey: 'boss_huss', isCharBg: true, shortLabel: 'Huss' }
     ];
+
+    function buildBackgroundOptionsHtml(selectedId) {
+      const classic = LEVEL_BACKGROUNDS.filter(b => !b.isCharBg && Number(b.id.replace('bg_', '')) <= 50);
+      const newer = LEVEL_BACKGROUNDS.filter(b => !b.isCharBg && Number(b.id.replace('bg_', '')) > 50);
+      const chars = LEVEL_BACKGROUNDS.filter(b => b.isCharBg);
+      const mk = list => list.map(b =>
+        `<option value="${b.id}" ${selectedId === b.id ? 'selected' : ''}>${escapeHtml(b.name)}</option>`
+      ).join('');
+      return `
+        <optgroup label="★ Character Backgrounds (${chars.length})">${mk(chars)}</optgroup>
+        <optgroup label="✨ New Collection (51–100)">${mk(newer)}</optgroup>
+        <optgroup label="🎨 Classic Upgraded (1–50)">${mk(classic)}</optgroup>
+      `;
+    }
+
+    function buildCharacterBgButtonsHtml(selectedId, dataAttr, disabled = false) {
+      const chars = LEVEL_BACKGROUNDS.filter(b => b.isCharBg);
+      return chars.map(b => {
+        const active = selectedId === b.id;
+        const thumbUrl = getCharacterBgThumbUrl(b.charKey);
+        let thumbHtml = '';
+        if (b.charKey === 'equipped') {
+          thumbHtml = thumbUrl
+            ? `<img src="${thumbUrl}" alt="${escapeHtml(b.shortLabel)}" class="w-7 h-7 rounded object-cover border border-[#1ee3cf]" />`
+            : `<div class="w-7 h-7 rounded bg-[#0c192c] border border-[#1ee3cf] flex items-center justify-center font-mono-code font-black text-[10px] text-[#facc15]">YOU</div>`;
+        } else if (b.charKey === 'classic67') {
+          thumbHtml = `<div class="w-7 h-7 rounded bg-[#0c192c] border border-[#1ee3cf] flex items-center justify-center font-mono-code font-black text-[11px] text-[#fde047]">67</div>`;
+        } else {
+          thumbHtml = `<img src="${thumbUrl}" alt="${escapeHtml(b.shortLabel)}" class="w-7 h-7 rounded object-cover bg-black" />`;
+        }
+        return `<button type="button" ${dataAttr}="${b.id}" title="${escapeHtml(b.name)}" ${disabled ? 'disabled' : ''} class="flex flex-col items-center justify-center gap-0.5 p-1 rounded border transition-colors ${active ? 'border-[#1ee3cf] bg-[#163040] text-[#1ee3cf]' : 'border-[#2b3240] bg-[#141821] hover:border-[#64748b] text-[#cbd5e1]'} ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}">
+          ${thumbHtml}
+          <span class="text-[8px] font-mono-code font-bold leading-tight truncate max-w-full">${escapeHtml(b.shortLabel || '')}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function getCharacterBgSource(charKey) {
+      if (charKey === 'equipped') {
+        if (typeof shopState !== 'undefined') {
+          if (shopState.equipped === 'meme_table') {
+            const cell = typeof getEquippedMemeCell === 'function' ? getEquippedMemeCell() : null;
+            if (cell && SHOP_MEME_TABLE_IMG && SHOP_MEME_TABLE_IMG.complete && SHOP_MEME_TABLE_IMG.naturalWidth > 0) {
+              return { type: 'meme', img: SHOP_MEME_TABLE_IMG, cell };
+            }
+          }
+          if (shopState.equipped === 'solid') {
+            return { type: 'solid', color: shopState.solidColor || '#22d3ee' };
+          }
+          const eqImg = typeof getEquippedRunnerImage === 'function' ? getEquippedRunnerImage() : null;
+          if (eqImg && eqImg.complete && eqImg.naturalWidth > 0) return { type: 'img', img: eqImg };
+        }
+        return { type: 'classic67' };
+      }
+      if (charKey === 'classic67') return { type: 'classic67' };
+      const map = {
+        img1: SHOP_IMG_1,
+        img2: SHOP_IMG_2,
+        img3: SHOP_IMG_3,
+        img4: SHOP_IMG_4,
+        the_leon: SHOP_IMG_LEON,
+        boss_kid: BOSS_67_KID_IMG,
+        boss_lvl20: BOSS_LVL20_IMG,
+        boss_mateo_corrupt: BOSS_LVL30_CORRUPT_IMG,
+        boss_mateo_saved: BOSS_LVL30_SAVED_IMG,
+        boss_tung: BOSS_TUNG_IMG,
+        boss_verity_happy: BOSS_VERITY_HAPPY_IMG,
+        boss_verity_creepy: BOSS_VERITY_CREEPY_IMG,
+        boss_huss: BOSS_HUSS_IMG
+      };
+      const im = map[charKey];
+      if (im && im.complete && im.naturalWidth > 0) return { type: 'img', img: im };
+      return { type: 'loading', img: im || null };
+    }
+
+    function getCharacterBgThumbUrl(charKey) {
+      if (charKey === 'equipped') {
+        const src = getCharacterBgSource('equipped');
+        if (src.type === 'img' && src.img && src.img.src) return src.img.src;
+        return '';
+      }
+      const map = {
+        img1: SHOP_IMG_1.src,
+        img2: SHOP_IMG_2.src,
+        img3: SHOP_IMG_3.src,
+        img4: SHOP_IMG_4.src,
+        the_leon: SHOP_IMG_LEON.src,
+        boss_kid: BOSS_67_KID_IMG.src,
+        boss_lvl20: BOSS_LVL20_IMG.src,
+        boss_mateo_corrupt: BOSS_LVL30_CORRUPT_IMG.src,
+        boss_mateo_saved: BOSS_LVL30_SAVED_IMG.src,
+        boss_tung: BOSS_TUNG_IMG.src,
+        boss_verity_happy: BOSS_VERITY_HAPPY_IMG.src,
+        boss_verity_creepy: BOSS_VERITY_CREEPY_IMG.src,
+        boss_huss: BOSS_HUSS_IMG.src
+      };
+      return map[charKey] || '';
+    }
+
+    function drawCharPortraitBox(tctx, x, y, sz, src, acc, acc2) {
+      const r = Math.max(4, sz * 0.16);
+      tctx.save();
+      tctx.beginPath();
+      tctx.moveTo(x + r, y);
+      tctx.lineTo(x + sz - r, y);
+      tctx.quadraticCurveTo(x + sz, y, x + sz, y + r);
+      tctx.lineTo(x + sz, y + sz - r);
+      tctx.quadraticCurveTo(x + sz, y + sz, x + sz - r, y + sz);
+      tctx.lineTo(x + r, y + sz);
+      tctx.quadraticCurveTo(x, y + sz, x, y + sz - r);
+      tctx.lineTo(x, y + r);
+      tctx.quadraticCurveTo(x, y, x + r, y);
+      tctx.closePath();
+      tctx.clip();
+
+      if (src.type === 'img' && src.img) {
+        const iw = src.img.naturalWidth || 1;
+        const ih = src.img.naturalHeight || 1;
+        const side = Math.min(iw, ih);
+        const sx = (iw - side) * 0.5;
+        const sy = (ih - side) * 0.5;
+        tctx.drawImage(src.img, sx, sy, side, side, x, y, sz, sz);
+      } else if (src.type === 'meme' && src.img && src.cell) {
+        tctx.drawImage(src.img, src.cell.x, src.cell.y, src.cell.w, src.cell.h, x, y, sz, sz);
+      } else if (src.type === 'solid') {
+        const sg = tctx.createRadialGradient(x + sz * 0.35, y + sz * 0.3, 2, x + sz * 0.5, y + sz * 0.5, sz * 0.7);
+        sg.addColorStop(0, '#ffffff');
+        sg.addColorStop(0.28, src.color);
+        sg.addColorStop(1, '#0b1120');
+        tctx.fillStyle = sg;
+        tctx.fillRect(x, y, sz, sz);
+        tctx.fillStyle = '#ffffff';
+        tctx.font = `900 ${Math.round(sz * 0.44)}px "JetBrains Mono", monospace`;
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'middle';
+        tctx.fillText('67', x + sz * 0.5, y + sz * 0.54);
+      } else {
+        // Classic 67 Runner badge
+        const cg = tctx.createRadialGradient(x + sz * 0.35, y + sz * 0.3, 2, x + sz * 0.5, y + sz * 0.5, sz * 0.72);
+        cg.addColorStop(0, '#1e3a5f');
+        cg.addColorStop(1, '#09111f');
+        tctx.fillStyle = cg;
+        tctx.fillRect(x, y, sz, sz);
+        tctx.strokeStyle = acc || '#1ee3cf';
+        tctx.lineWidth = Math.max(1.5, sz * 0.06);
+        tctx.beginPath();
+        tctx.arc(x + sz * 0.5, y + sz * 0.5, sz * 0.38, 0, Math.PI * 2);
+        tctx.stroke();
+        tctx.fillStyle = acc2 || '#facc15';
+        tctx.font = `900 ${Math.round(sz * 0.42)}px "JetBrains Mono", monospace`;
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'middle';
+        tctx.fillText('67', x + sz * 0.5, y + sz * 0.54);
+      }
+      tctx.restore();
+
+      // Subtle crisp glow rim around portrait tile
+      tctx.save();
+      tctx.strokeStyle = acc || '#1ee3cf';
+      tctx.globalAlpha = 0.55;
+      tctx.lineWidth = 1.4;
+      tctx.beginPath();
+      tctx.moveTo(x + r, y);
+      tctx.lineTo(x + sz - r, y);
+      tctx.quadraticCurveTo(x + sz, y, x + sz, y + r);
+      tctx.lineTo(x + sz, y + sz - r);
+      tctx.quadraticCurveTo(x + sz, y + sz, x + sz - r, y + sz);
+      tctx.lineTo(x + r, y + sz);
+      tctx.quadraticCurveTo(x, y + sz, x, y + sz - r);
+      tctx.lineTo(x, y + r);
+      tctx.quadraticCurveTo(x, y, x + r, y);
+      tctx.closePath();
+      tctx.stroke();
+      tctx.restore();
+    }
 
     function getLevelBackgroundDef(bgId) {
       return LEVEL_BACKGROUNDS.find(b => b.id === bgId) || LEVEL_BACKGROUNDS[0];
@@ -3753,15 +4009,16 @@
 
       if (customColor && String(customColor).trim()) {
         const col = String(customColor).trim();
-        const grad = tctx.createLinearGradient(0, 0, w, h);
-        grad.addColorStop(0, col);
-        grad.addColorStop(1, '#0b0e14');
         tctx.fillStyle = col;
         tctx.fillRect(0, 0, w, h);
-        tctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        const shade = tctx.createLinearGradient(0, 0, w, h);
+        shade.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+        shade.addColorStop(0.5, 'rgba(0, 0, 0, 0.12)');
+        shade.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+        tctx.fillStyle = shade;
         tctx.fillRect(0, 0, w, h);
-        // Subtle GD-style geometric tile sheen on custom solid color
-        tctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        // Subtle GD-style beveled geometric tiles on custom solid color
+        tctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
         tctx.lineWidth = 1;
         for (let x = ox - 64; x < w + 64; x += 48) {
           tctx.beginPath(); tctx.moveTo(x, 0); tctx.lineTo(x, h); tctx.stroke();
@@ -3774,119 +4031,271 @@
       }
 
       const bg = getLevelBackgroundDef(bgId);
+      const acc = bg.acc || '#1ee3cf';
+      const acc2 = bg.acc2 || acc;
+
+      // Rich base vertical gradient + subtle ambient radial light
       const grad = tctx.createLinearGradient(0, 0, 0, h);
       grad.addColorStop(0, bg.c1);
       grad.addColorStop(1, bg.c2);
       tctx.fillStyle = grad;
       tctx.fillRect(0, 0, w, h);
 
-      const pat = bg.pat;
-      tctx.strokeStyle = bg.acc;
-      tctx.fillStyle = bg.acc;
+      // Ambient color bloom for depth on every non-default background
+      if (bg.pat !== 'default') {
+        const bloom = tctx.createRadialGradient(w * 0.5, h * 0.35, 4, w * 0.5, h * 0.45, Math.max(w, h) * 0.72);
+        bloom.addColorStop(0, acc);
+        bloom.addColorStop(1, 'transparent');
+        tctx.save();
+        tctx.globalAlpha = 0.14;
+        tctx.fillStyle = bloom;
+        tctx.fillRect(0, 0, w, h);
+        tctx.restore();
+      }
 
-      if (pat === 'grid' || pat === 'default') {
-        tctx.globalAlpha = pat === 'default' ? 0.08 : 0.28;
+      const pat = bg.pat;
+      tctx.strokeStyle = acc;
+      tctx.fillStyle = acc;
+
+      if (pat === 'character') {
+        const src = getCharacterBgSource(bg.charKey || 'classic67');
+        const isMiniPreview = (w <= 260 && h <= 80);
+        if (isMiniPreview) {
+          // Crisp portrait showcase in small Shop / Editor preview boxes
+          const sz = Math.max(24, Math.min(h - 6, 46));
+          const step = sz + 8;
+          const count = Math.max(1, Math.floor((w - 8) / step));
+          const startX = (w - (count * step - 8)) * 0.5;
+          const y0 = (h - sz) * 0.5;
+          for (let i = 0; i < count; i++) {
+            drawCharPortraitBox(tctx, startX + i * step, y0, sz, src, acc, acc2);
+          }
+        } else {
+          // Stylish tiled character wallpaper aligned cleanly for walls & full levels
+          const cell = 60;
+          const gap = 6;
+          const sz = cell - gap;
+          const cx0 = -((camX * 0.35) % cell) - cell;
+          const cy0 = -((camY * 0.35) % cell) - cell;
+          for (let row = 0, y = cy0; y < h + cell; row++, y += cell) {
+            const stagger = (row & 1) ? cell * 0.5 : 0;
+            for (let x = cx0 - stagger; x < w + cell; x += cell) {
+              drawCharPortraitBox(tctx, x + gap * 0.5, y + gap * 0.5, sz, src, acc, acc2);
+            }
+          }
+        }
+      } else if (pat === 'grid' || pat === 'default') {
+        tctx.globalAlpha = pat === 'default' ? 0.09 : 0.24;
         tctx.lineWidth = 1;
         for (let x = ox - 64; x < w + 64; x += 36) { tctx.beginPath(); tctx.moveTo(x, 0); tctx.lineTo(x, h); tctx.stroke(); }
         for (let y = oy - 64; y < h + 64; y += 36) { tctx.beginPath(); tctx.moveTo(0, y); tctx.lineTo(w, y); tctx.stroke(); }
-      } else if (pat === 'synthgrid' || pat === 'sungrid') {
-        if (pat === 'sungrid') {
-          tctx.globalAlpha = 0.55;
-          const sg = tctx.createLinearGradient(0, h * 0.1, 0, h * 0.58);
-          sg.addColorStop(0, '#fde047'); sg.addColorStop(1, '#f43f5e');
-          tctx.fillStyle = sg;
-          tctx.beginPath(); tctx.arc(w * 0.5, h * 0.42, Math.min(w, h) * 0.24, 0, Math.PI * 2); tctx.fill();
+        if (pat === 'grid') {
+          tctx.globalAlpha = 0.42;
+          tctx.strokeStyle = acc2;
+          tctx.lineWidth = 1.6;
+          for (let x = ox - 64; x < w + 64; x += 144) { tctx.beginPath(); tctx.moveTo(x, 0); tctx.lineTo(x, h); tctx.stroke(); }
+          for (let y = oy - 64; y < h + 64; y += 144) { tctx.beginPath(); tctx.moveTo(0, y); tctx.lineTo(w, y); tctx.stroke(); }
         }
-        tctx.globalAlpha = 0.32;
-        tctx.lineWidth = 1.2;
+      } else if (pat === 'synthgrid' || pat === 'sungrid') {
         const horizon = h * 0.52;
-        for (let y = horizon; y < h; y += 16) {
+        // Upper sky stars
+        for (let i = 0; i < 24; i++) {
+          const sx = ((i * 89 + 17) % 100) / 100 * w;
+          const sy = ((i * 43 + 7) % 100) / 100 * (horizon - 4);
+          tctx.globalAlpha = 0.35 + (i % 4) * 0.14;
+          tctx.fillStyle = (i % 3 === 0) ? acc2 : '#ffffff';
+          tctx.beginPath(); tctx.arc(sx, sy, (i % 3 === 0) ? 1.8 : 1.1, 0, Math.PI * 2); tctx.fill();
+        }
+        // Glowing retrowave sun with classic slice cutouts
+        const sunR = Math.min(w, h) * (pat === 'sungrid' ? 0.26 : 0.18);
+        const sunY = horizon - sunR * 0.38;
+        tctx.save();
+        tctx.globalAlpha = pat === 'sungrid' ? 0.85 : 0.45;
+        const sg = tctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
+        sg.addColorStop(0, '#fef08a'); sg.addColorStop(0.55, '#fb7185'); sg.addColorStop(1, acc);
+        tctx.fillStyle = sg;
+        tctx.beginPath(); tctx.arc(w * 0.5, sunY, sunR, 0, Math.PI * 2); tctx.fill();
+        // Horizon slice lines across lower half of sun
+        tctx.fillStyle = bg.c2;
+        tctx.globalAlpha = 0.72;
+        for (let sy = sunY + sunR * 0.08; sy < sunY + sunR; sy += Math.max(4, sunR * 0.17)) {
+          tctx.fillRect(w * 0.5 - sunR, sy, sunR * 2, Math.max(1.5, (sy - sunY) * 0.09));
+        }
+        tctx.restore();
+        // Glowing horizon line
+        tctx.globalAlpha = 0.75;
+        tctx.strokeStyle = acc2;
+        tctx.lineWidth = 2.2;
+        tctx.beginPath(); tctx.moveTo(0, horizon); tctx.lineTo(w, horizon); tctx.stroke();
+        // Perspective neon floor grid
+        tctx.globalAlpha = 0.42;
+        tctx.strokeStyle = acc;
+        tctx.lineWidth = 1.3;
+        for (let r = 1; r <= 9; r++) {
+          const t = (r / 9) * (r / 9);
+          const y = horizon + t * (h - horizon);
           tctx.beginPath(); tctx.moveTo(0, y); tctx.lineTo(w, y); tctx.stroke();
         }
-        for (let i = -8; i <= 8; i++) {
+        for (let i = -9; i <= 9; i++) {
           tctx.beginPath();
-          tctx.moveTo(w * 0.5 + i * 24, horizon);
-          tctx.lineTo(w * 0.5 + i * 110, h);
+          tctx.moveTo(w * 0.5 + i * 22, horizon);
+          tctx.lineTo(w * 0.5 + i * 125, h);
           tctx.stroke();
         }
       } else if (pat === 'stars' || pat === 'nebula' || pat === 'constellation') {
         if (pat === 'nebula') {
-          tctx.globalAlpha = 0.22;
-          const rg = tctx.createRadialGradient(w * 0.35, h * 0.4, 8, w * 0.35, h * 0.4, Math.max(w, h) * 0.48);
-          rg.addColorStop(0, bg.acc); rg.addColorStop(1, 'transparent');
-          tctx.fillStyle = rg; tctx.fillRect(0, 0, w, h);
+          tctx.globalAlpha = 0.34;
+          const rg1 = tctx.createRadialGradient(w * 0.3, h * 0.35, 6, w * 0.3, h * 0.35, Math.max(w, h) * 0.48);
+          rg1.addColorStop(0, acc); rg1.addColorStop(1, 'transparent');
+          tctx.fillStyle = rg1; tctx.fillRect(0, 0, w, h);
+          const rg2 = tctx.createRadialGradient(w * 0.75, h * 0.68, 6, w * 0.75, h * 0.68, Math.max(w, h) * 0.45);
+          rg2.addColorStop(0, acc2); rg2.addColorStop(1, 'transparent');
+          tctx.fillStyle = rg2; tctx.fillRect(0, 0, w, h);
         }
         const pts = [];
-        for (let i = 0; i < 42; i++) {
+        for (let i = 0; i < 64; i++) {
           const sx = ((i * 97 + 19) % 100) / 100 * w;
           const sy = ((i * 53 + 11) % 100) / 100 * h;
-          const r = (i % 3 === 0) ? 2.2 : 1.2;
-          tctx.globalAlpha = 0.4 + ((i % 5) * 0.12);
-          tctx.fillStyle = (i % 4 === 0) ? bg.acc : '#ffffff';
+          const r = (i % 7 === 0) ? 2.6 : ((i % 3 === 0) ? 1.8 : 1.0);
+          tctx.globalAlpha = 0.45 + ((i % 5) * 0.11);
+          tctx.fillStyle = (i % 5 === 0) ? acc : ((i % 7 === 0) ? acc2 : '#ffffff');
           tctx.beginPath(); tctx.arc(sx, sy, r, 0, Math.PI * 2); tctx.fill();
-          if (i < 16) pts.push([sx, sy]);
+          if (i % 9 === 0) {
+            // 4-point star sparkle
+            tctx.strokeStyle = '#ffffff'; tctx.lineWidth = 1; tctx.globalAlpha = 0.55;
+            tctx.beginPath();
+            tctx.moveTo(sx - 6, sy); tctx.lineTo(sx + 6, sy);
+            tctx.moveTo(sx, sy - 6); tctx.lineTo(sx, sy + 6);
+            tctx.stroke();
+          }
+          if (i < 20) pts.push([sx, sy]);
         }
         if (pat === 'constellation') {
-          tctx.globalAlpha = 0.22; tctx.lineWidth = 1;
+          tctx.strokeStyle = acc; tctx.globalAlpha = 0.34; tctx.lineWidth = 1.2;
           tctx.beginPath();
           for (let i = 0; i < pts.length - 1; i++) {
-            tctx.moveTo(pts[i][0], pts[i][1]); tctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+            if (Math.hypot(pts[i][0] - pts[i + 1][0], pts[i][1] - pts[i + 1][1]) < Math.max(w, h) * 0.45) {
+              tctx.moveTo(pts[i][0], pts[i][1]); tctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+            }
           }
           tctx.stroke();
         }
       } else if (pat === 'matrix') {
-        tctx.globalAlpha = 0.3;
-        tctx.font = '700 12px "JetBrains Mono", monospace';
-        const chars = '0167SIGMA';
-        for (let x = 8; x < w; x += 24) {
-          for (let y = 14; y < h; y += 22) {
-            const ch = chars[(Math.floor(x / 24) * 7 + Math.floor(y / 22) * 3) % chars.length];
+        tctx.font = '700 13px "JetBrains Mono", monospace';
+        const chars = '0167SIGMA<>';
+        for (let col = 0, x = 8; x < w; col++, x += 22) {
+          const headRow = (col * 5 + 3) % Math.max(4, Math.ceil(h / 20));
+          for (let row = 0, y = 14; y < h; row++, y += 20) {
+            const dist = (headRow - row + 12) % 12;
+            const isHead = dist === 0;
+            tctx.globalAlpha = isHead ? 0.82 : Math.max(0.1, 0.48 - dist * 0.045);
+            tctx.fillStyle = isHead ? '#ffffff' : (dist < 3 ? acc : acc2);
+            const ch = chars[(col * 7 + row * 3) % chars.length];
             tctx.fillText(ch, x, y);
           }
         }
       } else if (pat === 'circuit') {
-        tctx.globalAlpha = 0.28; tctx.lineWidth = 1.8;
-        for (let y = oy; y < h + 64; y += 44) {
-          for (let x = ox; x < w + 64; x += 64) {
+        tctx.lineWidth = 2;
+        for (let row = 0, y = oy; y < h + 64; row++, y += 44) {
+          for (let col = 0, x = ox; x < w + 64; col++, x += 68) {
+            tctx.globalAlpha = 0.36;
+            tctx.strokeStyle = ((row + col) & 1) ? acc : acc2;
             tctx.beginPath();
-            tctx.moveTo(x, y); tctx.lineTo(x + 28, y); tctx.lineTo(x + 38, y + 14); tctx.lineTo(x + 56, y + 14);
+            tctx.moveTo(x, y); tctx.lineTo(x + 26, y); tctx.lineTo(x + 38, y + 14); tctx.lineTo(x + 58, y + 14);
             tctx.stroke();
-            tctx.beginPath(); tctx.arc(x + 56, y + 14, 2.5, 0, Math.PI * 2); tctx.fill();
+            tctx.globalAlpha = 0.65;
+            tctx.fillStyle = ((row + col) & 1) ? acc2 : acc;
+            tctx.beginPath(); tctx.arc(x + 58, y + 14, 3.2, 0, Math.PI * 2); tctx.fill();
+            tctx.fillStyle = bg.c1;
+            tctx.beginPath(); tctx.arc(x + 58, y + 14, 1.3, 0, Math.PI * 2); tctx.fill();
           }
         }
       } else if (pat === 'waves' || pat === 'aurora') {
-        for (let row = 0; row < 5; row++) {
-          tctx.globalAlpha = pat === 'aurora' ? 0.22 : 0.26;
-          tctx.lineWidth = pat === 'aurora' ? 12 : 2.5;
+        const layers = pat === 'aurora' ? 5 : 6;
+        for (let row = 0; row < layers; row++) {
+          const baseY = (h / (layers + 0.5)) * (row + 0.6);
+          const colA = (row % 2 === 0) ? acc : acc2;
+          // Filled translucent wave ribbon
+          const wg = tctx.createLinearGradient(0, baseY - 24, 0, baseY + 56);
+          wg.addColorStop(0, colA);
+          wg.addColorStop(1, 'transparent');
+          tctx.globalAlpha = pat === 'aurora' ? 0.32 : 0.24;
+          tctx.fillStyle = wg;
           tctx.beginPath();
-          const baseY = (h / 5) * (row + 0.5);
-          for (let x = 0; x <= w; x += 16) {
-            const wy = baseY + Math.sin(x * 0.025 + row * 1.4) * 18;
+          tctx.moveTo(0, h);
+          for (let x = 0; x <= w + 16; x += 14) {
+            const wy = baseY + Math.sin(x * 0.022 + row * 1.45) * (pat === 'aurora' ? 24 : 16) + Math.cos(x * 0.011 - row) * 8;
+            tctx.lineTo(x, wy);
+          }
+          tctx.lineTo(w, h); tctx.closePath(); tctx.fill();
+          // Glowing wave crest line
+          tctx.globalAlpha = pat === 'aurora' ? 0.55 : 0.45;
+          tctx.strokeStyle = colA;
+          tctx.lineWidth = pat === 'aurora' ? 3 : 2;
+          tctx.beginPath();
+          for (let x = 0; x <= w + 16; x += 14) {
+            const wy = baseY + Math.sin(x * 0.022 + row * 1.45) * (pat === 'aurora' ? 24 : 16) + Math.cos(x * 0.011 - row) * 8;
             if (x === 0) tctx.moveTo(x, wy); else tctx.lineTo(x, wy);
           }
           tctx.stroke();
         }
       } else if (pat === 'bricks') {
-        tctx.globalAlpha = 0.24; tctx.lineWidth = 1.2;
-        for (let row = 0, y = oy - 32; y < h + 32; row++, y += 26) {
-          const shift = (row % 2) * 26;
-          for (let x = ox - 52 + shift; x < w + 52; x += 52) {
-            tctx.strokeRect(x, y, 52, 26);
+        for (let row = 0, y = oy - 28; y < h + 28; row++, y += 28) {
+          const shift = (row % 2) * 28;
+          for (let col = 0, x = ox - 56 + shift; x < w + 56; col++, x += 56) {
+            const alt = (row * 3 + col) % 4 === 0;
+            tctx.globalAlpha = alt ? 0.2 : 0.08;
+            tctx.fillStyle = alt ? acc : acc2;
+            tctx.fillRect(x + 2, y + 2, 52, 24);
+            tctx.globalAlpha = 0.34;
+            tctx.strokeStyle = acc;
+            tctx.lineWidth = 1.2;
+            tctx.strokeRect(x, y, 56, 28);
+            tctx.globalAlpha = 0.26;
+            tctx.fillStyle = '#ffffff';
+            tctx.fillRect(x + 2, y + 2, 52, 2);
           }
         }
       } else if (pat === 'rings' || pat === 'vortex' || pat === 'tunnel') {
-        tctx.globalAlpha = 0.25; tctx.lineWidth = 2;
         const cx = w * 0.5, cy = h * 0.5;
-        const maxR = Math.hypot(w, h) * 0.55;
-        for (let r = 24; r < maxR; r += 30) {
+        const maxR = Math.hypot(w, h) * 0.58;
+        if (pat === 'tunnel') {
+          tctx.globalAlpha = 0.28; tctx.strokeStyle = acc2; tctx.lineWidth = 1.4;
+          for (let a = 0; a < 8; a++) {
+            const ang = (Math.PI * 2 * a) / 8 + Math.PI / 8;
+            tctx.beginPath(); tctx.moveTo(cx, cy); tctx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR); tctx.stroke();
+          }
+        }
+        if (pat === 'vortex') {
+          for (let arm = 0; arm < 5; arm++) {
+            tctx.globalAlpha = 0.34;
+            tctx.strokeStyle = arm % 2 === 0 ? acc : acc2;
+            tctx.lineWidth = 2.4;
+            tctx.beginPath();
+            for (let t = 0; t < 36; t++) {
+              const r = (t / 35) * maxR;
+              const ang = (arm * Math.PI * 2) / 5 + t * 0.22;
+              const px = cx + Math.cos(ang) * r, py = cy + Math.sin(ang) * r;
+              if (t === 0) tctx.moveTo(px, py); else tctx.lineTo(px, py);
+            }
+            tctx.stroke();
+          }
+        }
+        for (let i = 0, r = 18; r < maxR; i++, r += 28) {
+          tctx.globalAlpha = Math.max(0.14, 0.48 - (r / maxR) * 0.28);
+          tctx.strokeStyle = i % 2 === 0 ? acc : acc2;
+          tctx.lineWidth = i % 3 === 0 ? 2.4 : 1.4;
           tctx.beginPath();
-          if (pat === 'tunnel') tctx.strokeRect(cx - r, cy - r * 0.7, r * 2, r * 1.4);
+          if (pat === 'tunnel') tctx.strokeRect(cx - r, cy - r * 0.68, r * 2, r * 1.36);
           else tctx.arc(cx, cy, r, 0, Math.PI * 2);
           tctx.stroke();
         }
+        // Bright center core
+        const core = tctx.createRadialGradient(cx, cy, 2, cx, cy, Math.min(w, h) * 0.22);
+        core.addColorStop(0, acc2); core.addColorStop(1, 'transparent');
+        tctx.globalAlpha = 0.45; tctx.fillStyle = core; tctx.fillRect(0, 0, w, h);
       } else if (pat === 'hex') {
-        tctx.globalAlpha = 0.24; tctx.lineWidth = 1.4;
-        const r = 22, dx = r * 1.75, dy = r * 1.5;
+        const r = 22, dx = r * 1.75, dy = r * 1.52;
         for (let row = -1; row * dy < h + r * 2; row++) {
           for (let col = -1; col * dx < w + r * 2; col++) {
             const cx = col * dx + (row % 2 ? dx * 0.5 : 0);
@@ -3897,108 +4306,623 @@
               const px = cx + Math.cos(ang) * r, py = cy + Math.sin(ang) * r;
               if (k === 0) tctx.moveTo(px, py); else tctx.lineTo(px, py);
             }
-            tctx.closePath(); tctx.stroke();
+            tctx.closePath();
+            if (((row * 5 + col * 3) & 7) === 0) {
+              tctx.globalAlpha = 0.22; tctx.fillStyle = acc; tctx.fill();
+            } else if (((row * 3 + col * 7) & 7) === 1) {
+              tctx.globalAlpha = 0.14; tctx.fillStyle = acc2; tctx.fill();
+            }
+            tctx.globalAlpha = 0.36; tctx.strokeStyle = acc; tctx.lineWidth = 1.4; tctx.stroke();
           }
         }
       } else if (pat === 'checker' || pat === 'disco') {
         const s = 32;
-        const discoCols = ['#f43f5e', '#facc15', '#22d3ee', '#a855f7', '#34d399'];
+        const discoCols = ['#f43f5e', '#facc15', '#22d3ee', '#a855f7', '#34d399', '#fb923c'];
         for (let y = 0; y < h; y += s) {
           for (let x = 0; x < w; x += s) {
-            if (((Math.floor(x / s) + Math.floor(y / s)) & 1) === 0) {
-              tctx.globalAlpha = pat === 'disco' ? 0.24 : 0.16;
-              tctx.fillStyle = pat === 'disco' ? discoCols[(Math.floor(x / s) * 3 + Math.floor(y / s)) % discoCols.length] : bg.acc;
-              tctx.fillRect(x, y, s, s);
+            const ix = Math.floor(x / s), iy = Math.floor(y / s);
+            const even = ((ix + iy) & 1) === 0;
+            if (even || pat === 'disco') {
+              tctx.globalAlpha = pat === 'disco' ? (even ? 0.34 : 0.16) : 0.22;
+              tctx.fillStyle = pat === 'disco' ? discoCols[(ix * 3 + iy * 5) % discoCols.length] : acc;
+              tctx.fillRect(x + 1, y + 1, s - 2, s - 2);
+              tctx.globalAlpha = pat === 'disco' ? 0.3 : 0.14;
+              tctx.fillStyle = '#ffffff';
+              tctx.fillRect(x + 2, y + 2, s - 4, 3);
             }
           }
         }
       } else if (pat === 'diamonds' || pat === 'triangles') {
-        tctx.globalAlpha = 0.24; tctx.lineWidth = 1.4;
         const s = 42;
-        for (let y = oy - s; y < h + s; y += s) {
-          for (let x = ox - s; x < w + s; x += s) {
+        for (let row = 0, y = oy - s; y < h + s; row++, y += s) {
+          for (let col = 0, x = ox - s; x < w + s; col++, x += s) {
             tctx.beginPath();
             if (pat === 'diamonds') {
-              tctx.moveTo(x + s * 0.5, y + 4); tctx.lineTo(x + s - 4, y + s * 0.5);
-              tctx.lineTo(x + s * 0.5, y + s - 4); tctx.lineTo(x + 4, y + s * 0.5);
+              tctx.moveTo(x + s * 0.5, y + 3); tctx.lineTo(x + s - 3, y + s * 0.5);
+              tctx.lineTo(x + s * 0.5, y + s - 3); tctx.lineTo(x + 3, y + s * 0.5);
             } else {
-              tctx.moveTo(x + s * 0.5, y + 4); tctx.lineTo(x + s - 4, y + s - 4); tctx.lineTo(x + 4, y + s - 4);
+              tctx.moveTo(x + s * 0.5, y + 3); tctx.lineTo(x + s - 3, y + s - 3); tctx.lineTo(x + 3, y + s - 3);
             }
-            tctx.closePath(); tctx.stroke();
+            tctx.closePath();
+            if (((row + col) % 3) === 0) {
+              tctx.globalAlpha = 0.2; tctx.fillStyle = acc; tctx.fill();
+            } else if (((row * 2 + col) % 5) === 0) {
+              tctx.globalAlpha = 0.16; tctx.fillStyle = acc2; tctx.fill();
+            }
+            tctx.globalAlpha = 0.36; tctx.strokeStyle = ((row + col) & 1) ? acc : acc2; tctx.lineWidth = 1.4; tctx.stroke();
           }
         }
       } else if (pat === 'stripes' || pat === 'rainbow') {
-        const cols = pat === 'rainbow' ? ['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#8b5cf6', '#ec4899'] : [bg.acc];
-        tctx.globalAlpha = pat === 'rainbow' ? 0.24 : 0.16;
-        for (let i = -h, idx = 0; i < w + h; i += 28, idx++) {
+        const cols = pat === 'rainbow' ? ['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#8b5cf6', '#ec4899'] : [acc, acc2];
+        for (let i = -h, idx = 0; i < w + h; i += 26, idx++) {
+          tctx.globalAlpha = pat === 'rainbow' ? 0.32 : (idx % 2 === 0 ? 0.24 : 0.12);
           tctx.fillStyle = cols[idx % cols.length];
           tctx.beginPath();
           tctx.moveTo(i, 0); tctx.lineTo(i + 14, 0); tctx.lineTo(i - h + 14, h); tctx.lineTo(i - h, h);
           tctx.closePath(); tctx.fill();
         }
       } else if (pat === 'bubbles' || pat === 'dots' || pat === 'clouds') {
-        for (let i = 0; i < 24; i++) {
+        for (let i = 0; i < 28; i++) {
           const cx = ((i * 79 + 13) % 100) / 100 * w;
           const cy = ((i * 47 + 23) % 100) / 100 * h;
-          const r = pat === 'clouds' ? (24 + (i % 3) * 14) : (pat === 'bubbles' ? (8 + (i % 4) * 5) : (4 + (i % 3) * 3));
-          tctx.globalAlpha = pat === 'clouds' ? 0.14 : 0.25;
-          tctx.beginPath(); tctx.arc(cx, cy, r, 0, Math.PI * 2);
-          if (pat === 'bubbles') { tctx.lineWidth = 1.6; tctx.stroke(); } else tctx.fill();
+          const r = pat === 'clouds' ? (22 + (i % 3) * 14) : (pat === 'bubbles' ? (8 + (i % 4) * 6) : (4 + (i % 4) * 4));
+          if (pat === 'clouds') {
+            tctx.globalAlpha = 0.2;
+            tctx.fillStyle = (i % 2 === 0) ? acc : '#ffffff';
+            tctx.beginPath();
+            tctx.arc(cx, cy, r, 0, Math.PI * 2);
+            tctx.arc(cx + r * 0.75, cy + r * 0.12, r * 0.78, 0, Math.PI * 2);
+            tctx.arc(cx - r * 0.7, cy + r * 0.16, r * 0.72, 0, Math.PI * 2);
+            tctx.fill();
+          } else if (pat === 'bubbles') {
+            tctx.globalAlpha = 0.14; tctx.fillStyle = acc;
+            tctx.beginPath(); tctx.arc(cx, cy, r, 0, Math.PI * 2); tctx.fill();
+            tctx.globalAlpha = 0.48; tctx.strokeStyle = acc; tctx.lineWidth = 1.6;
+            tctx.beginPath(); tctx.arc(cx, cy, r, 0, Math.PI * 2); tctx.stroke();
+            tctx.globalAlpha = 0.65; tctx.fillStyle = '#ffffff';
+            tctx.beginPath(); tctx.arc(cx - r * 0.32, cy - r * 0.32, Math.max(1.5, r * 0.22), 0, Math.PI * 2); tctx.fill();
+          } else {
+            // Glowing bokeh orbs
+            const bg2 = tctx.createRadialGradient(cx, cy, 1, cx, cy, r * 1.6);
+            bg2.addColorStop(0, (i % 2 === 0) ? acc : acc2); bg2.addColorStop(1, 'transparent');
+            tctx.globalAlpha = 0.45; tctx.fillStyle = bg2;
+            tctx.beginPath(); tctx.arc(cx, cy, r * 1.6, 0, Math.PI * 2); tctx.fill();
+          }
         }
       } else if (pat === 'peaks' || pat === 'city') {
-        tctx.globalAlpha = 0.28;
         if (pat === 'peaks') {
+          // Far misty ridge
+          tctx.globalAlpha = 0.28; tctx.fillStyle = acc2;
           tctx.beginPath(); tctx.moveTo(0, h);
-          for (let i = 0; i <= 8; i++) {
-            tctx.lineTo((w / 8) * i, i % 2 === 0 ? h * 0.72 : h * 0.36);
-          }
+          for (let i = 0; i <= 10; i++) tctx.lineTo((w / 10) * i, i % 2 === 0 ? h * 0.56 : h * 0.26);
           tctx.lineTo(w, h); tctx.closePath(); tctx.fill();
+          // Near ridge with glowing crest
+          tctx.globalAlpha = 0.55; tctx.fillStyle = bg.c1;
+          tctx.beginPath(); tctx.moveTo(0, h);
+          for (let i = 0; i <= 8; i++) tctx.lineTo((w / 8) * i, i % 2 === 0 ? h * 0.74 : h * 0.42);
+          tctx.lineTo(w, h); tctx.closePath(); tctx.fill();
+          tctx.globalAlpha = 0.72; tctx.strokeStyle = acc; tctx.lineWidth = 2;
+          tctx.beginPath();
+          for (let i = 0; i <= 8; i++) {
+            const px = (w / 8) * i, py = i % 2 === 0 ? h * 0.74 : h * 0.42;
+            if (i === 0) tctx.moveTo(px, py); else tctx.lineTo(px, py);
+          }
+          tctx.stroke();
         } else {
+          // Back silhouette skyline
+          for (let x = 8, idx = 0; x < w; x += 42, idx++) {
+            const bh = h * (0.38 + ((idx * 53) % 36) / 100);
+            tctx.fillStyle = '#070914'; tctx.globalAlpha = 0.48;
+            tctx.fillRect(x, h - bh, 36, bh);
+          }
+          // Foreground cyberpunk towers + neon rims + glowing windows
           for (let x = 0, idx = 0; x < w; x += 34, idx++) {
-            const bh = h * (0.28 + ((idx * 37) % 40) / 100);
-            tctx.fillStyle = '#090d16'; tctx.globalAlpha = 0.55;
+            const bh = h * (0.28 + ((idx * 37) % 42) / 100);
+            tctx.fillStyle = '#090d1a'; tctx.globalAlpha = 0.82;
             tctx.fillRect(x, h - bh, 28, bh);
-            tctx.fillStyle = bg.acc; tctx.globalAlpha = 0.45;
-            for (let wy = h - bh + 8; wy < h - 8; wy += 12) {
-              tctx.fillRect(x + 5, wy, 5, 5); tctx.fillRect(x + 16, wy, 5, 5);
+            tctx.fillStyle = idx % 2 === 0 ? acc : acc2; tctx.globalAlpha = 0.75;
+            tctx.fillRect(x, h - bh, 28, 2.5);
+            tctx.globalAlpha = 0.58;
+            for (let wy = h - bh + 8; wy < h - 8; wy += 11) {
+              if (((idx + Math.floor(wy)) % 3) !== 0) tctx.fillRect(x + 5, wy, 5, 5);
+              if (((idx * 2 + Math.floor(wy)) % 4) !== 0) tctx.fillRect(x + 16, wy, 5, 5);
             }
           }
         }
       } else if (pat === 'zig' || pat === 'glitch' || pat === 'rays' || pat === 'leaves') {
-        tctx.globalAlpha = 0.24; tctx.lineWidth = 2;
         if (pat === 'rays') {
           const cx = w * 0.5, cy = h * 0.5, R = Math.hypot(w, h);
-          for (let a = 0; a < 16; a++) {
-            const ang = (Math.PI * 2 * a) / 16;
+          for (let a = 0; a < 18; a++) {
+            const ang1 = (Math.PI * 2 * a) / 18;
+            const ang2 = ang1 + Math.PI / 36;
+            tctx.globalAlpha = a % 2 === 0 ? 0.24 : 0.14;
+            tctx.fillStyle = a % 2 === 0 ? acc : acc2;
             tctx.beginPath(); tctx.moveTo(cx, cy);
-            tctx.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R); tctx.stroke();
+            tctx.lineTo(cx + Math.cos(ang1) * R, cy + Math.sin(ang1) * R);
+            tctx.lineTo(cx + Math.cos(ang2) * R, cy + Math.sin(ang2) * R);
+            tctx.closePath(); tctx.fill();
           }
         } else if (pat === 'glitch') {
-          for (let i = 0; i < 22; i++) {
-            const gx = ((i * 61) % 100) / 100 * w;
-            const gy = ((i * 37) % 100) / 100 * h;
-            tctx.fillStyle = (i % 2 === 0) ? bg.acc : '#22d3ee';
-            tctx.fillRect(gx, gy, 24 + (i % 4) * 18, 4 + (i % 3) * 2);
+          // Scanlines + RGB split glitch bars
+          tctx.globalAlpha = 0.12; tctx.fillStyle = '#000000';
+          for (let y = 0; y < h; y += 4) tctx.fillRect(0, y, w, 1.5);
+          for (let i = 0; i < 28; i++) {
+            const gx = ((i * 61 + 11) % 100) / 100 * w;
+            const gy = ((i * 37 + 7) % 100) / 100 * h;
+            const gw = 26 + (i % 5) * 20, gh = 3 + (i % 3) * 2;
+            tctx.globalAlpha = 0.45; tctx.fillStyle = acc; tctx.fillRect(gx - 3, gy, gw, gh);
+            tctx.globalAlpha = 0.42; tctx.fillStyle = acc2; tctx.fillRect(gx + 3, gy + 1, gw, gh);
+          }
+        } else if (pat === 'leaves') {
+          for (let i = 0; i < 26; i++) {
+            const lx = ((i * 73 + 11) % 100) / 100 * w;
+            const ly = ((i * 41 + 19) % 100) / 100 * h;
+            const len = 18 + (i % 4) * 8;
+            tctx.save();
+            tctx.translate(lx, ly);
+            tctx.rotate(((i * 47) % 360) * Math.PI / 180);
+            tctx.globalAlpha = 0.34;
+            tctx.fillStyle = i % 2 === 0 ? acc : acc2;
+            tctx.beginPath();
+            tctx.ellipse(0, 0, len, len * 0.42, 0, 0, Math.PI * 2);
+            tctx.fill();
+            tctx.globalAlpha = 0.5; tctx.strokeStyle = '#ffffff'; tctx.lineWidth = 1;
+            tctx.beginPath(); tctx.moveTo(-len * 0.85, 0); tctx.lineTo(len * 0.85, 0); tctx.stroke();
+            tctx.restore();
           }
         } else {
-          for (let y = 16; y < h; y += 34) {
+          for (let row = 0, y = 16; y < h; row++, y += 30) {
+            tctx.globalAlpha = 0.38;
+            tctx.strokeStyle = row % 2 === 0 ? acc : acc2;
+            tctx.lineWidth = 2.2;
             tctx.beginPath();
-            for (let x = 0; x <= w; x += 24) {
-              const zy = y + (((x / 24) & 1) ? -10 : 10);
+            for (let x = 0; x <= w + 24; x += 22) {
+              const zy = y + (((x / 22) & 1) ? -10 : 10);
               if (x === 0) tctx.moveTo(x, zy); else tctx.lineTo(x, zy);
             }
             tctx.stroke();
           }
         }
       } else if (pat === 'sigma67') {
-        tctx.globalAlpha = 0.16;
         tctx.font = '900 22px "JetBrains Mono", monospace';
         tctx.textAlign = 'center'; tctx.textBaseline = 'middle';
-        for (let y = 22; y < h + 22; y += 44) {
-          for (let x = 26; x < w + 26; x += 52) {
-            tctx.fillStyle = ((Math.floor(x / 52) + Math.floor(y / 44)) & 1) ? '#facc15' : '#1ee3cf';
-            tctx.fillText('67', x, y);
+        for (let row = 0, y = 22; y < h + 22; row++, y += 44) {
+          for (let col = 0, x = 26; x < w + 26; col++, x += 52) {
+            const alt = ((row + col) & 1) === 1;
+            tctx.globalAlpha = 0.22;
+            tctx.strokeStyle = alt ? acc : acc2;
+            tctx.lineWidth = 1;
+            tctx.beginPath();
+            tctx.moveTo(x, y - 16); tctx.lineTo(x + 20, y); tctx.lineTo(x, y + 16); tctx.lineTo(x - 20, y);
+            tctx.closePath(); tctx.stroke();
+            tctx.globalAlpha = 0.34;
+            tctx.fillStyle = alt ? acc : acc2;
+            tctx.fillText('67', x, y + 1);
           }
+        }
+
+      // ================== 20 BRAND-NEW MASTERPIECE PATTERNS ==================
+      } else if (pat === 'stainedglass') {
+        const s = 44;
+        const palette = [acc, acc2, '#f472b6', '#38bdf8', '#facc15', '#a855f7'];
+        for (let row = -1, y = oy - s; y < h + s; row++, y += s) {
+          for (let col = -1, x = ox - s; x < w + s; col++, x += s) {
+            const mx = x + s * (0.35 + (((row * 7 + col * 13) & 7) / 22));
+            const my = y + s * (0.35 + (((row * 11 + col * 5) & 7) / 22));
+            const tris = [
+              [[x, y], [x + s, y], [mx, my]],
+              [[x + s, y], [x + s, y + s], [mx, my]],
+              [[x + s, y + s], [x, y + s], [mx, my]],
+              [[x, y + s], [x, y], [mx, my]]
+            ];
+            tris.forEach((tri, ti) => {
+              tctx.beginPath();
+              tctx.moveTo(tri[0][0], tri[0][1]);
+              tctx.lineTo(tri[1][0], tri[1][1]);
+              tctx.lineTo(tri[2][0], tri[2][1]);
+              tctx.closePath();
+              tctx.globalAlpha = 0.24 + ((row + col + ti) % 3) * 0.08;
+              tctx.fillStyle = palette[(Math.abs(row * 5 + col * 3 + ti)) % palette.length];
+              tctx.fill();
+              tctx.globalAlpha = 0.55;
+              tctx.strokeStyle = '#090b12';
+              tctx.lineWidth = 1.6;
+              tctx.stroke();
+            });
+          }
+        }
+      } else if (pat === 'geode') {
+        // Layered jagged crystal clusters growing from top & bottom corners + faceted shards
+        const shards = 18;
+        for (let i = 0; i < shards; i++) {
+          const bx = (w / shards) * (i + 0.5);
+          const ch = h * (0.24 + ((i * 29) % 34) / 100);
+          const cw = 18 + (i % 3) * 10;
+          const fromTop = (i % 2 === 0);
+          const tipY = fromTop ? ch : (h - ch);
+          const baseY = fromTop ? 0 : h;
+          tctx.beginPath();
+          tctx.moveTo(bx - cw * 0.5, baseY);
+          tctx.lineTo(bx, tipY);
+          tctx.lineTo(bx + cw * 0.5, baseY);
+          tctx.closePath();
+          tctx.globalAlpha = 0.26 + (i % 3) * 0.1;
+          tctx.fillStyle = (i % 2 === 0) ? acc : acc2;
+          tctx.fill();
+          // Bright crystal highlight edge
+          tctx.globalAlpha = 0.55;
+          tctx.strokeStyle = '#ffffff';
+          tctx.lineWidth = 1.2;
+          tctx.beginPath();
+          tctx.moveTo(bx - cw * 0.5, baseY);
+          tctx.lineTo(bx, tipY);
+          tctx.stroke();
+        }
+      } else if (pat === 'magma') {
+        // Cracked dark basalt plates over glowing lava veins
+        const step = 48;
+        tctx.lineCap = 'round';
+        for (let row = -1, y = oy - step; y < h + step; row++, y += step) {
+          for (let col = -1, x = ox - step; x < w + step; col++, x += step) {
+            const jx = x + ((row * 17 + col * 11) % 18) - 9;
+            const jy = y + ((row * 13 + col * 7) % 18) - 9;
+            const nx = x + step + ((row * 17 + (col + 1) * 11) % 18) - 9;
+            const ny = y + ((row * 13 + (col + 1) * 7) % 18) - 9;
+            const dx = x + (((row + 1) * 17 + col * 11) % 18) - 9;
+            const dy = y + step + (((row + 1) * 13 + col * 7) % 18) - 9;
+            // Wide outer glow
+            tctx.globalAlpha = 0.32; tctx.strokeStyle = acc; tctx.lineWidth = 5;
+            tctx.beginPath(); tctx.moveTo(jx, jy); tctx.lineTo(nx, ny); tctx.moveTo(jx, jy); tctx.lineTo(dx, dy); tctx.stroke();
+            // Hot bright core
+            tctx.globalAlpha = 0.78; tctx.strokeStyle = acc2; tctx.lineWidth = 1.6;
+            tctx.beginPath(); tctx.moveTo(jx, jy); tctx.lineTo(nx, ny); tctx.moveTo(jx, jy); tctx.lineTo(dx, dy); tctx.stroke();
+          }
+        }
+      } else if (pat === 'sakura') {
+        // Luminous full moon + floating sakura petals
+        const mr = Math.min(w, h) * 0.2;
+        const mg = tctx.createRadialGradient(w * 0.78, h * 0.28, 2, w * 0.78, h * 0.28, mr * 1.9);
+        mg.addColorStop(0, '#fff1f2'); mg.addColorStop(0.45, acc); mg.addColorStop(1, 'transparent');
+        tctx.globalAlpha = 0.55; tctx.fillStyle = mg; tctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 36; i++) {
+          const px = ((i * 83 + 13) % 100) / 100 * w;
+          const py = ((i * 47 + 19) % 100) / 100 * h;
+          const sz = 4 + (i % 4) * 2.5;
+          tctx.save();
+          tctx.translate(px, py);
+          tctx.rotate(((i * 39) % 360) * Math.PI / 180);
+          tctx.globalAlpha = 0.5 + (i % 3) * 0.16;
+          tctx.fillStyle = i % 2 === 0 ? acc : acc2;
+          tctx.beginPath();
+          tctx.ellipse(0, 0, sz, sz * 0.55, 0, 0, Math.PI * 2);
+          tctx.fill();
+          tctx.restore();
+        }
+      } else if (pat === 'lightning') {
+        // Storm clouds + forked glowing plasma bolts
+        for (let b = 0; b < 5; b++) {
+          let bx = w * (0.12 + b * 0.2);
+          let by = 0;
+          const pts = [[bx, by]];
+          for (let s = 1; s <= 7; s++) {
+            bx += (((b * 13 + s * 29) % 44) - 22);
+            by = (h / 7) * s;
+            pts.push([bx, by]);
+          }
+          // Outer neon bolt aura
+          tctx.globalAlpha = 0.36; tctx.strokeStyle = acc; tctx.lineWidth = 6;
+          tctx.beginPath();
+          pts.forEach((p, idx) => idx === 0 ? tctx.moveTo(p[0], p[1]) : tctx.lineTo(p[0], p[1]));
+          tctx.stroke();
+          // Crisp white-hot core
+          tctx.globalAlpha = 0.9; tctx.strokeStyle = '#ffffff'; tctx.lineWidth = 1.6;
+          tctx.beginPath();
+          pts.forEach((p, idx) => idx === 0 ? tctx.moveTo(p[0], p[1]) : tctx.lineTo(p[0], p[1]));
+          tctx.stroke();
+        }
+      } else if (pat === 'galaxy') {
+        const cx = w * 0.5, cy = h * 0.5;
+        const maxR = Math.hypot(w, h) * 0.52;
+        const core = tctx.createRadialGradient(cx, cy, 2, cx, cy, maxR * 0.55);
+        core.addColorStop(0, '#ffffff'); core.addColorStop(0.25, acc); core.addColorStop(0.6, acc2); core.addColorStop(1, 'transparent');
+        tctx.globalAlpha = 0.42; tctx.fillStyle = core; tctx.fillRect(0, 0, w, h);
+        for (let arm = 0; arm < 3; arm++) {
+          for (let i = 0; i < 42; i++) {
+            const f = i / 41;
+            const ang = (arm * Math.PI * 2) / 3 + f * 3.8;
+            const r = f * maxR;
+            const sx = cx + Math.cos(ang) * r;
+            const sy = cy + Math.sin(ang) * r * 0.62;
+            tctx.globalAlpha = 0.35 + (1 - f) * 0.55;
+            tctx.fillStyle = (i % 3 === 0) ? '#ffffff' : ((i % 2 === 0) ? acc : acc2);
+            tctx.beginPath(); tctx.arc(sx, sy, 1.2 + (1 - f) * 2.2, 0, Math.PI * 2); tctx.fill();
+          }
+        }
+      } else if (pat === 'ocean') {
+        // Moon + shimmering reflection + 4 cascading surf tiers
+        const mx = w * 0.72, my = h * 0.22, mr = Math.min(w, h) * 0.14;
+        tctx.globalAlpha = 0.75; tctx.fillStyle = '#fef9c3';
+        tctx.beginPath(); tctx.arc(mx, my, mr, 0, Math.PI * 2); tctx.fill();
+        for (let tier = 0; tier < 4; tier++) {
+          const baseY = h * (0.42 + tier * 0.15);
+          tctx.globalAlpha = 0.26 + tier * 0.12;
+          tctx.fillStyle = tier % 2 === 0 ? acc : bg.c2;
+          tctx.beginPath();
+          tctx.moveTo(0, h);
+          for (let x = 0; x <= w + 16; x += 14) {
+            const wy = baseY + Math.sin(x * 0.03 + tier * 1.9) * (9 + tier * 2);
+            tctx.lineTo(x, wy);
+          }
+          tctx.lineTo(w, h); tctx.closePath(); tctx.fill();
+          tctx.globalAlpha = 0.62; tctx.strokeStyle = acc2; tctx.lineWidth = 1.8;
+          tctx.beginPath();
+          for (let x = 0; x <= w + 16; x += 14) {
+            const wy = baseY + Math.sin(x * 0.03 + tier * 1.9) * (9 + tier * 2);
+            if (x === 0) tctx.moveTo(x, wy); else tctx.lineTo(x, wy);
+          }
+          tctx.stroke();
+        }
+      } else if (pat === 'pyramids') {
+        // Glowing sun disc
+        const sunR = Math.min(w, h) * 0.22;
+        const sg = tctx.createRadialGradient(w * 0.5, h * 0.36, 4, w * 0.5, h * 0.36, sunR * 1.5);
+        sg.addColorStop(0, '#fef08a'); sg.addColorStop(0.5, acc); sg.addColorStop(1, 'transparent');
+        tctx.globalAlpha = 0.7; tctx.fillStyle = sg; tctx.fillRect(0, 0, w, h);
+        // 3D two-tone pyramids
+        const pyrs = [
+          { cx: w * 0.22, bw: w * 0.32, ph: h * 0.44 },
+          { cx: w * 0.56, bw: w * 0.42, ph: h * 0.58 },
+          { cx: w * 0.85, bw: w * 0.28, ph: h * 0.38 }
+        ];
+        pyrs.forEach(p => {
+          const topY = h - p.ph;
+          // Sunlit left face
+          tctx.globalAlpha = 0.65; tctx.fillStyle = acc;
+          tctx.beginPath(); tctx.moveTo(p.cx, topY); tctx.lineTo(p.cx - p.bw * 0.5, h); tctx.lineTo(p.cx + p.bw * 0.08, h); tctx.closePath(); tctx.fill();
+          // Shaded right face
+          tctx.globalAlpha = 0.78; tctx.fillStyle = bg.c1;
+          tctx.beginPath(); tctx.moveTo(p.cx, topY); tctx.lineTo(p.cx + p.bw * 0.08, h); tctx.lineTo(p.cx + p.bw * 0.5, h); tctx.closePath(); tctx.fill();
+          // Rim glow
+          tctx.globalAlpha = 0.7; tctx.strokeStyle = acc2; tctx.lineWidth = 1.6;
+          tctx.beginPath(); tctx.moveTo(p.cx - p.bw * 0.5, h); tctx.lineTo(p.cx, topY); tctx.lineTo(p.cx + p.bw * 0.5, h); tctx.stroke();
+        });
+      } else if (pat === 'kaleidoscope') {
+        const cx = w * 0.5, cy = h * 0.5;
+        const maxR = Math.hypot(w, h) * 0.52;
+        const petals = 12;
+        for (let ring = 1; ring <= 4; ring++) {
+          const r = (maxR * ring) / 4;
+          for (let i = 0; i < petals; i++) {
+            const ang = (Math.PI * 2 * i) / petals + (ring % 2 ? Math.PI / petals : 0);
+            tctx.save();
+            tctx.translate(cx, cy);
+            tctx.rotate(ang);
+            tctx.globalAlpha = 0.22 + (4 - ring) * 0.06;
+            tctx.fillStyle = (ring + i) % 2 === 0 ? acc : acc2;
+            tctx.beginPath();
+            tctx.moveTo(r * 0.25, 0);
+            tctx.lineTo(r * 0.65, -r * 0.18);
+            tctx.lineTo(r, 0);
+            tctx.lineTo(r * 0.65, r * 0.18);
+            tctx.closePath();
+            tctx.fill();
+            tctx.globalAlpha = 0.52; tctx.strokeStyle = '#ffffff'; tctx.lineWidth = 1; tctx.stroke();
+            tctx.restore();
+          }
+        }
+      } else if (pat === 'neonmesh') {
+        // 3D Isometric Cubes
+        const r = 24, dx = r * 1.732, dy = r * 1.5;
+        for (let row = -1; row * dy < h + r * 2; row++) {
+          for (let col = -1; col * dx < w + r * 2; col++) {
+            const cx = col * dx + (row % 2 ? dx * 0.5 : 0);
+            const cy = row * dy;
+            // Top face
+            tctx.globalAlpha = 0.34; tctx.fillStyle = acc;
+            tctx.beginPath();
+            tctx.moveTo(cx, cy - r); tctx.lineTo(cx + dx * 0.5, cy - r * 0.5);
+            tctx.lineTo(cx, cy); tctx.lineTo(cx - dx * 0.5, cy - r * 0.5);
+            tctx.closePath(); tctx.fill();
+            // Left face
+            tctx.globalAlpha = 0.2; tctx.fillStyle = acc2;
+            tctx.beginPath();
+            tctx.moveTo(cx - dx * 0.5, cy - r * 0.5); tctx.lineTo(cx, cy);
+            tctx.lineTo(cx, cy + r); tctx.lineTo(cx - dx * 0.5, cy + r * 0.5);
+            tctx.closePath(); tctx.fill();
+            // Crisp neon wireframe edges
+            tctx.globalAlpha = 0.45; tctx.strokeStyle = acc; tctx.lineWidth = 1.1;
+            tctx.beginPath();
+            tctx.moveTo(cx, cy - r); tctx.lineTo(cx + dx * 0.5, cy - r * 0.5);
+            tctx.lineTo(cx, cy); tctx.lineTo(cx - dx * 0.5, cy - r * 0.5); tctx.closePath();
+            tctx.moveTo(cx, cy); tctx.lineTo(cx, cy + r);
+            tctx.stroke();
+          }
+        }
+      } else if (pat === 'pixelsunset') {
+        const px = 12;
+        const bands = [bg.c1, bg.c2, acc2, acc];
+        for (let y = 0; y < h; y += px) {
+          const bIdx = Math.min(bands.length - 1, Math.floor((y / h) * bands.length));
+          tctx.globalAlpha = 0.35;
+          tctx.fillStyle = bands[bIdx];
+          tctx.fillRect(0, y, w, px - 1);
+        }
+        // Pixelated sun
+        const cx = Math.floor(w * 0.5 / px) * px;
+        const cy = Math.floor(h * 0.45 / px) * px;
+        const sr = Math.max(2, Math.floor(Math.min(w, h) * 0.22 / px));
+        tctx.globalAlpha = 0.85; tctx.fillStyle = acc;
+        for (let dy = -sr; dy <= sr; dy++) {
+          for (let dx = -sr; dx <= sr; dx++) {
+            if (dx * dx + dy * dy <= sr * sr) {
+              tctx.fillRect(cx + dx * px, cy + dy * px, px - 1, px - 1);
+            }
+          }
+        }
+        // Pixelated mountain horizon
+        tctx.globalAlpha = 0.85; tctx.fillStyle = '#090b14';
+        for (let x = 0, i = 0; x < w; x += px, i++) {
+          const mh = (2 + Math.abs(((i * 3) % 8) - 4)) * px;
+          tctx.fillRect(x, h - mh, px, mh);
+        }
+      } else if (pat === 'goldfiligree') {
+        // Art Deco scalloped gold fans
+        const r = 34;
+        tctx.lineWidth = 1.4;
+        for (let row = 0, y = 0; y < h + r * 2; row++, y += r * 0.72) {
+          const shift = (row % 2) * r;
+          for (let x = -r + shift; x < w + r * 2; x += r * 2) {
+            for (let k = 1; k <= 3; k++) {
+              tctx.globalAlpha = 0.2 + k * 0.1;
+              tctx.strokeStyle = k === 3 ? acc : acc2;
+              tctx.beginPath();
+              tctx.arc(x, y, (r * k) / 3, Math.PI, Math.PI * 2);
+              tctx.stroke();
+            }
+            tctx.globalAlpha = 0.26; tctx.strokeStyle = acc;
+            for (let a = 1; a <= 5; a++) {
+              const ang = Math.PI + (Math.PI * a) / 6;
+              tctx.beginPath(); tctx.moveTo(x, y); tctx.lineTo(x + Math.cos(ang) * r, y + Math.sin(ang) * r); tctx.stroke();
+            }
+          }
+        }
+      } else if (pat === 'comet') {
+        // Starfield + bright streaking diagonal comets
+        for (let i = 0; i < 36; i++) {
+          tctx.globalAlpha = 0.45; tctx.fillStyle = '#ffffff';
+          tctx.beginPath(); tctx.arc(((i * 91 + 7) % 100) / 100 * w, ((i * 59 + 13) % 100) / 100 * h, 1.2, 0, Math.PI * 2); tctx.fill();
+        }
+        for (let c = 0; c < 10; c++) {
+          const hx = ((c * 37 + 19) % 100) / 100 * w;
+          const hy = ((c * 53 + 11) % 100) / 100 * h;
+          const len = 45 + (c % 4) * 28;
+          const cg = tctx.createLinearGradient(hx, hy, hx - len, hy - len * 0.55);
+          cg.addColorStop(0, '#ffffff'); cg.addColorStop(0.3, c % 2 === 0 ? acc : acc2); cg.addColorStop(1, 'transparent');
+          tctx.globalAlpha = 0.78; tctx.strokeStyle = cg; tctx.lineWidth = 2.6;
+          tctx.beginPath(); tctx.moveTo(hx, hy); tctx.lineTo(hx - len, hy - len * 0.55); tctx.stroke();
+          tctx.globalAlpha = 0.95; tctx.fillStyle = '#ffffff';
+          tctx.beginPath(); tctx.arc(hx, hy, 2.5, 0, Math.PI * 2); tctx.fill();
+        }
+      } else if (pat === 'bamboo') {
+        for (let i = 0; i < 14; i++) {
+          const bx = (w / 14) * (i + 0.5) + ((i * 17) % 11) - 5;
+          const bw = 6 + (i % 3) * 3;
+          tctx.globalAlpha = 0.25 + (i % 3) * 0.14;
+          tctx.fillStyle = i % 2 === 0 ? acc : '#065f46';
+          tctx.fillRect(bx, 0, bw, h);
+          tctx.globalAlpha = 0.5; tctx.fillStyle = acc2;
+          for (let ny = 24 + (i % 3) * 14; ny < h; ny += 46) {
+            tctx.fillRect(bx - 1, ny, bw + 2, 2.5);
+            // Little bamboo leaf
+            tctx.beginPath();
+            tctx.ellipse(bx + bw + 9, ny - 4, 10, 3.2, -0.45, 0, Math.PI * 2);
+            tctx.fill();
+          }
+        }
+      } else if (pat === 'prism') {
+        // Overlapping translucent low-poly crystal shards
+        for (let i = 0; i < 24; i++) {
+          const cx = ((i * 67 + 13) % 100) / 100 * w;
+          const cy = ((i * 43 + 29) % 100) / 100 * h;
+          const sz = 24 + (i % 4) * 16;
+          const ang = (i * 0.7) % (Math.PI * 2);
+          tctx.beginPath();
+          for (let k = 0; k < 3; k++) {
+            const a = ang + (Math.PI * 2 * k) / 3;
+            const px = cx + Math.cos(a) * sz, py = cy + Math.sin(a) * sz;
+            if (k === 0) tctx.moveTo(px, py); else tctx.lineTo(px, py);
+          }
+          tctx.closePath();
+          tctx.globalAlpha = 0.22; tctx.fillStyle = i % 2 === 0 ? acc : acc2; tctx.fill();
+          tctx.globalAlpha = 0.52; tctx.strokeStyle = '#ffffff'; tctx.lineWidth = 1.1; tctx.stroke();
+        }
+      } else if (pat === 'warp') {
+        const cx = w * 0.5, cy = h * 0.5, maxR = Math.hypot(w, h) * 0.65;
+        for (let i = 0; i < 64; i++) {
+          const ang = (Math.PI * 2 * i) / 64 + ((i % 3) * 0.02);
+          const r1 = 16 + ((i * 23) % 70);
+          const r2 = r1 + 35 + ((i * 19) % 90);
+          const wg = tctx.createLinearGradient(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1, cx + Math.cos(ang) * Math.min(maxR, r2), cy + Math.sin(ang) * Math.min(maxR, r2));
+          wg.addColorStop(0, 'transparent'); wg.addColorStop(1, i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? acc : acc2));
+          tctx.globalAlpha = 0.62; tctx.strokeStyle = wg; tctx.lineWidth = (i % 4 === 0) ? 2.4 : 1.3;
+          tctx.beginPath();
+          tctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+          tctx.lineTo(cx + Math.cos(ang) * Math.min(maxR, r2), cy + Math.sin(ang) * Math.min(maxR, r2));
+          tctx.stroke();
+        }
+      } else if (pat === 'lavahex') {
+        const r = 24, dx = r * 1.75, dy = r * 1.52;
+        for (let row = -1; row * dy < h + r * 2; row++) {
+          for (let col = -1; col * dx < w + r * 2; col++) {
+            const cx = col * dx + (row % 2 ? dx * 0.5 : 0);
+            const cy = row * dy;
+            tctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const ang = Math.PI / 3 * k - Math.PI / 6;
+              const px = cx + Math.cos(ang) * (r - 2.5), py = cy + Math.sin(ang) * (r - 2.5);
+              if (k === 0) tctx.moveTo(px, py); else tctx.lineTo(px, py);
+            }
+            tctx.closePath();
+            tctx.globalAlpha = 0.76; tctx.fillStyle = '#0e1118'; tctx.fill();
+            tctx.globalAlpha = 0.62; tctx.strokeStyle = ((row + col) & 1) ? acc : acc2; tctx.lineWidth = 2; tctx.stroke();
+          }
+        }
+      } else if (pat === 'frost') {
+        // Geometric 6-branch crystal snowflakes
+        for (let i = 0; i < 16; i++) {
+          const fx = ((i * 73 + 17) % 100) / 100 * w;
+          const fy = ((i * 49 + 11) % 100) / 100 * h;
+          const fr = 12 + (i % 4) * 7;
+          tctx.save();
+          tctx.translate(fx, fy);
+          tctx.globalAlpha = 0.45 + (i % 3) * 0.14;
+          tctx.strokeStyle = i % 2 === 0 ? acc : acc2;
+          tctx.lineWidth = 1.5;
+          for (let b = 0; b < 6; b++) {
+            const ang = (Math.PI * b) / 3;
+            const ex = Math.cos(ang) * fr, ey = Math.sin(ang) * fr;
+            tctx.beginPath(); tctx.moveTo(0, 0); tctx.lineTo(ex, ey); tctx.stroke();
+            const mx = ex * 0.62, my = ey * 0.62;
+            tctx.beginPath();
+            tctx.moveTo(mx, my); tctx.lineTo(mx + Math.cos(ang + 0.6) * fr * 0.3, my + Math.sin(ang + 0.6) * fr * 0.3);
+            tctx.moveTo(mx, my); tctx.lineTo(mx + Math.cos(ang - 0.6) * fr * 0.3, my + Math.sin(ang - 0.6) * fr * 0.3);
+            tctx.stroke();
+          }
+          tctx.restore();
+        }
+      } else if (pat === 'cyberwave') {
+        // Glowing neon audio equalizer bars
+        const bw = 16, gap = 6, step = bw + gap;
+        for (let i = 0, x = 6; x < w; i++, x += step) {
+          const bars = 3 + ((i * 7 + 2) % 9);
+          const bh = (h * 0.085);
+          for (let b = 0; b < bars; b++) {
+            const y = h - (b + 1) * (bh + 3);
+            tctx.globalAlpha = b === bars - 1 ? 0.92 : 0.46;
+            tctx.fillStyle = b === bars - 1 ? '#ffffff' : (b > bars * 0.6 ? acc2 : acc);
+            tctx.fillRect(x, y, bw, Math.max(3, bh));
+          }
+        }
+      } else if (pat === 'dragonfire') {
+        // Layered roaring flames from bottom + glowing floating sparks
+        for (let layer = 0; layer < 3; layer++) {
+          const baseH = h * (0.58 - layer * 0.14);
+          tctx.globalAlpha = 0.28 + layer * 0.14;
+          tctx.fillStyle = layer === 2 ? acc2 : (layer === 1 ? acc : bg.c2);
+          tctx.beginPath();
+          tctx.moveTo(0, h);
+          for (let x = 0; x <= w + 18; x += 18) {
+            const fy = h - baseH * (0.5 + 0.5 * Math.abs(Math.sin(x * 0.032 + layer * 2.1)));
+            tctx.lineTo(x, fy);
+          }
+          tctx.lineTo(w, h); tctx.closePath(); tctx.fill();
+        }
+        for (let i = 0; i < 34; i++) {
+          const sx = ((i * 71 + 19) % 100) / 100 * w;
+          const sy = ((i * 43 + 7) % 100) / 100 * h;
+          tctx.globalAlpha = 0.72;
+          tctx.fillStyle = i % 2 === 0 ? acc2 : acc;
+          tctx.beginPath(); tctx.arc(sx, sy, 1.5 + (i % 3), 0, Math.PI * 2); tctx.fill();
         }
       }
       tctx.restore();
@@ -4381,7 +5305,7 @@
       { id: 'boss_pack', name: 'Boss Skins Pack', price: 30000, desc: 'Play as ANY Sigma Citadel boss image (67 Kid, Kim Jong Un, Mateo, Tung Tung, or Verity)!' },
       { id: 'img3', name: 'Suspicious SpongeBob', price: 35000, desc: 'Side-eye every guard and goblin in the Citadel.', img: SHOP_IMG_3 },
       { id: 'img4', name: '3D Rage Face', price: 45000, desc: 'Ultimate high-Aura boss energy.', img: SHOP_IMG_4 },
-      { id: 'custom_bg', name: 'Game Background (50 Styles + Color Dragger)', price: 50000, desc: 'Unlock all 50 backgrounds + the rainbow color dragger to customize your game background!', isBackgroundItem: true },
+      { id: 'custom_bg', name: 'Game Background (100 Styles + Characters + Dragger)', price: 50000, desc: 'Unlock 100 upgraded backgrounds, 15 character backgrounds, and the rainbow color dragger for your stone blocks!', isBackgroundItem: true },
       { id: 'meme_table', name: 'Periodic Table of Memes (120 Skins)', price: 65000, desc: 'Unlock all 120 separate memes from the Periodic Table of Memes and pick any one as your character!' },
       { id: 'the_leon', name: 'The Leon', price: 90000, desc: 'Legendary Sigma Citadel unlock — play as The Leon!', img: SHOP_IMG_LEON },
       { id: 'custom_draw', name: 'Draw Your Own Icon', price: 110000, desc: 'Draw anything you want on a canvas and play as your own custom icon!' },
@@ -4429,19 +5353,27 @@
 
         let extraHtml = '';
         if (isBgItem) {
-          const bgOpts = LEVEL_BACKGROUNDS.map(b =>
-            `<option value="${b.id}" ${shopState.bgId === b.id ? 'selected' : ''}>${escapeHtml(b.name)}</option>`
-          ).join('');
+          const bgOpts = buildBackgroundOptionsHtml(shopState.bgId);
           const curIdx = Math.max(1, LEVEL_BACKGROUNDS.findIndex(b => b.id === shopState.bgId) + 1);
+          const activeBg = shopState.bgMode === 'preset' ? getLevelBackgroundDef(shopState.bgId) : null;
           extraHtml = `
             <div class="mt-2 p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code text-[#9aa4b2]">
-                <span>50 Background Presets:</span>
-                <span class="text-[#1ee3cf] font-bold">${shopState.bgMode === 'color' ? 'Custom Color Active' : (shopState.bgMode === 'preset' ? getLevelBackgroundDef(shopState.bgId).name : 'Default Dungeon')}</span>
+                <span>100 Styles + 15 Character Backgrounds:</span>
+                <span id="shop-bg-active-label" class="text-[#1ee3cf] font-bold">${shopState.bgMode === 'color' ? 'Custom Color Active' : (activeBg ? activeBg.name : 'Default Dungeon')}</span>
               </div>
               <div class="flex items-center gap-2">
                 <select id="shop-bg-select" class="flex-1 px-2.5 py-1.5 rounded bg-[#141821] border border-[#2b3240] text-[#e6edf3] font-mono-code text-xs" ${owned ? '' : 'disabled'}>${bgOpts}</select>
-                <input id="shop-bg-preset-slider" type="range" min="1" max="50" value="${curIdx}" class="w-28 h-2.5 rounded-lg accent-[#1ee3cf] cursor-pointer" ${owned ? '' : 'disabled'} />
+                <input id="shop-bg-preset-slider" type="range" min="1" max="${LEVEL_BACKGROUNDS.length}" value="${curIdx}" class="w-28 h-2.5 rounded-lg accent-[#1ee3cf] cursor-pointer" ${owned ? '' : 'disabled'} />
+              </div>
+              <div class="pt-1.5 border-t border-[#2b3240] space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] font-mono-code text-[#facc15] font-bold">
+                  <span>★ Pick a Character Background:</span>
+                  <span class="text-[10px] text-[#9aa4b2] font-normal">1-click stone block wallpaper</span>
+                </div>
+                <div id="shop-bg-char-grid" class="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
+                  ${buildCharacterBgButtonsHtml(shopState.bgMode === 'preset' ? shopState.bgId : '', 'data-shop-char-bg', !owned)}
+                </div>
               </div>
               <div class="pt-1.5 border-t border-[#2b3240] space-y-1.5">
                 <div class="flex items-center justify-between text-[11px] font-mono-code text-[#9aa4b2]">
@@ -4608,13 +5540,24 @@
       }
       if (shopBgPresetSlider) {
         shopBgPresetSlider.addEventListener('input', () => {
-          const def = LEVEL_BACKGROUNDS[Math.max(0, Math.min(49, Number(shopBgPresetSlider.value) - 1))];
+          const def = LEVEL_BACKGROUNDS[Math.max(0, Math.min(LEVEL_BACKGROUNDS.length - 1, Number(shopBgPresetSlider.value) - 1))];
           if (def) {
             if (shopBgSel) shopBgSel.value = def.id;
+            const lbl = document.getElementById('shop-bg-active-label');
+            if (lbl) lbl.textContent = def.id === 'bg_01' ? 'Default Dungeon' : def.name;
             applyShopBgPreset(def.id);
           }
         });
       }
+      gridEl.querySelectorAll('[data-shop-char-bg]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!shopState.owned.includes('custom_bg')) return;
+          const charBgId = btn.getAttribute('data-shop-char-bg');
+          if (!charBgId) return;
+          applyShopBgPreset(charBgId);
+          renderShop();
+        });
+      });
       if (shopBgHue) {
         shopBgHue.addEventListener('input', () => {
           const h = Number(shopBgHue.value);
@@ -13673,7 +14616,7 @@
       }
     }
 
-    // --- Editor 50 Backgrounds + Color Dragger + GD Decorations UI Controller ---
+    // --- Editor 100+ Backgrounds, Character Backgrounds + Color Dragger + GD Decorations UI Controller ---
     function syncEditorBgControls() {
       const sel = document.getElementById('ed-bg-select');
       const slider = document.getElementById('ed-bg-slider');
@@ -13682,13 +14625,29 @@
       const hexLbl = document.getElementById('ed-bg-hex');
       const clearBtn = document.getElementById('ed-bg-clear-color');
       const prev = document.getElementById('ed-bg-preview');
+      const charStrip = document.getElementById('ed-bg-char-strip');
       const idx = Math.max(1, LEVEL_BACKGROUNDS.findIndex(b => b.id === edState.bgId) + 1);
       if (sel) sel.value = edState.bgId || 'bg_01';
-      if (slider) slider.value = String(idx);
+      if (slider) {
+        slider.max = String(LEVEL_BACKGROUNDS.length);
+        slider.value = String(idx);
+      }
       if (hue) hue.value = String(edState.bgHue || 188);
       if (col && edState.bgCustomColor) col.value = edState.bgCustomColor;
       if (hexLbl) hexLbl.textContent = edState.bgCustomColor ? edState.bgCustomColor.toUpperCase() : 'Preset';
       if (clearBtn) clearBtn.classList.toggle('hidden', !edState.bgCustomColor);
+      if (charStrip) {
+        const activeId = edState.bgCustomColor ? '' : (edState.bgId || 'bg_01');
+        charStrip.querySelectorAll('[data-ed-char-bg]').forEach(btn => {
+          const isAct = btn.getAttribute('data-ed-char-bg') === activeId;
+          btn.classList.toggle('border-[#1ee3cf]', isAct);
+          btn.classList.toggle('bg-[#163040]', isAct);
+          btn.classList.toggle('text-[#1ee3cf]', isAct);
+          btn.classList.toggle('border-[#2b3240]', !isAct);
+          btn.classList.toggle('bg-[#141821]', !isAct);
+          btn.classList.toggle('text-[#cbd5e1]', !isAct);
+        });
+      }
       if (prev) {
         const pctx = prev.getContext('2d');
         drawLevelBackground(pctx, prev.width, prev.height, edState.bgId || 'bg_01', edState.bgCustomColor || '', 0, 0, 0);
@@ -13698,7 +14657,25 @@
     function initEditorBackgroundAndDecoUI() {
       const sel = document.getElementById('ed-bg-select');
       if (sel && sel.options.length === 0) {
-        sel.innerHTML = LEVEL_BACKGROUNDS.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+        sel.innerHTML = buildBackgroundOptionsHtml(edState.bgId || 'bg_01');
+      }
+      const slider = document.getElementById('ed-bg-slider');
+      if (slider) slider.max = String(LEVEL_BACKGROUNDS.length);
+      const charStrip = document.getElementById('ed-bg-char-strip');
+      if (charStrip && charStrip.children.length === 0) {
+        charStrip.innerHTML = buildCharacterBgButtonsHtml(edState.bgId || 'bg_01', 'data-ed-char-bg', false);
+        charStrip.querySelectorAll('[data-ed-char-bg]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cid = btn.getAttribute('data-ed-char-bg');
+            if (!cid) return;
+            edState.bgId = cid;
+            edState.bgCustomColor = '';
+            syncEditorBgControls();
+            drawEditorCanvas();
+            saveEditorDraft();
+            if (typeof queueCollabEditEvent === 'function') queueCollabEditEvent('background', 2, 4);
+          });
+        });
       }
       const setPresetBgByIndex = (idx1) => {
         const clamped = ((idx1 - 1 + LEVEL_BACKGROUNDS.length) % LEVEL_BACKGROUNDS.length);
