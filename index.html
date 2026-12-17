@@ -2362,8 +2362,8 @@
           </div>
         </div>
 
-        <!-- Stats Row: Level, Aura, Levels Made -->
-        <div class="grid grid-cols-3 gap-3 font-mono-code">
+        <!-- Stats Row: Level, Aura, Levels Beaten, Levels Made -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono-code">
           <div class="p-3 rounded-md bg-[#1a1f29] border border-[#2b3240] text-center">
             <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Current Level</div>
             <div id="acc-stat-level" class="text-base sm:text-lg font-bold text-[#1ee3cf] mt-1">Level 1</div>
@@ -2373,6 +2373,11 @@
             <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Total Aura</div>
             <div id="acc-stat-aura" class="text-base sm:text-lg font-bold text-[#facc15] mt-1">0</div>
             <div class="text-[11px] text-[#9aa4b2]">Spendable</div>
+          </div>
+          <div class="p-3 rounded-md bg-[#1a1f29] border border-[#2b3240] text-center">
+            <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Levels Beaten</div>
+            <div id="acc-stat-beaten" class="text-base sm:text-lg font-bold text-emerald-400 mt-1">0</div>
+            <div class="text-[11px] text-[#9aa4b2]">Total Cleared</div>
           </div>
           <div class="p-3 rounded-md bg-[#1a1f29] border border-[#2b3240] text-center">
             <div class="text-[10px] uppercase tracking-wider text-[#9aa4b2]">Levels Made</div>
@@ -3493,6 +3498,8 @@
         unlocked: {},          // id -> { title, desc, unlockedAt }
         beatenBosses: [],      // [10, 20, ...]
         beatenByDiff: { Easy: 0, Medium: 0, Hard: 0, Extreme: 0, 'Sigma Impossible': 0 },
+        beatenCommunityTotal: 0,
+        beatenCoderTotal: 0,
         levelsMadeTotal: 0,
         levelsRatedTotal: 0,
         citadelCompleted: false,
@@ -3506,6 +3513,8 @@
           unlocked: (p.unlocked && typeof p.unlocked === 'object') ? p.unlocked : {},
           beatenBosses: Array.isArray(p.beatenBosses) ? p.beatenBosses : [],
           beatenByDiff: { ...fallback.beatenByDiff, ...(p.beatenByDiff || {}) },
+          beatenCommunityTotal: Math.max(0, Number(p.beatenCommunityTotal) || 0),
+          beatenCoderTotal: Math.max(0, Number(p.beatenCoderTotal) || 0),
           levelsMadeTotal: Number(p.levelsMadeTotal) || 0,
           levelsRatedTotal: Number(p.levelsRatedTotal) || 0,
           citadelCompleted: !!p.citadelCompleted,
@@ -3633,7 +3642,7 @@
       });
     }
 
-    function recordLevelVictoryForAchievements(lvl) {
+    function recordLevelVictoryForAchievements(lvl, prevCoderBeatenOpt) {
       if (!lvl) return;
       const isRatedCommunity = !!(lvl.isCommunity && lvl.uid !== 'ed_temp_test' && lvl.adminRated === true);
       const diff = lvl.isCommunity
@@ -3645,7 +3654,15 @@
       if ((!lvl.isCommunity || isRatedCommunity) && ALL_DIFFICULTIES.includes(diff)) {
         achState.beatenByDiff[diff] = (achState.beatenByDiff[diff] || 0) + 1;
       }
-      if (!lvl.isCommunity) {
+      // Track total real levels beaten so Stats & Account always increment when beating Coder or Player levels!
+      if (lvl.isCommunity && lvl.uid !== 'ed_temp_test') {
+        achState.beatenCommunityTotal = (Number(achState.beatenCommunityTotal) || 0) + 1;
+      } else if (!lvl.isCommunity) {
+        const baseCoder = Math.max(
+          Number(achState.beatenCoderTotal) || 0,
+          typeof prevCoderBeatenOpt === 'number' ? prevCoderBeatenOpt : Math.min(67, Number(progressState.maxUnlockedIdx) || 0)
+        );
+        achState.beatenCoderTotal = baseCoder + 1;
         if ((lvl.boss || (Array.isArray(lvl.bosses) && lvl.bosses.length > 0)) && !achState.beatenBosses.includes(lvl.id)) {
           achState.beatenBosses.push(lvl.id);
         }
@@ -3655,6 +3672,11 @@
       }
       saveAchState();
       checkAllAchievements();
+      if (typeof edStatsState !== 'undefined') edStatsState.loadedAt = 0;
+      if (typeof renderAccountModal === 'function') {
+        const accEl = document.getElementById('account-modal');
+        if (accEl && !accEl.classList.contains('hidden')) renderAccountModal();
+      }
       if (lvl.uid !== 'ed_temp_test' && typeof notifyFriendsLevelBeaten === 'function') {
         notifyFriendsLevelBeaten(lvl, diff);
       }
@@ -3752,7 +3774,11 @@
       state.aura += amount;
       if (amount > 0) {
         shopState.totalAura += amount;
-        saveShopState();
+        saveShopState(true);
+        if (typeof edStatsState !== 'undefined') edStatsState.loadedAt = 0;
+        const statAura = document.getElementById('acc-stat-aura');
+        if (statAura) statAura.textContent = shopState.totalAura.toLocaleString();
+        if (typeof scheduleAutoCloudSave === 'function') scheduleAutoCloudSave(800);
       }
       updateShopBadges();
     }
@@ -9067,6 +9093,10 @@
           }
 
           // Unlock next campaign level & check Floor advancement (+1,000 FREE Aura when moving to next Floor!)
+          const prevMuForStats = Math.max(0, Number(progressState.maxUnlockedIdx) || 0);
+          let prevCoderBeatenForStats = Math.min(67, prevMuForStats);
+          if (progressState.ultimateExitCompleted) prevCoderBeatenForStats = 68;
+          else if (achState.citadelCompleted || progressState.hasMasterKey) prevCoderBeatenForStats = Math.max(prevCoderBeatenForStats, 67);
           let advancedFloor = null;
           const coreCount = (typeof CORE_LEVEL_COUNT === 'number') ? CORE_LEVEL_COUNT : 67;
           if (!isVersusWin && !lvl.isCommunity) {
@@ -9086,7 +9116,7 @@
             renderLevelPills();
           }
 
-          recordLevelVictoryForAchievements(lvl);
+          recordLevelVictoryForAchievements(lvl, prevCoderBeatenForStats);
           scheduleAutoCloudSave(250);
           window.trackEvent('level_complete', {
             level_id: lvl.id,
@@ -10655,6 +10685,9 @@
         statusEl.className = 'font-mono-code text-xs font-bold text-emerald-400';
         updateHUD();
         renderShop();
+        if (typeof edStatsState !== 'undefined') edStatsState.loadedAt = 0;
+        if (typeof renderAccountModal === 'function') renderAccountModal();
+        if (typeof scheduleAutoCloudSave === 'function') scheduleAutoCloudSave(250);
       } else {
         statusEl.textContent = 'Invalid code.';
         statusEl.className = 'font-mono-code text-xs font-bold text-rose-400';
@@ -11156,9 +11189,9 @@
 
     function isCurrentPlayerLevelOwner(cl) {
       if (!cl || !cl.author) return false;
-      const myName = (typeof accountState !== 'undefined' && accountState && accountState.username) ? accountState.username.trim().toLowerCase() : '';
-      if (!myName) return false;
-      return cl.author.trim().toLowerCase() === myName;
+      const myKey = (typeof accountState !== 'undefined' && accountState && accountState.username) ? normalizeNameKey(accountState.username) : '';
+      if (!myKey) return false;
+      return normalizeNameKey(cl.author) === myKey;
     }
 
     function canCurrentPlayerDeleteLevel(cl) {
@@ -14668,15 +14701,20 @@
       const statLvl = document.getElementById('acc-stat-level');
       const statFl = document.getElementById('acc-stat-floor');
       const statAura = document.getElementById('acc-stat-aura');
+      const statBeaten = document.getElementById('acc-stat-beaten');
       const statMade = document.getElementById('acc-stat-made');
       if (statLvl) statLvl.textContent = `Level ${lvlNum}`;
       if (statFl) statFl.textContent = `Floor ${curFloor}`;
       if (statAura) statAura.textContent = shopState.totalAura.toLocaleString();
+      if (statBeaten) {
+        const selfStats = (typeof getLocalSelfStatsEntry === 'function') ? getLocalSelfStatsEntry() : null;
+        statBeaten.textContent = String(selfStats ? selfStats.levelsBeaten : Math.min(68, Math.max(0, Number(progressState.maxUnlockedIdx) || 0)));
+      }
 
       const posted = communityLevels
         .map((cl, origIdx) => ({ cl, origIdx }))
         .filter(({ cl }) => cl.uid !== 'ed_temp_test' && !cl.imported && isCurrentPlayerLevelOwner(cl));
-      if (statMade) statMade.textContent = String(posted.length);
+      if (statMade) statMade.textContent = String(Math.max(posted.length, Number(achState.levelsMadeTotal) || 0));
 
       const listEl = document.getElementById('acc-levels-list');
       if (listEl) {
@@ -14794,6 +14832,11 @@
       if (shouldOpenEdit && nameInp) {
         nameInp.value = accountState.username || '';
         setTimeout(() => nameInp.focus(), 30);
+      }
+      if (typeof fetchCloudLevels === 'function' && !lastCloudListSyncOk) {
+        fetchCloudLevels(false).then(() => {
+          if (accountModalEl && !accountModalEl.classList.contains('hidden')) renderAccountModal();
+        });
       }
     }
     document.getElementById('btn-home-account')?.addEventListener('click', () => openAccountModal(false));
@@ -15349,10 +15392,14 @@
       }
       communityLevels = communityLevels.filter(c => c.uid !== 'ed_temp_test');
       communityLevels.unshift(built.level);
-      achState.levelsMadeTotal = (achState.levelsMadeTotal || 0) + 1;
+      achState.levelsMadeTotal = Math.max((achState.levelsMadeTotal || 0) + 1, communityLevels.filter(c => c.uid !== 'ed_temp_test' && !c.imported && isCurrentPlayerLevelOwner(c)).length);
       saveAchState();
       saveCommunityLevels();
+      if (typeof syncCommunityLevelsIntoGame === 'function') syncCommunityLevelsIntoGame();
       checkAllAchievements();
+      if (typeof edStatsState !== 'undefined') edStatsState.loadedAt = 0;
+      if (typeof renderAccountModal === 'function') renderAccountModal();
+      if (typeof scheduleAutoCloudSave === 'function') scheduleAutoCloudSave(250);
       if (CLOUD_API_URL) {
         setEditorStatus(`Posting "${title}" to global ONLINE LEVELS...`, 'info');
         postLevelToCloudDetailed(built.level).then((r) => {
@@ -15362,7 +15409,11 @@
             if (idx >= 0) {
               communityLevels[idx] = { ...r.level, isCloud: true };
               saveCommunityLevels();
+              if (typeof syncCommunityLevelsIntoGame === 'function') syncCommunityLevelsIntoGame();
               if (typeof renderCommunityLevels === 'function') renderCommunityLevels();
+              if (typeof renderAccountModal === 'function') renderAccountModal();
+              if (typeof edStatsState !== 'undefined') edStatsState.loadedAt = 0;
+              if (typeof scheduleAutoCloudSave === 'function') scheduleAutoCloudSave(200);
             }
           }
           if (r.error === 'banned') {
@@ -16184,22 +16235,33 @@
         code: editorEl ? editorEl.value : ''
       };
       if (!includeLargeImages) {
-        // Keep the player's equipped custom icon whenever possible; only trim oversized non-equipped images to stay under the 48KB sheet limit!
+        // Keep the player's equipped custom icon whenever possible, while GUARANTEEING the cloud payload fits under the 49KB Google Sheet cell limit!
+        if (snap.code && snap.code.length > 3500) {
+          snap.code = snap.code.slice(0, 3500);
+        }
         let sz = JSON.stringify(snap).length;
         if (sz > 44000 && shopCopy.equipped !== 'custom_upload' && shopCopy.customUploadDataUrl) {
           shopCopy.customUploadDataUrl = '';
+          snap._trimmedCustomImages = true;
           sz = JSON.stringify(snap).length;
         }
         if (sz > 44000 && shopCopy.equipped !== 'custom_draw' && shopCopy.customDrawDataUrl) {
           shopCopy.customDrawDataUrl = '';
+          snap._trimmedCustomImages = true;
           sz = JSON.stringify(snap).length;
         }
-        if (sz > 44000 && shopCopy.customUploadDataUrl && shopCopy.customUploadDataUrl.length > 26000) {
+        if (sz > 46500 && shopCopy.customUploadDataUrl) {
           shopCopy.customUploadDataUrl = '';
+          snap._trimmedCustomImages = true;
           sz = JSON.stringify(snap).length;
         }
-        if (sz > 44000 && shopCopy.customDrawDataUrl && shopCopy.customDrawDataUrl.length > 26000) {
+        if (sz > 46500 && shopCopy.customDrawDataUrl) {
           shopCopy.customDrawDataUrl = '';
+          snap._trimmedCustomImages = true;
+          sz = JSON.stringify(snap).length;
+        }
+        if (sz > 47500 && snap.code) {
+          snap.code = '';
         }
       }
       return snap;
@@ -16250,6 +16312,8 @@
           ...(a.beatenByDiff && typeof a.beatenByDiff === 'object' ? a.beatenByDiff : {})
         };
         achState.citadelCompleted = !!a.citadelCompleted;
+        achState.beatenCommunityTotal = Math.max(0, Number(a.beatenCommunityTotal) || 0);
+        achState.beatenCoderTotal = Math.max(0, Number(a.beatenCoderTotal) || 0);
         achState.levelsMadeTotal = Number(a.levelsMadeTotal) || 0;
         achState.levelsRatedTotal = Number(a.levelsRatedTotal) || 0;
         achState.adminRevoked = Array.isArray(a.adminRevoked) ? [...new Set(a.adminRevoked.map(String))] : [];
@@ -16417,6 +16481,14 @@
             });
           }
           if (sd.achievements.citadelCompleted) achState.citadelCompleted = true;
+          if ((Number(sd.achievements.beatenCommunityTotal) || 0) > (achState.beatenCommunityTotal || 0)) {
+            achState.beatenCommunityTotal = Number(sd.achievements.beatenCommunityTotal);
+            changed = true;
+          }
+          if ((Number(sd.achievements.beatenCoderTotal) || 0) > (achState.beatenCoderTotal || 0)) {
+            achState.beatenCoderTotal = Number(sd.achievements.beatenCoderTotal);
+            changed = true;
+          }
           if ((Number(sd.achievements.levelsMadeTotal) || 0) > (achState.levelsMadeTotal || 0)) {
             achState.levelsMadeTotal = Number(sd.achievements.levelsMadeTotal);
           }
@@ -16676,6 +16748,9 @@
         if (data && data.ok && data.saveData) {
           if (data.username && (!accountState.username || normalizeNameKey(data.username) !== normalizeNameKey(accountState.username))) {
             accountState.username = String(data.username).trim();
+          }
+          if (data.ownerToken && String(data.ownerToken).trim()) {
+            accountState.ownerToken = String(data.ownerToken).trim();
           }
           const isOwnerU = normalizeNameKey(accountState.username) === 'therealdevan';
           const newAdminRole = isOwnerU ? 'owner' : (data.adminRole ? String(data.adminRole).toLowerCase() : (data.isAdmin ? 'ultimate' : ''));
@@ -17207,16 +17282,42 @@
           }
           if (data.adminSync && Number(data.adminSync.at) > (Number(accountState.lastAdminSyncAt) || 0)) {
             const sync = data.adminSync;
+            const prevSyncAt = Number(accountState.lastAdminSyncAt) || 0;
+            const localShopAt = Number(shopState.updatedAt) || 0;
+            const localProgAt = Number(progressState.updatedAt) || 0;
+            const auraAt = Number(sync.auraAt) || (sync.kind === 'aura' || sync.kind === 'all' ? Number(sync.at) : 0);
+            const levelAt = Number(sync.levelAt) || (sync.kind === 'level' || sync.kind === 'all' ? Number(sync.at) : 0);
+            const achAt = Number(sync.achAt) || (sync.kind === 'achievements' || sync.kind === 'all' ? Number(sync.at) : 0);
             accountState.lastAdminSyncAt = Number(sync.at);
-            if (typeof sync.aura === 'number') shopState.totalAura = Math.max(0, sync.aura);
-            if (typeof sync.maxUnlockedIdx === 'number') progressState.maxUnlockedIdx = Math.max(0, sync.maxUnlockedIdx);
-            if (typeof sync.highestFloor === 'number') progressState.highestFloor = Math.min(7, Math.max(1, sync.highestFloor));
-            if (typeof sync.hasMasterKey === 'boolean') progressState.hasMasterKey = sync.hasMasterKey;
-            if (typeof sync.ultimateExitCompleted === 'boolean') progressState.ultimateExitCompleted = sync.ultimateExitCompleted;
-            if (typeof sync.levelIdx === 'number' && sync.levelIdx >= 0 && sync.levelIdx < CORE_LEVEL_COUNT && typeof loadLevel === 'function') {
-              const lvlTarget = Math.min(sync.levelIdx, progressState.maxUnlockedIdx);
-              if (LEVELS[lvlTarget] && !isUltimateExitRetired(LEVELS[lvlTarget])) {
-                loadLevel(lvlTarget, true);
+            if (typeof sync.aura === 'number' && auraAt > prevSyncAt && auraAt > localShopAt) {
+              shopState.totalAura = Math.max(0, sync.aura);
+              shopState.updatedAt = auraAt;
+            }
+            if (typeof sync.maxUnlockedIdx === 'number' && levelAt > prevSyncAt && levelAt > localProgAt) {
+              progressState.maxUnlockedIdx = Math.max(0, sync.maxUnlockedIdx);
+              if (typeof sync.highestFloor === 'number') progressState.highestFloor = Math.min(7, Math.max(1, sync.highestFloor));
+              if (typeof sync.hasMasterKey === 'boolean') progressState.hasMasterKey = sync.hasMasterKey;
+              if (typeof sync.ultimateExitCompleted === 'boolean') progressState.ultimateExitCompleted = sync.ultimateExitCompleted;
+              progressState.updatedAt = levelAt;
+              if (typeof sync.levelIdx === 'number' && sync.levelIdx >= 0 && sync.levelIdx < CORE_LEVEL_COUNT && typeof loadLevel === 'function') {
+                const lvlTarget = Math.min(sync.levelIdx, progressState.maxUnlockedIdx);
+                if (LEVELS[lvlTarget] && !isUltimateExitRetired(LEVELS[lvlTarget])) {
+                  loadLevel(lvlTarget, true);
+                }
+              }
+            }
+            if (achAt > prevSyncAt) {
+              if (Array.isArray(sync.revokedAchievements)) {
+                achState.adminRevoked = [...new Set(sync.revokedAchievements.map(String))];
+                achState.adminRevoked.forEach(aid => { if (achState.unlocked[aid]) delete achState.unlocked[aid]; });
+              }
+              if (sync.grantedAchievements && typeof sync.grantedAchievements === 'object') {
+                const revSet = new Set(Array.isArray(achState.adminRevoked) ? achState.adminRevoked : []);
+                Object.keys(sync.grantedAchievements).forEach(aid => {
+                  if (!revSet.has(aid) && !achState.unlocked[aid]) {
+                    achState.unlocked[aid] = sync.grantedAchievements[aid];
+                  }
+                });
               }
             }
             flushAllSaves();
@@ -19206,7 +19307,9 @@
         // If Admin modified the currently logged-in local account, update local state immediately
         if (normalizeNameKey(accountState.username) === tKey) {
           shopState.totalAura = liveUser.aura;
+          shopState.updatedAt = Number(res.adminSyncAt) || Date.now();
           if (res.adminSyncAt) accountState.lastAdminSyncAt = Number(res.adminSyncAt);
+          if (typeof edStatsState !== 'undefined') edStatsState.loadedAt = 0;
           flushAllSaves();
           updateHUD();
           renderAccountModal();
@@ -25128,10 +25231,14 @@
       if (progressState.ultimateExitCompleted) coderBeaten = 68;
       else if (achState.citadelCompleted || progressState.hasMasterKey) coderBeaten = Math.max(coderBeaten, 67);
       const diffSum = Object.values(achState.beatenByDiff || {}).reduce((s, n) => s + Math.max(0, Number(n) || 0), 0);
+      const commBeaten = Math.max(0, Number(achState.beatenCommunityTotal) || 0);
+      const coderTotal = Math.max(coderBeaten, Number(achState.beatenCoderTotal) || 0);
       const achCount = Object.keys(achState.unlocked || {}).filter(k => achState.unlocked[k]).length;
-      const ratedMine = Array.isArray(communityLevels)
-        ? communityLevels.filter(cl => cl && normalizeNameKey(cl.author) === selfKey && cl.adminRated === true && String(cl.difficulty || 'Unrated') !== 'Unrated').length
-        : 0;
+      const myLevelsLocal = Array.isArray(communityLevels)
+        ? communityLevels.filter(cl => cl && cl.uid !== 'ed_temp_test' && !cl.imported && normalizeNameKey(cl.author) === selfKey)
+        : [];
+      const ratedMine = myLevelsLocal.filter(cl => cl.adminRated === true && String(cl.difficulty || 'Unrated') !== 'Unrated').length;
+      const madeMine = Math.max(myLevelsLocal.length, Number(achState.levelsMadeTotal) || 0);
       return {
         nameKey: selfKey,
         username: selfName,
@@ -25139,12 +25246,12 @@
         isAdmin: typeof isAdminActive === 'function' ? isAdminActive() : false,
         adminRole: accountState.adminRole || '',
         aura: Math.max(0, Number(shopState.totalAura) || 0),
-        levelsBeaten: Math.max(diffSum, coderBeaten),
+        levelsBeaten: Math.max(coderTotal + commBeaten, diffSum),
         achievements: achCount,
         coderLevelsBeaten: coderBeaten,
         ratedLevelsCount: ratedMine,
         currentLevel: Math.min(68, mu + 1),
-        levelsMadeCount: Number(achState.levelsMadeTotal) || 0,
+        levelsMadeCount: madeMine,
         equipped: shopState.equipped || 'default',
         solidColor: shopState.solidColor || '#1ee3cf',
         selectedBossSkin: shopState.selectedBossSkin || 'boss_kid',
@@ -25187,11 +25294,12 @@
           mergedMap.set(selfLocal.nameKey, {
             ...existing,
             username: selfLocal.username || existing.username,
-            aura: Math.max(Number(existing.aura) || 0, selfLocal.aura),
+            aura: (Number(shopState.updatedAt) || 0) > 0 ? selfLocal.aura : Math.max(Number(existing.aura) || 0, selfLocal.aura),
             levelsBeaten: Math.max(Number(existing.levelsBeaten) || 0, selfLocal.levelsBeaten),
-            achievements: Math.max(Number(existing.achievements) || 0, selfLocal.achievements),
+            achievements: selfLocal.achievements,
             coderLevelsBeaten: Math.max(Number(existing.coderLevelsBeaten) || 0, selfLocal.coderLevelsBeaten),
             ratedLevelsCount: Math.max(Number(existing.ratedLevelsCount) || 0, selfLocal.ratedLevelsCount),
+            levelsMadeCount: Math.max(Number(existing.levelsMadeCount) || 0, selfLocal.levelsMadeCount),
             equipped: selfLocal.equipped || existing.equipped,
             solidColor: selfLocal.solidColor || existing.solidColor,
             selectedBossSkin: selfLocal.selectedBossSkin || existing.selectedBossSkin,
@@ -25317,7 +25425,7 @@
 
         const subLine = document.createElement('div');
         subLine.className = 'font-mono-code text-[10px] text-[#9aa4b2] truncate';
-        subLine.textContent = `${(Number(p.aura) || 0).toLocaleString()} aura · ${Number(p.levelsBeaten) || 0} beaten · ${Number(p.achievements) || 0} ach · ${Number(p.coderLevelsBeaten) || 0}/68 coder · ${Number(p.ratedLevelsCount) || 0} rated`;
+        subLine.textContent = `${(Number(p.aura) || 0).toLocaleString()} aura · ${Number(p.levelsBeaten) || 0} beaten · ${Number(p.achievements) || 0} ach · ${Number(p.coderLevelsBeaten) || 0}/68 coder · ${Number(p.levelsMadeCount) || 0} made · ${Number(p.ratedLevelsCount) || 0} rated`;
 
         info.appendChild(nameLine);
         info.appendChild(subLine);
@@ -25359,11 +25467,15 @@
       }
     }
 
-    function openEditorStatsModal() {
+    async function openEditorStatsModal() {
       const modal = document.getElementById('ed-stats-modal');
       if (!modal) return;
       modal.classList.remove('hidden');
       renderEditorStatsLeaderboard();
+      // Push any fresh local progress (Aura, beaten levels, achievements) to cloud before loading global stats
+      if (typeof hasSignedInAccount === 'function' && hasSignedInAccount() && typeof saveProgressToCloud === 'function') {
+        try { await saveProgressToCloud({ ifChanged: true }); } catch (_) {}
+      }
       loadEditorStatsLeaderboard(true);
     }
 
@@ -25570,8 +25682,11 @@
       } else if (d !== 0) {
         shopState.totalAura = Math.max(0, (Number(shopState.totalAura) || 0) + d);
       }
-      saveShopState();
+      saveShopState(true);
       updateShopBadges();
+      if (typeof edStatsState !== 'undefined') edStatsState.loadedAt = 0;
+      const statAura = document.getElementById('acc-stat-aura');
+      if (statAura) statAura.textContent = shopState.totalAura.toLocaleString();
       if (typeof updateHUD === 'function') updateHUD();
       scheduleAutoCloudSave(250);
     }

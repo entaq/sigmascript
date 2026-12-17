@@ -1759,6 +1759,8 @@ function buildLeaderboardStats_() {
           Object.keys(beatenByDiff).forEach(function (dk) {
             diffSum += Math.max(0, Number(beatenByDiff[dk]) || 0);
           });
+          const commBeaten = Math.max(0, Number(ach.beatenCommunityTotal) || 0);
+          const coderTotal = Math.max(coderBeaten, Number(ach.beatenCoderTotal) || 0);
           const unlockedObj = (ach.unlocked && typeof ach.unlocked === 'object') ? ach.unlocked : {};
           let achCount = 0;
           Object.keys(unlockedObj).forEach(function (ak) {
@@ -1766,9 +1768,10 @@ function buildLeaderboardStats_() {
           });
           rec.aura = Math.max(0, Number(shop.totalAura) || 0);
           rec.coderLevelsBeaten = coderBeaten;
-          rec.levelsBeaten = Math.max(diffSum, coderBeaten);
+          rec.levelsBeaten = Math.max(coderTotal + commBeaten, diffSum);
           rec.achievements = achCount;
           rec.currentLevel = Math.min(68, mu + 1);
+          rec.levelsMadeCount = Math.max(rec.levelsMadeCount || 0, Number(ach.levelsMadeTotal) || 0);
           rec.equipped = String(shop.equipped || 'default');
           rec.solidColor = String(shop.solidColor || '#1ee3cf');
           rec.selectedBossSkin = String(shop.selectedBossSkin || 'boss_kid');
@@ -1787,16 +1790,22 @@ function buildLeaderboardStats_() {
     if (uAt > 0 && (!rec.joinedAt || uAt < rec.joinedAt)) rec.joinedAt = uAt;
   }
 
+  const levelCountByAuthor = {};
   for (let i = 0; i < allLevels.length; i++) {
     const lv = allLevels[i];
     const aKey = normalizeName_(lv.author);
     const rec = ensureEntry_(aKey, lv.author);
     if (!rec) continue;
-    rec.levelsMadeCount++;
+    levelCountByAuthor[aKey] = (levelCountByAuthor[aKey] || 0) + 1;
     if (lv.adminRated === true && String(lv.difficulty || 'Unrated') !== 'Unrated') {
       rec.ratedLevelsCount++;
     }
   }
+  Object.keys(levelCountByAuthor).forEach(function (ak) {
+    if (byKey[ak]) {
+      byKey[ak].levelsMadeCount = Math.max(byKey[ak].levelsMadeCount || 0, levelCountByAuthor[ak]);
+    }
+  });
 
   const out = [];
   Object.keys(byKey).forEach(function (k) {
@@ -1868,11 +1877,13 @@ function writeAdminSyncMeta_(targetKey, sd, kindOpt) {
     const prog = sd.progress || {};
     const shop = sd.shop || {};
     const ach = sd.achievements || {};
+    const nowAt = Number(sd.adminSyncAt) || Date.now();
     const payload = (prev && typeof prev === 'object') ? Object.assign({}, prev) : {};
-    payload.at = Number(sd.adminSyncAt) || Date.now();
+    payload.at = nowAt;
     payload.kind = kindOpt || 'all';
     if (!kindOpt || kindOpt === 'all' || kindOpt === 'aura') {
       payload.aura = Math.max(0, Number(shop.totalAura) || 0);
+      payload.auraAt = nowAt;
     }
     if (!kindOpt || kindOpt === 'all' || kindOpt === 'level') {
       payload.maxUnlockedIdx = Math.max(0, Number(prog.maxUnlockedIdx) || 0);
@@ -1880,8 +1891,9 @@ function writeAdminSyncMeta_(targetKey, sd, kindOpt) {
       payload.levelIdx = typeof sd.levelIdx === 'number' ? Math.max(0, Math.min(67, Math.round(sd.levelIdx))) : Math.max(0, Number(prog.maxUnlockedIdx) || 0);
       payload.hasMasterKey = !!prog.hasMasterKey;
       payload.ultimateExitCompleted = !!prog.ultimateExitCompleted;
+      payload.levelAt = nowAt;
     }
-    if (kindOpt === 'achievements' || (ach.unlocked && typeof ach.unlocked === 'object' && Object.keys(ach.unlocked).length > 0)) {
+    if (!kindOpt || kindOpt === 'all' || kindOpt === 'achievements') {
       const compactAch = {};
       const unlockedObj = (ach.unlocked && typeof ach.unlocked === 'object') ? ach.unlocked : {};
       Object.keys(unlockedObj).forEach(function (aid) {
@@ -1905,6 +1917,7 @@ function writeAdminSyncMeta_(targetKey, sd, kindOpt) {
       } else {
         delete payload.revokedAchievements;
       }
+      payload.achAt = nowAt;
     }
     const serialized = JSON.stringify(payload);
     if (serialized.length < 8500) {
@@ -7262,17 +7275,20 @@ function doPost(e) {
         if (admSync && Number(admSync.at) > syncedAdminAt) {
           if (!body.saveData.shop || typeof body.saveData.shop !== 'object') body.saveData.shop = {};
           if (!body.saveData.progress || typeof body.saveData.progress !== 'object') body.saveData.progress = {};
-          if (typeof admSync.aura === 'number' && Number(admSync.at) > clientShopAt) {
+          const auraAt = Number(admSync.auraAt) || (admSync.kind === 'aura' || admSync.kind === 'all' ? Number(admSync.at) : 0);
+          const levelAt = Number(admSync.levelAt) || (admSync.kind === 'level' || admSync.kind === 'all' ? Number(admSync.at) : 0);
+          const achAt = Number(admSync.achAt) || (admSync.kind === 'achievements' || admSync.kind === 'all' ? Number(admSync.at) : 0);
+          if (typeof admSync.aura === 'number' && auraAt > syncedAdminAt && auraAt > clientShopAt) {
             body.saveData.shop.totalAura = admSync.aura;
           }
-          if (typeof admSync.maxUnlockedIdx === 'number' && Number(admSync.at) > clientProgAt) {
+          if (typeof admSync.maxUnlockedIdx === 'number' && levelAt > syncedAdminAt && levelAt > clientProgAt) {
             body.saveData.progress.maxUnlockedIdx = admSync.maxUnlockedIdx;
             if (typeof admSync.highestFloor === 'number') body.saveData.progress.highestFloor = admSync.highestFloor;
             if (typeof admSync.hasMasterKey === 'boolean') body.saveData.progress.hasMasterKey = admSync.hasMasterKey;
             if (typeof admSync.ultimateExitCompleted === 'boolean') body.saveData.progress.ultimateExitCompleted = admSync.ultimateExitCompleted;
             if (typeof admSync.levelIdx === 'number') body.saveData.levelIdx = admSync.levelIdx;
           }
-          if (admSync.grantedAchievements && typeof admSync.grantedAchievements === 'object') {
+          if (achAt > syncedAdminAt && admSync.grantedAchievements && typeof admSync.grantedAchievements === 'object') {
             if (!body.saveData.achievements || typeof body.saveData.achievements !== 'object') {
               body.saveData.achievements = { unlocked: {}, adminRevoked: [] };
             }
@@ -7285,7 +7301,7 @@ function doPost(e) {
               }
             });
           }
-          if (Array.isArray(admSync.revokedAchievements) && admSync.revokedAchievements.length > 0) {
+          if (achAt > syncedAdminAt && Array.isArray(admSync.revokedAchievements) && admSync.revokedAchievements.length > 0) {
             if (!body.saveData.achievements || typeof body.saveData.achievements !== 'object') {
               body.saveData.achievements = { unlocked: {}, adminRevoked: [] };
             }
@@ -7304,11 +7320,8 @@ function doPost(e) {
         }
       }
 
-      const rawJson = JSON.stringify(body.saveData);
-      if (rawJson.length > MAX_CELL_CHARS_) {
-        return jsonOut_({ ok: false, error: 'payload_too_large' });
-      }
-
+      // If client trimmed customDraw/customUpload images to fit cell limit, preserve existing stored image if it fits
+      let finalSaveData = body.saveData;
       const rows = sh.getDataRange().getValues();
       let rowByName = -1;
       let rowByToken = -1;
@@ -7317,6 +7330,33 @@ function doPost(e) {
         const rTok = String(rows[i][3] || '').trim();
         if (nKey && rKey === nKey) rowByName = i;
         if (tok && rTok === tok) rowByToken = i;
+      }
+
+      if (finalSaveData && finalSaveData._trimmedCustomImages && (rowByName >= 1 || rowByToken >= 1)) {
+        try {
+          const prevRowIdx = rowByName >= 1 ? rowByName : rowByToken;
+          const prevObj = rows[prevRowIdx][5] ? JSON.parse(rows[prevRowIdx][5]) : null;
+          if (prevObj && prevObj.shop && finalSaveData.shop) {
+            if (!finalSaveData.shop.customDrawDataUrl && prevObj.shop.customDrawDataUrl) {
+              finalSaveData.shop.customDrawDataUrl = prevObj.shop.customDrawDataUrl;
+              if (JSON.stringify(finalSaveData).length > MAX_CELL_CHARS_) {
+                finalSaveData.shop.customDrawDataUrl = '';
+              }
+            }
+            if (!finalSaveData.shop.customUploadDataUrl && prevObj.shop.customUploadDataUrl) {
+              finalSaveData.shop.customUploadDataUrl = prevObj.shop.customUploadDataUrl;
+              if (JSON.stringify(finalSaveData).length > MAX_CELL_CHARS_) {
+                finalSaveData.shop.customUploadDataUrl = '';
+              }
+            }
+          }
+          delete finalSaveData._trimmedCustomImages;
+        } catch (_) {}
+      }
+
+      const rawJson = JSON.stringify(finalSaveData);
+      if (rawJson.length > MAX_CELL_CHARS_) {
+        return jsonOut_({ ok: false, error: 'payload_too_large' });
       }
 
       if (rowByName >= 1) {
