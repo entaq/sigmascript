@@ -1,0 +1,31 @@
+{
+  "redirects": [
+    { "source": "/home", "destination": "/", "permanent": true },
+    { "source": "/play", "destination": "/", "permanent": true },
+    { "source": "/coder", "destination": "/#coder", "permanent": true },
+    { "source": "/editor", "destination": "/#editor", "permanent": true },
+    { "source": "/versus", "destination": "/#versus", "permanent": true },
+    { "source": "/howto", "destination": "/#howto", "permanent": true },
+    { "source": "/origin", "destination": "/#backstory", "permanent": true },
+    { "source": "/backstory", "destination": "/#backstory", "permanent": true },
+    { "source": "/stats", "destination": "/", "permanent": true },
+    { "source": "/chat", "destination": "/", "permanent": true },
+    { "source": "/shop", "destination": "/#coder", "permanent": true }
+  ],
+  "headers": [
+    {
+      "source": "/robots.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    }
+  ]
+}
