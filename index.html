@@ -665,6 +665,13 @@
           <button data-goto="backstory" type="button" class="home-pill-btn px-3.5 py-2 font-mono-code text-xs font-bold text-[#e6edf3] tracking-wide cursor-pointer focus:outline-none">
             The Origin
           </button>
+          <button id="btn-home-chat" type="button" class="home-pill-btn px-3.5 py-2 font-mono-code text-xs font-bold text-[#e6edf3] tracking-wide cursor-pointer focus:outline-none inline-flex items-center justify-center gap-1.5">
+            <span>Chat</span>
+            <span id="home-chat-unread-badge" class="hidden px-1.5 py-0 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-tight">0</span>
+          </button>
+          <button id="btn-home-stats" type="button" class="home-pill-btn px-3.5 py-2 font-mono-code text-xs font-bold text-[#e6edf3] tracking-wide cursor-pointer focus:outline-none">
+            Stats
+          </button>
         </div>
       </div>
     </div>
@@ -1726,6 +1733,9 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-admin-give-self-ach" type="button" class="hidden indie-btn px-3 py-2 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-xs">
+            🏆 Give Yourself Achievements
+          </button>
           <button id="btn-admin-chat-switch" type="button" role="switch" aria-checked="true" class="px-3 py-1.5 rounded-md bg-[#0d1016] border-2 border-[#1ee3cf] hover:border-[#3bf0dd] font-mono-code text-xs font-extrabold inline-flex items-center gap-2.5 transition" title="Turn Messages ON or OFF for players">
             <span class="text-[#e6edf3]">Messages:</span>
             <span id="admin-chat-switch-track" class="relative w-10 h-5 rounded-full bg-[#1ee3cf] transition-colors inline-flex items-center px-0.5">
@@ -2878,7 +2888,7 @@
       <div class="px-5 py-3.5 bg-[#1a1f29] border-b border-[#2b3240] flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-mono-code text-lg sm:text-xl font-bold text-[#facc15] tracking-wide">THE SHOP</h2>
-          <p class="text-xs text-[#9aa4b2]">Spend your Total Aura points to unlock and equip custom runner characters.</p>
+          <p class="text-xs text-[#9aa4b2]">Spend your Total Aura on runner skins, backgrounds, and animated trails.</p>
         </div>
         <div class="flex items-center gap-3">
           <div class="px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] font-mono-code text-xs sm:text-sm font-bold text-[#1ee3cf]">
@@ -2887,6 +2897,19 @@
           <button id="btn-close-shop" type="button" class="indie-btn px-3 py-1.5 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-mono-code font-bold text-xs">
             Close
           </button>
+        </div>
+      </div>
+
+      <!-- Shop Category Filter Tabs -->
+      <div class="px-4 sm:px-5 py-2.5 bg-[#11151e] border-b border-[#2b3240] flex flex-wrap items-center justify-between gap-2 font-mono-code text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-shop-tab="all" class="shop-tab-btn indie-btn px-3 py-1 bg-[#1ee3cf] text-[#0b0e14] font-extrabold text-xs">All</button>
+          <button type="button" data-shop-tab="skins" class="shop-tab-btn indie-btn px-3 py-1 bg-[#1f242e] text-[#e6edf3] font-bold text-xs">Skins &amp; Backgrounds</button>
+          <button type="button" data-shop-tab="trails" class="shop-tab-btn indie-btn px-3 py-1 bg-[#1f242e] text-[#facc15] font-bold text-xs">✨ Trails (18)</button>
+        </div>
+        <div id="shop-active-trail-bar" class="flex items-center gap-2 text-[11px] text-[#9aa4b2]">
+          <span>Active Trail: <strong id="shop-active-trail-name" class="text-[#1ee3cf]">None</strong></span>
+          <button id="btn-shop-unequip-trail" type="button" class="hidden px-2 py-0.5 rounded bg-[#1f242e] hover:bg-[#2b3240] border border-[#2b3240] text-rose-300 font-bold text-[10px]">Unequip</button>
         </div>
       </div>
 
@@ -3158,6 +3181,34 @@
     </div>
   </div>
 
+  <!-- ADMIN GIVE ACHIEVEMENTS MODAL (Ultimate Admin Only — Give to ANY player or yourself for free!) -->
+  <div id="admin-give-ach-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-2xl max-h-[88vh] bg-[#141821] border-2 border-[#facc15] rounded-md flex flex-col overflow-hidden font-mono-code" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.78);">
+      <div class="px-5 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-sm sm:text-base font-extrabold text-[#facc15] truncate">🏆 GIVE ACHIEVEMENTS (FREE)</h3>
+          <div class="text-[11px] text-[#9aa4b2] truncate">Target: <strong id="admin-ach-target-name" class="text-[#1ee3cf]">Player</strong> · <span id="admin-ach-count-label" class="text-[#fde047]">0 unlocked</span></div>
+        </div>
+        <button id="btn-close-admin-ach" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] text-[#e6edf3] font-bold text-xs shrink-0">Close</button>
+      </div>
+      <div class="p-4 border-b border-[#2b3240] bg-[#10141d] space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="admin-ach-search" type="text" placeholder="Search achievements..." autocomplete="off" class="flex-1 min-w-[160px] px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
+          <button id="btn-admin-give-all-ach" type="button" class="indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs shrink-0">Give All Missing (Free)</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#2b3240]">
+          <input id="admin-ach-custom-title" type="text" maxlength="80" placeholder="Custom achievement title..." class="flex-1 min-w-[140px] px-2.5 py-1 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] text-[11px] focus:outline-none" />
+          <input id="admin-ach-custom-desc" type="text" maxlength="140" placeholder="Description (optional)..." class="flex-1 min-w-[140px] px-2.5 py-1 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] text-[11px] focus:outline-none" />
+          <button id="btn-admin-give-custom-ach" type="button" class="indie-btn px-2.5 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-[11px] shrink-0">+ Give Custom</button>
+        </div>
+        <div id="admin-ach-status" class="text-[11px] font-bold text-[#9aa4b2] min-h-[16px]"></div>
+      </div>
+      <div id="admin-ach-list" class="p-4 overflow-y-auto flex-1 space-y-2 custom-scroll text-xs">
+        <!-- Populated dynamically by renderAdminGiveAchList() -->
+      </div>
+    </div>
+  </div>
+
   <!-- ADMIN BAN MODAL -->
   <div id="admin-ban-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-3 sm:p-5">
     <div class="w-full max-w-md bg-[#141821] border-2 border-rose-500 rounded-md overflow-hidden font-mono-code" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.75);">
@@ -3261,10 +3312,16 @@
       im.addEventListener('load', () => {
         if (typeof state !== 'undefined' && state.view === 'editor' && typeof drawEditor === 'function') drawEditor();
         if (typeof state !== 'undefined' && state.view === 'coder' && typeof drawDungeon === 'function') drawDungeon();
-        if (typeof state !== 'undefined' && state.view === 'shop' && typeof drawLevelBackground === 'function') {
+        const shopEl = document.getElementById('shop-modal');
+        if (shopEl && !shopEl.classList.contains('hidden')) {
           const sp = document.getElementById('shop-bg-preview');
-          if (sp && typeof shopState !== 'undefined') {
+          if (sp && typeof drawLevelBackground === 'function' && typeof shopState !== 'undefined') {
             drawLevelBackground(sp.getContext('2d'), sp.width, sp.height, shopState.bgId || 'bg_02', shopState.bgMode === 'color' ? shopState.bgColor : '', 0, 0, 0);
+          }
+          if (typeof renderShopTrailPreview === 'function' && typeof shopState !== 'undefined') {
+            document.querySelectorAll('canvas[data-trail-preview="trail_characters"], canvas[data-trail-preview="trail_ghost"]').forEach(cv => {
+              renderShopTrailPreview(cv, cv.getAttribute('data-trail-preview'), shopState.selectedTrailChar);
+            });
           }
         }
       });
@@ -3307,6 +3364,9 @@
         bgId: 'bg_01',
         bgHue: 188,
         bgColor: '#0e293d',
+        ownedTrails: [],
+        equippedTrail: 'none',
+        selectedTrailChar: 'equipped',
         updatedAt: 0
       };
       try {
@@ -3327,6 +3387,9 @@
           bgId: parsed.bgId || 'bg_01',
           bgHue: typeof parsed.bgHue === 'number' ? parsed.bgHue : 188,
           bgColor: parsed.bgColor || '#0e293d',
+          ownedTrails: Array.isArray(parsed.ownedTrails) ? Array.from(new Set(parsed.ownedTrails)) : [],
+          equippedTrail: typeof parsed.equippedTrail === 'string' && parsed.equippedTrail ? parsed.equippedTrail : 'none',
+          selectedTrailChar: typeof parsed.selectedTrailChar === 'string' && parsed.selectedTrailChar ? parsed.selectedTrailChar : 'equipped',
           updatedAt: Number(parsed.updatedAt) || 0
         };
       } catch (e) {
@@ -3492,6 +3555,18 @@
         unlockAchievement('shop_all', 'Bought the Whole Shop', 'Own every single item in The Shop!');
       }
 
+      // 1a. Trail achievements
+      if (typeof TRAIL_CATALOG !== 'undefined' && Array.isArray(TRAIL_CATALOG)) {
+        const ownedTrailsArr = Array.isArray(shopState.ownedTrails) ? shopState.ownedTrails : [];
+        const ownedTrailCount = TRAIL_CATALOG.filter(t => ownedTrailsArr.includes(t.id)).length;
+        if (ownedTrailCount >= 1) {
+          unlockAchievement('trail_first', 'Trail Blazer', 'Buy your first runner trail in The Shop.');
+        }
+        if (TRAIL_CATALOG.length > 0 && ownedTrailCount >= TRAIL_CATALOG.length) {
+          unlockAchievement('trail_all', 'Trail Master', 'Own every single trail in The Shop!');
+        }
+      }
+
       // 1b. Level rating achievement
       if ((achState.levelsRatedTotal || 0) >= 1) {
         unlockAchievement('rate_1', 'Level Critic', 'Rate a Player Level in ONLINE LEVELS.');
@@ -3575,6 +3650,12 @@
         list.push({ id: `shop_item_${item.id}`, title: `Bought ${item.name}`, desc: `Buy ${item.name} from The Shop.`, progress: hasIt ? 'Owned' : `${item.price.toLocaleString()} Aura` });
       });
       list.push({ id: 'shop_all', title: 'Bought the Whole Shop', desc: 'Own every item in The Shop.', progress: `${ownedPaidCount}/${paidCatalog.length}` });
+      const ownedTrailCount = (typeof TRAIL_CATALOG !== 'undefined' && Array.isArray(shopState.ownedTrails))
+        ? TRAIL_CATALOG.filter(t => shopState.ownedTrails.includes(t.id)).length
+        : 0;
+      const totalTrailCount = (typeof TRAIL_CATALOG !== 'undefined') ? TRAIL_CATALOG.length : 18;
+      list.push({ id: 'trail_first', title: 'Trail Blazer', desc: 'Buy your first runner trail in The Shop.', progress: `${Math.min(1, ownedTrailCount)}/1` });
+      list.push({ id: 'trail_all', title: 'Trail Master', desc: 'Own every single trail in The Shop.', progress: `${ownedTrailCount}/${totalTrailCount}` });
       const rated = achState.levelsRatedTotal || 0;
       list.push({ id: 'rate_1', title: 'Level Critic', desc: 'Rate a Player Level in ONLINE LEVELS.', progress: `${Math.min(1, rated)}/1` });
       list.push({ id: 'citadel_complete', title: 'Sigma Citadel Conqueror', desc: 'Complete all 67 levels of The Sigma Citadel.', progress: achState.citadelCompleted ? 'Done' : `Lvl ${Math.min(67, progressState.maxUnlockedIdx + 1)}/67` });
@@ -3600,6 +3681,20 @@
         const maxDiffTen = Math.max(100, (Math.floor(cnt / 10) + 1) * 10);
         for (let m = 10; m <= maxDiffTen; m += 10) {
           list.push({ id: `diff_${slug}_${m}`, title: `${m} ${diff} Levels`, desc: `Beat ${m} ${diff} levels.`, progress: `${Math.min(m, cnt)}/${m}` });
+        }
+      });
+
+      // Any custom or extra unlocked achievements (e.g., granted by Ultimate Admin)
+      const knownIds = new Set(list.map(x => x.id));
+      Object.keys(achState.unlocked || {}).forEach(aid => {
+        if (!knownIds.has(aid) && achState.unlocked[aid]) {
+          const entry = achState.unlocked[aid];
+          list.push({
+            id: aid,
+            title: entry.title || aid,
+            desc: entry.desc || 'Special Achievement',
+            progress: 'Special'
+          });
         }
       });
 
@@ -5297,6 +5392,487 @@
       tctx.restore();
     }
 
+    const TRAIL_CATALOG = [
+      // --- 7 Classic Geometry Dash–Style Trails ---
+      { id: 'trail_classic', name: 'Classic Glow Trail', price: 5000, tier: 'Classic', desc: 'Clean tapered cyan-white neon ribbon streaming smoothly behind you.' },
+      { id: 'trail_dotted', name: 'Dotted Pulse Trail', price: 8000, tier: 'Classic', desc: 'Crisp glowing neon orbs trailing behind every step.' },
+      { id: 'trail_dashed', name: 'Dashed Laser Trail', price: 12000, tier: 'Classic', desc: 'Sleek segmented neon laser dashes streaking through the dungeon.' },
+      { id: 'trail_bubbles', name: 'Ocean Bubble Stream', price: 14000, tier: 'Classic', desc: 'Glossy floating iridescent bubbles drifting behind your runner.' },
+      { id: 'trail_ghost', name: 'Ghost Afterimage Trail', price: 18000, tier: 'Rare', desc: 'Translucent holographic afterimages of your runner fading in your wake.' },
+      { id: 'trail_sakura', name: 'Sakura Blossom Petals', price: 20000, tier: 'Rare', desc: 'Spinning pink cherry blossom petals fluttering behind every move.' },
+      { id: 'trail_sparkle', name: 'Starlight Sparkle Trail', price: 22000, tier: 'Rare', desc: 'Glittering 4-point stars and bright diamond dust twinkling behind you.' },
+      { id: 'trail_ice', name: 'Arctic Frost Crystals', price: 25000, tier: 'Rare', desc: 'Shimmering cyan snowflakes and icy crystal shards.' },
+      { id: 'trail_toxic', name: 'Toxic Acid Drip', price: 28000, tier: 'Epic', desc: 'Radioactive lime slime stream with bubbling neon acid droplets.' },
+      { id: 'trail_fire', name: 'Blazing Fire Trail', price: 30000, tier: 'Epic', desc: 'Roaring orange-gold flame ribbon throwing hot sparks behind you.' },
+      { id: 'trail_matrix', name: 'Matrix Code Stream', price: 35000, tier: 'Epic', desc: 'Glowing green 0 1 6 7 hacker code cascading in your path.' },
+      { id: 'trail_rainbow', name: 'Rainbow Spectrum Trail', price: 40000, tier: 'Epic', desc: 'Iconic glowing full-spectrum rainbow ribbon flowing behind you.' },
+      { id: 'trail_glitch', name: 'Cyber Glitch Static', price: 45000, tier: 'Epic', desc: 'RGB-split neon chromatic glitch bars distorting your wake.' },
+      { id: 'trail_lightning', name: 'Zeus Plasma Lightning', price: 55000, tier: 'Legendary', desc: 'Crackling white-hot cyan electric bolts arcing across the floor!' },
+      { id: 'trail_magma', name: 'Molten Magma Core', price: 60000, tier: 'Legendary', desc: 'Cracked obsidian stones and blazing molten lava embers.' },
+      { id: 'trail_galaxy', name: 'Cosmic Galaxy Nebula', price: 75000, tier: 'Legendary', desc: 'Swirling violet-cyan nebula clouds packed with sparkling stardust!' },
+      { id: 'trail_characters', name: 'Character Trails (All 15 Characters)', price: 85000, tier: 'Mythic', desc: 'Turn ANY SigmaScript character or boss (or your equipped skin!) into your live glowing trail!', isCharTrail: true },
+      { id: 'trail_sigma67', name: 'Ultimate Sigma 67 Aura', price: 120000, tier: 'Mythic', desc: 'Prismatic gold & cyan diamond energy beam radiating glowing 67 emblems!' }
+    ];
+
+    const TRAIL_TIER_COLORS = {
+      Classic: 'bg-sky-950 border-sky-500/70 text-sky-300',
+      Rare: 'bg-emerald-950 border-emerald-500/70 text-emerald-300',
+      Epic: 'bg-purple-950 border-purple-500/70 text-purple-300',
+      Legendary: 'bg-amber-950 border-amber-400/80 text-amber-300',
+      Mythic: 'bg-rose-950 border-pink-400/90 text-pink-300'
+    };
+
+    let shopActiveTab = 'all';
+
+    function getTrailDef(trailId) {
+      return TRAIL_CATALOG.find(t => t.id === trailId) || null;
+    }
+
+    function getTrailCharacterList() {
+      return LEVEL_BACKGROUNDS.filter(b => b.isCharBg).map(b => ({
+        charKey: b.charKey,
+        label: b.shortLabel || b.name.replace(/^★\s*Character:\s*/i, ''),
+        fullName: b.name.replace(/^★\s*Character:\s*/i, ''),
+        acc: b.acc || '#1ee3cf',
+        acc2: b.acc2 || '#facc15'
+      }));
+    }
+
+    function drawCircularCharAvatar(tctx, cx, cy, r, src, ringCol, acc2) {
+      tctx.save();
+      tctx.beginPath();
+      tctx.arc(cx, cy, r, 0, Math.PI * 2);
+      tctx.clip();
+      if (src.type === 'img' && src.img) {
+        const iw = src.img.naturalWidth || 1;
+        const ih = src.img.naturalHeight || 1;
+        const side = Math.min(iw, ih);
+        tctx.drawImage(src.img, (iw - side) * 0.5, (ih - side) * 0.5, side, side, cx - r, cy - r, r * 2, r * 2);
+      } else if (src.type === 'meme' && src.img && src.cell) {
+        tctx.drawImage(src.img, src.cell.x, src.cell.y, src.cell.w, src.cell.h, cx - r, cy - r, r * 2, r * 2);
+      } else if (src.type === 'solid') {
+        tctx.fillStyle = src.color || '#22d3ee';
+        tctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      } else {
+        tctx.fillStyle = '#0c192c';
+        tctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+        tctx.fillStyle = acc2 || '#fde047';
+        tctx.font = `900 ${Math.max(8, Math.round(r * 0.95))}px "JetBrains Mono", monospace`;
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'middle';
+        tctx.fillText('67', cx, cy + 0.5);
+      }
+      tctx.restore();
+      tctx.save();
+      tctx.strokeStyle = ringCol || '#1ee3cf';
+      tctx.lineWidth = Math.max(1.2, r * 0.14);
+      tctx.beginPath();
+      tctx.arc(cx, cy, r, 0, Math.PI * 2);
+      tctx.stroke();
+      tctx.restore();
+    }
+
+    function drawRunnerTrail(tctx, pts, trailId, unitSz, tick = 0, charKey = 'equipped') {
+      if (!tctx || !Array.isArray(pts) || pts.length < 2 || !trailId || trailId === 'none') return;
+      tctx.save();
+      tctx.lineCap = 'round';
+      tctx.lineJoin = 'round';
+      const n = pts.length;
+
+      if (trailId === 'trail_classic') {
+        for (let i = 1; i < n; i++) {
+          const p0 = pts[i - 1], p1 = pts[i];
+          const life = Math.max(0, Math.min(1, p1.life));
+          tctx.globalAlpha = life * 0.32;
+          tctx.strokeStyle = '#1ee3cf';
+          tctx.lineWidth = Math.max(2, unitSz * 0.42 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+          tctx.globalAlpha = life * 0.78;
+          tctx.strokeStyle = '#e0f2fe';
+          tctx.lineWidth = Math.max(1, unitSz * 0.16 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+        }
+      } else if (trailId === 'trail_dotted') {
+        const step = Math.max(1, Math.floor(n / 10));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const r = Math.max(2, unitSz * 0.15 * (0.35 + life * 0.65));
+          tctx.globalAlpha = life * 0.35;
+          tctx.fillStyle = '#38bdf8';
+          tctx.beginPath(); tctx.arc(p.x, p.y, r * 1.65, 0, Math.PI * 2); tctx.fill();
+          tctx.globalAlpha = life * 0.92;
+          tctx.fillStyle = '#e0f2fe';
+          tctx.beginPath(); tctx.arc(p.x, p.y, r, 0, Math.PI * 2); tctx.fill();
+        }
+      } else if (trailId === 'trail_dashed') {
+        for (let i = 1; i < n; i++) {
+          if (i % 3 === 0) continue;
+          const p0 = pts[i - 1], p1 = pts[i];
+          const life = Math.max(0, Math.min(1, p1.life));
+          tctx.globalAlpha = life * 0.85;
+          tctx.strokeStyle = (i % 2 === 0) ? '#22d3ee' : '#f472b6';
+          tctx.lineWidth = Math.max(2, unitSz * 0.16 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+        }
+      } else if (trailId === 'trail_bubbles') {
+        const step = Math.max(1, Math.floor(n / 11));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const ox = Math.sin(i * 2.1 + tick * 0.08) * unitSz * 0.14;
+          const oy = Math.cos(i * 1.7 + tick * 0.06) * unitSz * 0.14 - (1 - life) * unitSz * 0.18;
+          const r = Math.max(2.5, unitSz * (0.1 + (i % 3) * 0.045) * (0.4 + life * 0.6));
+          tctx.globalAlpha = life * 0.25;
+          tctx.fillStyle = (i % 2 === 0) ? '#67e8f9' : '#f9a8d4';
+          tctx.beginPath(); tctx.arc(p.x + ox, p.y + oy, r, 0, Math.PI * 2); tctx.fill();
+          tctx.globalAlpha = life * 0.8;
+          tctx.strokeStyle = '#bae6fd';
+          tctx.lineWidth = 1.3;
+          tctx.beginPath(); tctx.arc(p.x + ox, p.y + oy, r, 0, Math.PI * 2); tctx.stroke();
+          tctx.globalAlpha = life * 0.9;
+          tctx.fillStyle = '#ffffff';
+          tctx.beginPath(); tctx.arc(p.x + ox - r * 0.3, p.y + oy - r * 0.3, Math.max(1, r * 0.25), 0, Math.PI * 2); tctx.fill();
+        }
+      } else if (trailId === 'trail_ghost') {
+        const src = getCharacterBgSource('equipped');
+        const step = Math.max(1, Math.floor(n / 6));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const r = Math.max(4, unitSz * 0.27 * (0.55 + life * 0.45));
+          tctx.globalAlpha = life * 0.45;
+          drawCircularCharAvatar(tctx, p.x, p.y, r, src, '#a855f7', '#22d3ee');
+        }
+      } else if (trailId === 'trail_sakura') {
+        const step = Math.max(1, Math.floor(n / 12));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const ox = Math.sin(i * 2.4 + tick * 0.05) * unitSz * 0.16;
+          const oy = Math.cos(i * 1.9 + tick * 0.05) * unitSz * 0.16;
+          const sz = Math.max(3, unitSz * 0.14 * (0.4 + life * 0.6));
+          tctx.save();
+          tctx.translate(p.x + ox, p.y + oy);
+          tctx.rotate(i * 0.85 + tick * 0.06);
+          tctx.globalAlpha = life * 0.88;
+          tctx.fillStyle = (i % 2 === 0) ? '#fbcfe8' : '#f472b6';
+          tctx.beginPath();
+          tctx.ellipse(0, 0, sz, sz * 0.56, 0, 0, Math.PI * 2);
+          tctx.fill();
+          tctx.restore();
+        }
+      } else if (trailId === 'trail_sparkle') {
+        const step = Math.max(1, Math.floor(n / 11));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const ox = Math.sin(i * 3.1) * unitSz * 0.15;
+          const oy = Math.cos(i * 2.3) * unitSz * 0.15;
+          const sr = Math.max(3, unitSz * 0.19 * life);
+          tctx.save();
+          tctx.translate(p.x + ox, p.y + oy);
+          tctx.rotate(tick * 0.05 + i);
+          tctx.globalAlpha = life * 0.92;
+          tctx.fillStyle = (i % 3 === 0) ? '#fef08a' : ((i % 2 === 0) ? '#ffffff' : '#38bdf8');
+          tctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const rad = (k % 2 === 0) ? sr : sr * 0.3;
+            const ang = (Math.PI * k) / 4;
+            if (k === 0) tctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            else tctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          }
+          tctx.closePath(); tctx.fill();
+          tctx.restore();
+        }
+      } else if (trailId === 'trail_ice') {
+        for (let i = 1; i < n; i++) {
+          const p0 = pts[i - 1], p1 = pts[i];
+          const life = Math.max(0, Math.min(1, p1.life));
+          tctx.globalAlpha = life * 0.34;
+          tctx.strokeStyle = '#7dd3fc';
+          tctx.lineWidth = Math.max(2, unitSz * 0.3 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+        }
+        const step = Math.max(1, Math.floor(n / 9));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const r = Math.max(3, unitSz * 0.17 * life);
+          tctx.save();
+          tctx.translate(p.x, p.y);
+          tctx.rotate(i * 0.6);
+          tctx.globalAlpha = life * 0.92;
+          tctx.strokeStyle = '#e0f2fe';
+          tctx.lineWidth = 1.4;
+          for (let b = 0; b < 6; b++) {
+            const a = (Math.PI * b) / 3;
+            tctx.beginPath(); tctx.moveTo(0, 0); tctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); tctx.stroke();
+          }
+          tctx.restore();
+        }
+      } else if (trailId === 'trail_toxic') {
+        for (let i = 1; i < n; i++) {
+          const p0 = pts[i - 1], p1 = pts[i];
+          const life = Math.max(0, Math.min(1, p1.life));
+          tctx.globalAlpha = life * 0.55;
+          tctx.strokeStyle = '#65a30d';
+          tctx.lineWidth = Math.max(3, unitSz * 0.38 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+          tctx.globalAlpha = life * 0.88;
+          tctx.strokeStyle = '#bef264';
+          tctx.lineWidth = Math.max(1.5, unitSz * 0.14 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+        }
+        const step = Math.max(1, Math.floor(n / 8));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const oy = Math.sin(i * 2.7 + tick * 0.1) * unitSz * 0.14;
+          tctx.globalAlpha = life * 0.85;
+          tctx.fillStyle = '#a3e635';
+          tctx.beginPath(); tctx.arc(p.x, p.y + oy, Math.max(2, unitSz * 0.09 * life), 0, Math.PI * 2); tctx.fill();
+        }
+      } else if (trailId === 'trail_fire') {
+        for (let i = 1; i < n; i++) {
+          const p0 = pts[i - 1], p1 = pts[i];
+          const life = Math.max(0, Math.min(1, p1.life));
+          tctx.globalAlpha = life * 0.45;
+          tctx.strokeStyle = '#ef4444';
+          tctx.lineWidth = Math.max(3, unitSz * 0.46 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+          tctx.globalAlpha = life * 0.72;
+          tctx.strokeStyle = '#f97316';
+          tctx.lineWidth = Math.max(2, unitSz * 0.28 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+          tctx.globalAlpha = life * 0.92;
+          tctx.strokeStyle = '#fef08a';
+          tctx.lineWidth = Math.max(1, unitSz * 0.12 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+        }
+        const step = Math.max(1, Math.floor(n / 10));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const ox = Math.sin(i * 3.7 + tick * 0.15) * unitSz * 0.18;
+          const oy = -Math.abs(Math.cos(i * 2.1 + tick * 0.12)) * unitSz * 0.22;
+          tctx.globalAlpha = life * 0.95;
+          tctx.fillStyle = (i % 2 === 0) ? '#fde047' : '#fb923c';
+          tctx.beginPath(); tctx.arc(p.x + ox, p.y + oy, Math.max(1.5, unitSz * 0.07 * life), 0, Math.PI * 2); tctx.fill();
+        }
+      } else if (trailId === 'trail_matrix') {
+        const chars = '0167Σ';
+        tctx.font = `900 ${Math.max(9, Math.round(unitSz * 0.26))}px "JetBrains Mono", monospace`;
+        tctx.textAlign = 'center'; tctx.textBaseline = 'middle';
+        const step = Math.max(1, Math.floor(n / 11));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const ox = Math.sin(i * 2.9) * unitSz * 0.12;
+          const oy = Math.cos(i * 1.8) * unitSz * 0.12;
+          tctx.globalAlpha = life * 0.95;
+          tctx.fillStyle = (life > 0.72) ? '#dcfce7' : '#22c55e';
+          tctx.fillText(chars[(i + Math.floor(tick / 6)) % chars.length], p.x + ox, p.y + oy);
+        }
+      } else if (trailId === 'trail_rainbow') {
+        const bands = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#8b5cf6', '#ec4899'];
+        const bandW = Math.max(1.4, (unitSz * 0.44) / bands.length);
+        for (let b = 0; b < bands.length; b++) {
+          const off = (b - (bands.length - 1) * 0.5) * bandW;
+          for (let i = 1; i < n; i++) {
+            const p0 = pts[i - 1], p1 = pts[i];
+            const dx = p1.x - p0.x, dy = p1.y - p0.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len, ny = dx / len;
+            const life = Math.max(0, Math.min(1, p1.life));
+            tctx.globalAlpha = life * 0.88;
+            tctx.strokeStyle = bands[b];
+            tctx.lineWidth = Math.max(1.2, bandW * (0.4 + life * 0.7));
+            tctx.beginPath();
+            tctx.moveTo(p0.x + nx * off * p0.life, p0.y + ny * off * p0.life);
+            tctx.lineTo(p1.x + nx * off * life, p1.y + ny * off * life);
+            tctx.stroke();
+          }
+        }
+      } else if (trailId === 'trail_glitch') {
+        const step = Math.max(1, Math.floor(n / 12));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const gw = Math.max(4, unitSz * (0.28 + ((i * 7) % 4) * 0.08) * life);
+          const gh = Math.max(2, unitSz * 0.09);
+          const jx = (((i * 19 + Math.floor(tick / 3)) % 11) - 5) * 1.4;
+          const jy = (((i * 13) % 9) - 4) * 1.6;
+          tctx.globalAlpha = life * 0.78;
+          tctx.fillStyle = '#f43f5e';
+          tctx.fillRect(p.x - gw * 0.5 + jx - 2, p.y + jy - gh * 0.5, gw, gh);
+          tctx.fillStyle = '#22d3ee';
+          tctx.fillRect(p.x - gw * 0.5 + jx + 2, p.y + jy - gh * 0.5 + 1.5, gw, gh);
+        }
+      } else if (trailId === 'trail_lightning') {
+        // Forked electric plasma bolt along path
+        const jitterPts = pts.map((p, idx) => {
+          if (idx === n - 1 || idx === 0) return { x: p.x, y: p.y, life: p.life };
+          const amp = unitSz * 0.18 * p.life;
+          const j = Math.sin(idx * 5.3 + tick * 0.45) * amp;
+          return { x: p.x + j * 0.6, y: p.y + j, life: p.life };
+        });
+        for (let i = 1; i < n; i++) {
+          const p0 = jitterPts[i - 1], p1 = jitterPts[i];
+          const life = Math.max(0, Math.min(1, p1.life));
+          tctx.globalAlpha = life * 0.42;
+          tctx.strokeStyle = '#38bdf8';
+          tctx.lineWidth = Math.max(3, unitSz * 0.34 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+          tctx.globalAlpha = life * 0.96;
+          tctx.strokeStyle = '#ffffff';
+          tctx.lineWidth = Math.max(1.2, unitSz * 0.1 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+        }
+      } else if (trailId === 'trail_magma') {
+        for (let i = 1; i < n; i++) {
+          const p0 = pts[i - 1], p1 = pts[i];
+          const life = Math.max(0, Math.min(1, p1.life));
+          tctx.globalAlpha = life * 0.72;
+          tctx.strokeStyle = '#1c1917';
+          tctx.lineWidth = Math.max(4, unitSz * 0.48 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+          tctx.globalAlpha = life * 0.86;
+          tctx.strokeStyle = '#ff5722';
+          tctx.lineWidth = Math.max(2, unitSz * 0.22 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+          tctx.globalAlpha = life * 0.95;
+          tctx.strokeStyle = '#fde047';
+          tctx.lineWidth = Math.max(1, unitSz * 0.08 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+        }
+      } else if (trailId === 'trail_galaxy') {
+        for (let i = 1; i < n; i++) {
+          const p0 = pts[i - 1], p1 = pts[i];
+          const life = Math.max(0, Math.min(1, p1.life));
+          tctx.globalAlpha = life * 0.36;
+          tctx.strokeStyle = '#7e22ce';
+          tctx.lineWidth = Math.max(4, unitSz * 0.56 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+          tctx.globalAlpha = life * 0.52;
+          tctx.strokeStyle = '#38bdf8';
+          tctx.lineWidth = Math.max(2, unitSz * 0.24 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+        }
+        const step = Math.max(1, Math.floor(n / 12));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const ox = Math.sin(i * 3.3 + tick * 0.04) * unitSz * 0.2;
+          const oy = Math.cos(i * 2.5 - tick * 0.04) * unitSz * 0.2;
+          tctx.globalAlpha = life * 0.95;
+          tctx.fillStyle = (i % 3 === 0) ? '#ffffff' : ((i % 2 === 0) ? '#e879f9' : '#7dd3fc');
+          tctx.beginPath(); tctx.arc(p.x + ox, p.y + oy, Math.max(1.3, unitSz * 0.065 * life), 0, Math.PI * 2); tctx.fill();
+        }
+      } else if (trailId === 'trail_characters') {
+        const list = getTrailCharacterList();
+        const meta = list.find(c => c.charKey === charKey) || list[0];
+        const src = getCharacterBgSource(meta.charKey);
+        // Subtle glowing ribbon linking the trailing character portraits
+        for (let i = 1; i < n; i++) {
+          const p0 = pts[i - 1], p1 = pts[i];
+          const life = Math.max(0, Math.min(1, p1.life));
+          tctx.globalAlpha = life * 0.34;
+          tctx.strokeStyle = meta.acc;
+          tctx.lineWidth = Math.max(2, unitSz * 0.24 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+        }
+        const step = Math.max(1, Math.floor(n / 6));
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const r = Math.max(5, unitSz * 0.24 * (0.5 + life * 0.5));
+          tctx.globalAlpha = 0.22 + life * 0.72;
+          drawCircularCharAvatar(tctx, p.x, p.y, r, src, meta.acc, meta.acc2);
+        }
+      } else if (trailId === 'trail_sigma67') {
+        for (let i = 1; i < n; i++) {
+          const p0 = pts[i - 1], p1 = pts[i];
+          const life = Math.max(0, Math.min(1, p1.life));
+          tctx.globalAlpha = life * 0.42;
+          tctx.strokeStyle = '#1ee3cf';
+          tctx.lineWidth = Math.max(4, unitSz * 0.52 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+          tctx.globalAlpha = life * 0.85;
+          tctx.strokeStyle = '#facc15';
+          tctx.lineWidth = Math.max(2, unitSz * 0.22 * life);
+          tctx.beginPath(); tctx.moveTo(p0.x, p0.y); tctx.lineTo(p1.x, p1.y); tctx.stroke();
+        }
+        const step = Math.max(1, Math.floor(n / 7));
+        tctx.font = `900 ${Math.max(9, Math.round(unitSz * 0.24))}px "JetBrains Mono", monospace`;
+        tctx.textAlign = 'center'; tctx.textBaseline = 'middle';
+        for (let i = 0; i < n - 1; i += step) {
+          const p = pts[i];
+          const life = Math.max(0, Math.min(1, p.life));
+          const ox = Math.sin(i * 2.2) * unitSz * 0.12;
+          const oy = Math.cos(i * 2.2) * unitSz * 0.12;
+          tctx.globalAlpha = life * 0.96;
+          tctx.fillStyle = (i % 2 === 0) ? '#fde047' : '#ffffff';
+          tctx.fillText('67', p.x + ox, p.y + oy);
+        }
+      }
+      tctx.restore();
+    }
+
+    function renderShopTrailPreview(canvas, trailId, charKey) {
+      if (!canvas) return;
+      const bctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      bctx.clearRect(0, 0, w, h);
+      const bgGrad = bctx.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, '#0a0e17');
+      bgGrad.addColorStop(1, '#141d2e');
+      bctx.fillStyle = bgGrad;
+      bctx.fillRect(0, 0, w, h);
+      const pts = [];
+      const count = 22;
+      for (let i = 0; i < count; i++) {
+        const f = i / (count - 1);
+        const x = 10 + f * (w - 26);
+        const y = h * 0.5 + Math.sin(f * Math.PI * 2.2) * (h * 0.22);
+        pts.push({ x, y, life: 0.08 + f * 0.92 });
+      }
+      drawRunnerTrail(bctx, pts, trailId, 28, 12, charKey || shopState.selectedTrailChar || 'equipped');
+      // Mini runner dot at leading end of preview
+      const head = pts[pts.length - 1];
+      bctx.save();
+      bctx.fillStyle = '#0c192c';
+      bctx.strokeStyle = '#1ee3cf';
+      bctx.lineWidth = 2;
+      bctx.beginPath(); bctx.arc(head.x, head.y, 7.5, 0, Math.PI * 2); bctx.fill(); bctx.stroke();
+      bctx.fillStyle = '#fde047';
+      bctx.font = '900 7px "JetBrains Mono", monospace';
+      bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
+      bctx.fillText('67', head.x, head.y + 0.5);
+      bctx.restore();
+    }
+
+    function buildCharacterTrailButtonsHtml(selectedCharKey, disabled = false) {
+      return getTrailCharacterList().map(c => {
+        const active = selectedCharKey === c.charKey;
+        const thumbUrl = getCharacterBgThumbUrl(c.charKey);
+        let thumbHtml = '';
+        if (c.charKey === 'equipped') {
+          thumbHtml = thumbUrl
+            ? `<img src="${thumbUrl}" alt="${escapeHtml(c.label)}" class="w-7 h-7 rounded-full object-cover border border-[#1ee3cf]" />`
+            : `<div class="w-7 h-7 rounded-full bg-[#0c192c] border border-[#1ee3cf] flex items-center justify-center font-mono-code font-black text-[9px] text-[#facc15]">YOU</div>`;
+        } else if (c.charKey === 'classic67') {
+          thumbHtml = `<div class="w-7 h-7 rounded-full bg-[#0c192c] border border-[#1ee3cf] flex items-center justify-center font-mono-code font-black text-[10px] text-[#fde047]">67</div>`;
+        } else {
+          thumbHtml = `<img src="${thumbUrl}" alt="${escapeHtml(c.label)}" class="w-7 h-7 rounded-full object-cover bg-black" />`;
+        }
+        return `<button type="button" data-shop-char-trail="${c.charKey}" title="${escapeHtml(c.fullName)}" ${disabled ? 'disabled' : ''} class="flex flex-col items-center justify-center gap-0.5 p-1 rounded border transition-colors ${active ? 'border-[#1ee3cf] bg-[#163040] text-[#1ee3cf]' : 'border-[#2b3240] bg-[#141821] hover:border-[#64748b] text-[#cbd5e1]'} ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}">
+          ${thumbHtml}
+          <span class="text-[8px] font-mono-code font-bold leading-tight truncate max-w-full">${escapeHtml(c.label)}</span>
+        </button>`;
+      }).join('');
+    }
+
     const SHOP_CATALOG = [
       { id: 'default', name: 'Classic 67 Runner', price: 0, desc: 'The original SigmaScript runner badge.' },
       { id: 'solid', name: 'Custom Solid Color', price: 15000, desc: 'Unlock a live color dragger to pick any solid color for your runner.' },
@@ -5314,10 +5890,39 @@
 
     function renderShop() {
       updateShopBadges();
+      if (!Array.isArray(shopState.ownedTrails)) shopState.ownedTrails = [];
+      if (!shopState.equippedTrail) shopState.equippedTrail = 'none';
+      if (!shopState.selectedTrailChar) shopState.selectedTrailChar = 'equipped';
+
+      // Sync Shop category tabs & active trail header pill
+      document.querySelectorAll('.shop-tab-btn').forEach(btn => {
+        const isAct = (btn.getAttribute('data-shop-tab') || 'all') === shopActiveTab;
+        btn.className = isAct
+          ? 'shop-tab-btn indie-btn px-3 py-1 bg-[#1ee3cf] text-[#0b0e14] font-extrabold text-xs'
+          : 'shop-tab-btn indie-btn px-3 py-1 bg-[#1f242e] hover:bg-[#2b3240] text-[#e6edf3] font-bold text-xs';
+      });
+      const activeTrailDef = getTrailDef(shopState.equippedTrail);
+      const activeTrailNameEl = document.getElementById('shop-active-trail-name');
+      const unequipTrailBtn = document.getElementById('btn-shop-unequip-trail');
+      if (activeTrailNameEl) {
+        if (activeTrailDef && shopState.ownedTrails.includes(activeTrailDef.id)) {
+          const extra = activeTrailDef.isCharTrail
+            ? ` (${(getTrailCharacterList().find(c => c.charKey === shopState.selectedTrailChar) || { label: 'My Skin' }).label})`
+            : '';
+          activeTrailNameEl.textContent = activeTrailDef.name + extra;
+        } else {
+          activeTrailNameEl.textContent = 'None';
+        }
+      }
+      if (unequipTrailBtn) {
+        unequipTrailBtn.classList.toggle('hidden', !(activeTrailDef && shopState.ownedTrails.includes(activeTrailDef.id)));
+      }
+
       const gridEl = document.getElementById('shop-items-grid');
       if (!gridEl) return;
       gridEl.innerHTML = '';
 
+      if (shopActiveTab === 'all' || shopActiveTab === 'skins') {
       SHOP_CATALOG.forEach(item => {
         const owned = shopState.owned.includes(item.id);
         const isBgItem = !!item.isBackgroundItem;
@@ -5477,6 +6082,127 @@
           </button>
         `;
         gridEl.appendChild(card);
+      });
+      }
+
+      // --- RUNNER TRAILS SECTION (18 Trails including Classic GD, 10 Originals, & All 15 Character Trails!) ---
+      if (shopActiveTab === 'all' || shopActiveTab === 'trails') {
+        const hdr = document.createElement('div');
+        hdr.className = 'sm:col-span-2 pt-2 pb-1 border-t border-[#2b3240] flex flex-wrap items-center justify-between gap-2 font-mono-code';
+        hdr.innerHTML = `
+          <div>
+            <div class="text-sm sm:text-base font-extrabold text-[#facc15] tracking-wide">✨ RUNNER TRAILS</div>
+            <div class="text-[11px] text-[#9aa4b2]">Equip any trail to leave glowing effects or character portraits behind you as you code!</div>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-[#0d1016] border border-[#2b3240] text-[10px] font-bold text-[#1ee3cf]">
+            Owned: ${shopState.ownedTrails.length} / ${TRAIL_CATALOG.length}
+          </span>
+        `;
+        gridEl.appendChild(hdr);
+
+        TRAIL_CATALOG.forEach(trail => {
+          const owned = shopState.ownedTrails.includes(trail.id);
+          const equipped = owned && shopState.equippedTrail === trail.id;
+          const canAfford = shopState.totalAura >= trail.price;
+          const tierCls = TRAIL_TIER_COLORS[trail.tier] || TRAIL_TIER_COLORS.Classic;
+
+          const card = document.createElement('div');
+          card.className = `p-4 rounded-md border-2 ${equipped ? 'border-[#1ee3cf] bg-[#1a2230]' : 'border-[#2b3240] bg-[#1a1f29]'} ${trail.isCharTrail ? 'sm:col-span-2' : ''} flex flex-col justify-between gap-3`;
+
+          let extraHtml = '';
+          if (trail.isCharTrail) {
+            const activeCharObj = getTrailCharacterList().find(c => c.charKey === shopState.selectedTrailChar) || getTrailCharacterList()[0];
+            extraHtml = `
+              <div class="mt-2 p-2.5 rounded bg-[#0d1016] border border-[#2b3240] space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code">
+                  <span class="text-[#facc15] font-bold">★ Pick Any Character as Your Trail (15 Characters):</span>
+                  <span class="text-[#1ee3cf] font-bold">${escapeHtml(activeCharObj.fullName)}</span>
+                </div>
+                <div class="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
+                  ${buildCharacterTrailButtonsHtml(shopState.selectedTrailChar, !owned)}
+                </div>
+              </div>
+            `;
+          }
+
+          const btnLabel = equipped
+            ? 'Equipped (Click to Unequip)'
+            : owned
+              ? 'Equip Trail'
+              : `Buy (${trail.price.toLocaleString()} Aura)`;
+
+          const btnClass = equipped
+            ? 'bg-emerald-950 hover:bg-rose-950 border-emerald-500 hover:border-rose-400 text-emerald-300 hover:text-rose-200'
+            : owned
+              ? 'bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14]'
+              : canAfford
+                ? 'bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14]'
+                : 'bg-[#12151c] text-[#64748b] opacity-60 cursor-not-allowed';
+
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center gap-3">
+                <canvas data-trail-preview="${trail.id}" width="112" height="44" class="w-28 h-11 rounded border border-[#2b3240] shrink-0 bg-[#0a0e17]"></canvas>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-mono-code font-bold text-sm text-[#e6edf3]">${escapeHtml(trail.name)}</span>
+                    <span class="px-1.5 py-0 rounded border text-[9px] font-mono-code font-extrabold uppercase ${tierCls}">${escapeHtml(trail.tier)}</span>
+                  </div>
+                  <div class="font-mono-code text-xs font-bold text-[#facc15] mt-0.5">${trail.price.toLocaleString()} Aura</div>
+                  <p class="text-[11px] text-[#9aa4b2] mt-0.5">${escapeHtml(trail.desc)}</p>
+                </div>
+              </div>
+              ${extraHtml}
+            </div>
+            <button type="button" data-trail-action="${trail.id}" class="indie-btn w-full py-1.5 font-mono-code font-bold text-xs ${btnClass}" ${(!owned && !canAfford) ? 'disabled' : ''}>
+              ${btnLabel}
+            </button>
+          `;
+          gridEl.appendChild(card);
+        });
+      }
+
+      // Paint crisp trail preview canvases & bind trail buy/equip/char buttons
+      gridEl.querySelectorAll('canvas[data-trail-preview]').forEach(cv => {
+        const tid = cv.getAttribute('data-trail-preview');
+        renderShopTrailPreview(cv, tid, shopState.selectedTrailChar);
+      });
+      gridEl.querySelectorAll('[data-trail-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tid = btn.getAttribute('data-trail-action');
+          const tr = getTrailDef(tid);
+          if (!tr) return;
+          const owned = shopState.ownedTrails.includes(tid);
+          if (!owned) {
+            if (shopState.totalAura < tr.price) return;
+            shopState.totalAura -= tr.price;
+            shopState.ownedTrails.push(tid);
+            shopState.equippedTrail = tid;
+            window.trackEvent('shop_purchase', { item_id: tid, item_name: tr.name, price_aura: tr.price });
+          } else {
+            shopState.equippedTrail = (shopState.equippedTrail === tid) ? 'none' : tid;
+          }
+          if (typeof state !== 'undefined') state.playerTrail = [];
+          saveShopState(true);
+          checkAllAchievements();
+          renderShop();
+          if (typeof drawDungeon === 'function') drawDungeon();
+          scheduleAutoCloudSave(200);
+        });
+      });
+      gridEl.querySelectorAll('[data-shop-char-trail]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!shopState.ownedTrails.includes('trail_characters')) return;
+          const ck = btn.getAttribute('data-shop-char-trail');
+          if (!ck) return;
+          shopState.selectedTrailChar = ck;
+          shopState.equippedTrail = 'trail_characters';
+          if (typeof state !== 'undefined') state.playerTrail = [];
+          saveShopState(true);
+          renderShop();
+          if (typeof drawDungeon === 'function') drawDungeon();
+          scheduleAutoCloudSave(250);
+        });
       });
 
       gridEl.querySelectorAll('[data-shop-action]').forEach(btn => {
@@ -6453,6 +7179,7 @@
       compiledJsLines: null,
       speedMultiplier: 1,
       particles: [],
+      playerTrail: [],
       animFrame: null,
       runToken: 0,
       pulseTick: 0,
@@ -7144,6 +7871,7 @@
       updateCodeRunLineBar('clear');
       updateLineNumbers();
       state.particles = [];
+      state.playerTrail = [];
 
       function resolveValidPotionSpot(levelObj, spot) {
         if (!levelObj || !Array.isArray(levelObj.grid) || !spot) return null;
@@ -9346,10 +10074,41 @@
         drawGlobeGhosts(ctx, ts, cols, rows);
       }
 
-      // 3. Player (67 Circle Character)
+      // 3. Player (67 Circle Character) + Equipped Shop Trail
       const px = (state.player.renderX + 0.5) * ts;
       const py = (state.player.renderY + 0.5) * ts;
       const lift = state.player.jumpArc * ts * 0.48;
+
+      // Record & draw equipped Runner Trail behind the player
+      if (typeof shopState !== 'undefined' && shopState.equippedTrail && shopState.equippedTrail !== 'none' && Array.isArray(shopState.ownedTrails) && shopState.ownedTrails.includes(shopState.equippedTrail)) {
+        if (!Array.isArray(state.playerTrail)) state.playerTrail = [];
+        const nowTr = performance.now();
+        const curTx = state.player.renderX + 0.5;
+        const curTy = state.player.renderY + 0.5 - state.player.jumpArc * 0.48;
+        const lastPt = state.playerTrail.length > 0 ? state.playerTrail[state.playerTrail.length - 1] : null;
+        const distTiles = lastPt ? Math.hypot(curTx - lastPt.tx, curTy - lastPt.ty) : 0;
+        if (lastPt && distTiles > 3.5) {
+          // Teleport / respawn guard — clear stale trail across map
+          state.playerTrail = [];
+        }
+        if (!lastPt || distTiles >= 0.045) {
+          state.playerTrail.push({ tx: curTx, ty: curTy, born: nowTr });
+          if (state.playerTrail.length > 42) state.playerTrail.shift();
+        }
+        const maxAgeMs = (shopState.equippedTrail === 'trail_characters' || shopState.equippedTrail === 'trail_ghost' || shopState.equippedTrail === 'trail_galaxy' || shopState.equippedTrail === 'trail_sigma67') ? 1050 : 820;
+        state.playerTrail = state.playerTrail.filter(pt => (nowTr - pt.born) < maxAgeMs);
+        if (state.playerTrail.length >= 2 && typeof drawRunnerTrail === 'function') {
+          const screenPts = state.playerTrail.map(pt => ({
+            x: pt.tx * ts,
+            y: pt.ty * ts,
+            life: Math.max(0, 1 - (nowTr - pt.born) / maxAgeMs)
+          }));
+          screenPts.push({ x: px, y: py - lift, life: 1 });
+          drawRunnerTrail(ctx, screenPts, shopState.equippedTrail, ts, state.pulseTick || 0, shopState.selectedTrailChar || 'equipped');
+        }
+      } else if (state.playerTrail && state.playerTrail.length > 0) {
+        state.playerTrail = [];
+      }
 
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
@@ -9718,6 +10477,20 @@
     });
     shopModalEl?.addEventListener('click', (e) => {
       if (e.target === shopModalEl) shopModalEl.classList.add('hidden');
+    });
+    document.querySelectorAll('.shop-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        shopActiveTab = btn.getAttribute('data-shop-tab') || 'all';
+        renderShop();
+      });
+    });
+    document.getElementById('btn-shop-unequip-trail')?.addEventListener('click', () => {
+      shopState.equippedTrail = 'none';
+      if (typeof state !== 'undefined') state.playerTrail = [];
+      saveShopState(true);
+      renderShop();
+      if (typeof drawDungeon === 'function') drawDungeon();
+      scheduleAutoCloudSave(250);
     });
     function redeemSecretCode() {
       const inp = document.getElementById('shop-code-input');
@@ -13839,12 +14612,12 @@
           }`;
           card.innerHTML = `
             <div class="min-w-0">
-              <div class="font-bold ${isUnlocked ? 'text-[#facc15]' : 'text-[#9aa4b2]'}">${item.title}</div>
-              <div class="text-[10px] mt-0.5 ${isUnlocked ? 'text-[#c2ccd8]' : 'text-[#64748b]'}">${item.desc}</div>
+              <div class="font-bold ${isUnlocked ? 'text-[#facc15]' : 'text-[#9aa4b2]'}">${escapeHtml(item.title)}</div>
+              <div class="text-[10px] mt-0.5 ${isUnlocked ? 'text-[#c2ccd8]' : 'text-[#64748b]'}">${escapeHtml(item.desc)}</div>
             </div>
             <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
               isUnlocked ? 'bg-emerald-950 border border-emerald-500 text-emerald-300' : 'bg-[#141821] border border-[#2b3240] text-[#9aa4b2]'
-            }">${isUnlocked ? 'DONE' : item.progress}</span>
+            }">${isUnlocked ? 'DONE' : escapeHtml(item.progress)}</span>
           `;
           achGrid.appendChild(card);
         });
@@ -15294,6 +16067,9 @@
         shopState.bgId = sh.bgId || 'bg_01';
         shopState.bgHue = typeof sh.bgHue === 'number' ? sh.bgHue : 188;
         shopState.bgColor = sh.bgColor || '#0e293d';
+        shopState.ownedTrails = Array.isArray(sh.ownedTrails) ? [...new Set(sh.ownedTrails)] : [];
+        shopState.equippedTrail = (typeof sh.equippedTrail === 'string' && sh.equippedTrail) ? sh.equippedTrail : 'none';
+        shopState.selectedTrailChar = (typeof sh.selectedTrailChar === 'string' && sh.selectedTrailChar) ? sh.selectedTrailChar : 'equipped';
         shopState.customUploadDataUrl = sh.customUploadDataUrl || '';
         if (typeof SHOP_CUSTOM_IMG !== 'undefined') SHOP_CUSTOM_IMG.src = shopState.customUploadDataUrl || '';
         shopState.customDrawDataUrl = sh.customDrawDataUrl || '';
@@ -15389,6 +16165,22 @@
             sd.shop.owned.forEach(id => {
               if (!shopState.owned.includes(id)) { shopState.owned.push(id); changed = true; }
             });
+          }
+          if (Array.isArray(sd.shop.ownedTrails)) {
+            if (!Array.isArray(shopState.ownedTrails)) shopState.ownedTrails = [];
+            sd.shop.ownedTrails.forEach(tid => {
+              if (!shopState.ownedTrails.includes(tid)) { shopState.ownedTrails.push(tid); changed = true; }
+            });
+          }
+          const incomingTr = sd.shop.equippedTrail || '';
+          if (incomingTr && incomingTr !== 'none' && Array.isArray(shopState.ownedTrails) && shopState.ownedTrails.includes(incomingTr)) {
+            if (shopState.equippedTrail === 'none' || (cloudShopNewer && shopState.equippedTrail !== incomingTr)) {
+              shopState.equippedTrail = incomingTr;
+              changed = true;
+            }
+          }
+          if (sd.shop.selectedTrailChar && (cloudShopNewer || localShopAt === 0)) {
+            shopState.selectedTrailChar = sd.shop.selectedTrailChar;
           }
           // Preserve the player's equipped runner skin instead of letting stale data revert it to 'default'!
           const incomingEq = sd.shop.equipped || '';
@@ -15577,6 +16369,19 @@
           if (fp) lastCloudSavedFingerprint = fp;
           if (Number(data.adminSyncAt) > (Number(accountState.lastAdminSyncAt) || 0)) {
             accountState.lastAdminSyncAt = Number(data.adminSyncAt);
+            if (data.syncedAchievements && typeof data.syncedAchievements === 'object') {
+              let gotNew = false;
+              Object.keys(data.syncedAchievements).forEach(aid => {
+                if (!achState.unlocked[aid]) {
+                  achState.unlocked[aid] = data.syncedAchievements[aid];
+                  gotNew = true;
+                }
+              });
+              if (gotNew) {
+                saveAchState();
+                if (typeof renderAccountModal === 'function') renderAccountModal();
+              }
+            }
             saveAccountState();
           }
           return { ok: true };
@@ -16439,6 +17244,7 @@
           roleBadge.className = 'px-2 py-0.5 rounded bg-[#38bdf8] text-[#0b0e14] font-mono-code font-extrabold text-[11px] uppercase tracking-wider';
         }
       }
+      document.getElementById('btn-admin-give-self-ach')?.classList.toggle('hidden', !isUlt);
       document.getElementById('btn-admin-chat-switch')?.classList.toggle('hidden', !isUlt);
       document.getElementById('admin-tab-deleted-levels')?.classList.toggle('hidden', !isUlt);
       document.getElementById('admin-tab-groups')?.classList.toggle('hidden', !isUlt);
@@ -17257,6 +18063,14 @@
         }
 
         if (canUltimate) {
+          const btnGiveAch = document.createElement('button');
+          btnGiveAch.type = 'button';
+          btnGiveAch.className = 'indie-btn px-2.5 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold';
+          btnGiveAch.textContent = `🏆 Achievements (${Number(u.achievementsCount) || (Array.isArray(u.unlockedAchievementIds) ? u.unlockedAchievementIds.length : 0)})`;
+          btnGiveAch.title = 'Ultimate Admin only: give any achievements for free';
+          btnGiveAch.addEventListener('click', () => openAdminGiveAchModal(u));
+          actions.appendChild(btnGiveAch);
+
           const btnIcon = document.createElement('button');
           btnIcon.type = 'button';
           btnIcon.className = 'indie-btn px-2.5 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold';
@@ -18213,6 +19027,231 @@
       }
     }
 
+    // --- Ultimate Admin Give Free Achievements (to ANY player or yourself) ---
+    let adminAchTargetUser = null;
+
+    function getAdminGrantableAchievementsCatalog() {
+      const list = [];
+      const paidCatalog = SHOP_CATALOG.filter(item => item.price > 0);
+      list.push({ id: 'shop_first', title: 'First Purchase', desc: 'Buy any item from The Shop.' });
+      paidCatalog.forEach(item => {
+        list.push({ id: `shop_item_${item.id}`, title: `Bought ${item.name}`, desc: `Buy ${item.name} from The Shop.` });
+      });
+      list.push({ id: 'shop_all', title: 'Bought the Whole Shop', desc: 'Own every single item in The Shop!' });
+      list.push({ id: 'trail_first', title: 'Trail Blazer', desc: 'Buy your first runner trail in The Shop.' });
+      list.push({ id: 'trail_all', title: 'Trail Master', desc: 'Own every single trail in The Shop!' });
+      list.push({ id: 'rate_1', title: 'Level Critic', desc: 'Rate a Player Level in ONLINE LEVELS.' });
+      list.push({ id: 'citadel_complete', title: 'Sigma Citadel Conqueror', desc: 'Complete all 67 levels of The Sigma Citadel!' });
+      BOSS_ACHIEVEMENTS.forEach(b => {
+        list.push({ id: b.id, title: b.title, desc: b.desc });
+      });
+      list.push({ id: 'make_1', title: 'Level Creator', desc: 'Make and post your first level.' });
+      for (let m = 10; m <= 100; m += 10) {
+        list.push({ id: `make_${m}`, title: `${m} Levels Made`, desc: `Create and post ${m} levels in The Editor!` });
+      }
+      ALL_DIFFICULTIES.forEach(diff => {
+        const slug = diff.toLowerCase().replace(/\s+/g, '_');
+        list.push({ id: `diff_${slug}_1`, title: `${diff} Clear`, desc: `Beat a ${diff} difficulty level.` });
+        for (let m = 10; m <= 100; m += 10) {
+          list.push({ id: `diff_${slug}_${m}`, title: `${m} ${diff} Levels`, desc: `Beat ${m} ${diff} difficulty levels!` });
+        }
+      });
+      return list;
+    }
+
+    function openAdminGiveAchModal(user) {
+      if (!user || !isUltimateAdminSession()) return;
+      adminAchTargetUser = user;
+      const modal = document.getElementById('admin-give-ach-modal');
+      const targetEl = document.getElementById('admin-ach-target-name');
+      const searchEl = document.getElementById('admin-ach-search');
+      const statusEl = document.getElementById('admin-ach-status');
+      const titleEl = document.getElementById('admin-ach-custom-title');
+      const descEl = document.getElementById('admin-ach-custom-desc');
+      if (targetEl) targetEl.textContent = user.username || user.nameKey || 'Player';
+      if (searchEl) searchEl.value = '';
+      if (titleEl) titleEl.value = '';
+      if (descEl) descEl.value = '';
+      if (statusEl) { statusEl.textContent = ''; statusEl.className = 'text-[11px] font-bold text-[#9aa4b2] min-h-[16px]'; }
+      renderAdminGiveAchList();
+      modal?.classList.remove('hidden');
+    }
+
+    function renderAdminGiveAchList() {
+      const listEl = document.getElementById('admin-ach-list');
+      const countEl = document.getElementById('admin-ach-count-label');
+      if (!listEl || !adminAchTargetUser) return;
+      const u = adminAchTargetUser;
+      const tKey = normalizeNameKey(u.nameKey || u.username);
+      const isSelfLocal = normalizeNameKey(accountState.username) === tKey;
+      const unlockedSet = new Set(Array.isArray(u.unlockedAchievementIds) ? u.unlockedAchievementIds : []);
+      if (isSelfLocal) {
+        Object.keys(achState.unlocked || {}).forEach(id => unlockedSet.add(id));
+      }
+      const catalog = getAdminGrantableAchievementsCatalog();
+      if (countEl) countEl.textContent = `${unlockedSet.size} unlocked (${catalog.length} catalog)`;
+      const q = (document.getElementById('admin-ach-search')?.value || '').trim().toLowerCase();
+      const filtered = catalog.filter(it => !q || it.title.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q) || it.id.toLowerCase().includes(q));
+      listEl.innerHTML = '';
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="text-center text-[#9aa4b2] py-6">No matching achievements found.</div>';
+        return;
+      }
+      filtered.forEach(item => {
+        const hasIt = unlockedSet.has(item.id);
+        const row = document.createElement('div');
+        row.className = `p-2.5 rounded border flex items-center justify-between gap-2.5 ${hasIt ? 'bg-[#1a2230] border-emerald-500/60' : 'bg-[#0d1016] border-[#2b3240]'}`;
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="font-bold ${hasIt ? 'text-emerald-300' : 'text-[#e6edf3]'}">${escapeHtml(item.title)}</div>
+            <div class="text-[10px] text-[#9aa4b2] mt-0.5">${escapeHtml(item.desc)}</div>
+          </div>
+          ${hasIt
+            ? '<span class="px-2 py-1 rounded bg-emerald-950 border border-emerald-500 text-emerald-300 text-[10px] font-extrabold shrink-0">OWNED</span>'
+            : `<button type="button" class="adm-give-one-ach indie-btn px-2.5 py-1 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px] shrink-0">Give Free</button>`}
+        `;
+        const btn = row.querySelector('.adm-give-one-ach');
+        if (btn) {
+          btn.addEventListener('click', () => adminGiveAchievementsToTarget(u, [item], btn));
+        }
+        listEl.appendChild(row);
+      });
+    }
+
+    async function adminGiveAchievementsToTarget(user, items, triggerBtn) {
+      if (!user || !Array.isArray(items) || items.length === 0 || !isUltimateAdminSession()) return;
+      const statusEl = document.getElementById('admin-ach-status');
+      const origTxt = triggerBtn ? triggerBtn.textContent : '';
+      if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = 'Giving...'; }
+      if (statusEl) {
+        statusEl.textContent = `Giving ${items.length === 1 ? `"${items[0].title}"` : `${items.length} achievements`} to ${user.username}...`;
+        statusEl.className = 'text-[11px] font-bold text-[#1ee3cf] min-h-[16px]';
+      }
+      const res = await adminApiCall('adminGiveAchievement', {
+        targetNameKey: user.nameKey || normalizeNameKey(user.username),
+        targetUsername: user.username || user.nameKey,
+        targetOwnerToken: user.ownerToken || '',
+        achievements: items.map(it => ({ id: it.id, title: it.title, desc: it.desc }))
+      });
+      if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = origTxt; }
+      if (res && res.ok) {
+        const tKey = normalizeNameKey(user.nameKey || user.username);
+        const liveUser = (adminState.users || []).find(x => normalizeNameKey(x.nameKey || x.username) === tKey) || user;
+        const nextIds = Array.isArray(res.unlockedIds) ? res.unlockedIds : [];
+        liveUser.unlockedAchievementIds = nextIds;
+        liveUser.achievementsCount = Number(res.unlockedCount) || nextIds.length;
+        liveUser.hasCloudSave = true;
+        user.unlockedAchievementIds = nextIds;
+        user.achievementsCount = liveUser.achievementsCount;
+        user.hasCloudSave = true;
+
+        // If Ultimate Admin gave achievements to themselves (currently signed-in account), apply immediately!
+        if (normalizeNameKey(accountState.username) === tKey) {
+          const map = (res.unlockedMap && typeof res.unlockedMap === 'object') ? res.unlockedMap : {};
+          Object.keys(map).forEach(aid => {
+            if (!achState.unlocked[aid]) {
+              achState.unlocked[aid] = map[aid];
+            }
+          });
+          if (res.adminSyncAt) accountState.lastAdminSyncAt = Number(res.adminSyncAt);
+          saveAchState();
+          saveAccountState();
+          if (Array.isArray(res.added) && res.added.length > 0) {
+            if (res.added.length === 1) {
+              achToastQueue.push({ title: res.added[0].title, desc: res.added[0].desc });
+            } else {
+              achToastQueue.push({ title: `+${res.added.length} Achievements Unlocked!`, desc: 'Granted for free by Ultimate Admin.' });
+            }
+            showNextAchToast();
+          }
+          if (typeof renderAccountModal === 'function') renderAccountModal();
+        }
+
+        renderAdminGiveAchList();
+        renderAdminDashboard();
+        const doneTxt = res.addedCount > 0
+          ? `Gave ${res.addedCount} achievement${res.addedCount === 1 ? '' : 's'} to "${liveUser.username}" for FREE! (Now ${liveUser.achievementsCount} total)`
+          : `"${liveUser.username}" already had all selected achievements (${liveUser.achievementsCount} total).`;
+        if (statusEl) {
+          statusEl.textContent = doneTxt;
+          statusEl.className = 'text-[11px] font-bold text-emerald-400 min-h-[16px]';
+        }
+        setAdminStatus(doneTxt, 'success');
+      } else {
+        const errTxt = `Could not give achievement (${(res && res.error) || 'error'}).`;
+        if (statusEl) {
+          statusEl.textContent = errTxt;
+          statusEl.className = 'text-[11px] font-bold text-rose-400 min-h-[16px]';
+        }
+        setAdminStatus(errTxt, 'error');
+      }
+    }
+
+    document.getElementById('btn-close-admin-ach')?.addEventListener('click', () => {
+      document.getElementById('admin-give-ach-modal')?.classList.add('hidden');
+    });
+    document.getElementById('admin-give-ach-modal')?.addEventListener('click', (e) => {
+      if (e.target === document.getElementById('admin-give-ach-modal')) {
+        document.getElementById('admin-give-ach-modal')?.classList.add('hidden');
+      }
+    });
+    document.getElementById('admin-ach-search')?.addEventListener('input', renderAdminGiveAchList);
+    document.getElementById('btn-admin-give-all-ach')?.addEventListener('click', (e) => {
+      if (!adminAchTargetUser) return;
+      const u = adminAchTargetUser;
+      const tKey = normalizeNameKey(u.nameKey || u.username);
+      const owned = new Set(Array.isArray(u.unlockedAchievementIds) ? u.unlockedAchievementIds : []);
+      if (normalizeNameKey(accountState.username) === tKey) {
+        Object.keys(achState.unlocked || {}).forEach(id => owned.add(id));
+      }
+      const missing = getAdminGrantableAchievementsCatalog().filter(it => !owned.has(it.id));
+      if (missing.length === 0) {
+        const statusEl = document.getElementById('admin-ach-status');
+        if (statusEl) {
+          statusEl.textContent = `"${u.username}" already has every catalog achievement!`;
+          statusEl.className = 'text-[11px] font-bold text-emerald-400 min-h-[16px]';
+        }
+        return;
+      }
+      adminGiveAchievementsToTarget(u, missing, e.currentTarget);
+    });
+    document.getElementById('btn-admin-give-custom-ach')?.addEventListener('click', (e) => {
+      if (!adminAchTargetUser) return;
+      const titleInp = document.getElementById('admin-ach-custom-title');
+      const descInp = document.getElementById('admin-ach-custom-desc');
+      const title = (titleInp?.value || '').trim();
+      if (!title) {
+        const statusEl = document.getElementById('admin-ach-status');
+        if (statusEl) {
+          statusEl.textContent = 'Type a custom achievement title first!';
+          statusEl.className = 'text-[11px] font-bold text-amber-300 min-h-[16px]';
+        }
+        titleInp?.focus();
+        return;
+      }
+      const desc = (descInp?.value || '').trim() || 'Special achievement awarded by Ultimate Admin.';
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 32) || 'custom';
+      const customId = `custom_${slug}_${Date.now().toString(36)}`;
+      if (titleInp) titleInp.value = '';
+      if (descInp) descInp.value = '';
+      adminGiveAchievementsToTarget(adminAchTargetUser, [{ id: customId, title, desc }], e.currentTarget);
+    });
+    document.getElementById('btn-admin-give-self-ach')?.addEventListener('click', () => {
+      if (!isUltimateAdminSession()) return;
+      const creds = getAdminCredentials();
+      const selfName = (creds && creds.adminUser) || accountState.username || 'TheRealDevan';
+      const selfKey = normalizeNameKey(selfName);
+      const found = (adminState.users || []).find(x => normalizeNameKey(x.nameKey || x.username) === selfKey);
+      const targetObj = found || {
+        nameKey: selfKey,
+        username: selfName,
+        ownerToken: accountState.ownerToken || '',
+        unlockedAchievementIds: Object.keys(achState.unlocked || {}),
+        achievementsCount: Object.keys(achState.unlocked || {}).length
+      };
+      openAdminGiveAchModal(targetObj);
+    });
+
     async function adminDecidePendingLevelRequest(user, req, decision, clickedBtn, otherBtn) {
       if (!user || !req || !req.reqId) return;
       const lvTitle = req.title || (req.levelData && req.levelData.title) || 'Custom Level';
@@ -18598,7 +19637,7 @@
     function updateUnreadMessagesBadges(count) {
       const n = Math.max(0, Number(count) || 0);
       const label = n > 99 ? '99+' : String(n);
-      ['home-account-unread-badge', 'acc-msg-unread-badge', 'admin-msg-unread-badge', 'header-chat-unread-badge'].forEach(id => {
+      ['home-account-unread-badge', 'home-chat-unread-badge', 'acc-msg-unread-badge', 'admin-msg-unread-badge', 'header-chat-unread-badge'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         el.textContent = label;
@@ -24031,13 +25070,16 @@
 
     document.getElementById('ed-btn-stats')?.addEventListener('click', openEditorStatsModal);
     document.getElementById('header-nav-stats')?.addEventListener('click', openEditorStatsModal);
-    document.getElementById('header-nav-chat')?.addEventListener('click', () => {
+    document.getElementById('btn-home-stats')?.addEventListener('click', openEditorStatsModal);
+    const openTopLevelChat = () => {
       if (typeof hasSignedInAccount === 'function' && !hasSignedInAccount()) {
         if (typeof openAccountModal === 'function') openAccountModal(true);
         return;
       }
       openMessagesModalFromAccount(null);
-    });
+    };
+    document.getElementById('header-nav-chat')?.addEventListener('click', openTopLevelChat);
+    document.getElementById('btn-home-chat')?.addEventListener('click', openTopLevelChat);
     document.getElementById('btn-refresh-ed-stats')?.addEventListener('click', () => loadEditorStatsLeaderboard(true));
     document.getElementById('btn-close-ed-stats')?.addEventListener('click', () => {
       document.getElementById('ed-stats-modal')?.classList.add('hidden');

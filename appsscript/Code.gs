@@ -1861,12 +1861,16 @@ function writeAdminSyncMeta_(targetKey, sd, kindOpt) {
   const k = normalizeName_(targetKey);
   if (!k || !sd || typeof sd !== 'object') return;
   try {
+    const props = PropertiesService.getScriptProperties();
+    const prevRaw = props.getProperty('ADMSYNC_' + k);
+    let prev = null;
+    try { prev = prevRaw ? JSON.parse(prevRaw) : null; } catch (_) { prev = null; }
     const prog = sd.progress || {};
     const shop = sd.shop || {};
-    const payload = {
-      at: Number(sd.adminSyncAt) || Date.now(),
-      kind: kindOpt || 'all'
-    };
+    const ach = sd.achievements || {};
+    const payload = (prev && typeof prev === 'object') ? Object.assign({}, prev) : {};
+    payload.at = Number(sd.adminSyncAt) || Date.now();
+    payload.kind = kindOpt || 'all';
     if (!kindOpt || kindOpt === 'all' || kindOpt === 'aura') {
       payload.aura = Math.max(0, Number(shop.totalAura) || 0);
     }
@@ -1877,7 +1881,31 @@ function writeAdminSyncMeta_(targetKey, sd, kindOpt) {
       payload.hasMasterKey = !!prog.hasMasterKey;
       payload.ultimateExitCompleted = !!prog.ultimateExitCompleted;
     }
-    PropertiesService.getScriptProperties().setProperty('ADMSYNC_' + k, JSON.stringify(payload));
+    if (kindOpt === 'achievements' || (ach.unlocked && typeof ach.unlocked === 'object' && Object.keys(ach.unlocked).length > 0)) {
+      const compactAch = {};
+      const unlockedObj = (ach.unlocked && typeof ach.unlocked === 'object') ? ach.unlocked : {};
+      Object.keys(unlockedObj).forEach(function (aid) {
+        const entry = unlockedObj[aid];
+        if (entry && typeof entry === 'object' && entry.grantedByAdmin) {
+          compactAch[aid] = {
+            title: String(entry.title || aid).slice(0, 80),
+            desc: String(entry.desc || '').slice(0, 140),
+            unlockedAt: Number(entry.unlockedAt) || Date.now(),
+            grantedByAdmin: true
+          };
+        }
+      });
+      if (Object.keys(compactAch).length > 0) {
+        payload.grantedAchievements = compactAch;
+      }
+    }
+    const serialized = JSON.stringify(payload);
+    if (serialized.length < 8500) {
+      props.setProperty('ADMSYNC_' + k, serialized);
+    } else {
+      delete payload.grantedAchievements;
+      props.setProperty('ADMSYNC_' + k, JSON.stringify(payload));
+    }
   } catch (_) {}
 }
 
@@ -2726,14 +2754,14 @@ function doGet(e) {
     if (p.action === 'ping') {
       return jsonOut_({
         ok: true,
-        version: '2.43',
+        version: '2.44',
         actions: [
           'list', 'loadProgress', 'checkAdmin', 'verifyAdminTabPasscode', 'getLeaderboardStats', 'post', 'rate', 'renameLevel', 'delete', 'claimUsername', 'saveProgress', 'heartbeat', 'recordLevelBeaten',
           'createGroupChat', 'updateGroupChat', 'submitLevelToAdmins', 'uploadVoiceChunk', 'getVoiceAudio',
           'createOrInviteCollab', 'listMyCollabs', 'getCollab', 'pollCollab', 'pushCollabEdit', 'deleteCollab', 'adminListCollabs', 'adminClaimCollab', 'dismissOtherNotification',
           'versusLobby', 'versusQueue', 'versusCreateRoom', 'versusJoinRoom', 'versusStartRoom', 'versusKickPlayer', 'versusPoll', 'versusFinish', 'versusCancel', 'versusChatSend', 'versusChatList', 'adminCloseVersusRoom',
           'globeSync', 'globeInspect',
-          'adminList', 'adminListGroups', 'adminUpdateGroupImage', 'adminGroupBan', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
+          'adminList', 'adminListGroups', 'adminUpdateGroupImage', 'adminGroupBan', 'adminLoginAs', 'adminSetPin', 'adminSetIcon', 'adminAddAura', 'adminSetLevel', 'adminGiveAchievement', 'adminSetGlobalChat', 'adminDecideLevelRequest', 'adminDeleteGroupChat', 'adminBan', 'adminUnbanAll',
           'adminSetAdmin', 'adminDeleteAccount', 'adminRestoreAccount', 'adminRestoreLevel', 'adminRateDifficulty', 'adminRenameLevel',
           'adminRenameUser', 'adminSetLocks'
         ]
@@ -5917,6 +5945,8 @@ function doPost(e) {
             citadelBeaten: 0,
             playerLevelsBeaten: 0,
             totalLevelsBeaten: 0,
+            achievementsCount: 0,
+            unlockedAchievementIds: [],
             levelsMadeCount: 0,
             levelsMade: [],
             shop: {
@@ -5989,6 +6019,9 @@ function doPost(e) {
               rec.citadelBeaten = citadelBeaten;
               rec.playerLevelsBeaten = playerBeaten;
               rec.totalLevelsBeaten = citadelBeaten + playerBeaten;
+              const unlockedAchObj = (ach.unlocked && typeof ach.unlocked === 'object') ? ach.unlocked : {};
+              rec.unlockedAchievementIds = Object.keys(unlockedAchObj);
+              rec.achievementsCount = rec.unlockedAchievementIds.length;
               rec.shop = {
                 equipped: String(shop.equipped || 'default'),
                 solidColor: String(shop.solidColor || '#1ee3cf'),
@@ -6128,6 +6161,8 @@ function doPost(e) {
             citadelBeaten: 0,
             playerLevelsBeaten: 0,
             totalLevelsBeaten: 0,
+            achievementsCount: 0,
+            unlockedAchievementIds: [],
             levelsMadeCount: 0,
             levelsMade: [],
             shop: { equipped: 'default', solidColor: '#1ee3cf', solidHue: 174, selectedBossSkin: 'boss_kid', selectedMemeId: 'm1', customUploadDataUrl: '' }
@@ -6452,6 +6487,90 @@ function doPost(e) {
         maxUnlockedIdx: targetIdx,
         hasMasterKey: !!sd.progress.hasMasterKey,
         ultimateExitCompleted: !!sd.progress.ultimateExitCompleted,
+        adminSyncAt: nowTs
+      });
+    }
+
+    if (body.action === 'adminGiveAchievement') {
+      const auth = verifyAdmin_(body.adminUser, body.adminPin, true);
+      if (!auth.ok) return jsonOut_(auth);
+
+      const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
+      const targetUser = String(body.targetUsername || body.targetNameKey || '').trim();
+      const targetTok = String(body.targetOwnerToken || '').trim();
+      const rawList = Array.isArray(body.achievements)
+        ? body.achievements
+        : (body.achievement && typeof body.achievement === 'object' ? [body.achievement] : []);
+      if (!targetKey || rawList.length === 0) {
+        return jsonOut_({ ok: false, error: 'invalid_achievements' });
+      }
+
+      const savesSh = getSavesSheet_();
+      const saveRows = savesSh.getDataRange().getValues();
+      const idx = findSaveRowIndex_(saveRows, targetKey, targetTok);
+      let rUser = targetUser || targetKey;
+      let rPin = '';
+      let rTok = targetTok || ('adm_' + Date.now());
+      let sd = null;
+
+      if (idx >= 1) {
+        rUser = String(saveRows[idx][1] || rUser).trim();
+        rPin = String(saveRows[idx][2] || '').trim();
+        rTok = String(saveRows[idx][3] || rTok).trim();
+        try { sd = saveRows[idx][5] ? JSON.parse(saveRows[idx][5]) : null; } catch (_) { sd = null; }
+      }
+      if (!sd || typeof sd !== 'object') sd = buildStarterSaveData_(rUser, rTok, rPin);
+      if (!sd.achievements || typeof sd.achievements !== 'object') {
+        sd.achievements = { unlocked: {}, beatenBosses: [], beatenByDiff: {}, levelsMadeTotal: 0, levelsRatedTotal: 0, citadelCompleted: false };
+      }
+      if (!sd.achievements.unlocked || typeof sd.achievements.unlocked !== 'object') {
+        sd.achievements.unlocked = {};
+      }
+
+      const nowTs = Date.now();
+      let addedCount = 0;
+      const addedList = [];
+      for (let i = 0; i < rawList.length && i < 200; i++) {
+        const item = rawList[i];
+        if (!item || typeof item !== 'object') continue;
+        const aid = String(item.id || '').trim().slice(0, 80);
+        if (!aid) continue;
+        const atitle = String(item.title || aid).trim().slice(0, 100);
+        const adesc = String(item.desc || 'Granted for free by Ultimate Admin.').trim().slice(0, 180);
+        if (!sd.achievements.unlocked[aid]) {
+          sd.achievements.unlocked[aid] = {
+            title: atitle,
+            desc: adesc,
+            unlockedAt: nowTs,
+            grantedByAdmin: true
+          };
+          addedCount++;
+          addedList.push({ id: aid, title: atitle, desc: adesc, unlockedAt: nowTs, grantedByAdmin: true });
+        }
+      }
+
+      sd.adminSyncAt = nowTs;
+      sd.savedAt = nowTs;
+
+      const rawJson = JSON.stringify(sd);
+      if (rawJson.length > MAX_CELL_CHARS_) {
+        return jsonOut_({ ok: false, error: 'payload_too_large' });
+      }
+      if (idx >= 1) {
+        savesSh.getRange(idx + 1, 1, 1, 6).setValues([[targetKey, rUser, rPin, rTok, nowTs, rawJson]]);
+      } else {
+        savesSh.appendRow([targetKey, rUser, rPin, rTok, nowTs, rawJson]);
+      }
+      writeAdminSyncMeta_(targetKey, sd, 'achievements');
+      invalidatePublicPlayersCache_();
+      const allIds = Object.keys(sd.achievements.unlocked);
+      return jsonOut_({
+        ok: true,
+        addedCount: addedCount,
+        added: addedList,
+        unlockedCount: allIds.length,
+        unlockedIds: allIds,
+        unlockedMap: sd.achievements.unlocked,
         adminSyncAt: nowTs
       });
     }
@@ -7103,6 +7222,19 @@ function doPost(e) {
             if (typeof admSync.ultimateExitCompleted === 'boolean') body.saveData.progress.ultimateExitCompleted = admSync.ultimateExitCompleted;
             if (typeof admSync.levelIdx === 'number') body.saveData.levelIdx = admSync.levelIdx;
           }
+          if (admSync.grantedAchievements && typeof admSync.grantedAchievements === 'object') {
+            if (!body.saveData.achievements || typeof body.saveData.achievements !== 'object') {
+              body.saveData.achievements = { unlocked: {} };
+            }
+            if (!body.saveData.achievements.unlocked || typeof body.saveData.achievements.unlocked !== 'object') {
+              body.saveData.achievements.unlocked = {};
+            }
+            Object.keys(admSync.grantedAchievements).forEach(function (aid) {
+              if (!body.saveData.achievements.unlocked[aid]) {
+                body.saveData.achievements.unlocked[aid] = admSync.grantedAchievements[aid];
+              }
+            });
+          }
           syncedAdminAt = Number(admSync.at);
           body.saveData.adminSyncAt = syncedAdminAt;
         }
@@ -7151,7 +7283,8 @@ function doPost(e) {
         }
         if (nKey && !adminOverride) touchPresence_(nKey, uname || rows[rowByName][1], keepTok);
         invalidatePublicPlayersCache_();
-        return jsonOut_({ ok: true, adminSyncAt: syncedAdminAt });
+        const outGrants = (body.saveData && body.saveData.achievements && body.saveData.achievements.unlocked) ? body.saveData.achievements.unlocked : null;
+        return jsonOut_({ ok: true, adminSyncAt: syncedAdminAt, syncedAchievements: outGrants });
       }
 
       if (rowByToken >= 1) {
