@@ -1897,6 +1897,13 @@ function writeAdminSyncMeta_(targetKey, sd, kindOpt) {
       });
       if (Object.keys(compactAch).length > 0) {
         payload.grantedAchievements = compactAch;
+      } else {
+        delete payload.grantedAchievements;
+      }
+      if (Array.isArray(ach.adminRevoked) && ach.adminRevoked.length > 0) {
+        payload.revokedAchievements = ach.adminRevoked.slice(0, 150);
+      } else {
+        delete payload.revokedAchievements;
       }
     }
     const serialized = JSON.stringify(payload);
@@ -6022,6 +6029,14 @@ function doPost(e) {
               const unlockedAchObj = (ach.unlocked && typeof ach.unlocked === 'object') ? ach.unlocked : {};
               rec.unlockedAchievementIds = Object.keys(unlockedAchObj);
               rec.achievementsCount = rec.unlockedAchievementIds.length;
+              const compactUnlocked = {};
+              rec.unlockedAchievementIds.forEach(function (aid) {
+                const it = unlockedAchObj[aid];
+                if (it && typeof it === 'object') {
+                  compactUnlocked[aid] = { title: String(it.title || aid), desc: String(it.desc || '') };
+                }
+              });
+              rec.unlockedAchievements = compactUnlocked;
               rec.shop = {
                 equipped: String(shop.equipped || 'default'),
                 solidColor: String(shop.solidColor || '#1ee3cf'),
@@ -6498,6 +6513,7 @@ function doPost(e) {
       const targetKey = normalizeName_(body.targetNameKey || body.targetUsername);
       const targetUser = String(body.targetUsername || body.targetNameKey || '').trim();
       const targetTok = String(body.targetOwnerToken || '').trim();
+      const mode = String(body.mode || 'add').toLowerCase() === 'remove' ? 'remove' : 'add';
       const rawList = Array.isArray(body.achievements)
         ? body.achievements
         : (body.achievement && typeof body.achievement === 'object' ? [body.achievement] : []);
@@ -6521,34 +6537,64 @@ function doPost(e) {
       }
       if (!sd || typeof sd !== 'object') sd = buildStarterSaveData_(rUser, rTok, rPin);
       if (!sd.achievements || typeof sd.achievements !== 'object') {
-        sd.achievements = { unlocked: {}, beatenBosses: [], beatenByDiff: {}, levelsMadeTotal: 0, levelsRatedTotal: 0, citadelCompleted: false };
+        sd.achievements = { unlocked: {}, beatenBosses: [], beatenByDiff: {}, levelsMadeTotal: 0, levelsRatedTotal: 0, citadelCompleted: false, adminRevoked: [] };
       }
       if (!sd.achievements.unlocked || typeof sd.achievements.unlocked !== 'object') {
         sd.achievements.unlocked = {};
       }
+      if (!Array.isArray(sd.achievements.beatenBosses)) sd.achievements.beatenBosses = [];
+      if (!Array.isArray(sd.achievements.adminRevoked)) sd.achievements.adminRevoked = [];
+      const revokedSet = new Set(sd.achievements.adminRevoked.map(String));
 
       const nowTs = Date.now();
       let addedCount = 0;
+      let removedCount = 0;
       const addedList = [];
+      const removedIds = [];
+
       for (let i = 0; i < rawList.length && i < 200; i++) {
         const item = rawList[i];
-        if (!item || typeof item !== 'object') continue;
-        const aid = String(item.id || '').trim().slice(0, 80);
+        if (!item) continue;
+        const aid = typeof item === 'string'
+          ? String(item).trim().slice(0, 80)
+          : String(item.id || '').trim().slice(0, 80);
         if (!aid) continue;
-        const atitle = String(item.title || aid).trim().slice(0, 100);
-        const adesc = String(item.desc || 'Granted for free by Ultimate Admin.').trim().slice(0, 180);
-        if (!sd.achievements.unlocked[aid]) {
-          sd.achievements.unlocked[aid] = {
-            title: atitle,
-            desc: adesc,
-            unlockedAt: nowTs,
-            grantedByAdmin: true
-          };
-          addedCount++;
-          addedList.push({ id: aid, title: atitle, desc: adesc, unlockedAt: nowTs, grantedByAdmin: true });
+
+        if (mode === 'remove') {
+          if (sd.achievements.unlocked[aid]) {
+            delete sd.achievements.unlocked[aid];
+            removedCount++;
+            removedIds.push(aid);
+          }
+          // Clean underlying progress flag if resetting a boss/citadel/rate achievement
+          const bossMatch = /^boss_(\d+)$/.exec(aid);
+          if (bossMatch) {
+            const bLvl = Number(bossMatch[1]);
+            sd.achievements.beatenBosses = sd.achievements.beatenBosses.filter(function (x) { return Number(x) !== bLvl; });
+          } else if (aid === 'citadel_complete') {
+            sd.achievements.citadelCompleted = false;
+          } else if (aid === 'rate_1') {
+            sd.achievements.levelsRatedTotal = 0;
+          }
+          revokedSet.add(aid);
+        } else {
+          const atitle = String((item && item.title) || aid).trim().slice(0, 100);
+          const adesc = String((item && item.desc) || 'Granted for free by Ultimate Admin.').trim().slice(0, 180);
+          revokedSet.delete(aid);
+          if (!sd.achievements.unlocked[aid]) {
+            sd.achievements.unlocked[aid] = {
+              title: atitle,
+              desc: adesc,
+              unlockedAt: nowTs,
+              grantedByAdmin: true
+            };
+            addedCount++;
+            addedList.push({ id: aid, title: atitle, desc: adesc, unlockedAt: nowTs, grantedByAdmin: true });
+          }
         }
       }
 
+      sd.achievements.adminRevoked = Array.from(revokedSet);
       sd.adminSyncAt = nowTs;
       sd.savedAt = nowTs;
 
@@ -6566,11 +6612,15 @@ function doPost(e) {
       const allIds = Object.keys(sd.achievements.unlocked);
       return jsonOut_({
         ok: true,
+        mode: mode,
         addedCount: addedCount,
+        removedCount: removedCount,
         added: addedList,
+        removedIds: removedIds,
         unlockedCount: allIds.length,
         unlockedIds: allIds,
         unlockedMap: sd.achievements.unlocked,
+        adminRevoked: sd.achievements.adminRevoked,
         adminSyncAt: nowTs
       });
     }
@@ -7224,7 +7274,7 @@ function doPost(e) {
           }
           if (admSync.grantedAchievements && typeof admSync.grantedAchievements === 'object') {
             if (!body.saveData.achievements || typeof body.saveData.achievements !== 'object') {
-              body.saveData.achievements = { unlocked: {} };
+              body.saveData.achievements = { unlocked: {}, adminRevoked: [] };
             }
             if (!body.saveData.achievements.unlocked || typeof body.saveData.achievements.unlocked !== 'object') {
               body.saveData.achievements.unlocked = {};
@@ -7234,6 +7284,20 @@ function doPost(e) {
                 body.saveData.achievements.unlocked[aid] = admSync.grantedAchievements[aid];
               }
             });
+          }
+          if (Array.isArray(admSync.revokedAchievements) && admSync.revokedAchievements.length > 0) {
+            if (!body.saveData.achievements || typeof body.saveData.achievements !== 'object') {
+              body.saveData.achievements = { unlocked: {}, adminRevoked: [] };
+            }
+            if (!body.saveData.achievements.unlocked || typeof body.saveData.achievements.unlocked !== 'object') {
+              body.saveData.achievements.unlocked = {};
+            }
+            const revSet = new Set(Array.isArray(body.saveData.achievements.adminRevoked) ? body.saveData.achievements.adminRevoked : []);
+            admSync.revokedAchievements.forEach(function (aid) {
+              delete body.saveData.achievements.unlocked[aid];
+              revSet.add(aid);
+            });
+            body.saveData.achievements.adminRevoked = Array.from(revSet);
           }
           syncedAdminAt = Number(admSync.at);
           body.saveData.adminSyncAt = syncedAdminAt;
@@ -7284,7 +7348,8 @@ function doPost(e) {
         if (nKey && !adminOverride) touchPresence_(nKey, uname || rows[rowByName][1], keepTok);
         invalidatePublicPlayersCache_();
         const outGrants = (body.saveData && body.saveData.achievements && body.saveData.achievements.unlocked) ? body.saveData.achievements.unlocked : null;
-        return jsonOut_({ ok: true, adminSyncAt: syncedAdminAt, syncedAchievements: outGrants });
+        const outRevoked = (body.saveData && body.saveData.achievements && Array.isArray(body.saveData.achievements.adminRevoked)) ? body.saveData.achievements.adminRevoked : null;
+        return jsonOut_({ ok: true, adminSyncAt: syncedAdminAt, syncedAchievements: outGrants, syncedRevokedAchievements: outRevoked });
       }
 
       if (rowByToken >= 1) {

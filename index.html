@@ -1737,9 +1737,6 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-admin-give-self-ach" type="button" class="hidden indie-btn px-3 py-2 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-mono-code font-extrabold text-xs">
-            🏆 Give Yourself Achievements
-          </button>
           <button id="btn-admin-chat-switch" type="button" role="switch" aria-checked="true" class="px-3 py-1.5 rounded-md bg-[#0d1016] border-2 border-[#1ee3cf] hover:border-[#3bf0dd] font-mono-code text-xs font-extrabold inline-flex items-center gap-2.5 transition" title="Turn Messages ON or OFF for players">
             <span class="text-[#e6edf3]">Messages:</span>
             <span id="admin-chat-switch-track" class="relative w-10 h-5 rounded-full bg-[#1ee3cf] transition-colors inline-flex items-center px-0.5">
@@ -3185,22 +3182,31 @@
     </div>
   </div>
 
-  <!-- ADMIN GIVE ACHIEVEMENTS MODAL (Ultimate Admin Only — Give to ANY player or yourself for free!) -->
+  <!-- ADMIN MANAGE ACHIEVEMENTS MODAL (Ultimate Admin Only — Click Owned to Reset, Click Locked to Give Free!) -->
   <div id="admin-give-ach-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-3 sm:p-5">
     <div class="w-full max-w-2xl max-h-[88vh] bg-[#141821] border-2 border-[#facc15] rounded-md flex flex-col overflow-hidden font-mono-code" style="box-shadow: 6px 6px 0 rgba(0,0,0,0.78);">
       <div class="px-5 py-3 bg-[#1a1f29] border-b border-[#2b3240] flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <h3 class="text-sm sm:text-base font-extrabold text-[#facc15] truncate">🏆 GIVE ACHIEVEMENTS (FREE)</h3>
-          <div class="text-[11px] text-[#9aa4b2] truncate">Target: <strong id="admin-ach-target-name" class="text-[#1ee3cf]">Player</strong> · <span id="admin-ach-count-label" class="text-[#fde047]">0 unlocked</span></div>
+          <h3 class="text-sm sm:text-base font-extrabold text-[#facc15] truncate">🏆 ACHIEVEMENTS</h3>
+          <div class="text-[11px] text-[#9aa4b2] truncate">Player: <strong id="admin-ach-target-name" class="text-[#1ee3cf]">Player</strong> · <span id="admin-ach-count-label" class="text-[#fde047]">0 unlocked</span></div>
         </div>
         <button id="btn-close-admin-ach" type="button" class="indie-btn px-2.5 py-1 bg-[#1f242e] text-[#e6edf3] font-bold text-xs shrink-0">Close</button>
       </div>
       <div class="p-4 border-b border-[#2b3240] bg-[#10141d] space-y-2.5 text-xs">
-        <div class="flex flex-wrap items-center gap-2">
-          <input id="admin-ach-search" type="text" placeholder="Search achievements..." autocomplete="off" class="flex-1 min-w-[160px] px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
-          <button id="btn-admin-give-all-ach" type="button" class="indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs shrink-0">Give All Missing (Free)</button>
+        <div class="text-[11px] text-[#cbd5e1]">
+          Click an achievement they <span class="text-emerald-300 font-bold">already have</span> to <span class="text-rose-300 font-bold">reset it</span>, or click one they <span class="text-[#facc15] font-bold">don't have</span> to <span class="text-[#1ee3cf] font-bold">give it for free</span>.
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#2b3240]">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="admin-ach-search" type="text" placeholder="Search achievements..." autocomplete="off" class="flex-1 min-w-[150px] px-3 py-1.5 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#facc15] text-[#e6edf3] font-mono-code text-xs focus:outline-none" />
+          <button id="btn-admin-give-all-ach" type="button" class="indie-btn px-3 py-1.5 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-xs shrink-0">Give All</button>
+          <button id="btn-admin-reset-all-ach" type="button" class="indie-btn px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shrink-0">Reset All</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <button type="button" data-admin-ach-filter="all" class="admin-ach-filter-btn px-2.5 py-1 rounded border border-[#1ee3cf] bg-[#1ee3cf] text-[#0b0e14] font-extrabold">All</button>
+          <button type="button" data-admin-ach-filter="owned" class="admin-ach-filter-btn px-2.5 py-1 rounded border border-[#2b3240] bg-[#141821] text-emerald-300 font-bold">Owned</button>
+          <button type="button" data-admin-ach-filter="missing" class="admin-ach-filter-btn px-2.5 py-1 rounded border border-[#2b3240] bg-[#141821] text-[#facc15] font-bold">Not Owned</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-[#2b3240]">
           <input id="admin-ach-custom-title" type="text" maxlength="80" placeholder="Custom achievement title..." class="flex-1 min-w-[140px] px-2.5 py-1 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] text-[11px] focus:outline-none" />
           <input id="admin-ach-custom-desc" type="text" maxlength="140" placeholder="Description (optional)..." class="flex-1 min-w-[140px] px-2.5 py-1 rounded bg-[#0d1016] border border-[#2b3240] focus:border-[#1ee3cf] text-[#e6edf3] text-[11px] focus:outline-none" />
           <button id="btn-admin-give-custom-ach" type="button" class="indie-btn px-2.5 py-1 bg-[#1ee3cf] hover:bg-[#3bf0dd] text-[#0b0e14] font-extrabold text-[11px] shrink-0">+ Give Custom</button>
@@ -3489,7 +3495,8 @@
         beatenByDiff: { Easy: 0, Medium: 0, Hard: 0, Extreme: 0, 'Sigma Impossible': 0 },
         levelsMadeTotal: 0,
         levelsRatedTotal: 0,
-        citadelCompleted: false
+        citadelCompleted: false,
+        adminRevoked: []
       };
       try {
         const raw = localStorage.getItem(ACH_STORAGE_KEY);
@@ -3501,7 +3508,8 @@
           beatenByDiff: { ...fallback.beatenByDiff, ...(p.beatenByDiff || {}) },
           levelsMadeTotal: Number(p.levelsMadeTotal) || 0,
           levelsRatedTotal: Number(p.levelsRatedTotal) || 0,
-          citadelCompleted: !!p.citadelCompleted
+          citadelCompleted: !!p.citadelCompleted,
+          adminRevoked: Array.isArray(p.adminRevoked) ? Array.from(new Set(p.adminRevoked.map(String))) : []
         };
       } catch (e) {
         return fallback;
@@ -3537,8 +3545,12 @@
       }
     }
 
-    function unlockAchievement(id, title, desc) {
+    function unlockAchievement(id, title, desc, forceUnlock = false) {
       if (achState.unlocked[id]) return false;
+      if (!forceUnlock && Array.isArray(achState.adminRevoked) && achState.adminRevoked.includes(id)) return false;
+      if (Array.isArray(achState.adminRevoked) && achState.adminRevoked.includes(id)) {
+        achState.adminRevoked = achState.adminRevoked.filter(x => x !== id);
+      }
       achState.unlocked[id] = { title, desc, unlockedAt: Date.now() };
       saveAchState();
       achToastQueue.push({ title, desc });
@@ -16240,6 +16252,7 @@
         achState.citadelCompleted = !!a.citadelCompleted;
         achState.levelsMadeTotal = Number(a.levelsMadeTotal) || 0;
         achState.levelsRatedTotal = Number(a.levelsRatedTotal) || 0;
+        achState.adminRevoked = Array.isArray(a.adminRevoked) ? [...new Set(a.adminRevoked.map(String))] : [];
 
         if (sd.account) {
           if (typeof sd.account.username === 'string' && sd.account.username.trim()) {
@@ -16371,9 +16384,23 @@
           }
         }
         if (sd.achievements) {
+          if (hasNewerAdminSync && Array.isArray(sd.achievements.adminRevoked)) {
+            achState.adminRevoked = [...new Set(sd.achievements.adminRevoked.map(String))];
+            achState.adminRevoked.forEach(aid => {
+              if (achState.unlocked[aid]) {
+                delete achState.unlocked[aid];
+                changed = true;
+              }
+            });
+          }
           if (sd.achievements.unlocked && typeof sd.achievements.unlocked === 'object') {
-            Object.assign(achState.unlocked, sd.achievements.unlocked);
-            changed = true;
+            const revNow = new Set(Array.isArray(achState.adminRevoked) ? achState.adminRevoked : []);
+            Object.keys(sd.achievements.unlocked).forEach(aid => {
+              if (!revNow.has(aid) && !achState.unlocked[aid]) {
+                achState.unlocked[aid] = sd.achievements.unlocked[aid];
+                changed = true;
+              }
+            });
           }
           if (Array.isArray(sd.achievements.beatenBosses)) {
             sd.achievements.beatenBosses.forEach(id => {
@@ -16530,18 +16557,28 @@
           if (fp) lastCloudSavedFingerprint = fp;
           if (Number(data.adminSyncAt) > (Number(accountState.lastAdminSyncAt) || 0)) {
             accountState.lastAdminSyncAt = Number(data.adminSyncAt);
-            if (data.syncedAchievements && typeof data.syncedAchievements === 'object') {
-              let gotNew = false;
-              Object.keys(data.syncedAchievements).forEach(aid => {
-                if (!achState.unlocked[aid]) {
-                  achState.unlocked[aid] = data.syncedAchievements[aid];
-                  gotNew = true;
+            let achChanged = false;
+            if (Array.isArray(data.syncedRevokedAchievements)) {
+              achState.adminRevoked = [...new Set(data.syncedRevokedAchievements.map(String))];
+              achState.adminRevoked.forEach(aid => {
+                if (achState.unlocked[aid]) {
+                  delete achState.unlocked[aid];
+                  achChanged = true;
                 }
               });
-              if (gotNew) {
-                saveAchState();
-                if (typeof renderAccountModal === 'function') renderAccountModal();
-              }
+            }
+            if (data.syncedAchievements && typeof data.syncedAchievements === 'object') {
+              const revNow = new Set(Array.isArray(achState.adminRevoked) ? achState.adminRevoked : []);
+              Object.keys(data.syncedAchievements).forEach(aid => {
+                if (!revNow.has(aid) && !achState.unlocked[aid]) {
+                  achState.unlocked[aid] = data.syncedAchievements[aid];
+                  achChanged = true;
+                }
+              });
+            }
+            if (achChanged) {
+              saveAchState();
+              if (typeof renderAccountModal === 'function') renderAccountModal();
             }
             saveAccountState();
           }
@@ -17405,7 +17442,6 @@
           roleBadge.className = 'px-2 py-0.5 rounded bg-[#38bdf8] text-[#0b0e14] font-mono-code font-extrabold text-[11px] uppercase tracking-wider';
         }
       }
-      document.getElementById('btn-admin-give-self-ach')?.classList.toggle('hidden', !isUlt);
       document.getElementById('btn-admin-chat-switch')?.classList.toggle('hidden', !isUlt);
       document.getElementById('admin-tab-deleted-levels')?.classList.toggle('hidden', !isUlt);
       document.getElementById('admin-tab-groups')?.classList.toggle('hidden', !isUlt);
@@ -19188,8 +19224,9 @@
       }
     }
 
-    // --- Ultimate Admin Give Free Achievements (to ANY player or yourself) ---
+    // --- Ultimate Admin Manage Achievements (Give Free OR Reset Owned on ANY player including yourself) ---
     let adminAchTargetUser = null;
+    let adminAchFilter = 'all'; // 'all' | 'owned' | 'missing'
 
     function getAdminGrantableAchievementsCatalog() {
       const list = [];
@@ -19220,9 +19257,37 @@
       return list;
     }
 
+    function getAdminTargetUnlockedInfo(u) {
+      const tKey = normalizeNameKey(u.nameKey || u.username);
+      const isSelfLocal = normalizeNameKey(accountState.username) === tKey;
+      const map = {};
+      if (u.unlockedAchievements && typeof u.unlockedAchievements === 'object') {
+        Object.keys(u.unlockedAchievements).forEach(aid => {
+          map[aid] = u.unlockedAchievements[aid];
+        });
+      }
+      if (Array.isArray(u.unlockedAchievementIds)) {
+        u.unlockedAchievementIds.forEach(aid => {
+          if (!map[aid]) map[aid] = { title: aid, desc: '' };
+        });
+      }
+      if (isSelfLocal && achState && achState.unlocked) {
+        // Use live local state for self so toggles reflect immediately even before reload
+        const localIds = Object.keys(achState.unlocked);
+        if (u._achSyncedLocally) {
+          Object.keys(map).forEach(k => { if (!achState.unlocked[k]) delete map[k]; });
+        }
+        localIds.forEach(aid => {
+          map[aid] = achState.unlocked[aid];
+        });
+      }
+      return map;
+    }
+
     function openAdminGiveAchModal(user) {
-      if (!user || !isUltimateAdminSession()) return;
+      if (!user || !isUltimateAdminActive()) return;
       adminAchTargetUser = user;
+      adminAchFilter = 'all';
       const modal = document.getElementById('admin-give-ach-modal');
       const targetEl = document.getElementById('admin-ach-target-name');
       const searchEl = document.getElementById('admin-ach-search');
@@ -19243,16 +19308,52 @@
       const countEl = document.getElementById('admin-ach-count-label');
       if (!listEl || !adminAchTargetUser) return;
       const u = adminAchTargetUser;
-      const tKey = normalizeNameKey(u.nameKey || u.username);
-      const isSelfLocal = normalizeNameKey(accountState.username) === tKey;
-      const unlockedSet = new Set(Array.isArray(u.unlockedAchievementIds) ? u.unlockedAchievementIds : []);
-      if (isSelfLocal) {
-        Object.keys(achState.unlocked || {}).forEach(id => unlockedSet.add(id));
-      }
+      const unlockedMap = getAdminTargetUnlockedInfo(u);
+      const unlockedSet = new Set(Object.keys(unlockedMap));
+
+      // Combine catalog + any extra/custom achievements the user already owns
       const catalog = getAdminGrantableAchievementsCatalog();
-      if (countEl) countEl.textContent = `${unlockedSet.size} unlocked (${catalog.length} catalog)`;
+      const catalogIds = new Set(catalog.map(c => c.id));
+      Object.keys(unlockedMap).forEach(aid => {
+        if (!catalogIds.has(aid)) {
+          const entry = unlockedMap[aid] || {};
+          catalog.unshift({
+            id: aid,
+            title: entry.title || aid,
+            desc: entry.desc || 'Special / Custom Achievement'
+          });
+        }
+      });
+
+      const ownedCount = unlockedSet.size;
+      const missingCount = catalog.filter(it => !unlockedSet.has(it.id)).length;
+      if (countEl) countEl.textContent = `${ownedCount} unlocked · ${missingCount} remaining`;
+
+      // Update filter button styles + counts
+      document.querySelectorAll('.admin-ach-filter-btn').forEach(btn => {
+        const f = btn.getAttribute('data-admin-ach-filter') || 'all';
+        const isAct = f === adminAchFilter;
+        if (f === 'all') btn.textContent = `All (${catalog.length})`;
+        else if (f === 'owned') btn.textContent = `Owned (${ownedCount})`;
+        else if (f === 'missing') btn.textContent = `Not Owned (${missingCount})`;
+        btn.className = isAct
+          ? 'admin-ach-filter-btn px-2.5 py-1 rounded border border-[#1ee3cf] bg-[#1ee3cf] text-[#0b0e14] font-extrabold cursor-pointer'
+          : 'admin-ach-filter-btn px-2.5 py-1 rounded border border-[#2b3240] bg-[#141821] hover:border-[#64748b] text-[#e6edf3] font-bold cursor-pointer';
+      });
+
       const q = (document.getElementById('admin-ach-search')?.value || '').trim().toLowerCase();
-      const filtered = catalog.filter(it => !q || it.title.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q) || it.id.toLowerCase().includes(q));
+      let filtered = catalog.filter(it => {
+        const hasIt = unlockedSet.has(it.id);
+        if (adminAchFilter === 'owned' && !hasIt) return false;
+        if (adminAchFilter === 'missing' && hasIt) return false;
+        if (!q) return true;
+        return it.title.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q) || it.id.toLowerCase().includes(q);
+      });
+      // Sort Owned first when viewing All so player's current achievements appear right at the top
+      if (adminAchFilter === 'all') {
+        filtered.sort((a, b) => (unlockedSet.has(b.id) ? 1 : 0) - (unlockedSet.has(a.id) ? 1 : 0));
+      }
+
       listEl.innerHTML = '';
       if (filtered.length === 0) {
         listEl.innerHTML = '<div class="text-center text-[#9aa4b2] py-6">No matching achievements found.</div>';
@@ -19260,64 +19361,93 @@
       }
       filtered.forEach(item => {
         const hasIt = unlockedSet.has(item.id);
-        const row = document.createElement('div');
-        row.className = `p-2.5 rounded border flex items-center justify-between gap-2.5 ${hasIt ? 'bg-[#1a2230] border-emerald-500/60' : 'bg-[#0d1016] border-[#2b3240]'}`;
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = `w-full text-left p-2.5 rounded border flex items-center justify-between gap-2.5 transition cursor-pointer ${
+          hasIt
+            ? 'bg-[#1a2230] border-emerald-500/70 hover:bg-rose-950/50 hover:border-rose-400'
+            : 'bg-[#0d1016] border-[#2b3240] hover:bg-[#1a2230] hover:border-[#facc15]'
+        }`;
         row.innerHTML = `
           <div class="min-w-0">
             <div class="font-bold ${hasIt ? 'text-emerald-300' : 'text-[#e6edf3]'}">${escapeHtml(item.title)}</div>
             <div class="text-[10px] text-[#9aa4b2] mt-0.5">${escapeHtml(item.desc)}</div>
           </div>
-          ${hasIt
-            ? '<span class="px-2 py-1 rounded bg-emerald-950 border border-emerald-500 text-emerald-300 text-[10px] font-extrabold shrink-0">OWNED</span>'
-            : `<button type="button" class="adm-give-one-ach indie-btn px-2.5 py-1 bg-[#facc15] hover:bg-[#fde047] text-[#0b0e14] font-extrabold text-[10px] shrink-0">Give Free</button>`}
+          <span class="adm-ach-pill px-2.5 py-1 rounded text-[10px] font-extrabold shrink-0 border ${
+            hasIt
+              ? 'bg-emerald-950 border-emerald-500 text-emerald-300'
+              : 'bg-[#facc15] border-[#facc15] text-[#0b0e14]'
+          }">${hasIt ? 'OWNED · Click to Reset' : 'Click to Give'}</span>
         `;
-        const btn = row.querySelector('.adm-give-one-ach');
-        if (btn) {
-          btn.addEventListener('click', () => adminGiveAchievementsToTarget(u, [item], btn));
-        }
+        row.addEventListener('click', () => {
+          adminUpdateAchievementsForTarget(u, [item], hasIt ? 'remove' : 'add', row);
+        });
         listEl.appendChild(row);
       });
     }
 
-    async function adminGiveAchievementsToTarget(user, items, triggerBtn) {
-      if (!user || !Array.isArray(items) || items.length === 0 || !isUltimateAdminSession()) return;
+    async function adminUpdateAchievementsForTarget(user, items, mode = 'add', triggerEl = null) {
+      if (!user || !Array.isArray(items) || items.length === 0 || !isUltimateAdminActive()) return;
+      const isRemove = mode === 'remove';
       const statusEl = document.getElementById('admin-ach-status');
-      const origTxt = triggerBtn ? triggerBtn.textContent : '';
-      if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = 'Giving...'; }
+      const pillEl = triggerEl ? triggerEl.querySelector('.adm-ach-pill') : null;
+      const origPill = pillEl ? pillEl.textContent : '';
+      const origBtn = (!pillEl && triggerEl) ? triggerEl.textContent : '';
+      if (triggerEl) triggerEl.disabled = true;
+      if (pillEl) pillEl.textContent = isRemove ? 'Resetting...' : 'Giving...';
+      else if (triggerEl) triggerEl.textContent = isRemove ? 'Resetting...' : 'Giving...';
+
       if (statusEl) {
-        statusEl.textContent = `Giving ${items.length === 1 ? `"${items[0].title}"` : `${items.length} achievements`} to ${user.username}...`;
+        statusEl.textContent = isRemove
+          ? `Resetting ${items.length === 1 ? `"${items[0].title}"` : `${items.length} achievements`} for ${user.username}...`
+          : `Giving ${items.length === 1 ? `"${items[0].title}"` : `${items.length} achievements`} to ${user.username}...`;
         statusEl.className = 'text-[11px] font-bold text-[#1ee3cf] min-h-[16px]';
       }
       const res = await adminApiCall('adminGiveAchievement', {
         targetNameKey: user.nameKey || normalizeNameKey(user.username),
         targetUsername: user.username || user.nameKey,
         targetOwnerToken: user.ownerToken || '',
+        mode: isRemove ? 'remove' : 'add',
         achievements: items.map(it => ({ id: it.id, title: it.title, desc: it.desc }))
       });
-      if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = origTxt; }
+      if (triggerEl) triggerEl.disabled = false;
+      if (pillEl) pillEl.textContent = origPill;
+      else if (triggerEl) triggerEl.textContent = origBtn;
+
       if (res && res.ok) {
         const tKey = normalizeNameKey(user.nameKey || user.username);
         const liveUser = (adminState.users || []).find(x => normalizeNameKey(x.nameKey || x.username) === tKey) || user;
         const nextIds = Array.isArray(res.unlockedIds) ? res.unlockedIds : [];
+        const nextMap = (res.unlockedMap && typeof res.unlockedMap === 'object') ? res.unlockedMap : {};
         liveUser.unlockedAchievementIds = nextIds;
+        liveUser.unlockedAchievements = nextMap;
         liveUser.achievementsCount = Number(res.unlockedCount) || nextIds.length;
         liveUser.hasCloudSave = true;
+        liveUser._achSyncedLocally = true;
         user.unlockedAchievementIds = nextIds;
+        user.unlockedAchievements = nextMap;
         user.achievementsCount = liveUser.achievementsCount;
         user.hasCloudSave = true;
+        user._achSyncedLocally = true;
 
-        // If Ultimate Admin gave achievements to themselves (currently signed-in account), apply immediately!
+        // If Ultimate Admin modified their own currently signed-in account, apply immediately!
         if (normalizeNameKey(accountState.username) === tKey) {
-          const map = (res.unlockedMap && typeof res.unlockedMap === 'object') ? res.unlockedMap : {};
-          Object.keys(map).forEach(aid => {
-            if (!achState.unlocked[aid]) {
-              achState.unlocked[aid] = map[aid];
-            }
-          });
+          achState.unlocked = { ...nextMap };
+          if (Array.isArray(res.adminRevoked)) {
+            achState.adminRevoked = [...new Set(res.adminRevoked.map(String))];
+          }
+          if (isRemove && Array.isArray(res.removedIds)) {
+            res.removedIds.forEach(aid => {
+              const bm = /^boss_(\d+)$/.exec(aid);
+              if (bm) achState.beatenBosses = (achState.beatenBosses || []).filter(x => Number(x) !== Number(bm[1]));
+              if (aid === 'citadel_complete') achState.citadelCompleted = false;
+              if (aid === 'rate_1') achState.levelsRatedTotal = 0;
+            });
+          }
           if (res.adminSyncAt) accountState.lastAdminSyncAt = Number(res.adminSyncAt);
           saveAchState();
           saveAccountState();
-          if (Array.isArray(res.added) && res.added.length > 0) {
+          if (!isRemove && Array.isArray(res.added) && res.added.length > 0) {
             if (res.added.length === 1) {
               achToastQueue.push({ title: res.added[0].title, desc: res.added[0].desc });
             } else {
@@ -19330,16 +19460,18 @@
 
         renderAdminGiveAchList();
         renderAdminDashboard();
-        const doneTxt = res.addedCount > 0
-          ? `Gave ${res.addedCount} achievement${res.addedCount === 1 ? '' : 's'} to "${liveUser.username}" for FREE! (Now ${liveUser.achievementsCount} total)`
-          : `"${liveUser.username}" already had all selected achievements (${liveUser.achievementsCount} total).`;
+        const doneTxt = isRemove
+          ? `Reset ${res.removedCount || 0} achievement${(res.removedCount || 0) === 1 ? '' : 's'} for "${liveUser.username}" (Now ${liveUser.achievementsCount} total).`
+          : (res.addedCount > 0
+            ? `Gave ${res.addedCount} achievement${res.addedCount === 1 ? '' : 's'} to "${liveUser.username}" for FREE! (Now ${liveUser.achievementsCount} total)`
+            : `"${liveUser.username}" already had all selected achievements (${liveUser.achievementsCount} total).`);
         if (statusEl) {
           statusEl.textContent = doneTxt;
-          statusEl.className = 'text-[11px] font-bold text-emerald-400 min-h-[16px]';
+          statusEl.className = `text-[11px] font-bold ${isRemove ? 'text-amber-300' : 'text-emerald-400'} min-h-[16px]`;
         }
         setAdminStatus(doneTxt, 'success');
       } else {
-        const errTxt = `Could not give achievement (${(res && res.error) || 'error'}).`;
+        const errTxt = `Could not update achievements (${(res && res.error) || 'error'}).`;
         if (statusEl) {
           statusEl.textContent = errTxt;
           statusEl.className = 'text-[11px] font-bold text-rose-400 min-h-[16px]';
@@ -19357,15 +19489,17 @@
       }
     });
     document.getElementById('admin-ach-search')?.addEventListener('input', renderAdminGiveAchList);
+    document.querySelectorAll('.admin-ach-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        adminAchFilter = btn.getAttribute('data-admin-ach-filter') || 'all';
+        renderAdminGiveAchList();
+      });
+    });
     document.getElementById('btn-admin-give-all-ach')?.addEventListener('click', (e) => {
       if (!adminAchTargetUser) return;
       const u = adminAchTargetUser;
-      const tKey = normalizeNameKey(u.nameKey || u.username);
-      const owned = new Set(Array.isArray(u.unlockedAchievementIds) ? u.unlockedAchievementIds : []);
-      if (normalizeNameKey(accountState.username) === tKey) {
-        Object.keys(achState.unlocked || {}).forEach(id => owned.add(id));
-      }
-      const missing = getAdminGrantableAchievementsCatalog().filter(it => !owned.has(it.id));
+      const ownedSet = new Set(Object.keys(getAdminTargetUnlockedInfo(u)));
+      const missing = getAdminGrantableAchievementsCatalog().filter(it => !ownedSet.has(it.id));
       if (missing.length === 0) {
         const statusEl = document.getElementById('admin-ach-status');
         if (statusEl) {
@@ -19374,7 +19508,26 @@
         }
         return;
       }
-      adminGiveAchievementsToTarget(u, missing, e.currentTarget);
+      adminUpdateAchievementsForTarget(u, missing, 'add', e.currentTarget);
+    });
+    document.getElementById('btn-admin-reset-all-ach')?.addEventListener('click', (e) => {
+      if (!adminAchTargetUser) return;
+      const u = adminAchTargetUser;
+      const unlockedMap = getAdminTargetUnlockedInfo(u);
+      const ownedItems = Object.keys(unlockedMap).map(aid => ({
+        id: aid,
+        title: (unlockedMap[aid] && unlockedMap[aid].title) || aid,
+        desc: (unlockedMap[aid] && unlockedMap[aid].desc) || ''
+      }));
+      if (ownedItems.length === 0) {
+        const statusEl = document.getElementById('admin-ach-status');
+        if (statusEl) {
+          statusEl.textContent = `"${u.username}" has no achievements to reset.`;
+          statusEl.className = 'text-[11px] font-bold text-amber-300 min-h-[16px]';
+        }
+        return;
+      }
+      adminUpdateAchievementsForTarget(u, ownedItems, 'remove', e.currentTarget);
     });
     document.getElementById('btn-admin-give-custom-ach')?.addEventListener('click', (e) => {
       if (!adminAchTargetUser) return;
@@ -19395,22 +19548,7 @@
       const customId = `custom_${slug}_${Date.now().toString(36)}`;
       if (titleInp) titleInp.value = '';
       if (descInp) descInp.value = '';
-      adminGiveAchievementsToTarget(adminAchTargetUser, [{ id: customId, title, desc }], e.currentTarget);
-    });
-    document.getElementById('btn-admin-give-self-ach')?.addEventListener('click', () => {
-      if (!isUltimateAdminSession()) return;
-      const creds = getAdminCredentials();
-      const selfName = (creds && creds.adminUser) || accountState.username || 'TheRealDevan';
-      const selfKey = normalizeNameKey(selfName);
-      const found = (adminState.users || []).find(x => normalizeNameKey(x.nameKey || x.username) === selfKey);
-      const targetObj = found || {
-        nameKey: selfKey,
-        username: selfName,
-        ownerToken: accountState.ownerToken || '',
-        unlockedAchievementIds: Object.keys(achState.unlocked || {}),
-        achievementsCount: Object.keys(achState.unlocked || {}).length
-      };
-      openAdminGiveAchModal(targetObj);
+      adminUpdateAchievementsForTarget(adminAchTargetUser, [{ id: customId, title, desc }], 'add', e.currentTarget);
     });
 
     async function adminDecidePendingLevelRequest(user, req, decision, clickedBtn, otherBtn) {
