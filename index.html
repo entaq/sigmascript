@@ -17586,7 +17586,7 @@
       const roleBadge = document.getElementById('admin-panel-role-badge');
       if (roleBadge) {
         if (role === 'owner') {
-          roleBadge.textContent = 'Owner Admin';
+          roleBadge.textContent = 'Owner';
           roleBadge.className = 'px-2 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-mono-code font-extrabold text-[11px] uppercase tracking-wider';
         } else if (role === 'ultimate') {
           roleBadge.textContent = 'Ultimate Admin';
@@ -18352,7 +18352,7 @@
         idBox.className = 'min-w-0 space-y-1 font-mono-code';
         const badges = [];
         if (u.isOnline) badges.push('<span class="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-400 text-emerald-300 font-extrabold text-[10px] uppercase inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>Online Now</span>');
-        if (isOwnerAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase">Owner Admin</span>');
+        if (isOwnerAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#facc15] text-[#0b0e14] font-extrabold text-[10px] uppercase">Owner</span>');
         else if (isUltimateAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#c084fc] text-[#0b0e14] font-extrabold text-[10px] uppercase">Ultimate Admin</span>');
         else if (isBasicAdmin) badges.push('<span class="px-1.5 py-0.5 rounded bg-[#38bdf8] text-[#0b0e14] font-extrabold text-[10px] uppercase">Basic Admin</span>');
         if (u.lockName) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-400/70 text-amber-300 font-extrabold text-[10px] uppercase">Name Locked</span>');
@@ -19267,7 +19267,7 @@
         const err = (res && res.error) || 'error';
         const msg = err === 'taken'
           ? `"${newName}" is already taken by another player!`
-          : (err === 'cannot_rename_owner' ? 'The Owner Admin account cannot be renamed.' : `Could not rename player (${err}).`);
+          : (err === 'cannot_rename_owner' ? 'The Owner account cannot be renamed.' : `Could not rename player (${err}).`);
         if (st) { st.textContent = msg; st.className = 'text-[11px] font-bold text-rose-400'; }
       }
     });
@@ -23280,7 +23280,7 @@
         );
       } else {
         const err = (res && res.error) || 'error';
-        setAdminGroupDetailStatus(err === 'cannot_ban_owner' ? 'Cannot ban the Owner Admin.' : `Failed (${err}).`, 'error');
+        setAdminGroupDetailStatus(err === 'cannot_ban_owner' ? 'Cannot ban the Owner.' : `Failed (${err}).`, 'error');
       }
     }
 
